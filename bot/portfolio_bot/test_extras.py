@@ -156,6 +156,18 @@ class ClientAppPublish(unittest.TestCase):
         finally:
             shutil.rmtree(d, ignore_errors=True)
 
+    def test_site_leaves_out_notes_and_passes_safety_check(self):
+        from portfolio_bot import cloud_run as CR, build_site as BS
+        d = tempfile.mkdtemp()
+        try:
+            out = CR.build_site(os.path.join(d, "_site"))
+            names = os.listdir(out)
+            self.assertIn("index.html", names)
+            self.assertFalse([n for n in names if n.lower().endswith(".md")])
+            self.assertIsNone(BS.safe_to_publish(out))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
     def test_publish_without_token_does_nothing(self):
         from portfolio_bot import build_site as BS
         old = os.environ.pop(BS.TOKEN_VAR, None)
