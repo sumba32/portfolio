@@ -1,0 +1,124 @@
+"""Emails to clients, sent from the business Gmail (free: about 500 a day).
+
+Needs two GitHub secrets: PORTFOLIO_SMTP_USER (the Gmail address) and PORTFOLIO_SMTP_PASSWORD (a 16-character
+Gmail app password). Without them nothing is sent and the bots work as before.
+
+Sends: trades waiting for approval, trade confirmations, the Monday summary (each one only if the client left that
+setting on), and the monthly statement (always: clients should get a record of their account)."""
+import html
+import os
+import smtplib
+import ssl
+from email.message import EmailMessage
+from email.utils import formataddr, make_msgid
+
+BRAND = "Ballastline"
+APP_URL = "https://sumba32.github.io/portfolio/"
+FOOT = ("Practice account: pretend money with real prices. Nothing real is bought or sold. "
+        "Ballastline is not yet registered as an investment adviser.")
+
+
+class Mailer:
+    def __init__(self, user=None, password=None, host="smtp.gmail.com", port=465, smtp=None):
+        self.user = (user or os.environ.get("PORTFOLIO_SMTP_USER") or "").strip()
+        self.password = (password or os.environ.get("PORTFOLIO_SMTP_PASSWORD") or "").replace(" ", "").strip()
+        self.host, self.port = host, port
+        self._smtp_factory = smtp
+        self._conn = None
+        self.sent = 0
+
+    @property
+    def ready(self):
+        return bool(self.user and self.password)
+
+    def _open(self):
+        if self._conn is None:
+            if self._smtp_factory:
+                self._conn = self._smtp_factory()
+            else:
+                self._conn = smtplib.SMTP_SSL(self.host, self.port, context=ssl.create_default_context(), timeout=30)
+                self._conn.login(self.user, self.password)
+        return self._conn
+
+    def send(self, to, subject, body_html, body_text, attachments=()):
+        if not self.ready or not to or "@" not in to:
+            return False
+        m = EmailMessage()
+        m["From"] = formataddr((BRAND, self.user))
+        m["To"] = to
+        m["Subject"] = subject
+        m["Message-ID"] = make_msgid(domain="ballastline")
+        m.set_content(body_text)
+        m.add_alternative(body_html, subtype="html")
+        for fname, content, sub in attachments:
+            m.add_attachment(content.encode("utf-8"), maintype="text", subtype=sub, filename=fname)
+        try:
+            self._open().send_message(m)
+            self.sent += 1
+            return True
+        except Exception:
+            self.close()
+            return False
+
+    def close(self):
+        if self._conn is not None:
+            try:
+                self._conn.quit()
+            except Exception:
+                pass
+            self._conn = None
+
+
+def wrap(title, inner_html, button=None):
+    """The branded email around any message (dark, same look as the app)."""
+    btn = (f'<tr><td style="padding:6px 28px 22px"><a href="{html.escape(button[1])}" style="display:inline-block;background:#3BE3D4;'
+           f'color:#04110F;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px">{html.escape(button[0])}</a></td></tr>') if button else ""
+    return f"""<!doctype html><html><body style="margin:0;background:#05090E;font-family:Segoe UI,Helvetica,Arial,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#05090E;padding:28px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#0B131B;border:1px solid #1d3a40;border-radius:14px">
+<tr><td style="padding:24px 28px 6px;color:#3BE3D4;font-size:17px;font-weight:600">{BRAND}</td></tr>
+<tr><td style="padding:8px 28px 4px;color:#E6F3F2;font-size:21px;font-weight:600">{html.escape(title)}</td></tr>
+<tr><td style="padding:6px 28px 14px;color:#C9DCDB;font-size:15px;line-height:1.55">{inner_html}</td></tr>
+{btn}<tr><td style="padding:0 28px 24px;color:#61777B;font-size:12px;line-height:1.5">{FOOT}<br>Change which emails you get in the app: Settings.</td></tr>
+</table></td></tr></table></body></html>"""
+
+
+def lines_html(text):
+    return "<br>".join(html.escape(l) for l in (text or "").splitlines() if l.strip())
+
+
+ALERT_EMAILS = {   # alert title -> (setting that turns it off, subject, intro, button)
+    "Plan ready": ("tradeAlerts", "Trades are waiting for your OK", "Your bot made a plan and is waiting for you to approve it.", "Review the trades"),
+    "Traded": ("tradeAlerts", "Your bot made trades", "Your bot just placed these trades in your practice account:", "See your account"),
+    "Weekly summary": ("weekly", "Your weekly summary", "Here's how your practice account did this week:", "Open Ballastline"),
+}
+
+
+def alert_email(title, body, name=""):
+    """(subject, html, text, setting) for a bot alert worth emailing, or None."""
+    spec = ALERT_EMAILS.get(title)
+    if not spec:
+        return None
+    setting, subject, intro, button = spec
+    hi = f"Hi {html.escape(name.split()[0])}," if name.strip() else "Hi,"
+    link = APP_URL + ("#approve" if title == "Plan ready" else "#home")
+    inner = f"{hi}<br><br>{html.escape(intro)}<br><br>{lines_html(body)}"
+    text = f"{hi}\n\n{intro}\n\n{body}\n\n{button}: {link}\n\n{FOOT}"
+    return subject, wrap(subject, inner, (button, link)), text, setting
+
+
+def statement_email(month_label, summary, name=""):
+    """summary: dict with start, added, change, end (dollars) and trades (count). The full statement goes as an attachment."""
+    hi = f"Hi {html.escape(name.split()[0])}," if name.strip() else "Hi,"
+    subject = f"Your {month_label} statement"
+    money = lambda x: ("−$" if x < 0 else "$") + f"{abs(x):,.2f}"
+    cells = [("Starting value", summary["start"]), ("Added or taken out", summary["added"]),
+             ("Market gain or loss", summary["change"]), ("Ending value", summary["end"])]
+    table = "".join(f'<tr><td style="padding:6px 0;color:#8CA3A6">{a}</td><td style="padding:6px 0;text-align:right;font-family:Consolas,monospace;'
+                    f'color:{"#3DDC97" if a.startswith("Market") and b >= 0 else "#FF5C7A" if a.startswith("Market") else "#E6F3F2"}">{money(b)}</td></tr>' for a, b in cells)
+    inner = (f"{hi}<br><br>Here's your practice account for {html.escape(month_label)}:"
+             f'<table role="presentation" width="100%" style="margin:12px 0;border-collapse:collapse">{table}</table>'
+             f"{summary.get('trades', 0)} trade(s) this month. The full statement, with every trade, is attached: open it to view, print or save as PDF.")
+    text = (f"{hi}\n\nYour practice account for {month_label}:\n" + "\n".join(f"{a}: {money(b)}" for a, b in cells)
+            + f"\n{summary.get('trades', 0)} trade(s). Full statement attached.\n\n{FOOT}")
+    return subject, wrap(subject, inner, ("Open Ballastline", APP_URL + "#documents")), text

@@ -29,6 +29,7 @@ from portfolio_bot import cloud_sync as CS  # noqa: E402
 from portfolio_bot import run_portfolio as RP  # noqa: E402
 from portfolio_bot import build_site as BS  # noqa: E402
 from portfolio_bot import extras as X  # noqa: E402
+from portfolio_bot import mailer as M  # noqa: E402
 
 STOP = os.path.join(HERE, "STOP")
 META = "logs/portfolio/cloud_meta.json"
@@ -78,7 +79,7 @@ class AlertHook:
             self.cloud.add_alert(pid, lvl, short, body, client)
         except Exception:
             pass
-        self.sent.append((pid, lvl, short))
+        self.sent.append((pid, lvl, short, body, client))
         topic = os.environ.get("PORTFOLIO_NTFY_TOPIC", "").strip()
         if topic and lvl in ("error", "warn"):
             try:
@@ -168,6 +169,17 @@ def run_once(cloud, log=print, now=None, force=False):
         finally:
             hook.current = None
 
+    mailer = M.Mailer()
+    if mailer.ready:
+        try:
+            emailed = send_emails(cloud, mailer, hook.sent, meta, now)
+            if emailed:
+                lines.append(f"{emailed} email(s) sent")
+        except Exception as e:
+            errors.append(f"email: {e}")
+        finally:
+            mailer.close()
+
     hours_since_push = (now - datetime.fromisoformat(meta["pushed"])).total_seconds() / 3600 if meta.get("pushed") else 99
     if ran_any or made or hours_since_push >= 3 or lines:
         try:
@@ -193,6 +205,54 @@ def run_once(cloud, log=print, now=None, force=False):
                + "; ".join(l for l in lines if l)[:1500])
     return {"ok": not errors, "checks": checks, "trades": trades, "publish": publish,
             "summary": summary, "error": "\n".join(errors), "saved": len(saved)}
+
+
+def month_summary(folder, month):
+    snaps = X.read_csv(os.path.join(folder, "snapshots.csv"))
+    before = [r for r in snaps if r["date"] < month + "-01"]
+    inside = [r for r in snaps if r["date"].startswith(month)]
+    if not inside:
+        return None
+    f = lambda v: float(v or 0)
+    start, end = (before[-1] if before else inside[0]), inside[-1]
+    added = f(end["deposits"]) - f(start["deposits"]) if before else 0.0
+    trades = sum(1 for t in X.read_csv(os.path.join(folder, "trades.csv")) if t["time"].startswith(month))
+    return {"start": f(start["equity"]), "added": added, "change": f(end["equity"]) - f(start["equity"]) - added,
+            "end": f(end["equity"]), "trades": trades}
+
+
+def send_emails(cloud, mailer, alerts, meta, now):
+    """Client emails: alerts from this run (if their settings allow) and last month's statement (once)."""
+    people = cloud.contacts()
+    sent = 0
+    for pid, lvl, title, body, client in alerts:
+        who = people.get(client or "")
+        if not who:
+            continue
+        e = M.alert_email(title, body, who["name"])
+        if e and who["settings"].get(e[3], True) is not False and mailer.send(who["email"], e[0], e[1], e[2]):
+            sent += 1
+    last = (now.replace(day=1) - __import__("datetime").timedelta(days=1)).strftime("%Y-%m")
+    label = datetime.strptime(last, "%Y-%m").strftime("%B %Y")
+    done = meta.setdefault("statements", {})
+    for name in names():
+        if done.get(name) == last:
+            continue
+        try:
+            prof = json.load(open(os.path.join(HERE, "profiles", name + ".json")))
+        except (OSError, ValueError):
+            continue
+        who = people.get(prof.get("client_user") or "")
+        folder = os.path.join(ROOT, "logs", "portfolio", name)
+        summary = month_summary(folder, last) if who else None
+        if not summary:
+            continue
+        page = X.monthly_statement(folder, last, "Ballastline practice account")
+        subject, html_body, text = M.statement_email(label, summary, who["name"])
+        if mailer.send(who["email"], subject, html_body, text, [(f"Ballastline-statement-{last}.html", page or "", "html")]):
+            done[name] = last
+            sent += 1
+    return sent
 
 
 def build_only(cloud, out):

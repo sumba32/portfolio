@@ -91,6 +91,18 @@ class Cloud:
                   {"finished_at": datetime.now(timezone.utc).isoformat(), "ok": ok, "checks": checks, "trades": trades,
                    "summary": summary[:2000], "error": (error or "")[:4000]}, prefer="return=minimal")
 
+    def contacts(self):
+        """{user id: {email, name, settings}} for emailing clients (read with the secret key; never published)."""
+        out = {}
+        c1, people = self._req("GET", "profiles?select=id,email,full_name")
+        c2, data = self._req("GET", "client_data?select=user_id,settings:data->settings")
+        for p in (people or []) if c1 == 200 else []:
+            out[p["id"]] = {"email": p.get("email") or "", "name": p.get("full_name") or "", "settings": {}}
+        for d in (data or []) if c2 == 200 else []:
+            if d.get("user_id") in out and isinstance(d.get("settings"), dict):
+                out[d["user_id"]]["settings"] = d["settings"]
+        return out
+
     # ------------------------------------------------------------ the bots' saved files (so they can run anywhere)
     def get_files(self):
         out, offset = {}, 0

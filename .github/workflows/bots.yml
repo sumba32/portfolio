@@ -32,6 +32,10 @@ jobs:
       TZ: America/Los_Angeles             # the bots' clock (checks after 7:15am Pacific)
       PORTFOLIO_SUPABASE_SECRET: ${{ secrets.PORTFOLIO_SUPABASE_SECRET }}
       PORTFOLIO_NTFY_TOPIC: ${{ secrets.PORTFOLIO_NTFY_TOPIC }}
+      PORTFOLIO_SMTP_USER: ${{ secrets.PORTFOLIO_SMTP_USER }}           # the business Gmail address (client emails)
+      PORTFOLIO_SMTP_PASSWORD: ${{ secrets.PORTFOLIO_SMTP_PASSWORD }}   # its 16-character app password
+      PORTFOLIO_ALPACA_KEY_ID: ${{ secrets.PORTFOLIO_ALPACA_KEY_ID }}   # optional backup prices
+      PORTFOLIO_ALPACA_SECRET_KEY: ${{ secrets.PORTFOLIO_ALPACA_SECRET_KEY }}
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v5
