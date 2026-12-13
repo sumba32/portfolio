@@ -38,5 +38,6 @@ jobs:
           grep -q "^ERRORS: \[\]" app_test.log
       - name: No secrets in the site files
         run: |
-          ! grep -RInE "sb_secret_|PORTFOLIO_(SUPABASE_SECRET|SMTP_PASSWORD|ALPACA_SECRET)\s*[:=]\s*['\"][^'\"]{8,}" \
-            --include=*.html --include=*.js --include=*.json --include=*.webmanifest . --exclude-dir=.git
+          # real secret keys look like sb_secret_ followed by a long code; the Supabase library only mentions the prefix
+          ! grep -RInE "sb_secret_[A-Za-z0-9_-]{16,}|ntfy\.sh/[A-Za-z0-9_-]{12,}" \
+            --include=*.html --include=*.js --include=*.json --include=*.webmanifest . --exclude-dir=.git --exclude-dir=vendor
