@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 
 from portfolio_bot import portfolio_dashboard as PD  # noqa: E402
 
-NAME = "Portfolio Command"
+NAME = "Ballastline"
 BG = "#05090E"
 
 SW = """// Network first, so the app always shows the newest numbers; the saved copy is only for when offline.
@@ -52,7 +52,7 @@ def build(out, profiles=None):
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as f:
         f.write(html)
     with open(os.path.join(out, "manifest.json"), "w") as f:
-        json.dump({"name": NAME, "short_name": "Portfolio", "start_url": "./", "scope": "./", "display": "standalone",
+        json.dump({"name": NAME, "short_name": "Ballastline", "start_url": "./", "scope": "./", "display": "standalone",
                    "background_color": BG, "theme_color": BG,
                    "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
                              {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}, f, indent=1)

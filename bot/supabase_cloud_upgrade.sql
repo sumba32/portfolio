@@ -1,4 +1,4 @@
--- Portfolio Command: cloud bots + admin upgrade.
+-- Ballastline: cloud bots + admin upgrade.
 -- Paste ALL of this into Supabase -> SQL Editor -> New query -> Run. Safe to run again.
 
 -- ---------------------------------------------------------------- the bots' saved files (only the bot's secret key can touch them)

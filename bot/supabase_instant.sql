@@ -1,4 +1,4 @@
--- Portfolio Command: instant wake-up. When a client approves trades, an admin sends a command, or a new client
+-- Ballastline: instant wake-up. When a client approves trades, an admin sends a command, or a new client
 -- funds their account, the database asks GitHub to start a bot run right away (usually done in about a minute)
 -- instead of waiting for the next 15-minute run. The 15-minute schedule stays on as the backup.
 --
@@ -40,7 +40,7 @@ begin
     url := 'https://api.github.com/repos/sumba32/portfolio/actions/workflows/bots.yml/dispatches',
     body := '{"ref": "main"}'::jsonb,
     headers := jsonb_build_object('Authorization', 'Bearer ' || tok, 'Accept', 'application/vnd.github+json',
-                                  'X-GitHub-Api-Version', '2022-11-28', 'User-Agent', 'portfolio-command',
+                                  'X-GitHub-Api-Version', '2022-11-28', 'User-Agent', 'ballastline',
                                   'Content-Type', 'application/json'),
     timeout_milliseconds := 5000);
 exception when others then

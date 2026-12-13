@@ -453,7 +453,7 @@ class H(BaseHTTPRequestHandler):
         if u.path in ("/", "/index.html"):
             return self._send(200, open(os.path.join(HERE, "dashboard.html"), encoding="utf-8").read(), "text/html; charset=utf-8")
         if u.path == "/manifest.json":
-            return self._send(200, json.dumps({"name": "Portfolio Command", "short_name": "Portfolio", "start_url": "/",
+            return self._send(200, json.dumps({"name": "Ballastline", "short_name": "Ballastline", "start_url": "/",
                                                "display": "standalone", "background_color": "#05090E", "theme_color": "#05090E",
                                                "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}]}),
                               "application/manifest+json")

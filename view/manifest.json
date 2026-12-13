@@ -1,6 +1,6 @@
 {
- "name": "Portfolio Command",
- "short_name": "Portfolio",
+ "name": "Ballastline",
+ "short_name": "Ballastline",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
