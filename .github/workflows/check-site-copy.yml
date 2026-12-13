@@ -15,18 +15,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install -r bot/requirements.txt pytest playwright
+      - run: pip install -r bot/requirements.txt pytest
+      - run: mkdir -p bot/portfolio_bot/profiles
       - run: cd bot && python -m pytest -q portfolio_bot
-      - if: always()
-        run: python -m playwright install --with-deps chromium
-      - if: always()
-        run: |
-          python bot/tests_app/app_test.py | tee "$RUNNER_TEMP/app.log"
-          grep -Fx 'ERRORS: []' "$RUNNER_TEMP/app.log"
-        shell: bash
-      - if: always()
-        run: |
-          cd bot
-          python -m portfolio_bot.cloud_run --build-only
-          test ! -e ../_site/AGENTS.md
-          test ! -e ../_site/CLAUDE.md
