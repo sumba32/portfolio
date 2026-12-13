@@ -40,6 +40,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `bot/research/plan_rules_test.py` | The backtest that chose the plan rules. |
 | `bot/tests_app/app_test.py` | Browser test of the whole app against a fake database. |
 | `.github/workflows/bots.yml` | Schedule, secrets, and site deploy. |
+| `.github/workflows/checks.yml` | Runs both tests on every pull request. |
 
 ## Key facts
 - **Schedule:** every 15 min, weekdays ~5 AM–3 PM Pacific; every ~3 h otherwise. The bot's clock is `America/Los_Angeles`.
@@ -70,6 +71,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
    testimonials. The site must keep saying it's a test version and not a registered adviser.
 3. **Test before pushing:**
    - Bot: `cd bot && python -m pytest -q portfolio_bot` (all pass)
+   - Both run automatically on every pull request (`.github/workflows/checks.yml`).
    - App: `python bot/tests_app/app_test.py` (must end with `ERRORS: []`)
    - App syntax quick check: open the page and watch the console, or run the app test.
 4. **Pushing to `main` changes the live app and bot within minutes.** Never push to it directly: use a branch and a
@@ -81,29 +83,49 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 7. Ask the owners before changing billing, plan rules, security, email settings, or anything clients get charged or emailed.
 
 ## How we work as a team (people + AIs)
+Three AIs can work at the same time: **Sam's Claude Code**, **the partner's Claude Code**, and **Codex**. They never
+share a branch, so one can't break another's work in progress. Everything meets only in a pull request, where the
+automatic checks and a review happen before anything reaches `main`.
+
 Who does what by default (anyone can do anything, but this avoids collisions):
-| Who | Main job |
-|---|---|
-| Claude Code | The bot, database, emails, notifications, security, bigger features (`bot/`, `*.sql`, workflow). |
-| Codex (ChatGPT) | How the app looks and reads: design, layout, colors, wording (`index.html` styling, `sw.js`). Reviews Claude Code's pull requests. |
-| Claude Code reviews Codex's pull requests | so every change gets a second set of eyes from a different AI. |
-| Sam and partner | Pick what gets built, merge pull requests, run SQL, set secrets, talk to clients. |
+| Who | Main job | Branch names |
+|---|---|---|
+| Sam's Claude Code | The bot, trades, database, security (`bot/`, `*.sql`, workflows) | `claude-sam/<task>` |
+| Partner's Claude Code | Features and admin tools in the app's logic (`index.html` script parts), emails, notifications | `claude-partner/<task>` |
+| Codex (ChatGPT) | How the app looks and reads: design, layout, colors, wording (`index.html` `<style>` and text, `sw.js`) | `codex/<task>` |
+| Sam and partner | Pick what gets built, merge pull requests, run SQL, set secrets, talk to clients | — |
+Whoever didn't write a pull request reviews it: Claude reviews Codex's, and Codex (or the other Claude) reviews Claude's.
+
+**Not stepping on each other**
+- **Claim before you start.** Every task is a GitHub Issue. Before working, check nobody else is assigned or has
+  commented "working on this", then assign it with your label (`claude-sam`, `claude-partner`, `codex`) and comment.
+  If it's already claimed, pick something else.
+- **One owner per area at a time.** If an open pull request already changes the same part of a file (say the
+  Home screen in `index.html`, or `cloud_run.py`), don't start a second change there. Wait for it to merge, or
+  ask the owners. In `index.html`, design changes stay in the `<style>` block and wording; logic changes stay in
+  the script. Git merges different parts of the same file on its own.
+- **Branch from the latest `main`, every time**, and keep pull requests small, so they merge in hours, not days.
+- **The checks are the referee.** `.github/workflows/checks.yml` runs both tests on every pull request. Red means
+  it can't be merged. Don't weaken or skip it.
+- **`sw.js` version:** each pull request that changes the app sets `pf-vN` to one more than `main`'s number at
+  the time. If two collide, whoever merges second takes `main`'s number + 1 while fixing the conflict.
+- **Database and secrets are shared and live.** Only one SQL change in flight at a time, and only the owners run it.
+  Never change the live database, secrets, or the running bot from an AI session.
 
 The workflow, every time:
 1. **Work comes from GitHub Issues.** Start of a session: read this file, then look at open issues. Work on the one
-   the owner names, or suggest the most important one and wait. Comment "working on this" on the issue so nobody
-   else picks it up. One issue per session.
-2. **Never push to `main`.** Branch from the latest `main`, named `claude/<short-task>` or `chatgpt/<short-task>`.
-3. **Stay in your lane.** Only change files the issue needs. If you must touch the other tool's area, say so in the PR.
+   the owner names, or suggest the most important unclaimed one and wait. Claim it (see above). One issue per session.
+2. **Never push to `main`.** Branch from the latest `main` using your branch name above.
+3. **Stay in your lane.** Only change files the issue needs. If you must touch another worker's area, say so in the PR.
 4. **Small pull requests.** One issue per PR. The description says, in plain words: what changed, why, how it was
    tested, what the owners must do (SQL to run, secrets to add), and anything risky. Link the issue ("Closes #12").
-5. **Done means:** both tests pass, the `sw.js` version is bumped if the app changed, this file is updated if
+5. **Done means:** the checks are green, the `sw.js` version is bumped if the app changed, this file is updated if
    anything here became untrue, and screenshots are attached for anything visible.
 6. **Reviewing:** when asked to review a PR, check it against this file's rules (keys, practice-money wording, plain
    words, tests, scope). Leave specific comments; approve only if you'd merge it yourself.
 7. **When `main` moves under you:** update your branch from `main`, fix conflicts, rerun the tests, then ask for review again.
 8. **Leave things better:** at the end of each session, list up to 3 improvements you noticed (bugs, confusing
-   screens, missing tests, risks) and open them as issues with clear titles. Don't fix them in the same PR.
+   screens, missing tests, risks) and open them as unclaimed issues with clear titles. Don't fix them in the same PR.
 9. **Never guess about money, law or security.** Check current sources, say what you checked, and ask the owners
    before acting on anything that affects clients, fees, emails or access.
 
