@@ -130,6 +130,8 @@ The workflow, every time:
    before acting on anything that affects clients, fees, emails or access.
 
 ## Gotchas
+- `main` is protected (pull request + green Checks required). The bot's 30-day keepalive commit may be blocked by
+  that; it's harmless (`|| true`), because merged pull requests also keep the schedule alive.
 - GitHub Pages deploys from the workflow (Settings → Pages → Source = GitHub Actions). A plain commit by the bot's
   own token doesn't deploy, which is why the workflow uploads the site itself.
 - `README.md` mentions secret names, so it is deliberately not published with the site.
