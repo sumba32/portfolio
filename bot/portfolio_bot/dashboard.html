@@ -11,6 +11,18 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Portfolio">
 <meta name="theme-color" content="#05090E">
+<script>
+function applyAppearance(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f3f7fb" : "#05090E";
+}
+let appearance = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+try {
+  const saved = localStorage.getItem("ballastline.theme");
+  if (saved === "light" || saved === "dark") appearance = saved;
+} catch {}
+applyAppearance(appearance);
+</script>
 <style>
   :root{
     color-scheme:dark;
@@ -235,6 +247,30 @@ body:has(.tape[style*="none"]) .tabs{top:0}
 @media(max-width:700px){.top #checked{display:block;width:100%}}
 @media(max-width:960px){.summary{grid-template-columns:1fr}.allocation{justify-content:start}.weights{max-width:480px}}
 @media(max-width:560px){.wheel{width:112px}.allocation{flex-direction:column;gap:8px}.weights{width:100%}.weight{padding:7px 0}.card{padding:16px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi b{font-size:17px}.kpi{padding:12px}.tabs button{padding:13px 10px}.chartTop label{min-height:40px}.top #checked{display:block;font-size:13px;width:100%}}
+
+#themeSwitch{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:4px 12px;justify-content:center;font:600 14px var(--head);background:var(--panel)}
+#themeSwitch svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round}
+[data-theme=dark] .moon,[data-theme=light] .sun{display:none}
+.top .checked{margin-right:auto}
+:root{--range:#1d3a44;--wash:rgba(59,227,212,.2)}
+:root[data-theme=light]{
+ color-scheme:light;--bg:#f3f7fb;--panel:#fff;--panel2:#eef4fa;--ink:#0c213c;--dim:#425871;--faint:#526780;
+ --line:#d6e1ed;--line2:#b5c9db;--track:#dce7f2;--well:#e4f3f8;--cy:#006e81;--up:#00704c;--hot:#b62547;
+ --amber:#935000;--violet:#6246c7;--c1:#00869a;--c2:#7053cf;--c3:#d68613;--c4:#ce4274;--c5:#218456;
+ --range:#cee8f1;--wash:rgba(0,113,145,.17)
+}
+[data-theme=light] body{background-image:radial-gradient(ellipse at 78% 0%,#deedf9,transparent 58%)}
+[data-theme=light] .summary{background:radial-gradient(ellipse at 92% 0%,#d7f5f5,transparent 60%),linear-gradient(120deg,#fff,#edf5fd)}
+[data-theme=light] :is(.card,.summary,.kpi){box-shadow:0 8px 26px #173c690b}
+[data-theme=light] :is(.wheel span,.chip,.seg,.tape,.tabs){background:var(--panel)}
+[data-theme=light] .wheel{box-shadow:0 0 0 6px #ffffff85,0 10px 24px #135f8115}
+[data-theme=light] :is(.weight,.headline){border-color:var(--line)}
+[data-theme=light] #periods button:is(:hover,[aria-pressed=true]){background:var(--well);border-color:#aed5e0}
+[data-theme=light] :is(.btn.yes,.stop.on,.seg button.auto[aria-pressed=true]){color:white;box-shadow:none}
+[data-theme=light] .msg.bad{color:var(--hot)}
+[data-theme=light] .term{background:var(--panel2);color:var(--ink)}
+[data-theme=light] .headline.attn{text-shadow:none}
+@media(max-width:560px){.top{gap:9px}.brand{margin-right:auto}.top #checked{order:5}.top .viewbtn{font-size:13px;min-height:42px}.top #themeSwitch{order:-1}.top .brand{order:-2}}
 </style>
 </head>
 <body>
@@ -244,6 +280,10 @@ body:has(.tape[style*="none"]) .tabs{top:0}
     <div class="brand"><span class="pulse"></span>Ballastline</div>
     <div class="who" id="who" role="tablist" aria-label="Portfolio"></div>
     <span class="checked" id="checked"></span>
+    <button type="button" class="viewbtn" id="themeSwitch">
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg>
+      <span id="themeLabel"></span></button>
     <button class="viewbtn" id="viewbtn" aria-pressed="false">Simple view</button>
     <a class="viewbtn" id="opslink" href="/admin" style="text-decoration:none">Ops terminal</a>
     <button class="stop" id="stop"></button>
@@ -407,7 +447,7 @@ function lastCard(d) {
       </div></div>
     <p class="say" id="lastsay"></p>
     <canvas class="chart" id="fan" style="height:170px;margin-top:8px" role="img" aria-label="Range of possible values over time"></canvas>
-    <div class="key"><span style="--c:var(--cy)">Middle outcome</span><span style="--c:#1d3a44">Bad (1 in 10) to good (9 in 10)</span></div></section>`;
+    <div class="key"><span style="--c:var(--cy)">Middle outcome</span><span style="--c:var(--range)">Bad (1 in 10) to good (9 in 10)</span></div></section>`;
 }
 function crashCard(d) {
   const I = d.insights || {}; if (!I.stress) return "";
@@ -560,7 +600,7 @@ function cashCard(d) {
     <p class="lede">Type an amount. The bot works out what to sell with the least tax while keeping the mix on target. ${d.mode === "shadow" ? "Then make those sells at Fidelity and transfer the cash." : ""} Advice only: nothing is sold from here.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <label class="sr" for="wamt" style="color:var(--dim);font-size:14px">Amount</label>
-      <input id="wamt" type="number" min="0" step="100" placeholder="5000" style="background:#03070B;border:1px solid var(--line2);color:var(--ink);border-radius:8px;padding:10px 12px;font:600 15px var(--mono);width:160px">
+      <input id="wamt" type="number" min="0" step="100" placeholder="5000" style="background:var(--panel2);border:1px solid var(--line2);color:var(--ink);border-radius:8px;padding:10px 12px;font:600 15px var(--mono);width:160px">
       <button class="btn yes" id="wgo">Plan it</button></div>
     <div id="wout" style="margin-top:12px"></div></section>`;
 }
@@ -654,7 +694,8 @@ function showLast(r) {
     (r.safe_spend ? `Without guardrails, up to <b>${usd(r.safe_spend)}/month</b> lasted in 9 of 10 futures. ` : "") +
     (r.recent_success != null ? `<br><span class="dim">Tougher test, if the future looks like 2000\u20132026 only: ${Math.round(r.recent_success * 100)}% lasted` +
       (r.recent_safe_spend ? `, safe spending ${usd(r.recent_safe_spend)}/month.` : ".") + `</span>` : "");
-  fan(r);
+  redrawFan = () => fan(r);
+  redrawFan();
 }
 function panicModal(d) {
   const P = (d.insights || {}).panic || [];
@@ -682,6 +723,23 @@ function term(lines) {
   const el = $("#term"); if (!el) return;
   el.innerHTML = (lines || []).map(l => { const cls = /ERROR|FAILED|BLOCKED/.test(l) ? "e" : /FILLED|dividend/.test(l) ? "f" : /plan:/.test(l) ? "p" : ""; return `<div class="${cls}">${esc(l)}</div>`; }).join("") || "<div>idle…</div>";
 }
+const tone = name => getComputedStyle(document.documentElement).getPropertyValue("--" + name).trim();
+let redrawReturn, redrawFan;
+function themeLabel() {
+  const label = appearance === "dark" ? "Light mode" : "Dark mode";
+  $("#themeLabel").textContent = label;
+  $("#themeSwitch").setAttribute("aria-label", "Switch to " + label.toLowerCase());
+}
+themeLabel();
+$("#themeSwitch").onclick = () => {
+  appearance = appearance === "dark" ? "light" : "dark";
+  try { localStorage.setItem("ballastline.theme", appearance); } catch {}
+  applyAppearance(appearance);
+  themeLabel();
+  if ($("#ch")) redrawReturn?.();
+  if ($("#fan")) redrawFan?.();
+};
+
 function summaryPanel(d) {
   const p = d.plan, [head, warning] = headline(d);
   const gain = p && d.last && d.last.deposits != null ? p.equity - Number(d.last.deposits) : null;
@@ -758,7 +816,8 @@ function chart(g) {
     $("#reading").textContent = label;
     history.value = i;
     history.setAttribute("aria-valuetext", label);
-    drawReturns(data, i);
+    redrawReturn = () => drawReturns(data, i);
+    redrawReturn();
   }
   history.oninput = () => inspect(+history.value);
   c.onpointermove = c.onpointerdown = e => {
@@ -774,26 +833,26 @@ function drawReturns(g, selected) {
   const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
   c.width = W * dpr; c.height = H * dpr;
   const x = c.getContext("2d"); x.scale(dpr, dpr);
-  x.font = "12px Consolas, monospace"; x.fillStyle = "#8CA3A6";
+  x.font = "12px Consolas, monospace"; x.fillStyle = tone("dim");
   if (g.length < 2) { x.fillText("Waiting for a second data point", 0, 24); return; }
   const all = g.flatMap(p => [p.bot, p.spy].filter(v => v != null).concat(p.tdf != null ? [p.tdf] : []));
   let lo = Math.min(...all, 1), hi = Math.max(...all, 1); const pad = (hi - lo) * 0.12 || 0.01; lo -= pad; hi += pad;
   const L = 52, R = 6, T = 10, B = 22, X = i => L + (W - L - R) * i / (g.length - 1), Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
-  x.strokeStyle = "rgba(59,227,212,.10)";
+  x.strokeStyle = tone("line");
   const dg = hi - lo < 0.06 ? 1 : 0;
   for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(W - R, Y(v)); x.stroke(); x.fillText(pct(v - 1, dg), 2, Y(v) + 4); }
   const f = s => new Date(s + "T12:00").toLocaleDateString([], {month: "short", day: "numeric"});
   x.fillText(f(g[0].date), L, H - 4); const e = f(g[g.length - 1].date); x.fillText(e, W - R - x.measureText(e).width, H - 4);
-  const grad = x.createLinearGradient(0, T, 0, H - B); grad.addColorStop(0, "rgba(59,227,212,.25)"); grad.addColorStop(1, "rgba(59,227,212,0)");
+  const grad = x.createLinearGradient(0, T, 0, H - B); grad.addColorStop(0, tone("wash")); grad.addColorStop(1, "rgba(59,227,212,0)");
   x.beginPath(); g.forEach((p, i) => i ? x.lineTo(X(i), Y(p.bot)) : x.moveTo(X(i), Y(p.bot))); x.lineTo(X(g.length - 1), H - B); x.lineTo(X(0), H - B); x.closePath(); x.fillStyle = grad; x.fill();
-  [["tdf", "#F2B84B", 1.5, 0], ["spy", "#9A8CFF", 1.5, 0], ["bot", "#3BE3D4", 2.6, 14]].forEach(([k, col, w, glow]) => {
+  [["tdf", tone("amber"), 1.5, 0], ["spy", tone("violet"), 1.5, 0], ["bot", tone("cy"), 2.6, appearance === "light" ? 0 : 10]].forEach(([k, col, w, glow]) => {
     const pts = g.map((p, i) => [i, p[k]]).filter(q => q[1] != null); if (pts.length < 2) return;
     x.save(); x.strokeStyle = col; x.lineWidth = w; x.shadowColor = col; x.shadowBlur = glow; x.lineJoin = "round"; x.beginPath();
     pts.forEach(([i, v], j) => j ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); x.stroke(); x.restore();
   });
   const px = X(selected), py = Y(g[selected].bot);
-  x.strokeStyle = "#93bfc9"; x.setLineDash([3,4]); x.beginPath(); x.moveTo(px,T); x.lineTo(px,H-B); x.stroke();
-  x.fillStyle = "#3BE3D4"; x.beginPath(); x.arc(px,py,5,0,2*Math.PI); x.fill();
+  x.strokeStyle = tone("dim"); x.setLineDash([3,4]); x.beginPath(); x.moveTo(px,T); x.lineTo(px,H-B); x.stroke();
+  x.fillStyle = tone("cy"); x.beginPath(); x.arc(px,py,5,0,2*Math.PI); x.fill();
 }
 function fan(r) {
   const c = $("#fan"); if (!c) return;
@@ -802,11 +861,11 @@ function fan(r) {
   const x = c.getContext("2d"); x.scale(dpr, dpr);
   const n = r.p50.length, hi = Math.max(...r.p90, 1), L = 58, R = 6, T = 8, B = 18;
   const X = i => L + (W - L - R) * i / (n - 1), Y = v => T + (H - T - B) * (1 - v / hi);
-  x.font = "11px Consolas, monospace"; x.fillStyle = "#8CA3A6"; x.strokeStyle = "rgba(59,227,212,.10)";
+  x.font = "11px Consolas, monospace"; x.fillStyle = tone("dim"); x.strokeStyle = tone("line");
   for (let k = 0; k <= 3; k++) { const v = hi * k / 3; x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(W - R, Y(v)); x.stroke(); x.fillText(v >= 1e6 ? "$" + (v / 1e6).toFixed(1) + "M" : "$" + Math.round(v / 1000) + "k", 2, Y(v) + 4); }
   x.fillText("now", L, H - 3); const e = r.years + " yrs"; x.fillText(e, W - R - x.measureText(e).width, H - 3);
-  x.beginPath(); r.p90.forEach((v, i) => i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); for (let i = n - 1; i >= 0; i--) x.lineTo(X(i), Y(r.p10[i])); x.closePath(); x.fillStyle = "rgba(59,227,212,.13)"; x.fill();
-  x.save(); x.strokeStyle = "#3BE3D4"; x.lineWidth = 2.4; x.shadowColor = "#3BE3D4"; x.shadowBlur = 12; x.beginPath(); r.p50.forEach((v, i) => i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); x.stroke(); x.restore();
+  x.beginPath(); r.p90.forEach((v, i) => i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); for (let i = n - 1; i >= 0; i--) x.lineTo(X(i), Y(r.p10[i])); x.closePath(); x.fillStyle = tone("range"); x.fill();
+  x.save(); x.strokeStyle = tone("cy"); x.lineWidth = 2.4; x.shadowColor = tone("cy"); x.shadowBlur = appearance === "light" ? 0 : 10; x.beginPath(); r.p50.forEach((v, i) => i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); x.stroke(); x.restore();
 }
 
 if (STATIC) document.querySelector(".tape").style.display = "none";
