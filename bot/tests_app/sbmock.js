@@ -1,0 +1,80 @@
+// In-memory stand-in for supabase-js, for testing the app's flows without the network.
+(function(){
+const S = JSON.parse(localStorage.getItem("MOCKDB") || "null") || {users: [], profiles: [], client_data: [], portfolios: [], commands: [], requests: [], audit: [], session: null, factors: {}, seq: 1,
+  app_settings: [{key: "runner", value: "cloud"}, {key: "trading_paused", value: false}, {key: "announcement", value: {text: "", active: false}}, {key: "signup_mode", value: "open"}],
+  alerts: [], bot_runs: [{id: 1, started_at: new Date(Date.now() - 6e5).toISOString(), finished_at: new Date().toISOString(), runner: "cloud", ok: true, checks: 1, trades: 0, summary: "1 check(s), 0 trade(s)"}], invites: []};
+const persist = () => localStorage.setItem("MOCKDB", JSON.stringify(S));
+if (!S.portfolios.length && window.__SNAP) { S.portfolios.push({id: "dad_practice", label: "Practice portfolio", is_demo: true, snapshot: window.__SNAP, heartbeat: new Date().toISOString(), updated_at: new Date().toISOString()}); persist(); }
+const me = () => S.session && S.users.find(u => u.id === S.session.uid);
+const prof = () => me() && S.profiles.find(p => p.id === me().id);
+const admin = () => prof() && ["admin","owner"].includes(prof().role) && S.session.aal === "aal2";
+const canSee = (t, r) => { const u = me(); if (!u) return false;
+  if (t === "profiles") return r.id === u.id || admin(); if (t === "client_data") return r.user_id === u.id || admin();
+  if (t === "portfolios") return r.is_demo || r.client === u.id || admin(); if (t === "commands") return admin() || r.requested_by === u.id; if (t === "audit") return admin(); if (t === "requests") return r.user_id === u.id || admin();
+  if (t === "app_settings") return true; if (t === "alerts") return r.client === u.id || admin(); if (t === "bot_runs" || t === "invites") return admin(); return false; };
+window.__mockAlert = (email, title, level) => { const u = S.users.find(x => x.email === email); S.alerts.push({id: S.seq++, created_at: new Date().toISOString(), portfolio_id: "client_x", client: u ? u.id : null, level: level || "info", title, body: "test body", seen: false}); persist(); };
+window.__mockDB = () => S;
+const audit = (action, target, detail) => S.audit.push({id: S.seq++, at: new Date().toISOString(), actor_email: me() && me().email, action, target, detail});
+function Q(t) { this.t = t; this.f = []; this.op = "select"; this.single = false; this.lim = 1e9; this.ord = null; }
+Q.prototype.select = function(){ return this; };
+window.__mockAddClientPortfolio = (email) => { const u = S.users.find(x => x.email === email); const snap = JSON.parse(JSON.stringify(window.__SNAP)); snap.plan.status = "pending approval"; snap.plan.orders = [{side: "buy", symbol: "VTI", dollars: 8800, reason: "Invest cash: US stocks is underweight"}]; snap.plan.equity = 20000; snap.last = {deposits: 20000, equity: 20000}; snap.growth = []; snap.trades = [];
+  S.portfolios.push({id: "client_x", label: "Practice account", is_demo: false, client: u.id, snapshot: snap, heartbeat: new Date().toISOString(), updated_at: new Date().toISOString()}); persist(); };
+Q.prototype.eq = function(k, v){ this.f.push(r => r[k] === v); return this; };
+Q.prototype.order = function(k, o){ this.ord = [k, !o || o.ascending !== false]; return this; };
+Q.prototype.limit = function(n){ this.lim = n; return this; };
+Q.prototype.in = function(k, vs){ this.f.push(r => vs.includes(r[k])); return this; };
+Q.prototype.delete = function(){ this.op = "delete"; return this; };
+Q.prototype.maybeSingle = function(){ this.single = true; return this; };
+Q.prototype.upsert = function(row){ this.op = "upsert"; this.row = row; return this; };
+Q.prototype.insert = function(row){ this.op = "insert"; this.row = row; return this; };
+Q.prototype.update = function(row){ this.op = "update"; this.row = row; return this; };
+Q.prototype.then = function(res, rej){ return Promise.resolve(this.run()).then(res, rej); };
+Q.prototype.run = function(){
+  const T = S[this.t], u = me();
+  if (!u) return {data: null, error: {message: "not signed in"}};
+  if (this.op === "upsert") { if (this.row.user_id !== u.id) return {error: {message: "new row violates row-level security policy"}}; const i = T.findIndex(r => r.user_id === this.row.user_id); if (i >= 0) T[i] = this.row; else T.push(this.row); audit("client update", u.id, ""); persist(); return {data: null, error: null}; }
+  if (this.op === "insert") {
+    if (this.t === "commands") { const own = ["approve","reject"].includes(this.row.action) && S.portfolios.some(p => p.id === this.row.portfolio_id && p.client === u.id);
+      if (!admin() && !own) return {error: {message: "new row violates row-level security policy for table \"commands\""}}; T.push(Object.assign({id: S.seq++, status: "pending", requested_by: u.id, requested_email: u.email, requested_at: new Date().toISOString()}, this.row)); audit("command " + this.row.action, this.row.portfolio_id, this.row.value || ""); }
+    else if (this.t === "requests") T.push(Object.assign({id: S.seq++, user_id: u.id, status: "pending", created_at: new Date().toISOString()}, this.row));
+    else if (this.t === "invites") { if (!admin()) return {error: {message: "new row violates row-level security policy for table \"invites\""}}; T.push(Object.assign({created_at: new Date().toISOString(), created_by: u.email}, this.row)); audit("invite insert", this.row.code, this.row.note || ""); }
+    persist(); return {data: null, error: null}; }
+  if (this.op === "delete") { if (!admin()) return {error: {message: "rls"}}; S[this.t] = T.filter(r => !this.f.every(f => f(r))); persist(); return {data: null, error: null}; }
+  if (this.op === "update" && this.t === "alerts" && !admin()) { T.filter(r => r.client === u.id && this.f.every(f => f(r))).forEach(r => Object.assign(r, {seen: !!this.row.seen})); persist(); return {data: null, error: null}; }
+  if (this.op === "update" && this.t === "app_settings" && admin()) { T.filter(r => this.f.every(f => f(r))).forEach(r => { r.value = this.row.value; audit("setting", r.key, JSON.stringify(r.value)); }); persist(); return {data: null, error: null}; }
+  if (this.op === "update") { if (!admin()) return {error: {message: "rls"}}; T.filter(r => this.f.every(f => f(r))).forEach(r => Object.assign(r, this.row)); persist(); return {data: null, error: null}; }
+  let rows = T.filter(r => canSee(this.t, r) && this.f.every(f => f(r)));
+  if (this.ord) { const [k, asc] = this.ord; rows = rows.slice().sort((a, b) => (a[k] > b[k] ? 1 : -1) * (asc ? 1 : -1)); }
+  rows = rows.slice(0, this.lim);
+  return {data: this.single ? rows[0] || null : rows, error: null};
+};
+const listeners = [];
+const client = {
+  from: t => new Q(t),
+  rpc: async (fn, a) => { if (fn !== "set_role") return {error: {message: "no fn"}};
+    if (!(prof() && prof().role === "owner" && S.session.aal === "aal2")) return {error: {message: "Only the owner, signed in with a two-step code, can change roles."}};
+    const p = S.profiles.find(x => x.email.toLowerCase() === a.p_email.toLowerCase()); if (!p) return {error: {message: "No account with that email yet. They need to sign up first."}};
+    if (p.id === me().id) return {error: {message: "You cannot change your own role."}}; p.role = a.p_role; audit("set role", a.p_email, a.p_role); persist(); return {data: "ok", error: null}; },
+  auth: {
+    getSession: async () => ({data: {session: S.session ? {user: me()} : null}}),
+    signUp: async ({email, password, options}) => { if (S.users.find(u => u.email === email)) return {error: {message: "User already registered"}};
+      const mode = (S.app_settings.find(r => r.key === "signup_mode") || {}).value || "open";
+      if (email !== "electrichockey10@gmail.com" && mode !== "open") { const iv = S.invites.find(i => i.code === (options.data.invite || "") && i.uses_left > 0);
+        if (mode === "closed" || !iv) return {data: {}, error: {message: "Database error saving new user"}}; iv.uses_left -= 1; }
+      const u = {id: "u" + (S.seq++), email, user_metadata: options.data}; S.users.push(u);
+      S.profiles.push({id: u.id, email, full_name: options.data.full_name, role: email === "electrichockey10@gmail.com" ? "owner" : "client", created_at: new Date().toISOString()});
+      S.session = {uid: u.id, aal: "aal1"}; persist(); return {data: {session: {user: u}, user: u}, error: null}; },
+    signInWithPassword: async ({email}) => { const u = S.users.find(x => x.email === email); if (!u) return {error: {message: "Invalid login credentials"}}; S.session = {uid: u.id, aal: "aal1"}; persist(); listeners.forEach(f => f("SIGNED_IN")); return {data: {}, error: null}; },
+    signOut: async () => { S.session = null; persist(); return {error: null}; },
+    resetPasswordForEmail: async () => ({error: null}), updateUser: async () => ({error: null}),
+    onAuthStateChange: f => { listeners.push(f); return {data: {subscription: {unsubscribe(){}}}}; },
+    mfa: {
+      getAuthenticatorAssuranceLevel: async () => ({data: {currentLevel: S.session ? S.session.aal : null, nextLevel: S.session && (S.factors[S.session.uid] || []).some(f => f.status === "verified") ? "aal2" : "aal1"}}),
+      listFactors: async () => { const f = S.factors[S.session.uid] || []; return {data: {all: f, totp: f.filter(x => x.status === "verified")}}; },
+      enroll: async () => { const f = {id: "f" + (S.seq++), status: "unverified"}; (S.factors[S.session.uid] = S.factors[S.session.uid] || []).push(f); persist();
+        return {data: {id: f.id, totp: {qr_code: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'/>", secret: "JBSWY3DPEHPK3PXP"}}}; },
+      unenroll: async ({factorId}) => { S.factors[S.session.uid] = (S.factors[S.session.uid] || []).filter(f => f.id !== factorId); persist(); return {}; },
+      challengeAndVerify: async ({factorId, code}) => { if (code !== "123456") return {error: {message: "Invalid TOTP code"}}; const f = (S.factors[S.session.uid] || []).find(x => x.id === factorId); f.status = "verified"; S.session.aal = "aal2"; persist(); return {data: {}, error: null}; },
+    }}};
+window.supabase = {createClient: () => client};
+})();

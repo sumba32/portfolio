@@ -1,24 +1,96 @@
-# Ballastline: guide for anyone working on this repo (people, Claude, ChatGPT/Codex)
+# Ballastline: project guide (for people, Claude, and ChatGPT/Codex)
 
-Ballastline is a long-term investing app: clients answer risk questions, get a stock/bond mix, and a bot keeps their
-account on that mix (rebalancing, tax-aware, approve-every-trade option). **Practice money only right now.** No real
-money moves until the company is a registered investment adviser.
+Read this first. It's the shared memory of the project.
+
+## What it is
+Ballastline is a long-term investing app for everyday people. A client answers 17 questions, gets a stock/bond mix,
+and a bot keeps their account on that mix: rebalancing, tax-aware selling, a mix that changes with age, and an
+"ask me first" option where nothing trades without their OK.
+
+**Status: test version, practice money only.** Every account is pretend money with real prices. Nothing real is
+bought or sold. Real money needs (1) the company registered as an investment adviser (California: Form ADV via IARD,
+Series 65 for the owner) and (2) a brokerage API. **Don't build real-money trading** until the owners say both are done.
+
+- Live app: https://sumba32.github.io/portfolio/ (installable on phones: Share → Add to Home Screen)
+- Owners: Sam (the owner account in the app is set by email in the database, `owner_email()`) and his partner.
+- Company: the owners' LLC, doing business as Ballastline (planned).
+- The people running this don't code. Explain things in plain words, give exact clicks, and do the work yourself where you can.
 
 ## How it fits together
-- `index.html`: the whole client + admin app (one file, no build step). Hosted on GitHub Pages: https://sumba32.github.io/portfolio/
-- `sw.js`: offline cache. **Bump the `pf-vN` version** whenever you change the app, or phones keep the old one.
-- `bot/portfolio_bot/`: the Python bot. `cloud_run.py` is one run; `engine.py` decides trades; `cloud_sync.py` talks to the database.
-- `.github/workflows/bots.yml`: runs the bot on GitHub every 15 min on weekdays (every ~3 h otherwise) and deploys the site.
-- Database: Supabase (accounts, client answers, portfolios, commands, alerts). SQL files are in `bot/*.sql`.
-- Clients only ever see their own data (row-level security). Admin powers need a two-step code.
+```
+phone/browser ──> index.html (GitHub Pages) ──> Supabase (accounts, answers, portfolios, commands, alerts)
+                                                    ^            |
+GitHub Actions (every 15 min weekdays) ─> bot ──────┘            └─ instant wake-up: a new command or a newly funded
+  loads its files from Supabase, runs checks/trades,                client makes Supabase start a GitHub run right away
+  saves files back, emails clients, deploys the site
+```
+| Path | What it is |
+|---|---|
+| `index.html` | The whole client + admin app. One file, no build step. Uses `vendor/supabase-*.js`. |
+| `sw.js` | Offline cache. **Bump `pf-vN` every time you change the app**, or phones keep the old version. |
+| `app.webmanifest`, `view/icon*.png` | App name and icon for "Add to Home Screen". |
+| `view/` | Read-only public dashboard of the example practice portfolio. Rebuilt by the bot. |
+| `bot/portfolio_bot/cloud_run.py` | One bot run (the entry point GitHub calls). |
+| `bot/portfolio_bot/engine.py` | Decides trades (bands, taxes, wash sales, safety limits). |
+| `bot/portfolio_bot/run_portfolio.py` | The daily check and placing approved trades. |
+| `bot/portfolio_bot/cloud_sync.py` | Talks to Supabase: commands, snapshots, clients, test clients, saved files. |
+| `bot/portfolio_bot/mailer.py` | Client emails (trade alerts, opt-in weekly summary, monthly statements) via Gmail. |
+| `bot/portfolio_bot/brokers.py` | Practice broker + prices (Yahoo, with Alpaca as backup). |
+| `bot/*.sql` | Database setup. `supabase_cloud_upgrade.sql` then `supabase_instant.sql` (already run). |
+| `bot/research/plan_rules_test.py` | The backtest that chose the plan rules. |
+| `bot/tests_app/app_test.py` | Browser test of the whole app against a fake database. |
+| `.github/workflows/bots.yml` | Schedule, secrets, and site deploy. |
+
+## Key facts
+- **Schedule:** every 15 min, weekdays ~5 AM–3 PM Pacific; every ~3 h otherwise. The bot's clock is `America/Los_Angeles`.
+  Daily check after 7:15 AM. A check stays "due" until it happens that day, so late or skipped GitHub runs catch up.
+- **Where the bots' memory lives:** Supabase table `bot_files` (profiles, state, trades, logs). Runners are stateless.
+  `app_settings.runner` = `cloud` (normal) or `pc` (Sam's old PC setup; `move_to_cloud.bat` / `move_to_pc.bat` switch).
+- **Database tables:** `profiles` (role: client/admin/owner), `client_data` (answers, plan, settings), `portfolios`
+  (snapshot per bot), `commands` (app → bot), `alerts`, `requests`, `bot_runs`, `app_settings`, `invites`, `audit`.
+  Row-level security everywhere: clients see only their own rows. Admin powers need a two-step code (aal2).
+- **Client bots:** made automatically when a client funds their practice account (`client_<id>` profiles, max 30).
+  Admin → More tools → Test clients makes/removes 10 pretend clients (`test_*`, no logins, no emails).
+- **Plan rules** (in `mixFor` in `index.html`): need from the timeline (90% stocks until 20 years out, 60% at
+  retirement, rising to 80% over the first 10 retired years), lowered by capacity caps (money needed soon, no
+  emergency fund, unsteady income, "keep what I have") and comfort caps (crash answers). The lowest wins. A third of
+  stocks are international. Re-figured from the client's age each time they open the app. Chosen by testing 84 paths
+  on 1871–2026 data; **re-run the backtest before changing them** and explain the result in plain numbers.
+- **Fees (planned, not charged):** 0.25%/yr capped at $1,400, quarterly. A flat monthly fee is an option in billing.
+- **Secrets** (names only; values live in GitHub → Settings → Secrets → Actions, never in the repo):
+  `PORTFOLIO_SUPABASE_SECRET`, `PORTFOLIO_SMTP_USER`, `PORTFOLIO_SMTP_PASSWORD`, optional `PORTFOLIO_NTFY_TOPIC`,
+  `PORTFOLIO_ALPACA_KEY_ID`, `PORTFOLIO_ALPACA_SECRET_KEY`. The Supabase publishable key in `index.html` is public by design.
+- **Email:** sign-up emails go through Supabase's SMTP settings (Gmail `ballastline.app@gmail.com` + app password);
+  bot emails use the SMTP secrets above. Error "535 Username and Password not accepted" = wrong username or app password.
 
 ## Rules
-1. **Never put keys, passwords or tokens in the repo.** They live in GitHub → Settings → Secrets, and in Supabase.
-2. **Practice money only.** Don't add real-money trading, and don't publish performance claims or "beats the market" copy.
-3. **Run the tests before pushing:** `cd bot && python -m pytest -q portfolio_bot` (should all pass).
-4. Pushing to `main` changes the live app and the live bot. For anything big, use a branch + pull request so the other person reviews it.
-5. Plan rules (the stock/bond mix) were chosen by backtest (`bot/research/plan_rules_test.py`). Re-run it before changing them.
-6. Keep wording plain: clients aren't finance people.
+1. **Never put keys, passwords, tokens, account numbers, or the dashboard key in the repo or the site.** The site
+   build refuses to publish if it finds forbidden strings (`build_site.FORBIDDEN`). Don't weaken that check.
+2. **Practice money only.** No real trading, no performance promises, no "beats the market" claims, no
+   testimonials. The site must keep saying it's a test version and not a registered adviser.
+3. **Test before pushing:**
+   - Bot: `cd bot && python -m pytest -q portfolio_bot` (all pass)
+   - App: `python bot/tests_app/app_test.py` (must end with `ERRORS: []`)
+   - App syntax quick check: open the page and watch the console, or run the app test.
+4. **Pushing to `main` changes the live app and bot within minutes.** Use a branch + pull request for anything
+   bigger than a text fix, and let the other owner review it. Pull first: the bot itself commits `bot/keepalive.txt`
+   about every 30 days, so `main` can move without you.
+5. **Database changes go in a new `bot/*.sql` file** that is safe to run twice (`if not exists`, `drop policy if exists`),
+   and the owners paste it into Supabase → SQL Editor. Keep row-level security on for every table.
+6. **Plain words for clients.** No jargon on screens or in emails. Explain what happens next and what to do.
+7. Ask the owners before changing billing, plan rules, security, email settings, or anything clients get charged or emailed.
 
-## Owners
-Sam (owner) and partner. Ask in the group chat before changing billing, plan rules, security or email settings.
+## Gotchas
+- GitHub Pages deploys from the workflow (Settings → Pages → Source = GitHub Actions). A plain commit by the bot's
+  own token doesn't deploy, which is why the workflow uploads the site itself.
+- `README.md` mentions secret names, so it is deliberately not published with the site.
+- Supabase free plan: built-in email allows 2/hour; that's why custom Gmail SMTP is set up.
+- iPhone home-screen icons don't update after a rename; people re-add the app. Everything inside the app updates.
+- Yahoo prices can fail from cloud servers; the bot retries, then uses Alpaca if those secrets exist, else waits a run.
+
+## What's next (ideas, not commitments)
+- Phone notifications when the app is closed (web push).
+- App Store / Google Play versions (wrap with Capacitor; needs a company developer account and a D-U-N-S number).
+- Move bots to an always-on server before real money (seconds instead of a minute or two).
+- Before public marketing: keep backtests/returns behind sign-in, and have a compliance consultant review the site.
+- Registration as an investment adviser, then a brokerage API for real accounts.
