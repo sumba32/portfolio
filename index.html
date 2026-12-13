@@ -88,11 +88,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   <main id="view"><p class="dim">Loading…</p></main>
 </div>
 <nav class="tabs" id="tabs" aria-label="Main" hidden></nav>
+<script src="vendor/supabase-2.119.2.js"></script>
 <script>
 {
 /* ======================================================= config: the parts you set when the business is real */
 const CFG = {
-  mode: "demo",                                  // "demo" now; "live" once logins + a broker are connected
+  mode: "test",                                  // "demo" = no logins (this browser only); "test" = real logins, practice money; "live" = real money
+  supabase: {url: "https://auuejxbdlpokmjyirtzc.supabase.co", key: "sb_publishable_HZ7bVmBxKPvsEOSHhnADrA_LP5-cWU8"},  // public by design
   firm: "Portfolio Command",
   support: "Support email goes here",            // your real support address
   states: "Not yet registered in any state",     // where you're registered to advise
@@ -109,17 +111,45 @@ const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(
 const COLORS = {"US stocks": "#3BE3D4", "World stocks": "#9A8CFF", "Bonds": "#F2B84B"};
 function toast(t) { const el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
 
-/* ======================================================= data: the client's own records (demo = this browser only) */
+/* ======================================================= data: the client's own records */
+// demo: kept in this browser. test/live: kept in the database, each person sees only their own (enforced by the database).
+const DB = CFG.mode !== "demo" && window.supabase && CFG.supabase.url ? window.supabase.createClient(CFG.supabase.url, CFG.supabase.key, {auth: {flowType: "implicit", persistSession: true, detectSessionInUrl: true}}) : null;
 const KEY = "pc_client_v1";
-let ME = load();
+let ME = DB ? {} : load(), USER = null, ROLE = "client", AAL = "aal1";
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(ME)); } catch (e) {} }
+let saveTimer = null;
+function save() {
+  if (!DB) { try { localStorage.setItem(KEY, JSON.stringify(ME)); } catch (e) {} return; }
+  if (!USER) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => { const {error} = await DB.from("client_data").upsert({user_id: USER.id, data: ME, updated_at: new Date().toISOString()}); if (error) toast("Couldn't save: " + error.message); }, 400);
+}
 function logChange(what) { (ME.history = ME.history || []).unshift({at: new Date().toISOString(), what}); ME.history = ME.history.slice(0, 200); save(); }
+const isAdmin = () => ROLE === "admin" || ROLE === "owner";
 
-let LIVE = null;   // the practice portfolio's real numbers, published by the bot after each check
+async function loadSession() {
+  if (!DB) return;
+  const {data: {session}} = await DB.auth.getSession();
+  USER = session ? session.user : null;
+  if (!USER) { ME = {}; ROLE = "client"; return; }
+  const [{data: prof}, {data: cd}, aal] = await Promise.all([
+    DB.from("profiles").select("email, full_name, role").eq("id", USER.id).maybeSingle(),
+    DB.from("client_data").select("data").eq("user_id", USER.id).maybeSingle(),
+    DB.auth.mfa.getAuthenticatorAssuranceLevel()]);
+  ROLE = prof ? prof.role : "client";
+  AAL = aal && aal.data ? aal.data.currentLevel : "aal1";
+  ME = cd && cd.data ? cd.data : {};
+  ME.profile = Object.assign({name: (prof && prof.full_name) || (USER.user_metadata || {}).full_name || "", email: USER.email, state: (USER.user_metadata || {}).state || ""}, ME.profile || {});
+}
+
+let LIVE = null;   // the practice portfolio's real numbers, uploaded by the bot after each check
 async function loadLive() {
-  try { const r = await fetch("view/data.json", {cache: "no-store"}); const j = await r.json(); LIVE = {updated: j.updated, d: (j.data || [])[0]}; }
-  catch (e) { LIVE = null; }
+  LIVE = null;
+  if (DB && USER) {
+    const {data} = await DB.from("portfolios").select("id, label, snapshot, heartbeat, updated_at").order("is_demo", {ascending: true}).limit(1);
+    if (data && data[0] && data[0].snapshot) LIVE = {updated: new Date(data[0].updated_at).toLocaleString(), d: data[0].snapshot, heartbeat: data[0].heartbeat};
+  }
+  if (!LIVE) { try { const r = await fetch("view/data.json", {cache: "no-store"}); const j = await r.json(); LIVE = {updated: j.updated, d: (j.data || [])[0]}; } catch (e) { LIVE = null; } }
   CFG.fees = Object.assign({}, DEFAULT_FEES, LIVE && LIVE.d && LIVE.d.billing ? LIVE.d.billing.config : {}, ME.fees || {});
 }
 
@@ -198,18 +228,84 @@ function feeText(f) {
        <p class="dim" style="font-size:14px">Charged ${esc(f.schedule)} ${f.timing === "arrears" ? "after each quarter ends" : "at the start of each quarter"}, with an itemized invoice every time. No trading fees, no fees to withdraw.</p>`;
 }
 function signup() {
+  const pr = ME.profile || {};
   $("#view").innerHTML = `<h1>Create your account</h1><p class="lede">Takes about 5 minutes. You can stop and come back.</p>
     <form id="f" class="card" novalidate>
-      <label class="f" for="nm">Full legal name</label><input id="nm" type="text" autocomplete="name" required value="${esc((ME.profile || {}).name || "")}">
-      <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required value="${esc((ME.profile || {}).email || "")}">
-      <label class="f" for="st">State you live in</label><input id="st" type="text" autocomplete="address-level1" required value="${esc((ME.profile || {}).state || "")}">
-      <label class="f" for="pw">Password</label><input id="pw" type="password" autocomplete="new-password" placeholder="${CFG.mode === "demo" ? "Not needed in the demo" : ""}" ${CFG.mode === "demo" ? "disabled" : ""}>
-      <p class="note">When it's live: sign-in with a password plus a code on your phone (two-step), and identity checks required by law before an account opens. The demo keeps everything in this browser only.</p>
-      <div style="margin-top:14px"><button class="btn go full" type="submit">Continue</button></div></form>`;
-  $("#f").onsubmit = e => { e.preventDefault();
+      <label class="f" for="nm">Full legal name</label><input id="nm" type="text" autocomplete="name" required value="${esc(pr.name || "")}">
+      <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required value="${esc(pr.email || "")}">
+      <label class="f" for="st">State you live in</label><input id="st" type="text" autocomplete="address-level1" required value="${esc(pr.state || "")}">
+      ${DB ? `<label class="f" for="pw">Password (at least 10 characters)</label><input id="pw" type="password" autocomplete="new-password" minlength="10" required>` : ""}
+      <p class="note">${DB ? "We'll email you a link to confirm it's you. You can add a two-step code in Settings (required for staff)." : "The demo keeps everything in this browser only."}</p>
+      <div style="margin-top:14px"><button class="btn go full" type="submit" id="go">Continue</button></div>
+      ${DB ? `<p class="note" style="text-align:center">Already have an account? <a href="#signin">Sign in</a></p>` : ""}</form>`;
+  $("#f").onsubmit = async e => { e.preventDefault();
     const nm = $("#nm").value.trim(), em = $("#em").value.trim(), st = $("#st").value.trim();
     if (!nm || !/^\S+@\S+\.\S+$/.test(em) || !st) { toast("Fill in your name, a valid email and your state."); return; }
-    ME.profile = {name: nm, email: em, state: st, created: ME.profile && ME.profile.created || today()}; logChange("Created account"); save(); location.hash = "#quiz/0"; };
+    if (!DB) { ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); save(); location.hash = "#quiz/0"; return; }
+    const pw = $("#pw").value; if (pw.length < 10) { toast("Use a password of at least 10 characters."); return; }
+    $("#go").disabled = true;
+    const {data, error} = await DB.auth.signUp({email: em, password: pw, options: {data: {full_name: nm, state: st}, emailRedirectTo: location.origin + location.pathname}});
+    $("#go").disabled = false;
+    if (error) { toast(error.message); return; }
+    if (!data.session) { $("#view").innerHTML = `<h1>Check your email</h1><p class="lede">We sent a confirmation link to <b>${esc(em)}</b>. Open it on this device to finish signing up.</p><a class="btn alt" href="#signin">Back to sign in</a>`; return; }
+    await afterSignIn(); ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); location.hash = "#quiz/0"; };
+}
+function signin() {
+  if (!DB) { if (ME.profile) location.hash = "#home"; else $("#view").innerHTML = `<h1>Sign in</h1><p class="lede">In the demo there are no passwords: your account lives in this browser.</p><a class="btn go" href="#signup">Create account</a>`; return; }
+  if (USER) { location.hash = "#home"; return; }
+  $("#view").innerHTML = `<h1>Sign in</h1><form id="f" class="card" novalidate>
+      <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required>
+      <label class="f" for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+      <div style="margin-top:14px"><button class="btn go full" type="submit" id="go">Sign in</button></div>
+      <p class="note" style="text-align:center"><a href="#reset">Forgot password?</a> · <a href="#signup">Create an account</a></p></form>`;
+  $("#f").onsubmit = async e => { e.preventDefault(); $("#go").disabled = true;
+    SIGNING = true; const {error} = await DB.auth.signInWithPassword({email: $("#em").value.trim(), password: $("#pw").value}); SIGNING = false;
+    $("#go").disabled = false;
+    if (error) { toast(error.message === "Email not confirmed" ? "Confirm your email first: check your inbox for the link." : error.message); return; }
+    await afterSignIn(); };
+}
+let SIGNING = false;
+async function afterSignIn() {
+  SIGNING = true;
+  try { await loadSession(); } finally { SIGNING = false; } await loadLive();
+  const {data} = await DB.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (data && data.nextLevel === "aal2" && data.currentLevel !== "aal2") { location.hash = "#code"; route(); return; }
+  location.hash = "#" + stage(); route();
+}
+function reset() {
+  $("#view").innerHTML = `<h1>Reset password</h1><form id="f" class="card" novalidate><label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required>
+    <div style="margin-top:14px"><button class="btn go full" type="submit">Email me a reset link</button></div></form>`;
+  $("#f").onsubmit = async e => { e.preventDefault(); const {error} = await DB.auth.resetPasswordForEmail($("#em").value.trim(), {redirectTo: location.origin + location.pathname});
+    toast(error ? error.message : "If that email has an account, a reset link is on its way."); };
+}
+function newpass() {
+  $("#view").innerHTML = `<h1>New password</h1><form id="f" class="card" novalidate><label class="f" for="pw">New password (at least 10 characters)</label><input id="pw" type="password" autocomplete="new-password">
+    <div style="margin-top:14px"><button class="btn go full" type="submit">Save password</button></div></form>`;
+  $("#f").onsubmit = async e => { e.preventDefault(); const pw = $("#pw").value; if (pw.length < 10) { toast("At least 10 characters."); return; }
+    const {error} = await DB.auth.updateUser({password: pw}); if (error) { toast(error.message); return; } toast("Password saved."); location.hash = "#home"; };
+}
+/* two-step codes (authenticator app). Required for admins: the database ignores admin powers without one. */
+async function code() {
+  const {data: f} = await DB.auth.mfa.listFactors(); const verified = (f && f.totp || []).filter(x => x.status === "verified");
+  if (verified.length) {
+    $("#view").innerHTML = `<h1>Enter your code</h1><p class="lede">Open your authenticator app and type the 6-digit code for Portfolio Command.</p>
+      <form id="f" class="card"><input id="c" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6-digit code">
+      <div style="margin-top:14px"><button class="btn go full" type="submit">Verify</button></div></form>`;
+    $("#c").focus();
+    $("#f").onsubmit = async e => { e.preventDefault(); const {error} = await DB.auth.mfa.challengeAndVerify({factorId: verified[0].id, code: $("#c").value.trim()});
+      if (error) { toast("That code didn't work. Try the newest one."); return; } await loadSession(); toast("Verified."); location.hash = isAdmin() ? "#admin" : "#home"; };
+    return;
+  }
+  for (const x of (f && f.all || []).filter(x => x.status !== "verified")) await DB.auth.mfa.unenroll({factorId: x.id});
+  const {data, error} = await DB.auth.mfa.enroll({factorType: "totp", friendlyName: "Portfolio Command " + Date.now()});
+  if (error) { $("#view").innerHTML = `<p class="msg bad">${esc(error.message)}</p>`; return; }
+  $("#view").innerHTML = `<h1>Set up two-step sign-in</h1><p class="lede">Install an authenticator app (Google Authenticator, Microsoft Authenticator or 1Password), then scan this code with it.</p>
+    <div class="card" style="text-align:center"><img src="${data.totp.qr_code}" alt="QR code to scan with your authenticator app" width="200" height="200" style="background:#fff;border-radius:10px;padding:8px">
+      <p class="note">Can't scan? Enter this key in the app: <span class="mono" style="word-break:break-all">${esc(data.totp.secret)}</span></p></div>
+    <form id="f" class="card"><label class="f" for="c">Then type the 6-digit code it shows</label><input id="c" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+      <div style="margin-top:14px"><button class="btn go full" type="submit">Turn on</button></div></form>`;
+  $("#f").onsubmit = async e => { e.preventDefault(); const r = await DB.auth.mfa.challengeAndVerify({factorId: data.id, code: $("#c").value.trim()});
+    if (r.error) { toast("That code didn't work. Try the newest one."); return; } await loadSession(); logChange("Turned on two-step sign-in"); toast("Two-step sign-in is on."); location.hash = isAdmin() ? "#admin" : "#settings"; };
 }
 function quiz(i) {
   i = Math.max(0, Math.min(QUIZ.length - 1, +i || 0)); ME.quiz = ME.quiz || {};
@@ -287,7 +383,8 @@ const TABS = [["home", "Home", '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6
   ["activity", "Activity", '<path d="M3 12h4l3 8 4-16 3 8h4"/>'], ["documents", "Documents", '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>'], ["settings", "Settings", '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0 0 19 12z"/>']];
 function tabs(on) {
   const t = $("#tabs"); t.hidden = false;
-  t.innerHTML = TABS.map(([k, n, ic]) => `<a href="#${k}" ${k === on ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${n}</a>`).join("");
+  const list = isAdmin() ? TABS.concat([["admin", "Admin", '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>']]) : TABS;
+  t.innerHTML = list.map(([k, n, ic]) => `<a href="#${k}" ${k === on ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${n}</a>`).join("");
 }
 const P = () => LIVE && LIVE.d;
 function home() {
@@ -342,8 +439,9 @@ function goals() {
   $("#psave").onclick = () => { const s = ME.settings = ME.settings || {}; s.paycheck = {on: $("#pon").checked, amount: +$("#pamt").value || 0, start: $("#pst").value.trim()};
     if (s.paycheck.on && !(s.paycheck.amount > 0 && /^\d{4}-\d{2}$/.test(s.paycheck.start))) { toast("Enter an amount and a month like 2040-07."); return; }
     logChange(s.paycheck.on ? `Paycheck on: ${usd(s.paycheck.amount)}/month from ${s.paycheck.start}` : "Paycheck off"); toast("Saved. Takes effect at the next check."); };
-  $("#wgo").onclick = () => { const a = +$("#wamt").value; if (!(a > 0)) { toast("Enter an amount."); return; }
-    (ME.requests = ME.requests || []).unshift({date: today(), amount: a, status: CFG.mode === "demo" ? "demo only" : "pending"}); logChange(`Requested withdrawal of ${usd(a)}`); goals(); toast("Requested. The bot plans the least-tax sells at the next check."); };
+  $("#wgo").onclick = async () => { const a = +$("#wamt").value; if (!(a > 0)) { toast("Enter an amount."); return; }
+    if (DB) { const {error} = await DB.from("requests").insert({kind: "withdraw", amount: a}); if (error) { toast(error.message); return; } }
+    (ME.requests = ME.requests || []).unshift({date: today(), amount: a, status: DB ? "sent to us" : "demo only"}); logChange(`Requested withdrawal of ${usd(a)}`); goals(); toast(DB ? "Request sent. Practice money: nothing is actually paid out." : "Requested (demo only)."); };
 }
 function documents() {
   const d = P(), months = d && d.months || [], years = d && d.tax && d.tax.years || [], A = ME.agreed || {};
@@ -391,7 +489,8 @@ function settings() {
       <button type="button" id="hh">Add a household viewer<span class="dim">view only</span></button>
       <button type="button" id="exp">Download my data<span class="dim">JSON</span></button>
       <a href="#help">Help and disclosures<span class="dim">›</span></a></div>
-      <p class="note">Signed in as ${esc((ME.profile || {}).email || "")}. Two-step sign-in is required when it's live.</p>
+      ${DB ? `<a href="#code">Two-step sign-in<span class="dim">${AAL === "aal2" ? "on" : "set up"}</span></a><button type="button" id="out1">Sign out<span class="dim">${esc(USER ? USER.email : "")}</span></button>` : ""}</div>
+      <p class="note">Signed in as ${esc((ME.profile || {}).email || "")}.</p>
       <button class="btn warn" id="close" style="margin-top:10px">Close account</button></div>`;
   document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { S.control = b.dataset.c; logChange("Control: " + b.textContent.trim().split("\n")[0]); settings(); toast("Saved. Takes effect at the next check."); });
   $("#pz").onclick = () => { if (!S.paused && !confirmBox("Pause all trading? Your money stays invested; the bot just stops rebalancing.")) return; S.paused = !S.paused; logChange(S.paused ? "Paused" : "Resumed"); settings(); };
@@ -400,7 +499,11 @@ function settings() {
   $("#ta").onchange = e => { S.tradeAlerts = e.target.checked; logChange("Trade alerts " + (S.tradeAlerts ? "on" : "off")); };
   $("#hh").onclick = () => toast("When it's live: invite a spouse or family member by email to view (not change) the account.");
   $("#exp").onclick = () => { const blob = JSON.stringify(ME, null, 1); try { navigator.clipboard.writeText(blob).then(() => toast("Copied your data.")); } catch (e) { toast("Couldn't copy."); } };
-  $("#close").onclick = () => { if (!confirmBox("Close your account? In the demo this erases everything saved in this browser.")) return; try { localStorage.removeItem(KEY); } catch (e) {} ME = {}; location.hash = "#welcome"; };
+  if ($("#out1")) $("#out1").onclick = async () => { await DB.auth.signOut(); USER = null; ME = {}; ROLE = "client"; location.hash = "#welcome"; };
+  $("#close").onclick = async () => {
+    if (DB) { if (!confirmBox("Ask us to close your account? We'll confirm by email, then delete your data.")) return;
+      const {error} = await DB.from("requests").insert({kind: "close"}); toast(error ? error.message : "Request sent."); return; }
+    if (!confirmBox("Close your account? In the demo this erases everything saved in this browser.")) return; try { localStorage.removeItem(KEY); } catch (e) {} ME = {}; location.hash = "#welcome"; };
 }
 function confirmBox(t) { return window.confirm ? window.confirm(t) : true; }
 function help() {
@@ -424,6 +527,106 @@ function approve() {
     $("#na").onclick = () => { logChange("Declined today's trades"); location.hash = "#home"; }; }
 }
 
+
+/* ======================================================= admin (staff only; the database enforces it, this screen just shows it) */
+let ADM = {sel: null, ports: [], hist: []};
+async function admin() {
+  if (!isAdmin()) { location.hash = "#home"; return; }
+  if (AAL !== "aal2") { $("#view").innerHTML = `<h1>Admin</h1><div class="card"><p>Staff need a two-step code. Without it the database ignores admin powers, even for the owner.</p><a class="btn go" href="#code">Set up or enter my code</a></div>`; return; }
+  $("#view").innerHTML = `<h1>Admin</h1><p class="dim" style="margin-top:-6px">${esc(ROLE === "owner" ? "Owner" : "Admin")} · ${esc(USER.email)}</p>
+    <div class="grid2" id="fleet"></div>
+    <div class="card" style="margin-top:14px"><h2>Portfolios</h2><div id="ports"><p class="dim">Loading…</p></div></div>
+    <div class="card" id="ctl" style="overflow-x:auto"></div>
+    <div class="card" style="padding:0;overflow:hidden"><div style="padding:12px 16px;border-bottom:1px solid var(--line);font:600 14px var(--head);color:var(--dim)">Terminal <span class="dim" style="font-weight:400">· type help</span></div>
+      <div id="out" role="log" aria-live="polite" style="font:13px/1.6 var(--mono);color:#9BE7DF;background:#03070B;height:230px;overflow:auto;padding:10px 14px;white-space:pre-wrap;word-break:break-word"></div>
+      <form id="tf" autocomplete="off" style="display:flex;gap:8px;align-items:center;background:#03070B;border-top:1px solid var(--line);padding:8px 14px">
+        <label for="cmd" class="mono" style="color:var(--cy);font-size:13px">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off" style="flex:1;background:transparent;border:0;min-height:40px;padding:0;font:16px var(--mono);color:var(--ink)"></form></div>
+    <div class="card"><h2>Clients</h2><div id="clients"><p class="dim">Loading…</p></div></div>
+    <div class="card"><h2>Requests</h2><div id="reqs"><p class="dim">Loading…</p></div></div>
+    ${ROLE === "owner" ? `<div class="card"><h2>Team</h2><p class="dim" style="font-size:14px">Only you (the owner) can add or remove admins. They need an account first and must set up a two-step code before admin powers work.</p>
+      <div id="team"></div><form id="af" class="row" style="margin-top:10px"><input id="ae" type="email" placeholder="their account email" aria-label="Email of the person to make an admin" style="flex:1;min-width:200px"><button class="btn go" type="submit">Make admin</button></form></div>` : ""}
+    <div class="card"><h2>Audit log</h2><div id="aud"><p class="dim">Loading…</p></div></div>`;
+  $("#tf").onsubmit = e => { e.preventDefault(); const v = $("#cmd").value; $("#cmd").value = ""; term(v); };
+  if ($("#af")) $("#af").onsubmit = async e => { e.preventDefault(); const em = $("#ae").value.trim(); if (!em) return;
+    if (!confirmBox(`Make ${em} an admin? They'll see every client and can control the bots.`)) return;
+    const {error} = await DB.rpc("set_role", {p_email: em, p_role: "admin"}); toast(error ? error.message : em + " is now an admin."); adminData(); };
+  out("Portfolio Ops. Changes ask first and are written to the audit log.", "d");
+  await adminData();
+  clearInterval(ADM.timer); ADM.timer = setInterval(() => { if (location.hash === "#admin" && !document.hidden) adminData(true); }, 15000);
+}
+const ago = t => { if (!t) return "never"; const m = (Date.now() - new Date(t)) / 60000; return m < 1 ? "just now" : m < 60 ? Math.round(m) + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
+const online = p => p.heartbeat && (Date.now() - new Date(p.heartbeat)) < 3 * 60000;
+async function adminData(quiet) {
+  const [P, C, R, A, T, Q] = await Promise.all([
+    DB.from("portfolios").select("id, label, is_demo, snapshot, heartbeat, updated_at").order("id"),
+    DB.from("profiles").select("id, email, full_name, role, created_at").order("created_at", {ascending: false}),
+    DB.from("requests").select("id, user_id, kind, amount, note, status, created_at").order("id", {ascending: false}).limit(50),
+    DB.from("audit").select("at, actor_email, action, target, detail").order("id", {ascending: false}).limit(40),
+    DB.from("client_data").select("user_id, data, updated_at"),
+    DB.from("commands").select("id, portfolio_id, action, value, status, result, requested_email, requested_at").order("id", {ascending: false}).limit(10)]);
+  if (P.error) { $("#ports").innerHTML = `<p class="msg bad">${esc(P.error.message)}</p>`; return; }
+  ADM.ports = P.data || []; if (!ADM.sel && ADM.ports[0]) ADM.sel = ADM.ports[0].id;
+  const people = C.data || [], cdata = Object.fromEntries((T.data || []).map(x => [x.user_id, x.data])), reqs = R.data || [];
+  const aum = ADM.ports.reduce((a, p) => a + ((p.snapshot && p.snapshot.plan && p.snapshot.plan.equity) || 0), 0);
+  const k = (l, v, c) => `<div class="k" style="${c ? "border-left-color:" + c : ""}"><span>${l}</span><b>${v}</b></div>`;
+  $("#fleet").innerHTML = k("Clients", people.filter(p => p.role === "client").length) + k("Money managed (practice)", usd(aum)) +
+    k("Bots online", `${ADM.ports.filter(online).length}/${ADM.ports.length}`, ADM.ports.some(p => !online(p)) ? "var(--hot)" : "") + k("Open requests", reqs.filter(r => r.status === "pending").length, reqs.some(r => r.status === "pending") ? "var(--amber)" : "");
+  $("#ports").innerHTML = ADM.ports.length ? `<table><tbody>${ADM.ports.map(p => { const s = p.snapshot || {}, pl = s.plan || {};
+      return `<tr data-p="${esc(p.id)}" style="cursor:pointer;${p.id === ADM.sel ? "background:rgba(59,227,212,.08)" : ""}"><td><b>${esc(p.label || p.id)}</b><div class="dim" style="font-size:13px">${online(p) ? '<span class="pos">online</span>' : '<span class="neg">offline</span>'}, ${esc(ago(p.heartbeat))}</div></td>
+        <td class="r">${usd(pl.equity || 0)}</td><td class="dim" style="font-size:13px">${esc(s.paused ? "paused" : s.control || "")}<br>${esc(pl.status || "clear")}</td></tr>`; }).join("")}</tbody></table>`
+    : `<p class="dim">No portfolios yet. They appear once the bot on the PC connects (set_supabase_key.bat, then restart).</p>`;
+  document.querySelectorAll("[data-p]").forEach(tr => tr.onclick = () => { ADM.sel = tr.dataset.p; adminData(true); });
+  const sp = ADM.ports.find(p => p.id === ADM.sel), ss = sp && sp.snapshot || {};
+  $("#ctl").innerHTML = sp ? `<h2>Controls: ${esc(sp.label || sp.id)}</h2><div class="row">
+      <button class="btn ${ss.paused ? "go" : "alt"}" data-a="${ss.paused ? "resume" : "pause"}">${ss.paused ? "Resume" : "Pause"}</button>
+      <select id="mode" aria-label="Control level" style="width:auto">${["suggest", "approve", "auto"].map(m => `<option ${ss.control === m ? "selected" : ""}>${m}</option>`).join("")}</select><button class="btn alt" data-a="mode">Set mode</button>
+      ${ss.plan && ss.plan.status === "pending approval" ? `<button class="btn go" data-a="approve">Approve trades</button><button class="btn alt" data-a="reject">Reject</button>` : ""}
+      <button class="btn warn" data-a="${ss.stopped ? "unstop" : "stop"}">${ss.stopped ? "Lift emergency stop" : "Emergency stop (all)"}</button></div>
+      ${(Q.data || []).length ? `<h3>Recent commands</h3><table><tbody>${Q.data.map(c => `<tr><td class="mono">${esc(c.action)} ${esc(c.value || "")}</td><td class="dim">${esc(c.requested_email || "")}</td><td><span class="tag ${c.status === "done" ? "ok" : "wait"}">${esc(c.status)}</span> <span class="dim" style="font-size:13px">${esc(c.result || "")}</span></td></tr>`).join("")}</tbody></table>` : ""}
+      <p class="note">The bot picks commands up within about 30 seconds.</p>` : "";
+  document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => send(b.dataset.a, b.dataset.a === "mode" ? $("#mode").value : null));
+  $("#clients").innerHTML = people.length ? people.map(p => { const d = cdata[p.id] || {}, m = d.plan && d.plan.mix;
+      return `<div style="padding:11px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>${esc(p.full_name || p.email)}</b><span class="tag ${p.role === "client" ? "" : "ok"}">${esc(p.role)}</span></div>
+        <div class="dim" style="font-size:13px;overflow-wrap:anywhere">${esc(p.email)}</div>
+        <div class="dim" style="font-size:13px">${m ? m.stocks + "% stocks" : "no plan yet"} · ${d.funded ? esc(d.funded.method) : "not funded"}${d.settings && d.settings.paused ? " · paused" : ""}</div>
+        ${ROLE === "owner" && p.role === "admin" ? `<button class="btn alt" data-demote="${esc(p.email)}" style="min-height:36px;padding:0 12px;font-size:13px;margin-top:6px">Remove admin</button>` : ""}</div>`; }).join("") : `<p class="dim">No one yet.</p>`;
+  document.querySelectorAll("[data-demote]").forEach(b => b.onclick = async () => { if (!confirmBox(`Remove admin from ${b.dataset.demote}?`)) return;
+    const {error} = await DB.rpc("set_role", {p_email: b.dataset.demote, p_role: "client"}); toast(error ? error.message : "Removed."); adminData(); });
+  const who = Object.fromEntries(people.map(p => [p.id, p.full_name || p.email]));
+  $("#reqs").innerHTML = reqs.length ? reqs.map(r => `<div style="padding:11px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>${esc(r.kind)} ${r.amount ? usd(r.amount) : ""}</b>${r.status === "pending" ? "" : `<span class="tag">${esc(r.status)}</span>`}</div>
+      <div class="dim" style="font-size:13px">${esc(who[r.user_id] || "client")} · ${esc(new Date(r.created_at).toLocaleDateString())}</div>
+      ${r.status === "pending" ? `<div class="row" style="margin-top:6px"><button class="btn alt" data-r="${r.id}" data-s="done" style="min-height:36px;padding:0 12px;font-size:13px">Done</button><button class="btn alt" data-r="${r.id}" data-s="declined" style="min-height:36px;padding:0 12px;font-size:13px">Decline</button></div>` : ""}</div>`).join("") : `<p class="dim">None.</p>`;
+  document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { const {error} = await DB.from("requests").update({status: b.dataset.s}).eq("id", +b.dataset.r); toast(error ? error.message : "Updated."); adminData(true); });
+  $("#aud").innerHTML = (A.data || []).length ? A.data.map(a => `<div style="padding:9px 0;border-top:1px solid var(--line);font-size:14px"><span class="mono">${esc(a.action)}${a.detail ? " " + esc(a.detail) : ""}</span>
+      <div class="dim" style="font-size:12.5px;overflow-wrap:anywhere">${esc(a.actor_email || "system")} · ${esc(new Date(a.at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</div></div>`).join("") : `<p class="dim">Nothing yet.</p>`;
+  if (!quiet) out(`${ADM.ports.length} portfolio(s), ${people.length} account(s), ${reqs.filter(r => r.status === "pending").length} open request(s).`, "d");
+}
+async function send(action, value) {
+  const sp = ADM.ports.find(p => p.id === ADM.sel); if (!sp && !["stop", "unstop"].includes(action)) { toast("Pick a portfolio."); return; }
+  const label = {pause: "Pause", resume: "Resume", mode: "Set mode to " + value + " for", approve: "Approve today's trades for", reject: "Reject today's trades for", stop: "EMERGENCY STOP every portfolio", unstop: "Lift the emergency stop"}[action];
+  if (!confirmBox(`${label}${["stop", "unstop"].includes(action) ? "" : " " + (sp.label || sp.id)}?`)) return false;
+  const {error} = await DB.from("commands").insert({portfolio_id: sp ? sp.id : "all", action, value: value || null});
+  if (error) { toast(error.message); out("refused: " + error.message, "e"); return false; }
+  out(`sent: ${action} ${value || ""}. The bot picks it up within ~30 seconds.`, "g"); toast("Sent to the bot."); adminData(true); return true;
+}
+function out(text, cls) { const o = $("#out"); if (!o) return; const el = document.createElement("div"); el.style.color = {d: "var(--faint)", e: "var(--hot)", g: "var(--up)", w: "var(--amber)"}[cls] || ""; el.textContent = text; o.appendChild(el); o.scrollTop = 1e9; }
+async function term(line) {
+  line = line.trim(); if (!line) return; out("ops> " + line, ""); const [c, ...a] = line.split(/\s+/); const sp = ADM.ports.find(p => p.id === ADM.sel), ss = sp && sp.snapshot || {};
+  switch (c.toLowerCase()) {
+    case "help": [["status", "selected portfolio"], ["ls", "all portfolios"], ["use <name>", "pick a portfolio"], ["plan", "today's trades"], ["log", "bot log"], ["pause / resume", ""], ["mode suggest|approve|auto", ""], ["approve / reject", "today's trades"], ["stop / unstop", "emergency stop for all"], ["refresh", ""], ["clear", ""]].forEach(([x, y]) => out(x.padEnd(28) + y)); break;
+    case "clear": $("#out").innerHTML = ""; break;
+    case "refresh": await adminData(); break;
+    case "ls": ADM.ports.forEach(p => out(`${(p.label || p.id).padEnd(22)} ${online(p) ? "online " : "OFFLINE"}  ${usd((p.snapshot && p.snapshot.plan && p.snapshot.plan.equity) || 0)}`)); break;
+    case "use": { const q = a.join(" ").toLowerCase(), p = ADM.ports.find(x => x.id.toLowerCase().includes(q) || (x.label || "").toLowerCase().includes(q)); if (p) { ADM.sel = p.id; out("now on " + (p.label || p.id), "g"); adminData(true); } else out("no portfolio like that", "e"); break; }
+    case "status": if (!sp) { out("no portfolio", "e"); break; } out(`${sp.label || sp.id}: ${usd((ss.plan || {}).equity || 0, 2)}, control ${ss.control}${ss.paused ? " (PAUSED)" : ""}, bot ${online(sp) ? "online" : "OFFLINE"} (${ago(sp.heartbeat)}), last check ${ss.last_run || "never"}`); break;
+    case "plan": if (!ss.plan) { out("no plan", "d"); break; } out("status: " + (ss.plan.status || "clear")); (ss.plan.orders || []).forEach(o => out(`  ${o.side.padEnd(5)} ${o.symbol.padEnd(6)} ${usd(o.dollars)}  ${o.reason}`)); break;
+    case "log": (ss.log || []).slice(0, +a[0] || 12).forEach(l => out(l, /ERROR|FAILED/.test(l) ? "e" : /FILLED/.test(l) ? "g" : "")); break;
+    case "pause": case "resume": case "approve": case "reject": case "stop": case "unstop": await send(c.toLowerCase()); break;
+    case "mode": if (!["suggest", "approve", "auto"].includes(a[0])) { out("usage: mode suggest | approve | auto", "e"); break; } await send("mode", a[0]); break;
+    default: out("unknown command (type help)", "e");
+  }
+}
+
 /* ======================================================= chart */
 function chart(g) {
   const c = $("#ch"); if (!c || g.length < 2) { if (c) { const x = c.getContext("2d"); x.fillStyle = "#93A9AC"; x.font = "13px sans-serif"; x.fillText("The line starts after the second day.", 4, 24); } return; }
@@ -440,23 +643,35 @@ function chart(g) {
 }
 
 /* ======================================================= router */
-const ROUTES = {welcome, signup, signin: () => { if (ME.profile) location.hash = "#home"; else { $("#view").innerHTML = `<h1>Sign in</h1><p class="lede">In the demo there are no passwords: your account lives in this browser. On a new device, create it again.</p><a class="btn go" href="#signup">Create account</a>`; } },
-  quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve};
-function stage() { if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
+const ROUTES = {welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve};
+function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 function route() {
-  const [name, arg] = (location.hash.slice(1) || "").split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve"];
-  let r = name || (ME.profile ? st : "welcome");
-  if (inApp.includes(r) && st !== "home") r = st === "quiz" ? "quiz" : st;   // finish onboarding first
+  let h = location.hash.slice(1); if (/access_token|error_description|type=/.test(h)) h = "";
+  const [name, arg] = h.split("/");
+  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin"];
+  const open = ["welcome", "signup", "signin", "reset", "help"];
+  let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
+  if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
+  if (DB && USER && ["code", "newpass"].includes(name)) r = name;
+  else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
+  else if (inApp.includes(r) && st !== "home" && r !== "help") r = st;     // clients finish onboarding first
   $("#tabs").hidden = !inApp.includes(r);
   if (inApp.includes(r)) tabs({billing: "settings", help: "settings", approve: "home"}[r] || r);
-  $("#who").textContent = ME.profile ? ME.profile.name.split(" ")[0] : "";
-  $("#demo").hidden = CFG.mode !== "demo";
+  $("#who").textContent = ME.profile && ME.profile.name ? ME.profile.name.split(" ")[0] : "";
+  $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
+  $("#demo").hidden = CFG.mode === "live";
   (ROUTES[r] || welcome)(arg);
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
-loadLive().then(route);
+(async () => {
+  try { await loadSession(); } catch (e) {}
+  await loadLive(); route();
+  if (DB) DB.auth.onAuthStateChange((ev) => {
+    if (ev === "PASSWORD_RECOVERY") { location.hash = "#newpass"; }
+    if (ev === "SIGNED_IN" && !USER && !SIGNING) { afterSignIn(); }
+  });
+})();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 </script>
