@@ -1,0 +1,12 @@
+Date sold,Symbol,Shares,Date acquired,Proceeds,Cost basis,Gain or loss,Term
+
+Dividend date,Symbol,Amount
+
+Totals
+Short-term net,0
+Long-term net,0
+Net realized,0
+Dividends,0
+Possible wash sales (loss + buy of same fund within 30 days),0
+
+Estimates from the bot's own records. The broker's 1099 is the official copy -- give both to the CPA.
