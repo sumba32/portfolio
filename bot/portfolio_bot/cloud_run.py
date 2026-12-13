@@ -208,7 +208,7 @@ def build_site(out):
         shutil.rmtree(out)
     os.makedirs(out)
     for item in os.listdir(repo):
-        if item in ("bot", ".github", ".git", "_site", "view") or item.startswith("."):
+        if item in ("bot", ".github", ".git", "_site", "view", "README.md") or item.startswith("."):
             continue
         src = os.path.join(repo, item)
         (shutil.copytree if os.path.isdir(src) else shutil.copy)(src, os.path.join(out, item))
