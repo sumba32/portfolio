@@ -1,0 +1,32 @@
+name: Site copy checks
+on:
+  push:
+    branches: [checks/site-markdown-49180098296]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r bot/requirements.txt pytest playwright
+      - run: cd bot && python -m pytest -q portfolio_bot
+      - if: always()
+        run: python -m playwright install --with-deps chromium
+      - if: always()
+        run: |
+          python bot/tests_app/app_test.py | tee "$RUNNER_TEMP/app.log"
+          grep -Fx 'ERRORS: []' "$RUNNER_TEMP/app.log"
+        shell: bash
+      - if: always()
+        run: |
+          cd bot
+          python -m portfolio_bot.cloud_run --build-only
+          test ! -e ../_site/AGENTS.md
+          test ! -e ../_site/CLAUDE.md
