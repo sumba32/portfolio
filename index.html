@@ -712,6 +712,8 @@ async function admin() {
     <div class="card" id="cdetail" hidden></div>
     <div class="card"><h2>Requests</h2><div id="reqs"><p class="dim">Loading…</p></div></div>
     <div class="card"><h2>Sign-ups</h2><div id="signups"><p class="dim">Loading…</p></div></div>
+    <div class="card"><h2>Test clients</h2><p class="dim" style="font-size:14px;margin-top:0">10 pretend clients with different situations (young saver, nervous beginner, retiree with a paycheck…), each with its own practice bot, so you can watch plans, approvals and trades across every type. They have no logins, get no emails, and real clients never see them.</p>
+      <p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="min-height:36px;padding:0 12px;font-size:13px">Create 10 test clients</button><button class="btn warn" id="tdel" style="min-height:36px;padding:0 12px;font-size:13px">Remove all test clients</button></div></div>
     <div class="card"><h2>Notice to clients</h2><p class="dim" style="font-size:14px;margin-top:0">Shows at the top of every client's Home screen, e.g. planned maintenance or a market note.</p>
       <label class="f" for="nt">Message</label><textarea id="nt" rows="2" maxlength="300" style="width:100%"></textarea>
       <div class="row" style="margin-top:8px"><select id="nl" aria-label="Notice style" style="width:auto"><option value="info">Normal</option><option value="warn">Important</option></select>
@@ -728,6 +730,11 @@ async function admin() {
     const {error} = await DB.from("app_settings").update({value: v}).eq("key", "announcement"); if (error) { toast(error.message); return; }
     APPSET.announcement = v; toast(v.active ? "Notice is showing to clients." : "Notice saved (hidden)."); adminData(true); };
   $("#cq").oninput = () => renderClients();
+  const testCmd = async (v, ask) => { if (!confirmBox(ask)) return;
+    const {error} = await DB.from("commands").insert({portfolio_id: "_test_clients", action: "mode", value: v});
+    toast(error ? error.message : "Sent. The bots do it " + PICKUP() + "."); adminData(true); };
+  $("#tmake").onclick = () => testCmd("tests:create", "Create 10 test clients with practice money? They trade at the next weekday check.");
+  $("#tdel").onclick = () => testCmd("tests:remove", "Remove every test client and all their records? Real clients aren't touched.");
   $("#csv").onclick = exportClients;
   out("Portfolio Ops. Changes ask first and are written to the audit log.", "d");
   await adminData();
@@ -768,7 +775,10 @@ async function adminData(quiet) {
   ADM.ports = P.data || []; if (!ADM.sel && ADM.ports[0]) ADM.sel = ADM.ports[0].id;
   ADM.runs = RU.data || []; ADM.alerts = AL.data || []; ADM.invites = IV.data || [];
   const people = ADM.people = C.data || [], cdata = ADM.cdata = Object.fromEntries((T.data || []).map(x => [x.user_id, x.data])), reqs = R.data || [];
-  const aum = ADM.ports.reduce((a, p) => a + ((p.snapshot && p.snapshot.plan && p.snapshot.plan.equity) || 0), 0);
+  const isTest = p => p.id.startsWith("test_");
+  const aum = ADM.ports.filter(p => !isTest(p)).reduce((a, p) => a + ((p.snapshot && p.snapshot.plan && p.snapshot.plan.equity) || 0), 0);
+  const nt = ADM.ports.filter(isTest).length;
+  if ($("#tcount")) $("#tcount").textContent = nt ? `${nt} test client(s) running.` : "No test clients right now.";
   const k = (l, v, c) => `<div class="k" style="${c ? "border-left-color:" + c : ""}"><span>${l}</span><b>${v}</b></div>`;
   const sm = "min-height:36px;padding:0 12px;font-size:13px";
   // system
@@ -795,7 +805,7 @@ async function adminData(quiet) {
   // portfolios + controls
   $("#ports").innerHTML = ADM.ports.length ? `<table><tbody>${ADM.ports.map(p => { const s = p.snapshot || {}, pl = s.plan || {};
       return `<tr data-p="${esc(p.id)}" style="cursor:pointer;${p.id === ADM.sel ? "background:rgba(59,227,212,.08)" : ""}"><td><b>${esc(p.client ? (who[p.client] || p.label || p.id) : (p.label || p.id))}</b><div class="dim" style="font-size:13px">${online(p) ? '<span class="pos">checked in</span>' : '<span class="neg">late</span>'} ${esc(ago(p.heartbeat))}</div></td>
-        <td class="r">${usd(pl.equity || 0)}</td><td class="dim" style="font-size:13px">${esc(s.paused ? "paused" : s.control || "")}<br>${esc(pl.status || "clear")}</td></tr>`; }).join("")}</tbody></table>`
+        <td class="r">${usd(pl.equity || 0)}</td><td class="dim" style="font-size:13px">${p.id.startsWith("test_") ? '<span class="tag">test</span> ' : ""}${esc(s.paused ? "paused" : s.control || "")}<br>${esc(pl.status || "clear")}</td></tr>`; }).join("")}</tbody></table>`
     : `<p class="dim">No portfolios yet. They appear once the bots connect.</p>`;
   document.querySelectorAll("[data-p]").forEach(tr => tr.onclick = () => { ADM.sel = tr.dataset.p; adminData(true); });
   const sp = ADM.ports.find(p => p.id === ADM.sel), ss = sp && sp.snapshot || {};

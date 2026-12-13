@@ -59,7 +59,7 @@ class Cloud:
     # ------------------------------------------------------------ outgoing
     def heartbeat(self):
         now = datetime.now(timezone.utc).isoformat()
-        for name in set(self.profiles) | set(client_profiles()):
+        for name in set(self.profiles) | set(client_profiles()) | set(test_profiles()):
             self._req("POST", "portfolios?on_conflict=id", {"id": name, "heartbeat": now},
                       prefer="resolution=merge-duplicates,return=minimal")
 
@@ -126,7 +126,7 @@ class Cloud:
         return len(items)
 
     def push_snapshot(self):
-        names = set(self.profiles) | set(client_profiles())
+        names = set(self.profiles) | set(client_profiles()) | set(test_profiles())
         data = [d for d in PD.data() if d["name"] in names]
         sent = 0
         for d in data:
@@ -134,7 +134,7 @@ class Cloud:
             prof = json.load(open(os.path.join(PD.HERE, "profiles", d["name"] + ".json")))
             owner = prof.get("client_user")
             label = prof.get("client_label") or {"dad_practice": "Practice portfolio"}.get(d["name"], d["name"].replace("_", " ").title())
-            body = {"id": d["name"], "label": label, "is_demo": not owner and d.get("mode") == "sim", "client": owner,
+            body = {"id": d["name"], "label": label, "is_demo": not owner and not prof.get("test") and d.get("mode") == "sim", "client": owner,
                     "snapshot": json.loads(json.dumps(d, default=str)),
                     "heartbeat": datetime.now(timezone.utc).isoformat(),
                     "updated_at": datetime.now(timezone.utc).isoformat()}
@@ -154,6 +154,19 @@ class Cloud:
         if code != 200 or not rows:
             return 0
         for c in rows:
+            if c.get("portfolio_id") == TEST_ID:
+                v = str(c.get("value") or "")
+                if v == "tests:create":
+                    ok, msg = True, f"created {make_test_clients()} test client(s); they make their first plans at the next weekday check"
+                elif v == "tests:remove":
+                    ok, msg = True, f"removed {remove_test_clients(self if cloud_mode else None)} test client(s)"
+                else:
+                    ok, msg = False, "unknown test-client command"
+                self._req("PATCH", f"commands?id=eq.{int(c['id'])}",
+                          {"status": "done" if ok else "refused", "result": msg, "done_at": datetime.now(timezone.utc).isoformat()},
+                          prefer="return=minimal")
+                log(f"   app command: test clients {v.split(':')[-1]} -> {msg}")
+                continue
             ok, msg = apply_command(c.get("portfolio_id", ""), c.get("action", ""), c.get("value"),
                                     cloud=self if cloud_mode else None)
             self._req("PATCH", f"commands?id=eq.{int(c['id'])}",
@@ -167,6 +180,69 @@ class Cloud:
 # ---------------------------------------------------------------- one practice bot per client
 MAX_CLIENTS = 30
 TEMPLATE = "dad_practice"
+
+
+# ---------------------------------------------------------------- test clients (Admin -> Create test clients)
+TEST_PREFIX = "test_"
+TEST_ID = "_test_clients"          # the app sends: portfolio "_test_clients", action "mode", value "tests:create" / "tests:remove"
+# (id, label, practice $, US %, World %, Bonds %, control) -- mixes made by the app's own plan rules for each persona
+TEST_CLIENTS = [
+    ("young_saver", "Young saver", 5000, 60, 30, 10, "auto"),
+    ("steady_midcareer", "Steady mid-career", 85000, 57, 28, 15, "approve"),
+    ("nervous_beginner", "Nervous beginner", 10000, 20, 10, 70, "approve"),
+    ("sold_in_2020", "Sold in 2020", 120000, 37, 18, 45, "suggest"),
+    ("house_soon", "Buying a house soon", 40000, 20, 10, 70, "approve"),
+    ("debt_no_savings", "Debt, no emergency fund", 8000, 40, 20, 40, "approve"),
+    ("near_retirement", "Near retirement", 450000, 47, 23, 30, "approve"),
+    ("new_retiree", "New retiree (paycheck on)", 600000, 40, 20, 40, "auto"),
+    ("older_retiree", "Older retiree", 300000, 54, 26, 20, "approve"),
+    ("keep_what_i_have", "Keep what I have", 250000, 27, 13, 60, "suggest"),
+]
+
+
+def test_profiles():
+    d = os.path.join(PD.HERE, "profiles")
+    return sorted(f[:-5] for f in os.listdir(d) if f.startswith(TEST_PREFIX) and f.endswith(".json")) if os.path.isdir(d) else []
+
+
+def make_test_clients():
+    have = set(test_profiles())
+    made = 0
+    for key, label, cash, us, world, bonds, ctl in TEST_CLIENTS:
+        name = TEST_PREFIX + key
+        if name in have:
+            continue
+        p = json.load(open(os.path.join(PD.HERE, "profiles", TEMPLATE + ".json")))
+        for k in ("glide", "_help_glide", "accounts", "_tuned", "_help"):
+            p.pop(k, None)
+        p.update({"name": name, "enabled": True, "mode": "sim", "test": True, "client_label": "Test: " + label,
+                  "sim_start_cash": float(cash), "created": date.today().isoformat(), "control": ctl,
+                  "approval": ctl == "approve", "paused": False, "account_type": "taxable"})
+        for c, t in (("US stocks", us), ("World stocks", world), ("Bonds", bonds)):
+            p["classes"][c]["target"] = t
+        p["transition"] = dict(p.get("transition") or {}, enabled=False)
+        p["paycheck"] = dict(p.get("paycheck") or {}, enabled=key == "new_retiree", amount=2000 if key == "new_retiree" else 0,
+                             start=date.today().replace(day=1).isoformat())
+        PD.save_profile(name, p)
+        made += 1
+    return made
+
+
+def remove_test_clients(cloud=None):
+    import shutil
+    names = test_profiles()
+    for n in names:
+        try:
+            os.remove(os.path.join(PD.HERE, "profiles", n + ".json"))
+        except OSError:
+            pass
+        shutil.rmtree(os.path.join(ROOT, "logs", "portfolio", n), ignore_errors=True)
+    if cloud is not None:                                     # wipe them from the database too
+        cloud._req("DELETE", "bot_files?path=like.logs/portfolio/test_*", prefer="return=minimal")
+        cloud._req("DELETE", "bot_files?path=like.portfolio_bot/profiles/test_*", prefer="return=minimal")
+        cloud._req("DELETE", "portfolios?id=like.test_*", prefer="return=minimal")
+        cloud._req("DELETE", "alerts?portfolio_id=like.test_*", prefer="return=minimal")
+    return len(names)
 
 
 def client_profiles():

@@ -38,7 +38,7 @@ META = "logs/portfolio/cloud_meta.json"
 def names():
     cfg = CS._cfg()
     have = set(RP_profiles())
-    return [n for n in sorted(set(cfg.get("profiles") or []) | set(CS.client_profiles())) if n in have]
+    return [n for n in sorted(set(cfg.get("profiles") or []) | set(CS.client_profiles()) | set(CS.test_profiles())) if n in have]
 
 
 def RP_profiles():
