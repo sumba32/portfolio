@@ -54,7 +54,6 @@
   .chg{margin-top:10px;color:var(--dim);font-size:15px}
   .chg b{font:600 15px var(--mono)} .pos{color:var(--up)} .neg{color:var(--hot)}
   .mode{color:var(--faint);font-size:13px;margin:8px 0 0}
-  #orbit{width:100%;height:300px;display:block}
 
   .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 22px}
   .seg{display:flex;border:1px solid var(--line2);border-radius:12px;padding:3px;gap:3px;background:rgba(5,9,14,.6)}
@@ -196,6 +195,46 @@ a.btn.dl{display:inline-block;text-decoration:none;margin:6px 8px 0 0}
 .mlist{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .mlist a{font:600 13px var(--mono);color:var(--cy);text-decoration:none;border:1px solid var(--line2);border-radius:8px;padding:7px 12px}
 .mlist a:hover,.mlist a:focus-visible{background:rgba(59,227,212,.10)}
+
+:root{--dim:#aec1ce;--faint:#99afbf;--line:#263949;--panel:#0d1721;--head:"Segoe UI",system-ui,sans-serif}
+body{font-variant-numeric:tabular-nums}
+.brand{font-size:18px;letter-spacing:.04em}
+.summary,.card,.kpi{border-radius:18px;border:1px solid var(--line);min-width:0}
+.card::before,.card::after{display:none}
+.summary{background:radial-gradient(ellipse at 92% 0%,#113b43,transparent 58%),linear-gradient(120deg,#101e2c,#0b1520);padding:clamp(18px,3vw,34px);grid-template-columns:1fr 1.15fr;margin-bottom:18px;gap:24px}
+.summary>div,.weights,.grid>*{min-width:0}
+.eyebrow{font:600 13px var(--head);letter-spacing:.12em;text-transform:uppercase;color:var(--cy)}
+.summary .amt{font:650 clamp(32px,4vw,56px)/1.2 var(--head);letter-spacing:-.04em;text-shadow:none;margin:5px 0;overflow-wrap:anywhere}
+.result,.timing,.weight,.mode{color:var(--dim);font:14px/1.5 var(--head)}
+.result b{font-size:17px;margin-right:4px}
+.summary .headline{margin:18px 0 5px;border-top:1px solid #ffffff20;padding-top:15px;font-size:19px;line-height:1.3}
+.allocation,.chartTop{display:flex;align-items:center;gap:20px;justify-content:space-between}
+.wheel{width:32%;max-width:164px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 6px #ffffff08,0 0 32px #33daca12}
+.wheel span{background:#0e202c;width:78%;height:78%;border-radius:50%;display:grid;place-items:center;font:600 14px var(--head)}
+.weights{flex:1}
+.weight{display:grid;grid-template-columns:1fr 58px 58px;gap:4px;padding:10px 0;text-align:right}
+.weight:first-child{font-size:13px}
+.weight+ .weight{border-top:1px solid #ffffff18}
+.weight span:first-child{text-align:left;overflow-wrap:anywhere}
+.weight b,.weight:not(:first-child) span:first-child{color:var(--ink)}
+.weight i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px}
+.chartTop,.key{flex-wrap:wrap;gap:10px}
+.chartTop h2{margin:0}
+#reading{font:600 14px/1.6 var(--head);color:var(--ink)}
+.chartTop label,.key,.fine,.kpi span,.kpi small,.pilot .ds,.pilot .k{font-size:14px}
+.chartTop label{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--dim)}
+#periods{display:flex;flex-wrap:wrap;gap:4px}
+#periods button{border:1px solid transparent;color:var(--dim);background:transparent;border-radius:9px;cursor:pointer;font:600 14px var(--head);padding:9px 12px}
+#periods button:hover,#periods button[aria-pressed=true]{background:#143438;border-color:#276061;color:var(--cy)}
+#ch{touch-action:pan-y;margin-top:12px}
+#history{width:100%;margin:8px 0;cursor:pointer}
+input{accent-color:var(--cy)}
+:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
+.kpi{overflow-wrap:anywhere}
+body:has(.tape[style*="none"]) .tabs{top:0}
+@media(max-width:700px){.top #checked{display:block;width:100%}}
+@media(max-width:960px){.summary{grid-template-columns:1fr}.allocation{justify-content:start}.weights{max-width:480px}}
+@media(max-width:560px){.wheel{width:112px}.allocation{flex-direction:column;gap:8px}.weights{width:100%}.weight{padding:7px 0}.card{padding:16px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi b{font-size:17px}.kpi{padding:12px}.tabs button{padding:13px 10px}.chartTop label{min-height:40px}.top #checked{display:block;font-size:13px;width:100%}}
 </style>
 </head>
 <body>
@@ -216,12 +255,11 @@ a.btn.dl{display:inline-block;text-decoration:none;margin:6px 8px 0 0}
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="card" id="modalbody"></div></div>
 <script>
 const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"];
-const HEX = ["#3BE3D4", "#9A8CFF", "#F2B84B", "#FF8FB0", "#7DE08A"];
 const LABEL = n => ({dad: "Live", dad_practice: "Practice"}[n] || n.replace(/_/g, " ").replace(/^./, c => c.toUpperCase()));
 const MODE = {sim: "Practice run: pretend money, real prices.", alpaca_paper: "Alpaca paper account (pretend money).", shadow: "Reads the real holdings. Read-only: it suggests, it can't trade."};
 const STATIC = window.STATIC_DATA || null;
-let DATA = [], cur = null, firstPaint = true, SIMPLE = false, TAB = "overview";
-try { cur = localStorage.getItem("pf_who"); SIMPLE = localStorage.getItem("pf_simple") === "1"; TAB = localStorage.getItem("pf_tab") || "overview"; } catch (e) {}
+let DATA = [], cur = null, SIMPLE = false, TAB = "overview";
+try { cur = localStorage.getItem("pf_who"); SIMPLE = (localStorage.getItem("pf_simple") ?? (STATIC ? "1" : "0")) === "1"; TAB = localStorage.getItem("pf_tab") || "overview"; } catch (e) {}
 const TABS = [
   ["overview", "Overview", "The big picture: what it's worth, how it's doing against the market, and what it holds."],
   ["trades", "Trades", "What the bot plans to do, what it has done, and how much it's allowed to do on its own."],
@@ -233,7 +271,6 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const usd = (x, d = 0) => (x < 0 ? "−$" : "$") + Math.abs(x).toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d});
 const pct = (x, d = 1) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(d) + "%";
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 async function load() {
   try {
@@ -271,7 +308,7 @@ function headline(d) {
 function render() {
   $("#who").style.display = DATA.length > 1 ? "" : "none";
   $("#who").innerHTML = DATA.map(d => `<button role="tab" aria-selected="${d.name === cur}" data-n="${esc(d.name)}">${esc(LABEL(d.name))}</button>`).join("");
-  document.querySelectorAll("#who button").forEach(b => b.onclick = () => { cur = b.dataset.n; firstPaint = true; try { localStorage.setItem("pf_who", cur); } catch (e) {} render(); });
+  document.querySelectorAll("#who button").forEach(b => b.onclick = () => { cur = b.dataset.n; try { localStorage.setItem("pf_who", cur); } catch (e) {} render(); });
   const stopped = DATA.some(x => x.stopped);
   $("#stop").style.display = STATIC ? "none" : "";
   if ($("#opslink")) $("#opslink").style.display = STATIC ? "none" : "";
@@ -279,9 +316,9 @@ function render() {
   $("#stop").textContent = stopped ? "Resume all" : "Emergency stop";
   $("#stop").classList.toggle("on", stopped);
   $("#stop").onclick = () => { if (stopped || confirm("Stop all portfolio bots from trading?")) post(stopped ? "/api/resume" : "/api/stop", ""); };
-  $("#viewbtn").textContent = SIMPLE ? "Full view" : "Simple view";
+  $("#viewbtn").textContent = SIMPLE ? "Advanced view" : "Simple view";
   $("#viewbtn").setAttribute("aria-pressed", SIMPLE);
-  $("#viewbtn").onclick = () => { SIMPLE = !SIMPLE; firstPaint = true; try { localStorage.setItem("pf_simple", SIMPLE ? "1" : "0"); } catch (e) {} render(); };
+  $("#viewbtn").onclick = () => { SIMPLE = !SIMPLE; try { localStorage.setItem("pf_simple", SIMPLE ? "1" : "0"); } catch (e) {} render(); };
   const d = DATA.find(x => x.name === cur);
   if (!d) { $("#view").innerHTML = '<p class="empty">No portfolios set up yet.</p>'; $("#sys").innerHTML = ""; $("#tabs").innerHTML = ""; return; }
   $("#sys").innerHTML = sysBar(d);
@@ -289,38 +326,18 @@ function render() {
   $("#tabs").style.display = "";
   const p = d.plan;
   if (!STATIC) $("#checked").textContent = "";
-  const [head, attn] = headline(d);
-  const g = d.growth, gb = g.length ? g[g.length - 1].bot - 1 : 0, gs = g.length ? g[g.length - 1].spy - 1 : 0;
-  const value = p ? p.equity : 0;
-  const since = g.length ? new Date(g[0].date + "T12:00").toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"}) : null;
-  const classes = Object.keys(d.targets);
-  const now = {}; classes.forEach(c => now[c] = d.targets[c] + ((p && p.drift[c]) || 0));
-  let acc = 0;
-  const ticks = classes.slice(0, -1).map(c => { acc += d.targets[c]; return `<i style="left:calc(${acc}% - 1px)"></i>`; }).join("");
-  const strip = classes.map((c, i) => `<span style="width:${Math.max(0, now[c])}%;background:${COLORS[i]};box-shadow:0 0 14px ${HEX[i]}66"></span>`).join("");
-  const legend = classes.map((c, i) => `<div class="lg"><span class="dot" style="background:${COLORS[i]};box-shadow:0 0 8px ${HEX[i]}"></span>${esc(c)} <span class="n ${Math.abs(now[c] - d.targets[c]) >= d.band ? "off" : ""}">${now[c].toFixed(1)}%</span><span class="t">aim ${d.targets[c]}%</span></div>`).join("");
-
+  const g = d.growth;
   const need = p && (p.status === "blocked" || p.status === "pending approval" || ((p.status || "").startsWith("suggestion") && p.orders.length));
   if (!TABS.some(t => t[0] === TAB)) TAB = "overview";
   $("#tabs").innerHTML = TABS.map(([k, n]) => `<button role="tab" aria-selected="${k === TAB}" data-tab="${k}">${n}${(k === "trades" && need) || (k === "system" && sysBad(d)) ? '<span class="badge" aria-label="needs a look"></span>' : ""}</button>`).join("");
-  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { TAB = b.dataset.tab; firstPaint = true; try { localStorage.setItem("pf_tab", TAB); } catch (e) {} render(); window.scrollTo({top: 0}); });
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { TAB = b.dataset.tab; try { localStorage.setItem("pf_tab", TAB); } catch (e) {} render(); window.scrollTo({top: 0}); });
   const intro = `<p class="tabintro">${esc(TABS.find(t => t[0] === TAB)[2])}</p>`;
-  const growthCard = `<section class="card"><h2>Growth</h2><p class="lede">Time-weighted: deposits and withdrawals don't count as gains.</p>
-        <canvas class="chart" id="ch" style="height:240px" role="img" aria-label="Growth compared with the S&P 500"></canvas>
-        <div class="key"><span style="--c:var(--cy)">This portfolio</span><span style="--c:var(--violet)">S&amp;P 500</span>${g.some(q => q.tdf != null) ? `<span style="--c:var(--amber)">${esc(d.bench.label || "Target-date fund")}</span>` : ""}</div></section>`;
+  const growthCard = performanceCard(d);
   const feed = `<section class="card c6"><h2>Live feed</h2><p class="lede">What the bot has been doing, newest first.</p><div class="term" id="term"></div></section>`;
   const body = {
     overview: `
-    <section class="hero">
-      <div><h1 class="headline ${attn ? "attn" : ""}">${esc(head)}</h1>
-        <div class="amt" id="amt">${usd(value)}</div>
-        ${since ? `<div class="chg">Since ${esc(since)}: <b class="${gb >= 0 ? "pos" : "neg"}">${pct(gb)}</b>, compared with <b class="${gs >= 0 ? "pos" : "neg"}">${pct(gs)}</b> for the S&amp;P 500${benchTxt(d)}</div>` : ""}
-        <p class="mode">${esc(MODE[d.mode] || d.mode)}</p></div>
-      <canvas id="orbit" role="img" aria-label="What the portfolio holds, drawn as orbiting nodes sized by value"></canvas>
-    </section>
+    ${summaryPanel(d)}
     ${kpis(d)}
-    <div class="strip" role="img" aria-label="Current mix">${strip}</div><div class="ticks" aria-hidden="true">${ticks}</div>
-    <div class="legend">${legend}</div>
     <div class="grid">${need ? planCard(d) : ""}${growthCard}${holdCard(d)}${feed}</div>`,
     trades: `${intro}${STATIC ? "" : controlBar(d)}<div class="grid">${planCard(d)}${alphaCard(d)}${tradesCard(d)}${feed}</div>`,
     future: `${intro}<div class="grid">${lastCard(d)}${crashCard(d)}${recordCard(d)}${pilotCard(d)}</div>`,
@@ -329,9 +346,7 @@ function render() {
   }[TAB];
   $("#view").innerHTML = body;
   wire(d);
-  chart(g); orbit(d); term(d.log);
-  if (firstPaint && !reduce && $("#amt")) countUp($("#amt"), value);
-  firstPaint = false;
+  chart(g); term(d.log);
 }
 
 /* ------------------------------------------------ cards */
@@ -370,7 +385,7 @@ function alphaCard(d) {
     ["Smart withdrawals (guardrails)", "in the meter", true],
     ["Asset location across accounts", d.location ? "plan in Money & taxes" : "needs the account list", !!d.location],
   ];
-  return `<section class="card c5"><h2>Advisor's Alpha <span class="pill">${items.filter(i => i[2]).length}/${items.length}</span></h2>
+  return `<section class="card c5"><h2>Impact of automation <span class="pill">${items.filter(i => i[2]).length}/${items.length}</span></h2>
     <p class="lede">Vanguard's list of what good advice adds: about 3% a year, mostly from discipline and taxes, not stock picks.</p>
     <ul class="checks">${items.map(([a, b, ok]) => `<li><span class="m ${ok ? "y" : "n"}">${ok ? "✓" : "·"}</span><span>${esc(a)}</span><span class="dt">${esc(b)}</span></li>`).join("")}</ul></section>`;
 }
@@ -405,7 +420,7 @@ function crashCard(d) {
 function trustCard(d) {
   const t = d.trust; if (!t) return "";
   const lvl = d.control === "auto" ? 3 : d.control === "approve" ? 2 : 1;
-  return `<section class="card c5"><h2>Trust score <span class="pill ${t.auto_ready ? "ok" : "wait"}">${t.score}/${t.of}</span></h2>
+  return `<section class="card c5"><h2>Automation readiness <span class="pill ${t.auto_ready ? "ok" : "wait"}">${t.score}/${t.of}</span></h2>
     <p class="lede">Every check must be green before Autopilot runs real money.</p>
     <div class="ladder"><span class="${lvl >= 1 ? "on" : ""}">1. Suggest</span><span class="${lvl >= 2 ? "on" : ""}">2. Ask me first</span><span class="${lvl >= 3 ? "on" : ""}">3. Autopilot</span></div>
     <ul class="checks">${t.items.map(i => `<li><span class="m ${i.ok ? "y" : "n"}">${i.ok ? "✓" : "·"}</span><span>${esc(i.label)}</span><span class="dt">${esc(i.detail)}</span></li>`).join("")}</ul></section>`;
@@ -472,7 +487,7 @@ function kpis(d) {
   return `<div class="kpis">
     ${tile("Gain / loss", (gain >= 0 ? "+" : "") + usd(gain), gain >= 0 ? "pos" : "neg", a ? pct(a.bot - 1) + " time-weighted" : "")}
     ${tile("vs S&amp;P 500", vsSpy == null ? "–" : pct(vsSpy), vsSpy == null ? "" : vsSpy >= 0 ? "pos" : "neg", "difference in return")}
-    ${tile("vs target-date fund", vsTdf == null ? "starts Monday" : (vsTdf >= 0 ? "+" : "") + usd(vsTdf), vsTdf == null ? "" : vsTdf >= 0 ? "pos" : "neg", esc(d.bench.label || ""))}
+    ${tile("vs target-date fund", vsTdf == null ? "Pending" : (vsTdf >= 0 ? "+" : "") + usd(vsTdf), vsTdf == null ? "" : vsTdf >= 0 ? "pos" : "neg", esc(d.bench.label || ""))}
     ${tile("Cash", usd(p ? p.cash : 0), "", value ? ((p.cash / value) * 100).toFixed(1) + "% of total" : "")}
     ${tile("Largest drift", drift.toFixed(1) + " pts", drift >= d.band ? "neg" : "", `trades at ${d.band} pts`)}
   </div>`;
@@ -501,29 +516,11 @@ function statementCard(d) {
     ${m.length ? `<div class="mlist">${m.slice(0, 12).map(mo => `<a href="/api/statement?profile=${encodeURIComponent(d.name)}&month=${mo}" target="_blank" rel="noopener">${esc(name(mo))}</a>`).join("")}</div>` : '<p class="empty">The first statement appears after the first check.</p>'}</section>`;
 }
 function simpleView(d) {
-  const p = d.plan, [head, attn] = headline(d), g = d.growth;
-  const a = g.length ? g[g.length - 1] : null, value = p ? p.equity : 0;
-  const gain = d.last ? value - +d.last.deposits : 0;
+  const p = d.plan;
   const need = p && (p.status === "blocked" || p.status === "pending approval" || (p.status || "").startsWith("suggestion") && p.orders.length);
-  const lines = [];
-  if (a) lines.push(`${gain >= 0 ? "Up" : "Down"} <b class="${gain >= 0 ? "pos" : "neg"}">${usd(Math.abs(gain))}</b> since the start (${pct(a.bot - 1)}). The S&amp;P 500 did ${pct(a.spy - 1)}.`);
-  if (a && a.tdf != null && d.bench.value) { const df = value - d.bench.value; lines.push(`${df >= 0 ? "Ahead of" : "Behind"} a ${esc(d.bench.label)} by <b class="${df >= 0 ? "pos" : "neg"}">${usd(Math.abs(df))}</b>.`); }
-  lines.push(need ? `<b class="neg">Needs a look:</b> ${esc(p.status)}.` : "Nothing needs you right now.");
-  lines.push(`Checks every weekday morning at ${esc(d.run_time)}${d.last_run ? `; last check ${esc(d.last_run)}` : ""}.`);
-  const classes = Object.keys(d.targets);
-  const strip = classes.map((c, i) => `<span style="width:${Math.max(0, d.targets[c] + ((p && p.drift[c]) || 0))}%;background:${COLORS[i]}"></span>`).join("");
-  $("#view").innerHTML = `<section class="hero simple"><div><h1 class="headline ${attn ? "attn" : ""}">${esc(head)}</h1>
-      <div class="amt" id="amt">${usd(value)}</div><ul class="plain">${lines.map(l => `<li>${l}</li>`).join("")}</ul></div></section>
-    <div class="strip" role="img" aria-label="Current mix">${strip}</div>
-    <div class="legend">${classes.map((c, i) => `<div class="lg"><span class="dot" style="background:${COLORS[i]}"></span>${esc(c)} <span class="t">aim ${d.targets[c]}%</span></div>`).join("")}</div>
-    <div class="grid"><section class="card"><h2>Growth</h2>
-      <canvas class="chart" id="ch" style="height:240px" role="img" aria-label="Growth compared with the S&P 500"></canvas>
-      <div class="key"><span style="--c:var(--cy)">This portfolio</span><span style="--c:var(--violet)">S&amp;P 500</span>${g.some(q => q.tdf != null) ? `<span style="--c:var(--amber)">${esc(d.bench.label || "Target-date fund")}</span>` : ""}</div></section>
-      ${need ? planCard(d) : ""}</div>`;
+  $("#view").innerHTML = summaryPanel(d) + `<div class="grid">${need ? planCard(d) : ""}${performanceCard(d)}</div>`;
   if (need) wire(d);
-  chart(g);
-  if (firstPaint && !reduce) countUp($("#amt"), value);
-  firstPaint = false;
+  chart(d.growth);
 }
 function recordCard(d) {
   const I = d.insights || {}; if (!I.record) return "";
@@ -536,7 +533,7 @@ function recordCard(d) {
 function pilotCard(d) {
   if (!d.pilots || !d.pilots.length || d.pilots[0].cagr === null) return "";
   const curT = JSON.stringify(Object.keys(d.targets).map(c => d.targets[c]));
-  return `<section class="card"><h2>Pilots</h2><p class="lede">Ready-made mixes tested on real markets since 2000. Picking one sets a new target; the bot moves there gradually and tax-aware.</p>
+  return `<section class="card"><h2>Compare strategies</h2><p class="lede">Ready-made mixes tested on real markets since 2000. Picking one sets a new target; the bot moves there gradually and tax-aware.</p>
     <div class="pilots">${d.pilots.map(p => {
       const on = JSON.stringify(Object.keys(d.targets).map(c => p.targets[c] ?? -1)) === curT;
       const st = Object.values(p.targets).map((v, i) => `<span style="width:${v}%;background:${COLORS[i]}"></span>`).join("");
@@ -681,54 +678,105 @@ async function post(url, name, value) {
 }
 
 /* ------------------------------------------------ visuals */
-function countUp(el, v) {
-  if (!el) return; const t0 = performance.now(), dur = 900;
-  const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = usd(v * e); if (k < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-}
-let orbitRAF = null;
-function orbit(d) {
-  const c = $("#orbit"); if (!c) return;
-  cancelAnimationFrame(orbitRAF);
-  const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
-  c.width = W * dpr; c.height = H * dpr;
-  const x = c.getContext("2d"); x.scale(dpr, dpr);
-  const p = d.plan, classes = Object.keys(d.targets);
-  const hold = (p && p.holdings || []).map(h => ({...h, ci: classes.indexOf(h.class)}));
-  const tot = hold.reduce((a, h) => a + h.value, 0) + (p ? p.cash : 0) || 1;
-  const k = Math.min(1, W / 520);
-  const nodes = hold.map((h, i) => ({h, r: 6 + 26 * Math.sqrt(h.value / tot), ring: (70 + (i % 3) * 34) * k, a: i * 2.4, s: 0.0025 + (i % 3) * 0.0012, col: h.ci >= 0 ? HEX[h.ci] : "#8CA3A6"}));
-  const cx = W / 2, cy = H / 2;
-  const draw = t => {
-    x.clearRect(0, 0, W, H);
-    for (const R of [70, 104, 138]) { x.beginPath(); x.ellipse(cx, cy, R * k * 1.35, R * k * 0.55, 0, 0, Math.PI * 2); x.strokeStyle = "rgba(59,227,212,.13)"; x.lineWidth = 1; x.stroke(); }
-    const g = x.createRadialGradient(cx, cy, 0, cx, cy, 50); g.addColorStop(0, "rgba(59,227,212,.5)"); g.addColorStop(1, "rgba(59,227,212,0)");
-    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 50, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "#E6F3F2"; x.font = "600 13px Consolas, monospace"; x.textAlign = "center"; x.fillText(usd(p ? p.equity : 0), cx, cy + 4);
-    const order = nodes.map(n => { const a = n.a + (reduce ? 0 : t * n.s * 0.06); return {n, px: cx + Math.cos(a) * n.ring * 1.35, py: cy + Math.sin(a) * n.ring * 0.55, z: Math.sin(a)}; }).sort((a, b) => a.z - b.z);
-    for (const o of order) {
-      const sc = 0.75 + 0.35 * (o.z + 1) / 2, r = o.n.r * sc;
-      x.save(); x.shadowColor = o.n.col; x.shadowBlur = 18; x.fillStyle = o.n.col; x.globalAlpha = 0.55 + 0.45 * (o.z + 1) / 2;
-      x.beginPath(); x.arc(o.px, o.py, r, 0, Math.PI * 2); x.fill(); x.restore();
-      x.fillStyle = "#E6F3F2"; x.font = "600 11px Consolas, monospace"; x.fillText(o.n.h.symbol, o.px, o.py - r - 6);
-    }
-    if (!nodes.length) { x.fillStyle = "#8CA3A6"; x.font = "13px Segoe UI"; x.fillText("No holdings yet", cx, cy + 74); }
-    if (!reduce) orbitRAF = requestAnimationFrame(draw);
-  };
-  orbitRAF = requestAnimationFrame(draw);
-}
 function term(lines) {
   const el = $("#term"); if (!el) return;
   el.innerHTML = (lines || []).map(l => { const cls = /ERROR|FAILED|BLOCKED/.test(l) ? "e" : /FILLED|dividend/.test(l) ? "f" : /plan:/.test(l) ? "p" : ""; return `<div class="${cls}">${esc(l)}</div>`; }).join("") || "<div>idle…</div>";
 }
+function summaryPanel(d) {
+  const p = d.plan, [head, warning] = headline(d);
+  const gain = p && d.last && d.last.deposits != null ? p.equity - Number(d.last.deposits) : null;
+  const rows = Object.entries(d.targets).map(([name, target], i) => ({
+    name, target, color: COLORS[i % COLORS.length],
+    weight: Math.max(0, target + (p?.drift?.[name] || 0))
+  }));
+  const total = rows.reduce((sum, r) => sum + r.weight, 0);
+  let angle = 0;
+  const slices = rows.map(r => {
+    const start = angle;
+    angle += 360 * r.weight / (total || 1);
+    return r.color + " " + start + "deg " + angle + "deg";
+  });
+  return `<section class="hero summary">
+    <div>
+      <div class="eyebrow">Portfolio value</div>
+      <div class="amt" id="amt">${p ? usd(p.equity, 2) : "—"}</div>
+      <div class="result">${Number.isFinite(gain) ? `<b class="${gain >= 0 ? "pos" : "neg"}">${gain > 0 ? "+" : ""}${usd(gain, 2)}</b> since the start` : "Waiting for account history"}</div>
+      <div class="mode">${esc(MODE[d.mode] || d.mode)}</div>
+      <h1 class="headline ${warning || d.paused || p?.status === "pending approval" ? "attn" : ""}">${esc(head)}</h1>
+      <div class="timing">${d.last_run ? "Last check " + esc(d.last_run) : "No checks yet"}${d.run_time ? " · Weekdays at " + esc(d.run_time) : ""}</div>
+    </div>
+    <div class="allocation">
+      <div class="wheel" aria-hidden="true" style="background:conic-gradient(${slices.join(",") || "transparent, transparent"})"><span>${p ? "Fund mix" : "Target"}</span></div>
+      <div class="weights"><div class="weight"><span>Asset class</span><span>Now</span><span>Target</span></div>
+        ${rows.map(r => `<div class="weight"><span><i style="background:${r.color}"></i>${esc(r.name)}</span><b>${p ? r.weight.toFixed(1)+"%" : "—"}</b><span>${r.target}%</span></div>`).join("")}
+      </div>
+    </div>
+  </section>`;
+}
+
+let period = "All", compareMarket = true;
+function performanceCard(d) {
+  return `<section class="card performance">
+    <div class="chartTop"><h2>Investment return</h2><div id="periods" role="group" aria-label="Time range"></div></div>
+    <p class="lede">Deposits and withdrawals don’t count as returns.</p>
+    <div class="chartTop"><div id="reading" aria-live="polite"></div>
+    <label><input type="checkbox" id="compare" ${compareMarket ? "checked" : ""}> Compare with S&amp;P 500</label></div>
+    <canvas class="chart" id="ch" style="height:225px" role="img" aria-label="Investment returns over time"></canvas>
+    <input id="history" type="range" min="0" aria-label="Inspect a date">
+    <div class="key"><span style="--c:var(--cy)">Portfolio</span><span id="marketKey" style="--c:var(--violet)">S&amp;P 500</span>
+    <span id="fundKey" style="--c:var(--amber)">${esc(d.bench?.label || "Target-date fund")}</span></div></section>`;
+}
+
 function chart(g) {
+  const c = $("#ch"); if (!c) return;
+  const history = $("#history"), end = g.at(-1);
+  const ranges = { "1D": 1, "1W": 7, "30D": 30, "90D": 90, "365D": 365, All: Infinity };
+  const cutoff = label => Date.parse(end.date) - ranges[label] * 86400000;
+  const available = Object.keys(ranges).filter(k => k === "All" || (k === "1D" && g.length > 1 && Date.parse(g.at(-2).date) === cutoff(k)) || (k !== "1D" && g.length > 1 && Date.parse(g[0].date) <= cutoff(k)));
+  if (!available.includes(period)) period = "All";
+  $("#periods").innerHTML = available.map(k => `<button type="button" aria-pressed="${period === k}">${k}</button>`).join("");
+  $("#periods").onclick = e => {
+    if (e.target.tagName !== "BUTTON") return;
+    period = e.target.textContent; chart(g);
+    $("#periods [aria-pressed=true]").focus({preventScroll:true});
+  };
+  $("#compare").onchange = e => { compareMarket = e.target.checked; chart(g); };
+  const start = period === "All" ? 0 : g.findLastIndex(q => Date.parse(q.date) <= cutoff(period));
+  const base = g[start];
+  const data = g.slice(start).map(q => ({
+    date:q.date, bot:q.bot / base.bot,
+    spy:compareMarket && base.spy && q.spy != null ? q.spy / base.spy : null,
+    tdf:q.tdf != null && (base.tdf || start === 0) ? q.tdf / (base.tdf || 1) : null
+  }));
+  $("#marketKey").hidden = !data.some(q => q.spy != null);
+  $("#fundKey").hidden = !data.some(q => q.tdf != null);
+  history.hidden = data.length < 2;
+  history.max = Math.max(0, data.length - 1);
+  function inspect(i) {
+    const q = data[i];
+    const label = q ? [q.date, "Portfolio " + pct(q.bot - 1), q.spy != null && "S&P 500 " + pct(q.spy - 1), q.tdf != null && "Fund " + pct(q.tdf - 1)].filter(Boolean).join(" · ") : "";
+    $("#reading").textContent = label;
+    history.value = i;
+    history.setAttribute("aria-valuetext", label);
+    drawReturns(data, i);
+  }
+  history.oninput = () => inspect(+history.value);
+  c.onpointermove = c.onpointerdown = e => {
+    if (data.length < 2) return;
+    const t = (e.clientX - c.getBoundingClientRect().left - 52) / (c.clientWidth - 58);
+    inspect(Math.round(Math.min(1, Math.max(0, t)) * (data.length - 1)));
+  };
+  inspect(data.length - 1);
+}
+
+function drawReturns(g, selected) {
   const c = $("#ch"); if (!c) return;
   const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
   c.width = W * dpr; c.height = H * dpr;
   const x = c.getContext("2d"); x.scale(dpr, dpr);
   x.font = "12px Consolas, monospace"; x.fillStyle = "#8CA3A6";
-  if (g.length < 2) { x.fillText("> the line starts after the second day", 0, 24); return; }
-  const all = g.flatMap(p => [p.bot, p.spy].concat(p.tdf != null ? [p.tdf] : []));
+  if (g.length < 2) { x.fillText("Waiting for a second data point", 0, 24); return; }
+  const all = g.flatMap(p => [p.bot, p.spy].filter(v => v != null).concat(p.tdf != null ? [p.tdf] : []));
   let lo = Math.min(...all, 1), hi = Math.max(...all, 1); const pad = (hi - lo) * 0.12 || 0.01; lo -= pad; hi += pad;
   const L = 52, R = 6, T = 10, B = 22, X = i => L + (W - L - R) * i / (g.length - 1), Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
   x.strokeStyle = "rgba(59,227,212,.10)";
@@ -743,6 +791,9 @@ function chart(g) {
     x.save(); x.strokeStyle = col; x.lineWidth = w; x.shadowColor = col; x.shadowBlur = glow; x.lineJoin = "round"; x.beginPath();
     pts.forEach(([i, v], j) => j ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); x.stroke(); x.restore();
   });
+  const px = X(selected), py = Y(g[selected].bot);
+  x.strokeStyle = "#93bfc9"; x.setLineDash([3,4]); x.beginPath(); x.moveTo(px,T); x.lineTo(px,H-B); x.stroke();
+  x.fillStyle = "#3BE3D4"; x.beginPath(); x.arc(px,py,5,0,2*Math.PI); x.fill();
 }
 function fan(r) {
   const c = $("#fan"); if (!c) return;
