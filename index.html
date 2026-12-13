@@ -7,6 +7,7 @@
 <title>Portfolio Command</title>
 <meta name="description" content="Automated long-term investing: an age-based plan, low-cost index funds, tax-aware rebalancing.">
 <link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="view/icon-192.png">
 <link rel="apple-touch-icon" href="view/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -77,14 +78,27 @@ nav.tabs svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1
 canvas{width:100%;display:block}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0E1922;border:1px solid var(--cy);color:var(--ink);padding:11px 16px;border-radius:11px;z-index:20;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:90vw}
 a{color:var(--cy)}
+/* splash */
+#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--bg);transition:opacity .35s ease}
+#splash.done{opacity:0;pointer-events:none}
+#splash .in{display:grid;justify-items:center;gap:14px;text-align:center}
+#splash svg{width:68px;height:68px;filter:drop-shadow(0 0 18px rgba(59,227,212,.45))}
+#splash b{font:600 22px var(--head);letter-spacing:.01em} #splash span{color:var(--dim);font-size:14px}
+#splash .bar{width:160px;height:3px;border-radius:3px;background:#14232C;overflow:hidden;margin-top:6px}
+#splash .bar i{display:block;width:40%;height:100%;background:var(--cy);box-shadow:0 0 10px var(--cy);animation:slide 1.1s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+.brand svg{width:26px;height:26px}
+footer.site{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);color:var(--faint);font-size:12.5px;line-height:1.6}
+footer.site nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:10px} footer.site a{color:var(--dim);text-decoration:none} footer.site a:hover{color:var(--cy)}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.opt:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
+<div id="splash" role="status" aria-label="Loading"><div class="in"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="#0B1B22" stroke="#3BE3D4" stroke-width="1.5"/><path d="M7 21l6-6 4 4 8-9" fill="none" stroke="#3BE3D4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="10" r="2.2" fill="#3DDC97"/></svg><b>Portfolio Command</b><span>Automated long-term investing</span><div class="bar"><i></i></div></div></div>
 <div class="demo" id="demo">Demo: practice money only. Nothing here opens a real account or moves real money.</div>
 <div class="wrap">
-  <div class="top"><div class="brand"><i></i>Portfolio Command</div><span class="who" id="who"></span></div>
+  <div class="top"><a class="brand" href="#" style="text-decoration:none"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="#0B1B22" stroke="#3BE3D4" stroke-width="1.5"/><path d="M7 21l6-6 4 4 8-9" fill="none" stroke="#3BE3D4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="10" r="2.2" fill="#3DDC97"/></svg> Portfolio Command</a><span class="who" id="who"></span></div>
   <main id="view"><p class="dim">Loading…</p></main>
 </div>
 <nav class="tabs" id="tabs" aria-label="Main" hidden></nav>
@@ -154,25 +168,40 @@ async function loadLive() {
 }
 
 /* ======================================================= the plan: same rules as the bot's age-based mix */
+/* Three separate checks, never averaged (Kitces / CFA Institute):
+   1) need: the age-based path (90% stocks until 20 years out, 60% at retirement, back up to 80% over the first 10 retired years)
+   2) capacity: can you afford a drop? (lump sums soon, no emergency fund, shaky income, wanting to just keep what you have)
+   3) tolerance: will you stay invested through a drop? (two questions; the lower answer counts)
+   The plan is the LOWEST of the three, so nobody is put in more risk than they can afford or stomach. */
 function mixFor(q) {
   const year = new Date().getFullYear(), age = year - q.born, toRetire = q.retire - age;
-  let stocks;
-  if (toRetire >= 20) stocks = 90;
-  else if (toRetire > 0) stocks = 60 + 30 * toRetire / 20;
-  else stocks = Math.min(80, 60 + 2 * -toRetire);                 // the bond tent: back up after retiring
-  const adj = {sell: -15, some: -7, hold: 0, buy: 5}[q.drop] + {none: -5, some: 0, lots: 3}[q.experience] + {unsure: -5, steady: 0, very: 2}[q.income];
-  stocks += adj;
-  if (q.needIn === "lt3") stocks = Math.min(stocks, 30);
-  else if (q.needIn === "3to7") stocks = Math.min(stocks, 50);
+  let need;
+  if (toRetire >= 20) need = 90;
+  else if (toRetire > 0) need = 60 + 30 * toRetire / 20;
+  else need = Math.min(80, 60 + 2 * -toRetire);
+  const caps = [];
+  const lump = {lt3: 30, "3to7": 50, "7to15": 75, never: 100}[q.lump] ?? 100;
+  if (lump < 100) caps.push([lump, "you'll need a large part of this money " + {lt3: "within 3 years", "3to7": "in 3 to 7 years", "7to15": "in 7 to 15 years"}[q.lump]]);
+  if (q.emergency === "no") caps.push([60, "there's no emergency fund yet, so a surprise bill could force a sale in a bad year"]);
+  if (q.income === "unsure") caps.push([60, "your income is uncertain"]);
+  if (q.goal === "preserve") caps.push([40, "your goal is mainly keeping what you have"]);
+  const tolDrop = {sell: 30, some: 55, hold: 85, buy: 95}[q.drop] ?? 85;
+  const tolSwing = {safe: 30, balanced: 60, growth: 85, max: 95}[q.swing] ?? 85;
+  const tol = Math.min(tolDrop, tolSwing);
+  caps.push([tol, tolDrop <= tolSwing ? "of what you said you'd do if your account fell 30%" : "you prefer steadier results over the most growth"]);
+  const capLimit = Math.min(...caps.map(c => c[0]));
+  let stocks = Math.min(need, capLimit);
   stocks = Math.round(Math.max(20, Math.min(95, stocks)) / 5) * 5;
+  const limiter = capLimit < need ? caps.slice().sort((a, b) => a[0] - b[0])[0][1] : null;
   const world = Math.round(stocks * 0.33), us = stocks - world;
-  return {stocks, "US stocks": us, "World stocks": world, "Bonds": 100 - stocks, age, toRetire};
+  return {stocks, "US stocks": us, "World stocks": world, "Bonds": 100 - stocks, age, toRetire, need: Math.round(need), limiter};
 }
 function conflicts(q, m) {
   const out = [];
-  if (q.drop === "sell" && (q.goal === "growth" || m.stocks >= 70)) out.push(["You said you'd sell after a 30% drop, but this plan is mostly stocks, which can fall that much.", "drop"]);
-  if (q.needIn === "lt3") out.push(["Money you'll need within 3 years usually shouldn't be invested in stocks at all. Keep it in savings, and invest only the rest.", "needIn"]);
-  if (q.emergency === "no") out.push(["An emergency fund (3 to 6 months of costs, in savings) comes first, so a surprise bill never forces you to sell at a bad time.", "emergency"]);
+  if (q.drop === "sell" && q.goal === "growth") out.push("You want growth but said you'd sell after a 30% drop. Selling at the bottom is what turns a temporary drop into a permanent loss, so the plan keeps you at a level you're more likely to hold through.");
+  if (q.lump === "lt3") out.push("Money you'll need within 3 years is usually safer in savings or short-term bonds. Consider investing only the part you won't need soon.");
+  if (q.emergency === "no") out.push("Build an emergency fund first: 3 to 6 months of costs in a savings account.");
+  if (m.toRetire <= 0 && m.need > m.stocks + 15) out.push("In retirement, a mix with too few stocks can run out over a long life. If your comfort with drops grows, retaking the questions may raise it.");
   return out;
 }
 function nearestPilot(m) {
@@ -187,11 +216,12 @@ const QUIZ = [
   {k: "born", q: "What year were you born?", type: "number", min: 1930, max: new Date().getFullYear() - 18},
   {k: "retire", q: "At what age do you plan to retire?", type: "number", min: 40, max: 85, hint: "Already retired? Put the age you retired."},
   {k: "goal", q: "What is this money for?", opts: [["retire", "Retirement", "Income later in life"], ["growth", "Long-term growth", "Build wealth, no set date"], ["preserve", "Keeping what I have", "Small, steady growth"]]},
-  {k: "needIn", q: "When will you need to start taking money out?", opts: [["lt3", "Within 3 years"], ["3to7", "In 3 to 7 years"], ["7to15", "In 7 to 15 years"], ["15plus", "More than 15 years"]]},
+  {k: "lump", q: "Will you need a large part of this money at once (a house, tuition, a big purchase)?", opts: [["never", "No", "Only regular income later, or nothing planned"], ["7to15", "Yes, in 7 to 15 years"], ["3to7", "Yes, in 3 to 7 years"], ["lt3", "Yes, within 3 years"]]},
   {k: "drop", q: "Your account falls 30% in a bad year (it has happened: 2008, 2020). What do you do?", opts: [["sell", "Sell everything", "I couldn't stand losing more"], ["some", "Sell some"], ["hold", "Hold and wait"], ["buy", "Buy more", "Stocks are on sale"]]},
+  {k: "swing", q: "Which would you rather have?", opts: [["safe", "Small, steady gains", "Rarely down more than 10%"], ["balanced", "Some ups and downs", "For better growth"], ["growth", "Bigger swings", "For more growth over time"], ["max", "The most growth", "Even if it sometimes falls by half"]]},
   {k: "income", q: "How steady is your income?", opts: [["very", "Very steady"], ["steady", "Mostly steady"], ["unsure", "Uncertain or none"]]},
   {k: "emergency", q: "Do you have 3 to 6 months of costs in savings for emergencies?", opts: [["yes", "Yes"], ["no", "Not yet"]]},
-  {k: "experience", q: "How much investing experience do you have?", opts: [["none", "None"], ["some", "Some"], ["lots", "A lot"]]},
+  {k: "experience", q: "How much investing experience do you have?", hint: "This only changes how much we explain, not your plan.", opts: [["none", "None"], ["some", "Some"], ["lots", "A lot"]]},
   {k: "account", q: "What kind of account is this?", opts: [["taxable", "Regular (taxable)", "A normal brokerage account"], ["traditional", "Traditional IRA or 401(k) rollover"], ["roth", "Roth IRA"]]},
   {k: "amount", q: "About how much will you invest to start?", type: "number", min: 0, max: 1e8, hint: "Any amount. No minimum."},
 ];
@@ -214,9 +244,9 @@ function welcome() {
       <div class="amt">${usd(P.plan ? P.plan.equity : 0)}</div>${stripHtml(P.targets)}<p class="note">Updated ${esc(LIVE.updated)}. <a href="view/">Open its full dashboard</a></p></div>` : ""}
     <div class="card"><h2>How it works</h2>
       <div class="grid2" style="margin-top:10px">
-        <div class="k"><span>Step 1</span><b style="font-size:16px">Answer 10 questions</b><span>Age, timeline, how you handle drops.</span></div>
-        <div class="k"><span>Step 2</span><b style="font-size:16px">Get your plan</b><span>A mix of US stocks, world stocks and bonds that shifts as you age.</span></div>
-        <div class="k"><span>Step 3</span><b style="font-size:16px">It runs every weekday</b><span>Checks your mix, rebalances, harvests tax losses, tells you what it did.</span></div>
+        <div class="k"><span>Step 1</span><b style="font:600 16px var(--head)">Answer ${QUIZ.length} questions</b><span>Age, timeline, how you handle drops.</span></div>
+        <div class="k"><span>Step 2</span><b style="font:600 16px var(--head)">Get your plan</b><span>A mix of US stocks, world stocks and bonds that shifts as you age.</span></div>
+        <div class="k"><span>Step 3</span><b style="font:600 16px var(--head)">It runs every weekday</b><span>Checks your mix, rebalances, harvests tax losses, tells you what it did.</span></div>
       </div></div>
     <div class="card"><h2>What it costs</h2>${feeText(f)}<p class="note">Fund fees are separate and tiny: about 0.03% to 0.05% a year for the index funds used.</p></div>
     <div class="card"><h2>Good to know</h2>
@@ -311,7 +341,7 @@ function quiz(i) {
   i = Math.max(0, Math.min(QUIZ.length - 1, +i || 0)); ME.quiz = ME.quiz || {};
   const Q = QUIZ[i], v = ME.quiz[Q.k];
   $("#view").innerHTML = `<p class="dim" style="font-size:14px">Question ${i + 1} of ${QUIZ.length}</p><div class="prog"><i style="width:${(i + 1) / QUIZ.length * 100}%"></i></div>
-    <h1 style="font-size:clamp(24px,5vw,32px)">${esc(Q.q)}</h1>
+    <h1 style="font-size:clamp(24px,5vw,32px)">${esc(Q.q)}</h1>${Q.opts && Q.hint ? `<p class="dim" style="margin-top:-4px">${esc(Q.hint)}</p>` : ""}
     ${Q.opts ? `<div class="opts">${Q.opts.map(([k, t, s]) => `<button class="opt" type="button" data-v="${k}" aria-pressed="${v === k}"><span><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ""}</span></button>`).join("")}</div>`
       : `<form id="nf"><input id="num" type="number" inputmode="numeric" min="${Q.min}" max="${Q.max}" value="${v ?? ""}" aria-label="${esc(Q.q)}">${Q.hint ? `<p class="note">${esc(Q.hint)}</p>` : ""}
          <div style="margin-top:14px"><button class="btn go full" type="submit">Next</button></div></form>`}
@@ -325,12 +355,13 @@ function planView() {
   const q = ME.quiz || {};
   if (QUIZ.some(Q => q[Q.k] === undefined)) { location.hash = "#quiz/" + QUIZ.findIndex(Q => q[Q.k] === undefined); return; }
   const m = mixFor(q), c = conflicts(q, m), p = nearestPilot(m), adjust = ME.planAdjust || 0;
-  const fin = Object.assign({}, m); fin.stocks = Math.max(20, Math.min(95, m.stocks + adjust)); fin["World stocks"] = Math.round(fin.stocks * .33); fin["US stocks"] = fin.stocks - fin["World stocks"]; fin.Bonds = 100 - fin.stocks;
+  const fin = Object.assign({}, m); fin.stocks = Math.max(20, Math.min(95, m.stocks + adjust, adjust > 0 && m.limiter ? m.stocks : 95)); fin["World stocks"] = Math.round(fin.stocks * .33); fin["US stocks"] = fin.stocks - fin["World stocks"]; fin.Bonds = 100 - fin.stocks;
   $("#view").innerHTML = `<h1>Your plan</h1>
     <p class="lede">${m.toRetire > 0 ? `You're ${m.age}, about ${m.toRetire} years from retiring.` : `You're ${m.age} and retired.`} Here's the mix the bot will run for you, and how it changes over time.</p>
-    ${c.map(([t]) => `<div class="msg warn">${esc(t)}</div>`).join("")}
+    ${c.map(t => `<div class="msg warn">${esc(t)}</div>`).join("")}
     <div class="card"><h2>${fin.stocks}% stocks, ${fin.Bonds}% bonds</h2>${stripHtml(fin)}
       <p class="dim" style="font-size:14px;margin-top:12px">${m.toRetire > 20 ? "Mostly stocks while retirement is far away; it starts shifting toward bonds 20 years out." : m.toRetire > 0 ? "It moves a little toward bonds each year until you retire, then slowly back toward stocks so the money keeps growing for a 30-year retirement." : "Retired: the mix drifts back toward stocks over your first 10 retired years, so the money keeps growing and lasts longer."}</p>
+      <h3>Why this mix</h3><p class="dim" style="font-size:14px">Your timeline alone points to about <b class="mono">${m.need}%</b> stocks.${m.limiter ? ` We set it at <b class="mono">${m.stocks}%</b> because ${esc(m.limiter)}. We always use the most careful of your timeline, what you can afford to lose, and what you're comfortable with.` : " Nothing in your answers called for less, so the plan follows your timeline."}${q.experience === "none" ? " New to investing? A drop of 20% or more happens every several years; the plan is built so you can sit through it." : ""}</p>
       <label class="f" for="adj">Want it a bit safer or bolder? <b id="adjv" class="mono">${adjust > 0 ? "+" : ""}${adjust} pts stocks</b></label>
       <input id="adj" type="range" min="-10" max="10" step="5" value="${adjust}" style="width:100%;accent-color:var(--cy)">
       ${p ? `<h3>Mixes like this, on real markets since 2000</h3><div class="grid2">
@@ -401,7 +432,7 @@ function home() {
     <div class="grid2">
       <div class="k"><span>vs S&amp;P 500</span><b class="${a && a.bot - a.spy >= 0 ? "pos" : "neg"}">${a ? pct(a.bot - a.spy) : "–"}</b></div>
       <div class="k"><span>vs a target-date fund</span><b class="${tdf == null ? "" : tdf >= 0 ? "pos" : "neg"}">${tdf == null ? "starts soon" : (tdf >= 0 ? "+" : "") + usd(tdf)}</b></div>
-      <div class="k"><span>Next check</span><b style="font-size:16px">${d && d.system && d.system.next_check ? esc(new Date(d.system.next_check).toLocaleString([], {weekday: "short", hour: "numeric", minute: "2-digit"})) : "–"}</b></div></div>
+      <div class="k"><span>Next check</span><b style="font:600 16px var(--head)">${d && d.system && d.system.next_check ? esc(new Date(d.system.next_check).toLocaleString([], {weekday: "short", hour: "numeric", minute: "2-digit"})) : "–"}</b></div></div>
     ${ME.plan && CFG.mode === "demo" ? `<div class="card" style="margin-top:14px"><h2>Your plan</h2>${stripHtml(ME.plan.mix)}<p class="note">${ME.plan.mix.stocks}% stocks, ${ME.plan.mix.Bonds}% bonds. Runs on your own account once it's live. Below: the practice portfolio the demo follows.</p></div>` : ""}
     ${d ? `<div class="card" style="margin-top:14px"><h2>${CFG.mode === "demo" ? "Practice portfolio's mix" : "Your mix"}</h2>${stripHtml(Object.fromEntries(Object.keys(d.targets).map(c => [c, d.targets[c] + ((p && p.drift[c]) || 0)])))}
       <p class="note">Target ${Object.keys(d.targets).map(c => `${c} ${d.targets[c]}%`).join(", ")}. It rebalances when a group drifts ${d.band} points.</p></div>
@@ -642,6 +673,10 @@ function chart(g) {
     x.strokeStyle = col; x.lineWidth = w; x.beginPath(); pts.forEach(([i, v], j) => j ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); x.stroke(); });
 }
 
+function siteFooter() {
+  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#help">Help</a><a href="#help">Disclosures</a><a href="#help">Privacy</a><a href="view/">Live practice portfolio</a></nav>
+    <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
+}
 /* ======================================================= router */
 const ROUTES = {welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve};
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
@@ -660,13 +695,18 @@ function route() {
   $("#who").textContent = ME.profile && ME.profile.name ? ME.profile.name.split(" ")[0] : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
-  (ROUTES[r] || welcome)(arg);
+  Promise.resolve((ROUTES[r] || welcome)(arg)).then(() => {
+    if (["welcome", "signup", "signin", "reset", "help"].includes(r) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
+  });
+  document.title = ({welcome: "", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Portfolio Command";
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
 (async () => {
   try { await loadSession(); } catch (e) {}
   await loadLive(); route();
+  const sp = $("#splash"), wait = Math.max(0, 650 - performance.now());
+  setTimeout(() => { sp.classList.add("done"); setTimeout(() => sp.remove(), 400); }, wait);
   if (DB) DB.auth.onAuthStateChange((ev) => {
     if (ev === "PASSWORD_RECOVERY") { location.hash = "#newpass"; }
     if (ev === "SIGNED_IN" && !USER && !SIGNING) { afterSignIn(); }
