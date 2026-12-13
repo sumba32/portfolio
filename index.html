@@ -186,22 +186,40 @@ function mixFor(q) {
   if (q.emergency === "no") caps.push([60, "there's no emergency fund yet, so a surprise bill could force a sale in a bad year"]);
   if (q.income === "unsure") caps.push([60, "your income is uncertain"]);
   if (q.goal === "preserve") caps.push([40, "your goal is mainly keeping what you have"]);
+  if (q.share === "most" && toRetire <= 10 && q.pension !== "most") caps.push([70, "this is most of your savings and retirement is close, without a pension to fall back on"]);
+  if (q.pension === "little" && toRetire <= 5) caps.push([70, "your retirement income will depend mostly on this money"]);
   const tolDrop = {sell: 30, some: 55, hold: 85, buy: 95}[q.drop] ?? 85;
   const tolSwing = {safe: 30, balanced: 60, growth: 85, max: 95}[q.swing] ?? 85;
-  const tol = Math.min(tolDrop, tolSwing);
-  caps.push([tol, tolDrop <= tolSwing ? "of what you said you'd do if your account fell 30%" : "you prefer steadier results over the most growth"]);
+  const tolPast = q.past === "sold" ? 55 : 95;                       // what you did before beats what you expect to do
+  const tol = Math.min(tolDrop, tolSwing, tolPast);
+  caps.push([tol, tol === tolPast && tolPast < Math.min(tolDrop, tolSwing) ? "you sold during a past drop, and people tend to repeat that" : tolDrop <= tolSwing ? "of what you said you'd do if your account fell 30%" : "you prefer steadier results over the most growth"]);
   const capLimit = Math.min(...caps.map(c => c[0]));
   let stocks = Math.min(need, capLimit);
   stocks = Math.round(Math.max(20, Math.min(95, stocks)) / 5) * 5;
   const limiter = capLimit < need ? caps.slice().sort((a, b) => a[0] - b[0])[0][1] : null;
   const world = Math.round(stocks * 0.33), us = stocks - world;
-  return {stocks, "US stocks": us, "World stocks": world, "Bonds": 100 - stocks, age, toRetire, need: Math.round(need), limiter};
+  return {stocks, "US stocks": us, "World stocks": world, "Bonds": 100 - stocks, age, toRetire, need: Math.round(need), limiter, goalCheck: goalCheck(q, stocks, toRetire)};
+}
+/* Does the plan reach their goal? Rough planning assumptions after inflation: stocks ~5%/yr, bonds ~1.5%/yr.
+   If reaching the goal would take more stocks than they can afford or stomach, we never raise the risk:
+   we show what else closes the gap (save more, retire later, or a smaller goal). */
+const realReturn = st => 0.015 + 0.035 * st / 100;
+function grow(start, monthly, years, r) { let v = start; for (let i = 0; i < years * 12; i++) v = v * (1 + r / 12) + monthly; return v; }
+function goalCheck(q, stocks, years) {
+  if (!(q.target > 0) || years <= 0) return null;
+  const start = +q.amount || 0, monthly = +q.monthly || 0;
+  const reach = grow(start, monthly, years, realReturn(stocks));
+  if (reach >= q.target) return {ok: true, reach};
+  let needStocks = null; for (let st = stocks; st <= 100; st += 5) if (grow(start, monthly, years, realReturn(st)) >= q.target) { needStocks = st; break; }
+  let lo = 0, hi = 1e6; for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; grow(start, mid, years, realReturn(stocks)) >= q.target ? hi = mid : lo = mid; }
+  return {ok: false, reach, needStocks, monthlyNeeded: Math.ceil(hi / 10) * 10};
 }
 function conflicts(q, m) {
   const out = [];
   if (q.drop === "sell" && q.goal === "growth") out.push("You want growth but said you'd sell after a 30% drop. Selling at the bottom is what turns a temporary drop into a permanent loss, so the plan keeps you at a level you're more likely to hold through.");
   if (q.lump === "lt3") out.push("Money you'll need within 3 years is usually safer in savings or short-term bonds. Consider investing only the part you won't need soon.");
   if (q.emergency === "no") out.push("Build an emergency fund first: 3 to 6 months of costs in a savings account.");
+  if (q.debt === "yes") out.push("Paying off credit card debt usually beats investing: a card charging 20%+ costs more than markets typically earn. Consider putting new money toward it first.");
   if (m.toRetire <= 0 && m.need > m.stocks + 15) out.push("In retirement, a mix with too few stocks can run out over a long life. If your comfort with drops grows, retaking the questions may raise it.");
   return out;
 }
@@ -214,17 +232,26 @@ const stripHtml = m => `<div class="strip">${["US stocks", "World stocks", "Bond
 
 /* ======================================================= onboarding */
 const QUIZ = [
+  // timeline and goal (need)
   {k: "born", q: "What year were you born?", type: "number", min: 1930, max: new Date().getFullYear() - 18},
   {k: "retire", q: "At what age do you plan to retire?", type: "number", min: 40, max: 85, hint: "Already retired? Put the age you retired."},
   {k: "goal", q: "What is this money for?", opts: [["retire", "Retirement", "Income later in life"], ["growth", "Long-term growth", "Build wealth, no set date"], ["preserve", "Keeping what I have", "Small, steady growth"]]},
+  {k: "amount", q: "About how much will you invest to start?", type: "number", min: 0, max: 1e8, hint: "Any amount. No minimum."},
+  {k: "monthly", q: "How much do you plan to add each month?", type: "number", min: 0, max: 1e6, hint: "0 is fine."},
+  {k: "target", q: "What would you like this to grow to by the time you retire?", type: "number", min: 0, max: 1e9, hint: "In today's dollars. Not sure? Enter 0 and we'll skip this check."},
   {k: "lump", q: "Will you need a large part of this money at once (a house, tuition, a big purchase)?", opts: [["never", "No", "Only regular income later, or nothing planned"], ["7to15", "Yes, in 7 to 15 years"], ["3to7", "Yes, in 3 to 7 years"], ["lt3", "Yes, within 3 years"]]},
-  {k: "drop", q: "Your account falls 30% in a bad year (it has happened: 2008, 2020). What do you do?", opts: [["sell", "Sell everything", "I couldn't stand losing more"], ["some", "Sell some"], ["hold", "Hold and wait"], ["buy", "Buy more", "Stocks are on sale"]]},
-  {k: "swing", q: "Which would you rather have?", opts: [["safe", "Small, steady gains", "Rarely down more than 10%"], ["balanced", "Some ups and downs", "For better growth"], ["growth", "Bigger swings", "For more growth over time"], ["max", "The most growth", "Even if it sometimes falls by half"]]},
-  {k: "income", q: "How steady is your income?", opts: [["very", "Very steady"], ["steady", "Mostly steady"], ["unsure", "Uncertain or none"]]},
+  // the rest of your finances (capacity)
+  {k: "share", q: "How much of your total savings and investments is this?", opts: [["small", "A small part", "Less than a quarter"], ["half", "About half"], ["most", "Most or all of it"]]},
+  {k: "pension", q: "In retirement, how much of your living costs will Social Security or a pension cover?", opts: [["most", "Most of them"], ["half", "About half"], ["little", "Little or none"], ["unsure", "Not sure"]]},
   {k: "emergency", q: "Do you have 3 to 6 months of costs in savings for emergencies?", opts: [["yes", "Yes"], ["no", "Not yet"]]},
+  {k: "debt", q: "Do you have credit card or other high-interest debt you carry month to month?", opts: [["no", "No"], ["yes", "Yes"]]},
+  {k: "income", q: "How steady is your income?", opts: [["very", "Very steady"], ["steady", "Mostly steady"], ["unsure", "Uncertain or none"]]},
+  // how you handle risk (tolerance)
+  {k: "drop", q: "Your account falls 30% in a bad year (it has happened: 2008, 2020). What do you do?", opts: [["sell", "Sell everything", "I couldn't stand losing more"], ["some", "Sell some"], ["hold", "Hold and wait"], ["buy", "Buy more", "Stocks are on sale"]]},
+  {k: "past", q: "When markets dropped in 2020 or 2022, what did you actually do?", hint: "What people did before predicts what they'll do next time better than what they expect to do.", opts: [["none", "I wasn't investing then"], ["sold", "I sold some or all"], ["held", "I held on"], ["bought", "I bought more"]]},
+  {k: "swing", q: "Which would you rather have?", opts: [["safe", "Small, steady gains", "Rarely down more than 10%"], ["balanced", "Some ups and downs", "For better growth"], ["growth", "Bigger swings", "For more growth over time"], ["max", "The most growth", "Even if it sometimes falls by half"]]},
   {k: "experience", q: "How much investing experience do you have?", hint: "This only changes how much we explain, not your plan.", opts: [["none", "None"], ["some", "Some"], ["lots", "A lot"]]},
   {k: "account", q: "What kind of account is this?", opts: [["taxable", "Regular (taxable)", "A normal brokerage account"], ["traditional", "Traditional IRA or 401(k) rollover"], ["roth", "Roth IRA"]]},
-  {k: "amount", q: "About how much will you invest to start?", type: "number", min: 0, max: 1e8, hint: "Any amount. No minimum."},
 ];
 const DOCS = [
   ["agreement", "Client agreement", "What we do (manage this one account with an age-based plan of low-cost index funds), what you can change, how either side can end it any time, and our duty to act in your best interest."],
@@ -331,10 +358,13 @@ async function code() {
   const {data, error} = await DB.auth.mfa.enroll({factorType: "totp", friendlyName: "Portfolio Command " + Date.now()});
   if (error) { $("#view").innerHTML = `<p class="msg bad">${esc(error.message)}</p>`; return; }
   $("#view").innerHTML = `<h1>Set up two-step sign-in</h1><p class="lede">Install an authenticator app (Google Authenticator, Microsoft Authenticator or 1Password), then scan this code with it.</p>
-    <div class="card" style="text-align:center"><img src="${data.totp.qr_code}" alt="QR code to scan with your authenticator app" width="200" height="200" style="background:#fff;border-radius:10px;padding:8px">
+    <div class="card" style="text-align:center"><img id="qr" alt="QR code to scan with your authenticator app" width="200" height="200" style="background:#fff;border-radius:10px;padding:8px">
       <p class="note">Can't scan? Enter this key in the app: <span class="mono" style="word-break:break-all">${esc(data.totp.secret)}</span></p></div>
     <form id="f" class="card"><label class="f" for="c">Then type the 6-digit code it shows</label><input id="c" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
       <div style="margin-top:14px"><button class="btn go full" type="submit">Turn on</button></div></form>`;
+  // the QR comes back as raw SVG text; setting it as a property (not pasted into the HTML) keeps its quotes from breaking the page
+  const qr = data.totp.qr_code || "";
+  $("#qr").src = qr.startsWith("data:image/svg+xml;utf-8,") ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(qr.slice(25)) : qr;
   $("#f").onsubmit = async e => { e.preventDefault(); const r = await DB.auth.mfa.challengeAndVerify({factorId: data.id, code: $("#c").value.trim()});
     if (r.error) { toast("That code didn't work. Try the newest one."); return; } await loadSession(); logChange("Turned on two-step sign-in"); toast("Two-step sign-in is on."); location.hash = isAdmin() ? "#admin" : "#settings"; };
 }
@@ -370,6 +400,11 @@ function planView() {
         <div class="k"><span>10-year stretches that made money</span><b>${Math.round(p.up10 * 100)}%</b></div></div>
         <p class="note">Closest ready-made mix: ${esc(p.name)}. Past results don't guarantee future ones.</p>` : ""}
     </div>
+    ${m.goalCheck ? `<div class="card"><h2>Will it reach your goal?</h2>${m.goalCheck.ok
+        ? `<p>On track. At this mix, ${usd(+q.amount || 0)} plus ${usd(+q.monthly || 0)} a month could grow to about <b class="mono">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b> in today's dollars, above your ${usd(q.target)} goal.</p>`
+        : `<p>At this mix it could grow to about <b class="mono">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b>, short of your ${usd(q.target)} goal.${m.goalCheck.needStocks ? ` Reaching it by investing alone would take about ${m.goalCheck.needStocks}% stocks, more risk than your answers support, so we won't do that.` : ""}</p>
+           <p class="dim" style="font-size:14px">What would close the gap: saving about <b class="mono">${usd(m.goalCheck.monthlyNeeded)}</b> a month instead of ${usd(+q.monthly || 0)}, retiring a few years later, or a smaller goal. You can change your answers any time.</p>`}
+      <p class="note">Rough estimate, after inflation, assuming stocks earn about 5% a year and bonds about 1.5% over long periods. Real results vary a lot.</p></div>` : ""}
     <div class="card"><h2>What the bot does for you</h2><ul class="dim" style="font-size:15px;margin:0;padding-left:20px">
       <li>Checks every weekday morning and rebalances only when the mix drifts too far</li><li>Sells the least-taxed shares first and harvests losses to cut your tax bill</li>
       <li>Moves out of single stocks you already own gradually, spreading the tax over 3 years</li><li>Never sells more than a set amount in a day without asking you</li></ul></div>
@@ -532,7 +567,7 @@ function settings() {
       <button type="button" id="hh">Add a household viewer<span class="dim">view only</span></button>
       <button type="button" id="exp">Download my data<span class="dim">JSON</span></button>
       <a href="#help">Help and disclosures<span class="dim">›</span></a></div>
-      ${DB ? `<a href="#code">Two-step sign-in<span class="dim">${AAL === "aal2" ? "on" : "set up"}</span></a><button type="button" id="out1">Sign out<span class="dim">${esc(USER ? USER.email : "")}</span></button>` : ""}</div>
+      ${DB ? `<a href="#code">Two-step sign-in<span class="dim">${AAL === "aal2" ? "on" : "set up"}</span></a>${AAL === "aal2" ? `<button type="button" id="mfanew">Replace two-step code<span class="dim">new phone or exposed key</span></button>` : ""}<button type="button" id="out1">Sign out<span class="dim">${esc(USER ? USER.email : "")}</span></button>` : ""}</div>
       <p class="note">Signed in as ${esc((ME.profile || {}).email || "")}.</p>
       <button class="btn warn" id="close" style="margin-top:10px">Close account</button></div>`;
   document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { S.control = b.dataset.c; logChange("Control: " + b.textContent.trim().split("\n")[0]); settings(); toast("Saved. Takes effect at the next check."); });
@@ -542,6 +577,11 @@ function settings() {
   $("#ta").onchange = e => { S.tradeAlerts = e.target.checked; logChange("Trade alerts " + (S.tradeAlerts ? "on" : "off")); };
   $("#hh").onclick = () => toast("When it's live: invite a spouse or family member by email to view (not change) the account.");
   $("#exp").onclick = () => { const blob = JSON.stringify(ME, null, 1); try { navigator.clipboard.writeText(blob).then(() => toast("Copied your data.")); } catch (e) { toast("Couldn't copy."); } };
+  if ($("#mfanew")) $("#mfanew").onclick = async () => {
+    if (!confirmBox("Replace your two-step code? Your old code stops working, and you'll scan a new one now.")) return;
+    const {data: f} = await DB.auth.mfa.listFactors();
+    for (const x of (f && f.all || [])) { const {error} = await DB.auth.mfa.unenroll({factorId: x.id}); if (error) { toast(error.message); return; } }
+    logChange("Replaced two-step code"); await DB.auth.refreshSession(); await loadSession(); location.hash = "#code"; };
   if ($("#out1")) $("#out1").onclick = async () => { await DB.auth.signOut(); USER = null; ME = {}; ROLE = "client"; location.hash = "#welcome"; };
   $("#close").onclick = async () => {
     if (DB) { if (!confirmBox("Ask us to close your account? We'll confirm by email, then delete your data.")) return;
