@@ -268,7 +268,8 @@ def build_site(out):
         shutil.rmtree(out)
     os.makedirs(out)
     for item in os.listdir(repo):
-        if item in ("bot", ".github", ".git", "_site", "view", "README.md", "AGENTS.md") or item.startswith("."):
+        # notes for people (README, CLAUDE.md, AGENTS.md...) mention secret names: never publish them
+        if item in ("bot", ".github", ".git", "_site", "view") or item.startswith(".") or item.lower().endswith(".md"):
             continue
         src = os.path.join(repo, item)
         (shutil.copytree if os.path.isdir(src) else shutil.copy)(src, os.path.join(out, item))
