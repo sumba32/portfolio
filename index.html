@@ -14,6 +14,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Portfolio">
 <meta name="theme-color" content="#05090E">
+<script>
+(() => {
+  let choice;
+  try { choice = localStorage.getItem("ballastline.theme"); } catch {}
+  document.documentElement.dataset.theme = ["light","dark"].includes(choice) ? choice : matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+})();
+</script>
 <style>
 :root{color-scheme:dark;--bg:#05090E;--panel:rgba(11,19,27,.92);--panel2:#0E1922;--line:rgba(70,220,210,.16);--line2:rgba(70,220,210,.34);
   --ink:#E6F3F2;--dim:#93A9AC;--faint:#61777B;--cy:#3BE3D4;--up:#3DDC97;--amber:#F2B84B;--hot:#FF5C7A;--violet:#9A8CFF;
@@ -92,13 +99,81 @@ footer.site{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);co
 footer.site nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:10px} footer.site a{color:var(--dim);text-decoration:none} footer.site a:hover{color:var(--cy)}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.opt:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+:root{--bg:#070f1b;--panel:#101d2c;--panel2:#172738;--ink:#f1f6ff;--dim:#b4c6da;--faint:#9db3cb;--line:#263b50;--line2:#42607b;--cy:#54e4d0;--violet:#b3a4ff;--wash:#123e46;--soft:#0b1624;--head:"Segoe UI",system-ui,sans-serif;--shadow:0 12px 36px #02080e24}
+:root[data-theme=light]{color-scheme:light;--bg:#f2f6fb;--panel:#fff;--panel2:#eaf1f9;--ink:#10253f;--dim:#405875;--faint:#516782;--line:#d9e3ef;--line2:#9fb6cd;--cy:#006c77;--up:#006d48;--amber:#945000;--hot:#b32847;--violet:#684ac6;--wash:#d5f5f1;--soft:#f6f9fd;--shadow:0 10px 30px #163b690a}
+body{background:radial-gradient(ellipse at 85% 0%,var(--wash),transparent 640px) no-repeat,var(--bg);font-variant-numeric:tabular-nums}
+.wrap:has(.intro),.wrap:has(.balance){max-width:1080px}
+.top{flex-wrap:wrap;margin:4px 0 24px}
+.brand{font-size:20px;letter-spacing:-.03em;color:var(--ink)}
+.brand svg{width:32px;height:32px}
+.who{overflow-wrap:anywhere}
+#appearance{display:inline-flex;align-items:center;gap:8px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:24px;font:600 14px var(--head);padding:10px 16px;cursor:pointer;min-height:44px}
+#appearance svg{width:18px;height:18px;fill:none;stroke:var(--cy);stroke-width:1.8;stroke-linecap:round}
+[data-theme=dark] .night,[data-theme=light] .day{display:none}
+#appearance:hover,.btn.alt:hover{border-color:var(--cy)}
+:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
+.card,.balance,.sample{border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:clamp(18px,3vw,28px);box-shadow:var(--shadow);margin-bottom:18px}
+.k,.opt,details{background:var(--soft)}
+.k{border:1px solid var(--line);border-radius:14px;padding:16px}
+.k span,.note,.ring span{font-size:14px}
+.k b{margin:5px 0}
+nav.tabs,.toast{background:var(--panel)}
+nav.tabs a{font-size:12px}
+nav.tabs a[aria-current=page]{background:var(--wash)}
+.btn.go{box-shadow:none}
+[data-theme=light] .btn.go{color:white}
+[data-theme=light] .demo{background:#ffefce;color:#663c00}
+[data-theme=light] :is(input,select,textarea){background-color:var(--soft)}
+.amt{font:650 clamp(32px,5vw,52px)/1.18 var(--head);letter-spacing:-.045em;text-shadow:none;overflow-wrap:anywhere}
+.intro,.balance{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:clamp(22px,4vw,56px)}
+.intro{margin:38px 0}
+.intro h1{font:680 clamp(38px,5vw,60px)/1.06 var(--head);letter-spacing:-.052em;text-wrap:balance;margin:14px 0 18px}
+.intro h1 span{color:var(--cy)}
+.intro .lede{font-size:17px;line-height:1.6;max-width:47ch}
+.intro .row{margin-top:24px}
+.kicker{color:var(--cy);font:700 12px/1.5 var(--head);letter-spacing:.13em;text-transform:uppercase}
+.sample,.balance{background:linear-gradient(130deg,var(--panel) 38%,var(--wash) 185%);position:relative;overflow:hidden}
+.sample{margin:0;border-top:3px solid var(--cy)}
+.sample .amt{font-size:clamp(32px,4vw,44px);margin:10px 0 3px}
+.sample .note,.balance p{margin:6px 0 0}
+.mixBox{display:flex;align-items:center;gap:20px;padding:20px 0;border-block:1px solid var(--line);margin:20px 0}
+.mixWheel{width:32%;max-width:138px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;flex-shrink:0}
+.mixWheel b{width:75%;height:75%;display:grid;place-content:center;background:var(--panel);border-radius:50%;font-size:14px;text-align:center}
+.mixList{flex:1;display:grid;gap:10px}
+.mixList>div{display:flex;align-items:center;gap:8px;font-size:14px}
+.mixList i{background:var(--dot);width:10px;height:10px;flex:none;border-radius:3px}
+.mixList b{margin-left:auto}
+.balance .mixBox{border:none;margin:0}
+.balance h1{font:600 16px var(--head);color:var(--dim);margin:0 0 8px}
+.balance .amt{margin:0 0 12px}
+.chartBar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.chartBar h2{margin:0}
+#ch{height:230px;touch-action:pan-y}
+#inspect{width:100%;accent-color:var(--cy);cursor:pointer}
+#reading{font-size:14px;min-height:24px;margin:14px 0;color:var(--dim)}
+#ranges{display:flex;gap:4px;flex-wrap:wrap}
+#ranges button{padding:10px 13px;border:0;border-radius:10px;background:transparent;color:var(--dim);font:600 14px var(--head);cursor:pointer}
+#ranges [aria-pressed=true]{color:var(--cy);background:var(--wash)}
+@media(max-width:820px){.intro,.balance{grid-template-columns:1fr;gap:22px}.intro{margin:24px 0}.balance .mixBox{border-top:1px solid var(--line);padding:18px 0 0}.mixList{max-width:410px}.intro h1{max-width:17ch}}
+@media(max-width:480px){.wrap{padding:12px 14px 28px}.top{gap:6px;margin-bottom:20px}.top .who{display:none}#appearance{margin-left:auto;padding:9px 12px}.intro .row .btn{flex:1;padding:0 8px;font-size:14px}.mixBox{gap:14px}.mixWheel b{font-size:12px}.mixList>div{font-size:13px}.brand{font-size:18px}.intro .lede{font-size:16px}.grid2{grid-template-columns:1fr}#ch{height:185px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root{--chartWash:#54e4d038}
+[data-theme=light]{--chartWash:#006c7726}
+.balance:not(:has(.mixBox)){grid-template-columns:1fr}
+.performance label{font-size:14px;color:var(--dim);cursor:pointer}
+.performance .legend{margin-top:10px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div id="splash" role="status" aria-label="Loading"><div class="in"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="#0B1B22" stroke="#3BE3D4" stroke-width="1.5"/><path d="M5.5 12.5h21" stroke="#3BE3D4" stroke-width="1.6" stroke-linecap="round" opacity=".55"/><path d="M8.5 12.5C9.6 16.6 12.2 18 16 18s6.4-1.4 7.5-5.5z" fill="#3BE3D4" fill-opacity=".18" stroke="#3BE3D4" stroke-width="2" stroke-linejoin="round"/><path d="M16 18v4" stroke="#3BE3D4" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="24.6" r="2.4" fill="#3DDC97"/></svg><b>Ballastline</b><span>Steady, automated long-term investing</span><div class="bar"><i></i></div></div></div>
 <div class="demo" id="demo">Demo: practice money only. Nothing here opens a real account or moves real money.</div>
 <div class="wrap">
-  <div class="top"><a class="brand" href="#" style="text-decoration:none"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="#0B1B22" stroke="#3BE3D4" stroke-width="1.5"/><path d="M5.5 12.5h21" stroke="#3BE3D4" stroke-width="1.6" stroke-linecap="round" opacity=".55"/><path d="M8.5 12.5C9.6 16.6 12.2 18 16 18s6.4-1.4 7.5-5.5z" fill="#3BE3D4" fill-opacity=".18" stroke="#3BE3D4" stroke-width="2" stroke-linejoin="round"/><path d="M16 18v4" stroke="#3BE3D4" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="24.6" r="2.4" fill="#3DDC97"/></svg> Ballastline</a><span class="who" id="who"></span></div>
+  <div class="top"><a class="brand" href="#" style="text-decoration:none"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="#0B1B22" stroke="#3BE3D4" stroke-width="1.5"/><path d="M5.5 12.5h21" stroke="#3BE3D4" stroke-width="1.6" stroke-linecap="round" opacity=".55"/><path d="M8.5 12.5C9.6 16.6 12.2 18 16 18s6.4-1.4 7.5-5.5z" fill="#3BE3D4" fill-opacity=".18" stroke="#3BE3D4" stroke-width="2" stroke-linejoin="round"/><path d="M16 18v4" stroke="#3BE3D4" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="24.6" r="2.4" fill="#3DDC97"/></svg> Ballastline</a><span class="who" id="who"></span><button type="button" class="viewbtn" id="appearance">
+      <svg class="day" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
+      <svg class="night" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg>
+      <span id="themeText"></span></button></div>
   <main id="view"><p class="dim">Loading…</p></main>
 </div>
 <nav class="tabs" id="tabs" aria-label="Main" hidden></nav>
@@ -122,7 +197,38 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "
 const usd = (x, d = 0) => (x < 0 ? "−$" : "$") + Math.abs(+x || 0).toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d});
 const pct = (x, d = 1) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(d) + "%";
 const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
-const COLORS = {"US stocks": "#3BE3D4", "World stocks": "#9A8CFF", "Bonds": "#F2B84B"};
+const COLORS = {"US stocks":"var(--cy)","World stocks":"var(--violet)","Bonds":"var(--amber)"};
+function targetMix(m) {
+  const rows = Object.keys(COLORS);
+  if (!m || !rows.every(k => Number.isFinite(+m[k]) && +m[k] >= 0)) return "";
+  const total = rows.reduce((v,k) => v + +m[k],0);
+  if (Math.abs(total - 100) > 1) return "";
+  let angle = 0;
+  const stops = rows.map(k => {
+    const start = angle;
+    angle += 360 * m[k] / total;
+    return COLORS[k] + " " + start + "deg " + angle + "deg";
+  });
+  return `<div class="mixBox" role="group" aria-label="Target investment mix">
+    <div class="mixWheel" aria-hidden="true" style="background:conic-gradient(${stops.join(",")})"><b>Target</b></div>
+    <div class="mixList">${rows.map(k=>`<div><i style="--dot:${COLORS[k]}"></i>${k}<b>${+Number(m[k]).toFixed(1)}%</b></div>`).join("")}</div></div>`;
+}
+let repaintChart;
+function updateAppearance() {
+  const light = document.documentElement.dataset.theme === "light";
+  $("#themeText").textContent = light ? "Dark mode" : "Light mode";
+  document.querySelector('meta[name="theme-color"]').content = light ? "#f2f6fb" : "#070f1b";
+  if ($("#ch")) repaintChart?.();
+}
+$("#appearance").onclick = () => {
+  const root = document.documentElement;
+  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+  try { localStorage.setItem("ballastline.theme", root.dataset.theme); } catch {}
+  updateAppearance();
+};
+updateAppearance();
+window.addEventListener("resize", () => { if ($("#ch")) repaintChart?.(); });
+
 function toast(t) { const el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
 
 /* ======================================================= data: the client's own records */
@@ -278,11 +384,21 @@ const DOCS = [
 function welcome() {
   const f = CFG.fees, P = DEMO && DEMO.d, LIVE = DEMO;
   $("#view").innerHTML = `
-    <h1>Your money, on a plan that runs itself.</h1>
-    <p class="lede">An age-based mix of low-cost index funds that rebalances on its own, keeps taxes down, and is built to keep growing after you retire.</p>
-    <div class="row" style="margin:18px 0 22px"><a class="btn go" href="#signup">Get started</a><a class="btn alt" href="#signin">I have an account</a></div>
-    ${P ? `<div class="card"><h2>Live practice portfolio</h2><p class="dim" style="font-size:14px">Run by the same bot, with pretend money and real prices, so you can see exactly how it behaves.</p>
-      <div class="amt">${usd(P.plan ? P.plan.equity : 0)}</div>${stripHtml(P.targets)}<p class="note">Updated ${esc(LIVE.updated)}. <a href="view/">Open its full dashboard</a></p></div>` : ""}
+    <section class="intro">
+      <div>
+        <div class="kicker">Long-term investing</div>
+        <h1>Your money.<br><span>Your timeline.</span></h1>
+        <p class="lede">Build a practice portfolio around your retirement date. See how your mix of stocks and bonds changes over time, and review each trade before it happens if you choose.</p>
+        <div class="row"><a class="btn go" href="#signup">Get started</a><a class="btn alt" href="#signin">I have an account</a></div>
+      </div>
+      <aside class="sample">
+        <div class="kicker">Practice portfolio</div>
+        ${P?.plan ? `<div class="amt">${usd(P.plan.equity,2)}</div><p class="dim">Simulated money · Real market prices</p>
+        ${targetMix(P.targets)}
+        <a href="view/">Explore the practice dashboard →</a><p class="note">Updated ${esc(LIVE.updated)}</p>` :
+        `<h2>Explore an example plan</h2><p class="dim">An illustrative mix of stocks and bonds, using practice money.</p>${targetMix({"US stocks":40,"World stocks":20,"Bonds":40})}<a href="view/">Explore the practice dashboard →</a>`}
+      </aside>
+    </section>
     <div class="card"><h2>How it works</h2>
       <div class="grid2" style="margin-top:10px">
         <div class="k"><span>Step 1</span><b style="font:600 16px var(--head)">Answer ${QUIZ.length} questions</b><span>Age, timeline, how you handle drops.</span></div>
@@ -538,19 +654,25 @@ function home() {
   const d = P(), p = d && d.plan, g = d ? d.growth || [] : [], a = g.length ? g[g.length - 1] : null, S = ME.settings || {};
   const value = p ? p.equity : 0, gain = d && d.last ? value - +d.last.deposits : 0;
   const waiting = p && p.status === "pending approval" && CFG.mode !== "demo", unseen = ALERTS.filter(x => !x.seen).length;
-  const showChart = g.length >= 5;
+  const showChart = g.length >= 2;
   $("#view").innerHTML = `
-    <p class="dim" style="margin:0">Hi ${esc(((ME.profile || {}).name || "").split(" ")[0])}${CFG.mode === "demo" ? " · example practice portfolio" : ""}</p>
-    <div class="amt" id="amt">${usd(p ? value : (d && d.last ? +d.last.equity : 0) || ((ME.funded || {}).amount || 0))}</div>
-    <p style="margin-top:4px">${!p ? "Funded. Your first trades happen at the next weekday morning check." : a ? `<b class="${gain >= 0 ? "pos" : "neg"}">${gain >= 0 ? "Up" : "Down"} ${usd(Math.abs(gain))}</b> (${pct(a.bot - 1)}) since you started <span class="dim">· S&amp;P 500 ${pct(a.spy - 1)}</span>` : "Your results show after the first check."}</p>
+    <section class="balance">
+      <div>
+        <h1>${CFG.mode === "demo" ? "Example practice portfolio" : "Portfolio value"}</h1>
+        <div class="amt" id="amt">${usd(p ? value : (d && d.last ? +d.last.equity : 0) || ((ME.funded || {}).amount || 0),2)}</div>
+        ${!p ? "<p>Funded. Your first trades happen at the next weekday morning check.</p>" : a ? `
+          <p>${d.last?.deposits != null ? `<b class="${gain >= 0 ? "pos" : "neg"}">${gain >= 0 ? "+" : ""}${usd(gain,2)}</b> · ` : ""}${pct(a.bot-1)} since you started</p>
+          <p class="dim">S&amp;P 500 ${pct(a.spy-1)} over the same period</p>` : "<p>Your results show after the first check.</p>"}
+      </div>
+      ${targetMix(d?.targets || (CFG.mode !== "demo" && ME.plan?.mix))}
+    </section>
     ${notice()}
     ${S.paused ? `<div class="msg warn">Paused. Nothing trades until you resume it in Settings.</div>` : ""}
     ${d ? `<div class="card" style="margin-top:12px;${waiting ? "border-color:var(--amber)" : ""}"><h2>${waiting ? "Needs your OK" : "What's next"}</h2>
       <p style="font-size:15px;margin:0">${CFG.mode === "demo" ? (p ? esc(p.status) : "") : nextStep(d)}</p>
       ${waiting ? `<a class="btn go" href="#approve" style="margin-top:12px">Review trades</a>` : ""}</div>` : ""}
-    ${ME.plan && CFG.mode === "demo" ? `<div class="card"><h2>Your plan</h2>${stripHtml(ME.plan.mix)}<p class="note">${ME.plan.mix.stocks}% stocks, ${ME.plan.mix.Bonds}% bonds. Below: the practice portfolio the demo follows.</p></div>` : ""}
-    ${showChart ? `<div class="card"><h2>Growth</h2><canvas id="ch" height="190" role="img" aria-label="Growth compared with the S&P 500"></canvas>
-      <div class="legend" style="font-size:12px;margin-top:6px"><span style="--c:#3BE3D4">You</span><span style="--c:#9A8CFF">S&amp;P 500</span><span style="--c:#F2B84B">Target-date fund</span></div></div>` : ""}
+    ${ME.plan && CFG.mode === "demo" ? `<div class="card"><h2>Your plan</h2>${stripHtml(ME.plan.mix)}<p class="note">${ME.plan.mix.stocks}% stocks, ${ME.plan.mix.Bonds}% bonds. The example portfolio may have a different mix.</p></div>` : ""}
+    ${showChart ? performanceCard(d) : ""}
     ${goalCard(value || +((ME.funded || {}).amount) || 0)}
     ${DB ? `<div class="card"><h2>Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${actRows(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
   if (showChart) chart(g);
@@ -923,18 +1045,88 @@ async function term(line) {
 }
 
 /* ======================================================= chart */
+const tone = name => getComputedStyle(document.documentElement).getPropertyValue("--" + name).trim();
+let period = "All", compareMarket = true;
+function performanceCard(d) {
+  return `<section class="card performance">
+    <div class="chartBar"><h2>Investment return</h2><div id="ranges" role="group" aria-label="Time range"></div></div>
+    <p class="lede">Deposits and withdrawals don’t count as returns.</p>
+    <div class="chartBar"><div id="reading" aria-live="polite"></div>
+    <label><input type="checkbox" id="compare" ${compareMarket ? "checked" : ""}> Compare with S&amp;P 500</label></div>
+    <canvas class="chart" id="ch"  role="img" aria-label="Investment returns over time"></canvas>
+    <input id="inspect" type="range" min="0" aria-label="Inspect a date">
+    <div class="legend"><span style="--c:var(--cy)">Portfolio</span><span id="marketKey" style="--c:var(--violet)">S&amp;P 500</span>
+    <span id="fundKey" style="--c:var(--amber)">${esc(d.bench?.label || "Target-date fund")}</span></div></section>`;
+}
+
 function chart(g) {
-  const c = $("#ch"); if (!c || g.length < 2) { if (c) { const x = c.getContext("2d"); x.fillStyle = "#93A9AC"; x.font = "13px sans-serif"; x.fillText("The line starts after the second day.", 4, 24); } return; }
-  const dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight || 200; c.width = W * dpr; c.height = H * dpr;
+  const c = $("#ch"); if (!c) return;
+  const history = $("#inspect"), end = g.at(-1);
+  const ranges = { "1D": 1, "1W": 7, "30D": 30, "90D": 90, "365D": 365, All: Infinity };
+  const cutoff = label => Date.parse(end.date) - ranges[label] * 86400000;
+  const available = Object.keys(ranges).filter(k => k === "All" || (k === "1D" && g.length > 1 && Date.parse(g.at(-2).date) === cutoff(k)) || (k !== "1D" && g.length > 1 && Date.parse(g[0].date) <= cutoff(k)));
+  if (!available.includes(period)) period = "All";
+  $("#ranges").innerHTML = available.map(k => `<button type="button" aria-pressed="${period === k}">${k}</button>`).join("");
+  $("#ranges").onclick = e => {
+    if (e.target.tagName !== "BUTTON") return;
+    period = e.target.textContent; chart(g);
+    $("#ranges [aria-pressed=true]").focus({preventScroll:true});
+  };
+  $("#compare").onchange = e => { compareMarket = e.target.checked; chart(g); };
+  const start = period === "All" ? 0 : g.findLastIndex(q => Date.parse(q.date) <= cutoff(period));
+  const base = g[start];
+  const data = g.slice(start).map(q => ({
+    date:q.date, bot:q.bot / base.bot,
+    spy:compareMarket && base.spy && q.spy != null ? q.spy / base.spy : null,
+    tdf:q.tdf != null && (base.tdf || start === 0) ? q.tdf / (base.tdf || 1) : null
+  }));
+  $("#marketKey").hidden = !data.some(q => q.spy != null);
+  $("#fundKey").hidden = !data.some(q => q.tdf != null);
+  history.hidden = data.length < 2;
+  history.max = Math.max(0, data.length - 1);
+  function inspect(i) {
+    const q = data[i];
+    const label = q ? [q.date, "Portfolio " + pct(q.bot - 1), q.spy != null && "S&P 500 " + pct(q.spy - 1), q.tdf != null && "Fund " + pct(q.tdf - 1)].filter(Boolean).join(" · ") : "";
+    $("#reading").textContent = label;
+    history.value = i;
+    history.setAttribute("aria-valuetext", label);
+    repaintChart = () => drawReturns(data, i);
+    repaintChart();
+  }
+  history.oninput = () => inspect(+history.value);
+  c.onpointermove = c.onpointerdown = e => {
+    if (data.length < 2) return;
+    const t = (e.clientX - c.getBoundingClientRect().left - 52) / (c.clientWidth - 58);
+    inspect(Math.round(Math.min(1, Math.max(0, t)) * (data.length - 1)));
+  };
+  inspect(data.length - 1);
+}
+
+function drawReturns(g, selected) {
+  const c = $("#ch"); if (!c) return;
+  const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  c.width = W * dpr; c.height = H * dpr;
   const x = c.getContext("2d"); x.scale(dpr, dpr);
-  const all = g.flatMap(p => [p.bot, p.spy].concat(p.tdf != null ? [p.tdf] : []));
-  let lo = Math.min(...all, 1), hi = Math.max(...all, 1); const pad = (hi - lo) * .15 || .01; lo -= pad; hi += pad;
-  const L = 46, X = i => L + (W - L - 4) * i / (g.length - 1), Y = v => 8 + (H - 28) * (1 - (v - lo) / (hi - lo));
-  x.font = "11px Consolas, monospace"; x.fillStyle = "#61777B"; x.strokeStyle = "rgba(59,227,212,.10)";
-  for (let k = 0; k <= 3; k++) { const v = lo + (hi - lo) * k / 3; x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(W, Y(v)); x.stroke(); x.fillText(pct(v - 1, hi - lo < .06 ? 1 : 0), 0, Y(v) + 4); }
-  [["tdf", "#F2B84B", 1.5], ["spy", "#9A8CFF", 1.5], ["bot", "#3BE3D4", 2.6]].forEach(([k, col, w]) => {
+  x.font = "12px Consolas, monospace"; x.fillStyle = tone("dim");
+  if (g.length < 2) { x.fillText("Waiting for a second data point", 0, 24); return; }
+  const all = g.flatMap(p => [p.bot, p.spy].filter(v => v != null).concat(p.tdf != null ? [p.tdf] : []));
+  let lo = Math.min(...all, 1), hi = Math.max(...all, 1); const pad = (hi - lo) * 0.12 || 0.01; lo -= pad; hi += pad;
+  const L = 52, R = 6, T = 10, B = 22, X = i => L + (W - L - R) * i / (g.length - 1), Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  x.strokeStyle = tone("line");
+  const dg = hi - lo < 0.06 ? 1 : 0;
+  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(W - R, Y(v)); x.stroke(); x.fillText(pct(v - 1, dg), 2, Y(v) + 4); }
+  const f = s => new Date(s + "T12:00").toLocaleDateString([], {month: "short", day: "numeric"});
+  x.fillText(f(g[0].date), L, H - 4); const e = f(g[g.length - 1].date); x.fillText(e, W - R - x.measureText(e).width, H - 4);
+  const grad = x.createLinearGradient(0, T, 0, H - B); grad.addColorStop(0, tone("chartWash")); grad.addColorStop(1, "rgba(59,227,212,0)");
+  x.beginPath(); g.forEach((p, i) => i ? x.lineTo(X(i), Y(p.bot)) : x.moveTo(X(i), Y(p.bot))); x.lineTo(X(g.length - 1), H - B); x.lineTo(X(0), H - B); x.closePath(); x.fillStyle = grad; x.fill();
+  [["tdf", tone("amber"), 1.5, 0], ["spy", tone("violet"), 1.5, 0], ["bot", tone("cy"), 2.6, document.documentElement.dataset.theme === "light" ? 0 : 10]].forEach(([k, col, w, glow]) => {
     const pts = g.map((p, i) => [i, p[k]]).filter(q => q[1] != null); if (pts.length < 2) return;
-    x.strokeStyle = col; x.lineWidth = w; x.beginPath(); pts.forEach(([i, v], j) => j ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); x.stroke(); });
+    x.save(); x.strokeStyle = col; x.lineWidth = w; x.shadowColor = col; x.shadowBlur = glow; x.lineJoin = "round"; x.beginPath();
+    pts.forEach(([i, v], j) => j ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); x.stroke(); x.restore();
+  });
+  const px = X(selected), py = Y(g[selected].bot);
+  x.strokeStyle = tone("dim"); x.setLineDash([3,4]); x.beginPath(); x.moveTo(px,T); x.lineTo(px,H-B); x.stroke();
+  x.fillStyle = tone("cy"); x.beginPath(); x.arc(px,py,5,0,2*Math.PI); x.fill();
 }
 
 function siteFooter() {
