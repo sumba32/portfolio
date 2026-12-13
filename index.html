@@ -131,7 +131,7 @@ const DB = CFG.mode !== "demo" && window.supabase && CFG.supabase.url ? window.s
 const KEY = "pc_client_v1";
 let ME = DB ? {} : load(), USER = null, ROLE = "client", AAL = "aal1", APPSET = {};
 const RUNNER = () => APPSET.runner === "cloud" ? "cloud" : "pc";
-const PICKUP = () => RUNNER() === "cloud" ? "within about 15 minutes on weekdays (a few hours on weekends)" : "within about a minute";
+const PICKUP = () => RUNNER() !== "cloud" ? "within about a minute" : APPSET.wake === true ? "usually within a minute or two" : "within about 15 minutes on weekdays (a few hours on weekends)";
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 let saveTimer = null;
 function save() {
@@ -469,7 +469,7 @@ function settingUp() {
   $("#view").innerHTML = `<p class="dim" style="margin:0">Hi ${esc(((ME.profile || {}).name || "").split(" ")[0])}</p>
     <h1>Your account is being set up</h1>${notice()}
     <div class="card"><h2>${usd(Math.min(amt, 1e7))} practice money</h2>${mix.stocks ? stripHtml(mix) : ""}
-      <p class="dim" style="font-size:15px;margin-top:12px">Your own bot is being created with your plan. It appears here ${RUNNER() === "cloud" ? "within about 15 minutes (a few hours on weekends)" : "within about 5 minutes"}, then makes its first trades at the next weekday morning check (7:15 AM Pacific). ${((ME.settings || {}).control || "approve") === "approve" ? "You chose <b>Ask me first</b>, so you'll approve those first trades here." : ""}</p>
+      <p class="dim" style="font-size:15px;margin-top:12px">Your own bot is being created with your plan. It appears here ${RUNNER() !== "cloud" ? "within about 5 minutes" : APPSET.wake === true ? "within a minute or two" : "within about 15 minutes (a few hours on weekends)"}, then makes its first trades at the next weekday morning check (7:15 AM Pacific). ${((ME.settings || {}).control || "approve") === "approve" ? "You chose <b>Ask me first</b>, so you'll approve those first trades here." : ""}</p>
       <p class="note">Practice money with real prices. Nothing real is bought or sold.</p></div>
     <div class="card"><h2>Meanwhile</h2><div class="list"><a href="#goals">Your plan<span class="dim">›</span></a><a href="#settings">Settings<span class="dim">›</span></a><a href="view/">See the example practice portfolio<span class="dim">›</span></a></div></div>`;
 }
