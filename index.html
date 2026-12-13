@@ -156,15 +156,16 @@ async function loadSession() {
   ME.profile = Object.assign({name: (prof && prof.full_name) || (USER.user_metadata || {}).full_name || "", email: USER.email, state: (USER.user_metadata || {}).state || ""}, ME.profile || {});
 }
 
-let LIVE = null;   // the practice portfolio's real numbers, uploaded by the bot after each check
+let LIVE = null;   // THIS client's own portfolio (test/live), or the practice example in demo mode
+let DEMO = null;   // the public practice example: welcome page, plan comparisons
 async function loadLive() {
   LIVE = null;
+  try { const r = await fetch("view/data.json", {cache: "no-store"}); const j = await r.json(); DEMO = {updated: j.updated, d: (j.data || [])[0]}; } catch (e) { DEMO = null; }
   if (DB && USER) {
-    const {data} = await DB.from("portfolios").select("id, label, snapshot, heartbeat, updated_at").order("is_demo", {ascending: true}).limit(1);
-    if (data && data[0] && data[0].snapshot) LIVE = {updated: new Date(data[0].updated_at).toLocaleString(), d: data[0].snapshot, heartbeat: data[0].heartbeat};
-  }
-  if (!LIVE) { try { const r = await fetch("view/data.json", {cache: "no-store"}); const j = await r.json(); LIVE = {updated: j.updated, d: (j.data || [])[0]}; } catch (e) { LIVE = null; } }
-  CFG.fees = Object.assign({}, DEFAULT_FEES, LIVE && LIVE.d && LIVE.d.billing ? LIVE.d.billing.config : {}, ME.fees || {});
+    const {data} = await DB.from("portfolios").select("id, label, snapshot, heartbeat, updated_at").eq("client", USER.id).limit(1);
+    if (data && data[0]) LIVE = {id: data[0].id, updated: new Date(data[0].updated_at).toLocaleString(), d: data[0].snapshot, heartbeat: data[0].heartbeat, own: true};
+  } else if (!DB) LIVE = DEMO;
+  CFG.fees = Object.assign({}, DEFAULT_FEES, DEMO && DEMO.d && DEMO.d.billing ? DEMO.d.billing.config : {}, ME.fees || {});
 }
 
 /* ======================================================= the plan: same rules as the bot's age-based mix */
@@ -205,7 +206,7 @@ function conflicts(q, m) {
   return out;
 }
 function nearestPilot(m) {
-  const P = LIVE && LIVE.d && LIVE.d.pilots || []; if (!P.length) return null;
+  const P = DEMO && DEMO.d && DEMO.d.pilots || []; if (!P.length) return null;
   return P.map(p => [Math.abs(100 - (p.targets["Bonds"] || 0) - m.stocks), p]).sort((a, b) => a[0] - b[0])[0][1];
 }
 const stripHtml = m => `<div class="strip">${["US stocks", "World stocks", "Bonds"].map(c => `<span style="width:${m[c]}%;background:${COLORS[c]}"></span>`).join("")}</div>
@@ -235,7 +236,7 @@ const DOCS = [
 ];
 
 function welcome() {
-  const f = CFG.fees, P = LIVE && LIVE.d;
+  const f = CFG.fees, P = DEMO && DEMO.d, LIVE = DEMO;
   $("#view").innerHTML = `
     <h1>Your money, on a plan that runs itself.</h1>
     <p class="lede">An age-based mix of low-cost index funds that rebalances on its own, keeps taxes down, and is built to keep growing after you retire.</p>
@@ -418,15 +419,26 @@ function tabs(on) {
   t.innerHTML = list.map(([k, n, ic]) => `<a href="#${k}" ${k === on ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${n}</a>`).join("");
 }
 const P = () => LIVE && LIVE.d;
+function settingUp() {
+  const f = ME.funded || {}, mix = (ME.plan || {}).mix || {};
+  const amt = f.amount >= 100 ? f.amount : 10000;
+  $("#view").innerHTML = `<p class="dim" style="margin:0">Hi ${esc(((ME.profile || {}).name || "").split(" ")[0])}</p>
+    <h1>Your account is being set up</h1>
+    <div class="card"><h2>${usd(Math.min(amt, 1e7))} practice money</h2>${mix.stocks ? stripHtml(mix) : ""}
+      <p class="dim" style="font-size:15px;margin-top:12px">Your own bot is being created with your plan. It appears here within about 5 minutes, then makes its first trades at the next weekday morning check (7:15 AM Pacific). ${((ME.settings || {}).control || "approve") === "approve" ? "You chose <b>Ask me first</b>, so you'll approve those first trades here." : ""}</p>
+      <p class="note">Practice money with real prices. Nothing real is bought or sold.</p></div>
+    <div class="card"><h2>Meanwhile</h2><div class="list"><a href="#goals">Your plan<span class="dim">›</span></a><a href="#settings">Settings<span class="dim">›</span></a><a href="view/">See the example practice portfolio<span class="dim">›</span></a></div></div>`;
+}
 function home() {
+  if (DB && (!LIVE || !LIVE.d)) return settingUp();
   const d = P(), p = d && d.plan, g = d ? d.growth || [] : [], a = g.length ? g[g.length - 1] : null, S = ME.settings || {};
   const value = p ? p.equity : 0, gain = d && d.last ? value - +d.last.deposits : 0;
   const tdf = d && d.bench && d.bench.value ? value - d.bench.value : null;
   const need = p && (p.status === "pending approval" || p.status === "blocked");
   $("#view").innerHTML = `
-    <p class="dim" style="margin:0">Hi ${esc(((ME.profile || {}).name || "").split(" ")[0])}${CFG.mode === "demo" ? " · showing the live practice portfolio" : ""}</p>
-    <div class="amt" id="amt">${usd(value)}</div>
-    <p>${a ? `<b class="${gain >= 0 ? "pos" : "neg"}">${gain >= 0 ? "Up" : "Down"} ${usd(Math.abs(gain))}</b> since the start (${pct(a.bot - 1)}). S&amp;P 500: ${pct(a.spy - 1)}.` : "Your first results show after the first check."}</p>
+    <p class="dim" style="margin:0">Hi ${esc(((ME.profile || {}).name || "").split(" ")[0])}${CFG.mode === "demo" ? " · showing the example practice portfolio" : " · your practice account"}</p>
+    <div class="amt" id="amt">${usd(p ? value : (d.last ? +d.last.equity : 0) || ((ME.funded || {}).amount || 0))}</div>
+    <p>${!p ? "Funded. First trades at the next weekday morning check." : a ? `<b class="${gain >= 0 ? "pos" : "neg"}">${gain >= 0 ? "Up" : "Down"} ${usd(Math.abs(gain))}</b> since the start (${pct(a.bot - 1)}). S&amp;P 500: ${pct(a.spy - 1)}.` : "Your first results show after the first check."}</p>
     ${S.paused ? `<div class="msg warn">Paused. Nothing trades until you resume it in Settings.</div>` : ""}
     ${need ? `<div class="msg warn"><b>Needs you:</b> ${esc(p.status)}. <a href="#approve">Review</a></div>` : ""}
     <div class="grid2">
@@ -434,7 +446,7 @@ function home() {
       <div class="k"><span>vs a target-date fund</span><b class="${tdf == null ? "" : tdf >= 0 ? "pos" : "neg"}">${tdf == null ? "starts soon" : (tdf >= 0 ? "+" : "") + usd(tdf)}</b></div>
       <div class="k"><span>Next check</span><b style="font:600 16px var(--head)">${d && d.system && d.system.next_check ? esc(new Date(d.system.next_check).toLocaleString([], {weekday: "short", hour: "numeric", minute: "2-digit"})) : "–"}</b></div></div>
     ${ME.plan && CFG.mode === "demo" ? `<div class="card" style="margin-top:14px"><h2>Your plan</h2>${stripHtml(ME.plan.mix)}<p class="note">${ME.plan.mix.stocks}% stocks, ${ME.plan.mix.Bonds}% bonds. Runs on your own account once it's live. Below: the practice portfolio the demo follows.</p></div>` : ""}
-    ${d ? `<div class="card" style="margin-top:14px"><h2>${CFG.mode === "demo" ? "Practice portfolio's mix" : "Your mix"}</h2>${stripHtml(Object.fromEntries(Object.keys(d.targets).map(c => [c, d.targets[c] + ((p && p.drift[c]) || 0)])))}
+    ${d ? `<div class="card" style="margin-top:14px"><h2>${CFG.mode === "demo" ? "Example portfolio's mix" : "Your mix"}</h2>${stripHtml(Object.fromEntries(Object.keys(d.targets).map(c => [c, d.targets[c] + ((p && p.drift[c]) || 0)])))}
       <p class="note">Target ${Object.keys(d.targets).map(c => `${c} ${d.targets[c]}%`).join(", ")}. It rebalances when a group drifts ${d.band} points.</p></div>
     <div class="card"><h2>Growth</h2><canvas id="ch" height="200" role="img" aria-label="Growth compared with the S&P 500"></canvas>
       <div class="legend" style="font-size:12px;margin-top:6px"><span style="--c:#3BE3D4">You</span><span style="--c:#9A8CFF">S&amp;P 500</span><span style="--c:#F2B84B">Target-date fund</span></div></div>
@@ -475,10 +487,10 @@ function goals() {
     (ME.requests = ME.requests || []).unshift({date: today(), amount: a, status: DB ? "sent to us" : "demo only"}); logChange(`Requested withdrawal of ${usd(a)}`); goals(); toast(DB ? "Request sent. Practice money: nothing is actually paid out." : "Requested (demo only)."); };
 }
 function documents() {
-  const d = P(), months = d && d.months || [], years = d && d.tax && d.tax.years || [], A = ME.agreed || {};
+  const d = P(), own = !!(LIVE && LIVE.own), months = own ? [] : (d && d.months || []), years = own ? [] : (d && d.tax && d.tax.years || []), A = ME.agreed || {};
   const mname = m => new Date(m + "-15T12:00").toLocaleDateString([], {month: "long", year: "numeric"});
   $("#view").innerHTML = `<h1>Documents</h1>
-    <div class="card"><h2>Monthly statements</h2><div class="list">${months.length ? months.map(m => `<a href="view/statements/${encodeURIComponent(d.name)}-${m}.html" target="_blank" rel="noopener">${esc(mname(m))}<span class="dim">Open</span></a>`).join("") : `<p class="dim">Your first statement appears after your first month.</p>`}</div>
+    <div class="card"><h2>Monthly statements</h2><div class="list">${months.length ? months.map(m => `<a href="view/statements/${encodeURIComponent(d.name)}-${m}.html" target="_blank" rel="noopener">${esc(mname(m))}<span class="dim">Open</span></a>`).join("") : `<p class="dim">${own && d && (d.months || []).length ? "Statements for " + d.months.map(esc).join(", ") + " are being prepared. When accounts are real, each one arrives here and by email." : "Your first statement appears after your first month."}</p>`}</div>
       <p class="note">The brokerage also sends official statements. Those are the legal record.</p></div>
     <div class="card"><h2>Tax reports</h2><div class="list">${years.map(y => `<a href="view/tax/${encodeURIComponent(d.name)}-${y}.csv">${esc(y)} gains, losses and dividends<span class="dim">CSV</span></a>`).join("") || `<p class="dim">None yet.</p>`}</div>
       <p class="note">For your tax preparer. Your official 1099 comes from the brokerage each February.</p></div>
@@ -554,8 +566,12 @@ function approve() {
   const p = P() && P().plan;
   $("#view").innerHTML = `<h1>Trades waiting for you</h1>${p && p.orders.length ? `<div class="card"><table><tbody>${p.orders.map(o => `<tr><td class="${o.side === "buy" ? "pos" : "neg"}">${o.side === "buy" ? "Buy" : "Sell"}</td><td class="mono">${esc(o.symbol)}</td><td class="r">${usd(o.dollars)}</td></tr><tr><td></td><td colspan="2" class="dim" style="border-top:0;padding-top:0;font-size:13px">${esc(o.reason)}</td></tr>`).join("")}</tbody></table>
     <div class="row" style="margin-top:14px"><button class="btn go" id="ya">Approve</button><button class="btn alt" id="na">Not today</button></div></div>` : `<p class="dim">Nothing waiting.</p>`}`;
-  if ($("#ya")) { $("#ya").onclick = () => { logChange("Approved today's trades"); toast(CFG.mode === "demo" ? "Demo: noted, nothing traded." : "Approved."); location.hash = "#home"; };
-    $("#na").onclick = () => { logChange("Declined today's trades"); location.hash = "#home"; }; }
+  const decide = async (action) => {
+    if (DB && LIVE && LIVE.own) { const {error} = await DB.from("commands").insert({portfolio_id: LIVE.id, action}); if (error) { toast(error.message); return; } }
+    logChange(action === "approve" ? "Approved today's trades" : "Declined today's trades");
+    toast(!DB ? "Demo: noted, nothing traded." : action === "approve" ? "Approved. Your bot places them within a few minutes." : "Declined. Nothing trades today.");
+    location.hash = "#home"; };
+  if ($("#ya")) { $("#ya").onclick = () => decide("approve"); $("#na").onclick = () => decide("reject"); }
 }
 
 
