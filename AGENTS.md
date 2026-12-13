@@ -72,13 +72,40 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
    - Bot: `cd bot && python -m pytest -q portfolio_bot` (all pass)
    - App: `python bot/tests_app/app_test.py` (must end with `ERRORS: []`)
    - App syntax quick check: open the page and watch the console, or run the app test.
-4. **Pushing to `main` changes the live app and bot within minutes.** Use a branch + pull request for anything
-   bigger than a text fix, and let the other owner review it. Pull first: the bot itself commits `bot/keepalive.txt`
+4. **Pushing to `main` changes the live app and bot within minutes.** Never push to it directly: use a branch and a
+   pull request (see "How we work as a team"). Pull first: the bot itself commits `bot/keepalive.txt`
    about every 30 days, so `main` can move without you.
 5. **Database changes go in a new `bot/*.sql` file** that is safe to run twice (`if not exists`, `drop policy if exists`),
    and the owners paste it into Supabase → SQL Editor. Keep row-level security on for every table.
 6. **Plain words for clients.** No jargon on screens or in emails. Explain what happens next and what to do.
 7. Ask the owners before changing billing, plan rules, security, email settings, or anything clients get charged or emailed.
+
+## How we work as a team (people + AIs)
+Who does what by default (anyone can do anything, but this avoids collisions):
+| Who | Main job |
+|---|---|
+| Claude Code | The bot, database, emails, notifications, security, bigger features (`bot/`, `*.sql`, workflow). |
+| Codex (ChatGPT) | How the app looks and reads: design, layout, colors, wording (`index.html` styling, `sw.js`). Reviews Claude Code's pull requests. |
+| Claude Code reviews Codex's pull requests | so every change gets a second set of eyes from a different AI. |
+| Sam and partner | Pick what gets built, merge pull requests, run SQL, set secrets, talk to clients. |
+
+The workflow, every time:
+1. **Work comes from GitHub Issues.** Start of a session: read this file, then look at open issues. Work on the one
+   the owner names, or suggest the most important one and wait. Comment "working on this" on the issue so nobody
+   else picks it up. One issue per session.
+2. **Never push to `main`.** Branch from the latest `main`, named `claude/<short-task>` or `chatgpt/<short-task>`.
+3. **Stay in your lane.** Only change files the issue needs. If you must touch the other tool's area, say so in the PR.
+4. **Small pull requests.** One issue per PR. The description says, in plain words: what changed, why, how it was
+   tested, what the owners must do (SQL to run, secrets to add), and anything risky. Link the issue ("Closes #12").
+5. **Done means:** both tests pass, the `sw.js` version is bumped if the app changed, this file is updated if
+   anything here became untrue, and screenshots are attached for anything visible.
+6. **Reviewing:** when asked to review a PR, check it against this file's rules (keys, practice-money wording, plain
+   words, tests, scope). Leave specific comments; approve only if you'd merge it yourself.
+7. **When `main` moves under you:** update your branch from `main`, fix conflicts, rerun the tests, then ask for review again.
+8. **Leave things better:** at the end of each session, list up to 3 improvements you noticed (bugs, confusing
+   screens, missing tests, risks) and open them as issues with clear titles. Don't fix them in the same PR.
+9. **Never guess about money, law or security.** Check current sources, say what you checked, and ask the owners
+   before acting on anything that affects clients, fees, emails or access.
 
 ## Gotchas
 - GitHub Pages deploys from the workflow (Settings → Pages → Source = GitHub Actions). A plain commit by the bot's
