@@ -1,0 +1,86 @@
+"""Tests for running in the cloud: the saved-files sync can't write outside the bot's own folders,
+and app commands keep their limits."""
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from portfolio_bot import cloud_sync as CS  # noqa: E402
+from portfolio_bot import cloud_run as CR  # noqa: E402
+
+
+class SafePaths(unittest.TestCase):
+    def test_only_bot_files(self):
+        ok = ["logs/portfolio/dad_practice/state.json", "logs/portfolio/market_history.csv",
+              "portfolio_bot/profiles/client_abc123.json"]
+        bad = ["../x", "logs/portfolio/a/../../b", "portfolio_bot/engine.py", "portfolio_bot/profiles/x.py",
+               ".github/workflows/bots.yml", "logs/portfolio/a/b/c.json", "/etc/passwd", "logs/portfolio/a/state.json.tmp",
+               "portfolio_bot/STOP"]
+        for p in ok:
+            self.assertTrue(CS.safe_path(p), p)
+        for p in bad:
+            self.assertFalse(CS.safe_path(p), p)
+
+    def test_write_ignores_unsafe(self):
+        root = tempfile.mkdtemp()
+        try:
+            n = CS.write_files({"logs/portfolio/x/state.json": "{}", "../escape.txt": "no",
+                                "portfolio_bot/run_portfolio.py": "no"}, root)
+            self.assertEqual(n, 1)
+            self.assertFalse(os.path.exists(os.path.join(os.path.dirname(root), "escape.txt")))
+            self.assertFalse(os.path.exists(os.path.join(root, "portfolio_bot", "run_portfolio.py")))
+        finally:
+            shutil.rmtree(root)
+
+    def test_local_files_skip_locks_and_trim_log(self):
+        root = tempfile.mkdtemp()
+        try:
+            d = os.path.join(root, "logs", "portfolio", "p1")
+            os.makedirs(d)
+            os.makedirs(os.path.join(root, "portfolio_bot", "profiles"))
+            open(os.path.join(root, "portfolio_bot", "profiles", "p1.json"), "w").write("{}")
+            for f in ("bot.lock", "heartbeat.txt", "state.json"):
+                open(os.path.join(d, f), "w").write("x")
+            open(os.path.join(d, "bot.log"), "w").write("\n".join(str(i) for i in range(1000)))
+            files = CS.local_files(["p1"], root)
+            self.assertIn("logs/portfolio/p1/state.json", files)
+            self.assertNotIn("logs/portfolio/p1/bot.lock", files)
+            self.assertNotIn("logs/portfolio/p1/heartbeat.txt", files)
+            self.assertEqual(len(files["logs/portfolio/p1/bot.log"].splitlines()), CS.LOG_KEEP)
+            fp = CS.fingerprint(files)
+            files["logs/portfolio/p1/state.json"] = "y"
+            self.assertEqual(list(CS.changed(fp, files)), ["logs/portfolio/p1/state.json"])
+        finally:
+            shutil.rmtree(root)
+
+
+class AlertLevels(unittest.TestCase):
+    def test_levels(self):
+        self.assertEqual(CR.level_of("Portfolio x: order failed"), "error")
+        self.assertEqual(CR.level_of("Portfolio x: needs a look"), "warn")
+        self.assertEqual(CR.level_of("Portfolio x: traded"), "good")
+        self.assertEqual(CR.level_of("Portfolio x: plan ready"), "info")
+
+
+class Commands(unittest.TestCase):
+    def test_unknown_and_limits(self):
+        self.assertEqual(CS.apply_command("x", "delete_everything")[0], False)
+        self.assertEqual(CS.apply_command("nope", "add_cash", "100")[0], False)
+
+    def test_stop_in_cloud_uses_switch(self):
+        class C:
+            v = None
+
+            def set_setting(self, k, v):
+                C.v = (k, v)
+                return True
+        ok, msg = CS.apply_command("", "stop", None, cloud=C())
+        self.assertTrue(ok)
+        self.assertEqual(C.v, ("trading_paused", True))
+        self.assertFalse(os.path.exists(os.path.join(CS.PD.HERE, "STOP")))
+
+
+if __name__ == "__main__":
+    unittest.main()

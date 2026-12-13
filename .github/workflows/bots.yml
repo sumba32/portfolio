@@ -1,0 +1,75 @@
+# Runs the portfolio bots in GitHub's cloud, so they don't need Sam's PC.
+# Free on a public repository. GitHub can start scheduled runs late (or skip one when it's busy);
+# the bot catches up on the next run, and Admin -> System shows when it last ran.
+name: Portfolio bots
+
+on:
+  schedule:
+    - cron: "7,22,37,52 13-22 * * 1-5"   # every 15 min, 5-6am to 2-3pm Pacific on weekdays (morning check + market hours)
+    - cron: "41 0-12/3,23 * * *"         # every ~3 hours the rest of the time (new clients, commands, health)
+    - cron: "41 13-22/3 * * 0,6"         # weekend daytime
+  workflow_dispatch:                      # "Run workflow" button on the Actions tab
+  push:
+    branches: [main]                      # app updates: rebuild and publish the site
+    paths-ignore: ["bot/keepalive.txt"]
+
+permissions:
+  contents: write                         # only to keep the schedule alive (a tiny commit every 30 days)
+  pages: write
+  id-token: write
+
+concurrency:
+  group: portfolio-bots                   # never two runs at once
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      publish: ${{ steps.bot.outputs.publish || steps.build.outputs.publish }}
+    env:
+      TZ: America/Los_Angeles             # the bots' clock (checks after 7:15am Pacific)
+      PORTFOLIO_SUPABASE_SECRET: ${{ secrets.PORTFOLIO_SUPABASE_SECRET }}
+      PORTFOLIO_NTFY_TOPIC: ${{ secrets.PORTFOLIO_NTFY_TOPIC }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: bot/requirements.txt
+      - run: pip install -r bot/requirements.txt
+      - name: Run the bots
+        id: bot
+        if: github.event_name != 'push'
+        working-directory: bot
+        run: python -m portfolio_bot.cloud_run
+      - name: Build the site (app update)
+        id: build
+        if: github.event_name == 'push'
+        working-directory: bot
+        run: python -m portfolio_bot.cloud_run --build-only
+      - name: Keep the schedule alive
+        if: steps.bot.outputs.keepalive == 'true'
+        run: |
+          git config user.name "portfolio-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bot/keepalive.txt
+          git commit -m "Keep the bot schedule active" && git push || true
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.bot.outputs.publish == 'true' || steps.build.outputs.publish == 'true'
+        with:
+          path: _site
+
+  deploy:
+    needs: run
+    if: needs.run.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

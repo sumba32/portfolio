@@ -1,0 +1,288 @@
+"""Runs every portfolio bot in the cloud (GitHub Actions), so nothing depends on Sam's PC being on.
+
+Each run (every 15 minutes on weekdays, every 3 hours otherwise):
+  1. loads the bots' saved files from the database (Supabase table bot_files)
+  2. creates practice accounts for newly funded clients and carries out commands sent from the app
+  3. runs the once-a-weekday check for each portfolio when it's due, and trades plans that were approved
+  4. uploads the numbers for the app, saves the files back, and logs the run (Admin -> System)
+
+Runs never overlap (the workflow allows one at a time). A run that GitHub starts late or skips is caught up
+by the next one: a check is "due" until it has happened that day.
+
+    python -m portfolio_bot.cloud_run               a normal run
+    python -m portfolio_bot.cloud_run --build-only  only build the read-only site (used when the app is updated)
+
+Needs the environment variable PORTFOLIO_SUPABASE_SECRET (a GitHub Actions secret). It never prints it."""
+import argparse
+import json
+import os
+import shutil
+import sys
+import traceback
+from datetime import date, datetime
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+
+from portfolio_bot import cloud_sync as CS  # noqa: E402
+from portfolio_bot import run_portfolio as RP  # noqa: E402
+from portfolio_bot import build_site as BS  # noqa: E402
+from portfolio_bot import extras as X  # noqa: E402
+
+STOP = os.path.join(HERE, "STOP")
+META = "logs/portfolio/cloud_meta.json"
+
+
+def names():
+    cfg = CS._cfg()
+    have = set(RP_profiles())
+    return [n for n in sorted(set(cfg.get("profiles") or []) | set(CS.client_profiles())) if n in have]
+
+
+def RP_profiles():
+    d = os.path.join(HERE, "profiles")
+    return [f[:-5] for f in os.listdir(d) if f.endswith(".json")] if os.path.isdir(d) else []
+
+
+def level_of(title):
+    t = title.lower()
+    if "error" in t or "failed" in t:
+        return "error"
+    if "needs a look" in t or "missed" in t or "blocked" in t:
+        return "warn"
+    if "traded" in t or "paycheck sent" in t:
+        return "good"
+    return "info"
+
+
+class AlertHook:
+    """Bot alerts go to the app (Admin -> Alerts, and the client's own notifications) and, for problems,
+    to Sam's phone if PORTFOLIO_NTFY_TOPIC is set as a secret."""
+
+    def __init__(self, cloud):
+        self.cloud = cloud
+        self.current = None                      # (portfolio id, client uuid or None)
+        self.sent = []
+
+    def __call__(self, title, msg):
+        pid, client = self.current or ("", None)
+        if title.startswith("Portfolio weekly"):
+            short = "Weekly summary"
+        else:
+            short = title.split(": ", 1)[1] if title.startswith("Portfolio ") and ": " in title else title
+        short = short[:1].upper() + short[1:]
+        body = (msg or "").replace("the portfolio dashboard", "the app").replace("portfolio dashboard", "app")
+        lvl = level_of(title)
+        try:
+            self.cloud.add_alert(pid, lvl, short, body, client)
+        except Exception:
+            pass
+        self.sent.append((pid, lvl, short))
+        topic = os.environ.get("PORTFOLIO_NTFY_TOPIC", "").strip()
+        if topic and lvl in ("error", "warn"):
+            try:
+                import requests
+                requests.post(f"https://ntfy.sh/{topic}", data=f"{pid}: {body}"[:3000].encode(),
+                              headers={"Title": short[:200]}, timeout=10)
+            except Exception:
+                pass
+
+
+def trades_count(store):
+    p = store.p("trades.csv")
+    if not os.path.exists(p):
+        return 0
+    with open(p, encoding="utf-8") as f:
+        return max(0, sum(1 for _ in f) - 1)
+
+
+def due(profile, store, now):
+    st = store.load_state()
+    run_at = profile.get("run_time", "07:00")
+    return now.weekday() < 5 and now.strftime("%H:%M") >= run_at and st.get("last_run") != now.date().isoformat()
+
+
+def run_once(cloud, log=print, now=None, force=False):
+    """One cloud run. Returns a dict summary (also saved to bot_runs)."""
+    now = now or datetime.now()
+    settings = cloud.settings()
+    if not settings and not force:
+        return {"ok": True, "skipped": True, "summary": "skipped: database not upgraded yet (run supabase_cloud_upgrade.sql)"}
+    if settings.get("runner", "pc") != "cloud" and not force:
+        return {"ok": True, "skipped": True, "summary": "skipped: the bots are set to run on the PC (Admin -> System)"}
+    files = cloud.get_files()
+    CS.write_files(files, ROOT)
+    before = CS.fingerprint(files)
+    meta = json.loads(files.get(META) or "{}")
+
+    hook = AlertHook(cloud)
+    RP.alert = hook                              # check()/execute() call RP.alert(...)
+    paused_all = settings.get("trading_paused") is True
+    if paused_all:
+        open(STOP, "w").write("all trading paused from the app\n")
+    elif os.path.exists(STOP):
+        os.remove(STOP)
+
+    lines, checks, trades, errors = [], 0, 0, []
+    try:
+        made = CS.sync_clients(cloud, None, lambda m: lines.append(m.strip()))
+    except Exception as e:
+        made = 0
+        errors.append(f"client sync: {e}")
+    try:
+        cloud.poll(lambda m: lines.append(m.strip()), cloud_mode=True)
+    except Exception as e:
+        errors.append(f"commands: {e}")
+    settings = cloud.settings() or settings               # a command may have flipped the stop switch
+    if settings.get("trading_paused") is True and not os.path.exists(STOP):
+        open(STOP, "w").write("all trading paused from the app\n")
+    elif settings.get("trading_paused") is not True and os.path.exists(STOP):
+        os.remove(STOP)
+
+    ran_any = False
+    for name in names():
+        try:
+            profile = RP.load_profile(name)
+            store = RP.Store(profile["name"])
+            hook.current = (name, profile.get("client_user"))
+            X.write_heartbeat(store.p("heartbeat.txt"), now)
+            t0 = trades_count(store)
+            ran = False
+            if os.path.exists(store.plan_path) and RP.run_approved(profile, store):
+                ran = True
+            elif due(profile, store, now):
+                RP.check(profile, store)
+                ran = True
+            if ran:
+                checks += 1
+                ran_any = True
+                trades += trades_count(store) - t0
+        except Exception as e:
+            errors.append(f"{name}: {e}")
+            hook(f"Portfolio {name}: error", str(e)[:300])
+            try:
+                RP.Store(name).log(f"ERROR: {e}\n{traceback.format_exc()}")
+            except Exception:
+                pass
+        finally:
+            hook.current = None
+
+    hours_since_push = (now - datetime.fromisoformat(meta["pushed"])).total_seconds() / 3600 if meta.get("pushed") else 99
+    if ran_any or made or hours_since_push >= 3 or lines:
+        try:
+            lines.append(cloud.push_snapshot())
+            meta["pushed"] = now.isoformat(timespec="seconds")
+        except Exception as e:
+            errors.append(f"upload: {e}")
+    try:
+        cloud.heartbeat()
+    except Exception:
+        pass
+    # publish the read-only site once a day after the morning checks (and whenever trades happened)
+    publish = trades > 0 or (ran_any and meta.get("published") != now.date().isoformat())
+    if publish:
+        meta["published"] = now.date().isoformat()
+    meta["last_run"] = now.isoformat(timespec="seconds")
+    files_now = CS.local_files(names(), ROOT)
+    files_now[META] = json.dumps(meta)
+    saved = CS.changed(before, files_now)
+    if saved:
+        cloud.put_files(saved)
+    summary = (f"{checks} check(s), {trades} trade(s), {made} new client(s); "
+               + "; ".join(l for l in lines if l)[:1500])
+    return {"ok": not errors, "checks": checks, "trades": trades, "publish": publish,
+            "summary": summary, "error": "\n".join(errors), "saved": len(saved)}
+
+
+def build_only(cloud, out):
+    files = cloud.get_files()
+    CS.write_files(files, ROOT)
+    return build_site(out)
+
+
+def build_site(out):
+    """The whole website for GitHub Pages: the client app (repo root) plus the read-only view/ folder."""
+    repo = os.path.dirname(ROOT)
+    if os.path.exists(out):
+        shutil.rmtree(out)
+    os.makedirs(out)
+    for item in os.listdir(repo):
+        if item in ("bot", ".github", ".git", "_site", "view") or item.startswith("."):
+            continue
+        src = os.path.join(repo, item)
+        (shutil.copytree if os.path.isdir(src) else shutil.copy)(src, os.path.join(out, item))
+    open(os.path.join(out, ".nojekyll"), "w").close()
+    cfg = CS._cfg()
+    have = set(RP_profiles())
+    profs = [p for p in (cfg.get("profiles") or []) if p in have]
+    if profs:
+        BS.build(os.path.join(out, "view"), profs)
+    elif os.path.isdir(os.path.join(repo, "view")):        # no saved files yet: keep the last published view
+        shutil.copytree(os.path.join(repo, "view"), os.path.join(out, "view"))
+    bad = BS.safe_to_publish(out)
+    if bad:
+        raise SystemExit(f"NOT publishing: safety check failed ({bad})")
+    return out
+
+
+def github_output(**kw):
+    path = os.environ.get("GITHUB_OUTPUT")
+    if path:
+        with open(path, "a") as f:
+            for k, v in kw.items():
+                f.write(f"{k}={str(v).lower()}\n")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--build-only", action="store_true")
+    ap.add_argument("--site", default=os.path.join(os.path.dirname(ROOT), "_site"))
+    ap.add_argument("--force", action="store_true", help="run even if the app says the PC is the runner")
+    a = ap.parse_args()
+    cloud = CS.Cloud()
+    if a.build_only:                                      # app update: publish the site (with fresh numbers if connected)
+        if cloud.ready:
+            try:
+                build_only(cloud, a.site)
+            except Exception as e:
+                print("couldn't load the bots' files, publishing the app with the last numbers:", e)
+                build_site(a.site)
+        else:
+            build_site(a.site)
+        print("site built")
+        github_output(publish=True)
+        return
+    if not cloud.ready:                                   # not set up yet: say so, but don't fail (no error emails)
+        print("Not connected yet: add the PORTFOLIO_SUPABASE_SECRET secret in GitHub (Settings -> Secrets and variables -> Actions).")
+        github_output(publish=False)
+        return
+    run_id = None
+    try:
+        run_id = cloud.start_run("cloud")
+        r = run_once(cloud, force=a.force)
+    except Exception as e:
+        cloud.finish_run(run_id, False, error=f"{e}\n{traceback.format_exc()}"[-3500:])
+        print("RUN FAILED:", e)
+        github_output(publish=False)
+        sys.exit(1)
+    cloud.finish_run(run_id, r["ok"], r.get("checks", 0), r.get("trades", 0), r["summary"], r.get("error", ""))
+    print(r["summary"])
+    if r.get("error"):
+        print("problems:", r["error"])
+    if r.get("publish"):
+        build_site(a.site)
+    github_output(publish=bool(r.get("publish")))
+    # keep the schedule alive: GitHub turns schedules off in repos with no commits for 60 days
+    meta_note = os.path.join(os.path.dirname(ROOT), "bot", "keepalive.txt")
+    try:
+        last = open(meta_note).read().strip() if os.path.exists(meta_note) else ""
+        if not last or (date.today() - date.fromisoformat(last)).days >= 30:
+            open(meta_note, "w").write(date.today().isoformat() + "\n")
+            github_output(keepalive=True)
+    except (ValueError, OSError):
+        pass
+
+
+if __name__ == "__main__":
+    main()

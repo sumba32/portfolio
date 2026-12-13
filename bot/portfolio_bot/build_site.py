@@ -1,0 +1,186 @@
+"""Builds the read-only phone app (a PWA) from the bot's records: a folder you can host anywhere static.
+
+    py -m portfolio_bot.build_site OUTPUT_FOLDER [--profile dad_practice]
+
+Only the read-only page and its numbers go in the folder: no code, keys or settings files.
+The page has no buttons that trade or change anything."""
+import argparse
+import json
+import os
+import re
+import shutil
+import sys
+from datetime import datetime
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+from portfolio_bot import portfolio_dashboard as PD  # noqa: E402
+
+NAME = "Portfolio Command"
+BG = "#05090E"
+
+SW = """// Network first, so the app always shows the newest numbers; the saved copy is only for when offline.
+const C = "pf-v1";
+self.addEventListener("install", e => { self.skipWaiting(); });
+self.addEventListener("activate", e => { e.waitUntil(self.clients.claim()); });
+self.addEventListener("fetch", e => {
+  if (e.request.method !== "GET") return;
+  e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(C).then(x => x.put(e.request, c)); return r; })
+    .catch(() => caches.match(e.request)));
+});
+"""
+
+
+def build(out, profiles=None):
+    data = [d for d in PD.data() if d.get("enabled", True) and (not profiles or d["name"] in profiles)]
+    for d in data:                                   # nothing private or internal leaves the PC
+        d.pop("log", None)
+        d["log"] = [l for l in PD_log_lines(d["name"])]
+    html = open(os.path.join(HERE, "dashboard.html"), encoding="utf-8").read()
+    stamp = datetime.now().strftime("%b %d, %Y %I:%M %p").replace(" 0", " ")
+    blob = json.dumps({"updated": stamp, "data": data}, default=str).replace("</", "<\\/")
+    head = ('<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">\n'
+            '<meta name="description" content="Read-only view of a long-term portfolio bot.">')
+    html = html.replace('<meta charset="utf-8">', head, 1)
+    html = html.replace('href="/manifest.json"', 'href="manifest.json"').replace('href="/apple-touch-icon.png"', 'href="apple-touch-icon.png"')
+    html = html.replace("<script>\nconst COLORS", "<script>window.STATIC_DATA=" + blob + ";</script>\n<script>\nconst COLORS", 1)
+    html = html.replace("</body>", '<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>\n</body>', 1)
+    html = html.replace('\n    <a class="viewbtn" id="opslink" href="/admin" style="text-decoration:none">Ops terminal</a>', "")
+    assert "window.STATIC_DATA=" in html
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as f:
+        f.write(html)
+    with open(os.path.join(out, "manifest.json"), "w") as f:
+        json.dump({"name": NAME, "short_name": "Portfolio", "start_url": "./", "scope": "./", "display": "standalone",
+                   "background_color": BG, "theme_color": BG,
+                   "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+                             {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}, f, indent=1)
+    with open(os.path.join(out, "sw.js"), "w") as f:
+        f.write(SW)
+    icon = os.path.join(HERE, "icon.png")
+    shutil.copy(icon, os.path.join(out, "icon.png"))
+    try:
+        from PIL import Image
+        im = Image.open(icon).convert("RGB")
+        im.resize((192, 192), Image.LANCZOS).save(os.path.join(out, "icon-192.png"))
+        im.resize((180, 180), Image.LANCZOS).save(os.path.join(out, "apple-touch-icon.png"))
+    except ImportError:
+        shutil.copy(icon, os.path.join(out, "icon-192.png"))
+        shutil.copy(icon, os.path.join(out, "apple-touch-icon.png"))
+    open(os.path.join(out, ".nojekyll"), "w").close()
+    with open(os.path.join(out, "data.json"), "w", encoding="utf-8") as f:     # the client app reads this
+        json.dump({"updated": stamp, "data": data}, f, default=str)
+    from portfolio_bot import extras as X
+    for d in data:
+        folder = os.path.join(PD.ROOT, "logs", "portfolio", d["name"])
+        title = {"dad_practice": "Practice portfolio"}.get(d["name"], d["name"].replace("_", " ").title())
+        for m in (d.get("months") or [])[:24]:
+            html_s = X.monthly_statement(folder, m, title)
+            if html_s:
+                os.makedirs(os.path.join(out, "statements"), exist_ok=True)
+                with open(os.path.join(out, "statements", f"{d['name']}-{m}.html"), "w", encoding="utf-8") as f:
+                    f.write(html_s)
+        for y in ((d.get("tax") or {}).get("years") or [])[:5]:
+            try:
+                csv_s = X.tax_report_csv(X.tax_report(folder, int(y)))
+            except Exception:
+                continue
+            os.makedirs(os.path.join(out, "tax"), exist_ok=True)
+            with open(os.path.join(out, "tax", f"{d['name']}-{y}.csv"), "w", encoding="utf-8") as f:
+                f.write(csv_s)
+    return stamp
+
+
+def PD_log_lines(name):
+    """Last 40 log lines, newest first, with anything that looks like a secret or a web address removed."""
+    p = os.path.join(PD.ROOT, "logs", "portfolio", name, "bot.log")
+    if not os.path.exists(p):
+        return []
+    lines = open(p, encoding="utf-8", errors="replace").read().splitlines()[-40:][::-1]
+    bad = re.compile(r"(key|token|secret|password|https?://)", re.I)
+    return [l for l in lines if not bad.search(l)]
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out")
+    ap.add_argument("--profile", action="append")
+    a = ap.parse_args()
+    print("built", build(a.out, a.profile))
+
+
+# ---------------------------------------------------------------- publish to GitHub Pages (no git needed)
+SITE_CFG = os.path.join(HERE, "site.json")
+TOKEN_VAR = "PORTFOLIO_GITHUB_TOKEN"
+FORBIDDEN = ['href="/admin"', "C:\\\\", "samlh", "ntfy", "PORTFOLIO_ALPACA", "dashboard_key"]
+
+
+def safe_to_publish(folder):
+    """Refuse to publish if anything private slipped into the built files."""
+    for r, _, fs in os.walk(folder):
+        for fn in fs:
+            if not fn.endswith((".html", ".json", ".js", ".md", ".csv")):
+                continue
+            text = open(os.path.join(r, fn), encoding="utf-8", errors="replace").read()
+            for bad in FORBIDDEN:
+                if bad in text:
+                    return f"{fn} contains '{bad}'"
+    return None
+
+
+def git_blob_sha(data):
+    import hashlib
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def _gh(method, url, token, body=None):
+    import urllib.request
+    req = urllib.request.Request(url, method=method, data=None if body is None else json.dumps(body).encode(),
+                                 headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+                                          "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "portfolio-bot",
+                                          "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status, json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        return e.code, {}
+
+
+def publish(token=None, cfg=None):
+    """Build the client app and upload only the files that changed. Returns a short status line."""
+    import base64
+    import tempfile
+    cfg = cfg or (json.load(open(SITE_CFG)) if os.path.exists(SITE_CFG) else None)
+    token = token or os.environ.get(TOKEN_VAR)
+    if not cfg or not cfg.get("repo"):
+        return "client app: not set up (no site.json)"
+    if not token:
+        return "client app: not published (no GitHub token yet -- run set_github_token.bat)"
+    out = tempfile.mkdtemp(prefix="pf_site_")
+    try:
+        build(out, cfg.get("profiles"))
+        bad = safe_to_publish(out)
+        if bad:
+            return f"client app: NOT published, safety check failed ({bad})"
+        api = f"https://api.github.com/repos/{cfg['repo']}/contents/"
+        branch = cfg.get("branch", "main")
+        sent = 0
+        prefix = cfg.get("path", "").strip("/")
+        files = sorted(os.path.relpath(os.path.join(r, f), out).replace(os.sep, "/") for r, _, fs in os.walk(out) for f in fs)
+        for rel in files:
+            fn = (prefix + "/" + rel) if prefix else rel
+            data = open(os.path.join(out, rel), "rb").read()
+            code, cur = _gh("GET", api + fn + "?ref=" + branch, token)
+            if code == 200 and cur.get("sha") == git_blob_sha(data):
+                continue                                          # unchanged
+            body = {"message": f"Refresh {fn}", "content": base64.b64encode(data).decode(), "branch": branch}
+            if code == 200:
+                body["sha"] = cur["sha"]
+            code, _ = _gh("PUT", api + fn, token, body)
+            if code not in (200, 201):
+                return f"client app: upload of {fn} failed (GitHub said {code}; check the token)"
+            sent += 1
+        return f"client app: published ({sent} file(s) changed)" if sent else "client app: already up to date"
+    finally:
+        shutil.rmtree(out, ignore_errors=True)

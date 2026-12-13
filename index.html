@@ -47,7 +47,7 @@ p{margin:0 0 12px} .lede{color:var(--dim);font-size:15px;max-width:62ch}
 .btn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
 .btn.full{width:100%}
 label.f{display:block;font-size:14px;color:var(--dim);margin:12px 0 6px}
-input[type=text],input[type=email],input[type=number],input[type=password],select,textarea{width:100%;min-height:46px;background:#03070B;border:1px solid var(--line2);border-radius:10px;color:var(--ink);font:16px "Segoe UI",system-ui,sans-serif;padding:10px 12px}
+input[type=text],input[type=email],input[type=number],input[type=password],input[type=search],select,textarea{width:100%;min-height:46px;background:#03070B;border:1px solid var(--line2);border-radius:10px;color:var(--ink);font:16px "Segoe UI",system-ui,sans-serif;padding:10px 12px}
 textarea{min-height:90px}
 .opts{display:grid;gap:8px;margin:10px 0}
 .opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:rgba(5,9,14,.55);border:1px solid var(--line);border-radius:11px;padding:13px 14px;color:var(--ink);font:inherit;cursor:pointer;min-height:48px}
@@ -129,7 +129,9 @@ function toast(t) { const el = document.createElement("div"); el.className = "to
 // demo: kept in this browser. test/live: kept in the database, each person sees only their own (enforced by the database).
 const DB = CFG.mode !== "demo" && window.supabase && CFG.supabase.url ? window.supabase.createClient(CFG.supabase.url, CFG.supabase.key, {auth: {flowType: "implicit", persistSession: true, detectSessionInUrl: true}}) : null;
 const KEY = "pc_client_v1";
-let ME = DB ? {} : load(), USER = null, ROLE = "client", AAL = "aal1";
+let ME = DB ? {} : load(), USER = null, ROLE = "client", AAL = "aal1", APPSET = {};
+const RUNNER = () => APPSET.runner === "cloud" ? "cloud" : "pc";
+const PICKUP = () => RUNNER() === "cloud" ? "within about 15 minutes on weekdays (a few hours on weekends)" : "within about a minute";
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 let saveTimer = null;
 function save() {
@@ -146,10 +148,12 @@ async function loadSession() {
   const {data: {session}} = await DB.auth.getSession();
   USER = session ? session.user : null;
   if (!USER) { ME = {}; ROLE = "client"; return; }
-  const [{data: prof}, {data: cd}, aal] = await Promise.all([
+  const [{data: prof}, {data: cd}, aal, st] = await Promise.all([
     DB.from("profiles").select("email, full_name, role").eq("id", USER.id).maybeSingle(),
     DB.from("client_data").select("data").eq("user_id", USER.id).maybeSingle(),
-    DB.auth.mfa.getAuthenticatorAssuranceLevel()]);
+    DB.auth.mfa.getAuthenticatorAssuranceLevel(),
+    DB.from("app_settings").select("key, value")]);
+  APPSET = Object.fromEntries(((st && st.data) || []).map(r => [r.key, r.value]));
   ROLE = prof ? prof.role : "client";
   AAL = aal && aal.data ? aal.data.currentLevel : "aal1";
   ME = cd && cd.data ? cd.data : {};
@@ -158,12 +162,15 @@ async function loadSession() {
 
 let LIVE = null;   // THIS client's own portfolio (test/live), or the practice example in demo mode
 let DEMO = null;   // the public practice example: welcome page, plan comparisons
+let ALERTS = [];   // this client's own notifications from their bot
 async function loadLive() {
   LIVE = null;
   try { const r = await fetch("view/data.json", {cache: "no-store"}); const j = await r.json(); DEMO = {updated: j.updated, d: (j.data || [])[0]}; } catch (e) { DEMO = null; }
   if (DB && USER) {
     const {data} = await DB.from("portfolios").select("id, label, snapshot, heartbeat, updated_at").eq("client", USER.id).limit(1);
     if (data && data[0]) LIVE = {id: data[0].id, updated: new Date(data[0].updated_at).toLocaleString(), d: data[0].snapshot, heartbeat: data[0].heartbeat, own: true};
+    const al = await DB.from("alerts").select("id, created_at, level, title, body, seen").eq("client", USER.id).order("id", {ascending: false}).limit(30);
+    ALERTS = (al && al.data) || [];
   } else if (!DB) LIVE = DEMO;
   CFG.fees = Object.assign({}, DEFAULT_FEES, DEMO && DEMO.d && DEMO.d.billing ? DEMO.d.billing.config : {}, ME.fees || {});
 }
@@ -292,7 +299,8 @@ function signup() {
       <label class="f" for="nm">Full legal name</label><input id="nm" type="text" autocomplete="name" required value="${esc(pr.name || "")}">
       <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required value="${esc(pr.email || "")}">
       <label class="f" for="st">State you live in</label><input id="st" type="text" autocomplete="address-level1" required value="${esc(pr.state || "")}">
-      ${DB ? `<label class="f" for="pw">Password (at least 10 characters)</label><input id="pw" type="password" autocomplete="new-password" minlength="10" required>` : ""}
+      ${DB ? `<label class="f" for="pw">Password (at least 10 characters)</label><input id="pw" type="password" autocomplete="new-password" minlength="10" required>
+      <label class="f" for="inv">Invite code <span class="dim" style="font-weight:400">(if you were given one)</span></label><input id="inv" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32">` : ""}
       <p class="note">${DB ? "We'll email you a link to confirm it's you. You can add a two-step code in Settings (required for staff)." : "The demo keeps everything in this browser only."}</p>
       <div style="margin-top:14px"><button class="btn go full" type="submit" id="go">Continue</button></div>
       ${DB ? `<p class="note" style="text-align:center">Already have an account? <a href="#signin">Sign in</a></p>` : ""}</form>`;
@@ -302,9 +310,10 @@ function signup() {
     if (!DB) { ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); save(); location.hash = "#quiz/0"; return; }
     const pw = $("#pw").value; if (pw.length < 10) { toast("Use a password of at least 10 characters."); return; }
     $("#go").disabled = true;
-    const {data, error} = await DB.auth.signUp({email: em, password: pw, options: {data: {full_name: nm, state: st}, emailRedirectTo: location.origin + location.pathname}});
+    const inv = ($("#inv").value || "").trim().toUpperCase();
+    const {data, error} = await DB.auth.signUp({email: em, password: pw, options: {data: {full_name: nm, state: st, invite: inv}, emailRedirectTo: location.origin + location.pathname}});
     $("#go").disabled = false;
-    if (error) { toast(error.message); return; }
+    if (error) { toast(/database error saving new user/i.test(error.message) ? (inv ? "That invite code didn't work. Check it, or ask for a new one." : "Sign-ups need an invite code right now. Enter the code you were given.") : error.message); return; }
     if (!data.session) { $("#view").innerHTML = `<h1>Check your email</h1><p class="lede">We sent a confirmation link to <b>${esc(em)}</b>. Open it on this device to finish signing up.</p><a class="btn alt" href="#signin">Back to sign in</a>`; return; }
     await afterSignIn(); ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); location.hash = "#quiz/0"; };
 }
@@ -458,11 +467,51 @@ function settingUp() {
   const f = ME.funded || {}, mix = (ME.plan || {}).mix || {};
   const amt = f.amount >= 100 ? f.amount : 10000;
   $("#view").innerHTML = `<p class="dim" style="margin:0">Hi ${esc(((ME.profile || {}).name || "").split(" ")[0])}</p>
-    <h1>Your account is being set up</h1>
+    <h1>Your account is being set up</h1>${notice()}
     <div class="card"><h2>${usd(Math.min(amt, 1e7))} practice money</h2>${mix.stocks ? stripHtml(mix) : ""}
-      <p class="dim" style="font-size:15px;margin-top:12px">Your own bot is being created with your plan. It appears here within about 5 minutes, then makes its first trades at the next weekday morning check (7:15 AM Pacific). ${((ME.settings || {}).control || "approve") === "approve" ? "You chose <b>Ask me first</b>, so you'll approve those first trades here." : ""}</p>
+      <p class="dim" style="font-size:15px;margin-top:12px">Your own bot is being created with your plan. It appears here ${RUNNER() === "cloud" ? "within about 15 minutes (a few hours on weekends)" : "within about 5 minutes"}, then makes its first trades at the next weekday morning check (7:15 AM Pacific). ${((ME.settings || {}).control || "approve") === "approve" ? "You chose <b>Ask me first</b>, so you'll approve those first trades here." : ""}</p>
       <p class="note">Practice money with real prices. Nothing real is bought or sold.</p></div>
     <div class="card"><h2>Meanwhile</h2><div class="list"><a href="#goals">Your plan<span class="dim">›</span></a><a href="#settings">Settings<span class="dim">›</span></a><a href="view/">See the example practice portfolio<span class="dim">›</span></a></div></div>`;
+}
+function notice() {
+  const a = APPSET.announcement;
+  return a && a.active && a.text ? `<div class="msg ${a.level === "warn" ? "warn" : ""}" role="status"><b>Notice:</b> ${esc(a.text)}</div>` : "";
+}
+const nextAt = d => d && d.system && d.system.next_check ? new Date(d.system.next_check).toLocaleString([], {weekday: "long", hour: "numeric", minute: "2-digit"}) : "the next weekday morning";
+function nextStep(d) {
+  const p = d && d.plan, n = p && p.orders ? p.orders.length : 0, when = esc(nextAt(d));
+  if ((ME.settings || {}).paused) return "Paused. Nothing trades until you resume it in Settings.";
+  if (!p) return `Your bot makes its first plan at the next weekday morning check (${when}).`;
+  switch (p.status) {
+    case "pending approval": return `<b>${n} trade${n === 1 ? "" : "s"} waiting for your OK.</b> <a href="#approve">Review them</a>. If you don't answer today, a fresh plan is made at the next check.`;
+    case "approved": return `You approved today's trades. They're placed ${esc(PICKUP())} while the market is open.`;
+    case "waiting for market open": return "Today's trades are ready and go in once the market opens (6:30 AM Pacific).";
+    case "blocked": return `The bot held off today for safety: ${esc((p.blocked || [])[0] || "a check didn't pass")}. It tries again at the next check (${when}).`;
+    case "done": return `Today's trades are done. Next check: ${when}.`;
+    case "rejected": return `You declined today's trades. Next check: ${when}.`;
+    case "suggestion (you make the trades)": return `${n} suggested trade${n === 1 ? "" : "s"} are ready for you to place yourself. Next check: ${when}.`;
+    default: return `Nothing needs doing: your mix is within its target range. Next check: ${when}.`;
+  }
+}
+function goalCard(value) {
+  const q = ME.quiz || {}; if (!(q.target > 0) || !(q.born > 0)) return "";
+  const m = mixFor(q), years = m.toRetire; if (years <= 0) return "";
+  const g = goalCheck(Object.assign({}, q, {amount: value}), m.stocks, years), prog = Math.max(0, Math.min(1, value / q.target));
+  return `<div class="card"><h2>Your goal</h2><p class="dim" style="font-size:14px;margin-top:0">${usd(q.target)} by age ${esc(q.retire)} (in today's dollars)</p>
+    <div class="strip" role="img" aria-label="${Math.round(prog * 100)}% of the way there"><span style="width:${prog * 100}%;background:var(--cy)"></span></div>
+    <p style="font-size:15px">${Math.round(prog * 100)}% of the way. ${g.ok ? `<b class="pos">On track</b>: at this pace it grows to about ${usd(g.reach)}.` : `<b class="neg">Short</b> by about ${usd(q.target - g.reach)} at this pace. Saving about ${usd(g.monthlyNeeded)}/month would close it.`}</p>
+    <p class="note">Rough estimate using long-run returns after inflation (stocks about 5% a year, bonds about 1.5%). Markets don't move in straight lines.</p></div>`;
+}
+function alertRows(list, n) {
+  const L = list.slice(0, n), col = {good: "var(--up)", warn: "var(--amber)", error: "var(--hot)", info: "var(--cy)"};
+  return L.length ? L.map(a => `<div style="padding:9px 0;border-top:1px solid var(--line)"><div class="row" style="gap:8px;align-items:baseline">${a.seen ? "" : `<span aria-label="new" style="width:8px;height:8px;border-radius:50%;background:${col[a.level] || col.info};display:inline-block"></span>`}<b style="font-size:15px">${esc(a.title)}</b>
+      <span class="dim" style="font-size:12.5px;margin-left:auto">${esc(new Date(a.created_at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</span></div>
+      ${a.body ? `<div class="dim" style="font-size:13.5px;white-space:pre-line">${esc(a.body.slice(0, 400))}</div>` : ""}</div>`).join("") : `<p class="dim">Nothing yet. Trades, plans that need you, and weekly summaries show up here.</p>`;
+}
+async function markSeen() {
+  const ids = ALERTS.filter(a => !a.seen).map(a => a.id); if (!ids.length || !DB) return;
+  const {error} = await DB.from("alerts").update({seen: true}).in("id", ids);
+  if (!error) ALERTS.forEach(a => a.seen = true);
 }
 function home() {
   if (DB && (!LIVE || !LIVE.d)) return settingUp();
@@ -474,8 +523,10 @@ function home() {
     <p class="dim" style="margin:0">Hi ${esc(((ME.profile || {}).name || "").split(" ")[0])}${CFG.mode === "demo" ? " · showing the example practice portfolio" : " · your practice account"}</p>
     <div class="amt" id="amt">${usd(p ? value : (d.last ? +d.last.equity : 0) || ((ME.funded || {}).amount || 0))}</div>
     <p>${!p ? "Funded. First trades at the next weekday morning check." : a ? `<b class="${gain >= 0 ? "pos" : "neg"}">${gain >= 0 ? "Up" : "Down"} ${usd(Math.abs(gain))}</b> since the start (${pct(a.bot - 1)}). S&amp;P 500: ${pct(a.spy - 1)}.` : "Your first results show after the first check."}</p>
+    ${notice()}
     ${S.paused ? `<div class="msg warn">Paused. Nothing trades until you resume it in Settings.</div>` : ""}
-    ${need ? `<div class="msg warn"><b>Needs you:</b> ${esc(p.status)}. <a href="#approve">Review</a></div>` : ""}
+    ${need && CFG.mode === "demo" ? `<div class="msg warn"><b>Needs you:</b> ${esc(p.status)}. <a href="#approve">Review</a></div>` : ""}
+    ${CFG.mode === "demo" ? "" : `<div class="card" style="margin-top:10px"><h2>What happens next</h2><p style="font-size:15px;margin:0">${nextStep(d)}</p></div>`}
     <div class="grid2">
       <div class="k"><span>vs S&amp;P 500</span><b class="${a && a.bot - a.spy >= 0 ? "pos" : "neg"}">${a ? pct(a.bot - a.spy) : "–"}</b></div>
       <div class="k"><span>vs a target-date fund</span><b class="${tdf == null ? "" : tdf >= 0 ? "pos" : "neg"}">${tdf == null ? "starts soon" : (tdf >= 0 ? "+" : "") + usd(tdf)}</b></div>
@@ -485,8 +536,11 @@ function home() {
       <p class="note">Target ${Object.keys(d.targets).map(c => `${c} ${d.targets[c]}%`).join(", ")}. It rebalances when a group drifts ${d.band} points.</p></div>
     <div class="card"><h2>Growth</h2><canvas id="ch" height="200" role="img" aria-label="Growth compared with the S&P 500"></canvas>
       <div class="legend" style="font-size:12px;margin-top:6px"><span style="--c:#3BE3D4">You</span><span style="--c:#9A8CFF">S&amp;P 500</span><span style="--c:#F2B84B">Target-date fund</span></div></div>
+    ${goalCard(value || +((ME.funded || {}).amount) || 0)}
+    ${DB ? `<div class="card"><h2>Updates${ALERTS.some(a => !a.seen) ? ` <span class="tag wait">${ALERTS.filter(a => !a.seen).length} new</span>` : ""}</h2>${alertRows(ALERTS, 4)}${ALERTS.length > 4 ? `<p class="note"><a href="#activity">All updates</a></p>` : ""}</div>` : ""}
     <div class="card"><h2>Recent activity</h2>${actRows(4)}<p class="note"><a href="#activity">All activity</a> · <a href="view/">Full dashboard</a></p></div>` : `<div class="card"><p class="dim">Couldn't load portfolio data right now.</p></div>`}`;
   chart(g);
+  setTimeout(markSeen, 4000);
 }
 function actRows(n) {
   const t = (P() && P().trades || []).slice(0, n);
@@ -494,7 +548,7 @@ function actRows(n) {
 }
 function activity() {
   const H = ME.history || [];
-  $("#view").innerHTML = `<h1>Activity</h1><div class="card"><h2>Trades</h2>${actRows(50)}</div>
+  $("#view").innerHTML = `<h1>Activity</h1>${DB ? `<div class="card"><h2>Updates from your bot</h2>${alertRows(ALERTS, 30)}</div>` : ""}<div class="card"><h2>Trades</h2>${actRows(50)}</div>
     <div class="card"><h2>Your changes</h2>${H.length ? `<table><tbody>${H.slice(0, 40).map(h => `<tr><td class="dim">${esc(new Date(h.at).toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"}))}</td><td>${esc(h.what)}</td></tr>`).join("")}</tbody></table>` : `<p class="dim">None yet.</p>`}
       <p class="note">Every change you make is recorded with the time, for your protection and ours.</p></div>`;
 }
@@ -609,27 +663,37 @@ function approve() {
   const decide = async (action) => {
     if (DB && LIVE && LIVE.own) { const {error} = await DB.from("commands").insert({portfolio_id: LIVE.id, action}); if (error) { toast(error.message); return; } }
     logChange(action === "approve" ? "Approved today's trades" : "Declined today's trades");
-    toast(!DB ? "Demo: noted, nothing traded." : action === "approve" ? "Approved. Your bot places them within a few minutes." : "Declined. Nothing trades today.");
+    toast(!DB ? "Demo: noted, nothing traded." : action === "approve" ? "Approved. Your bot places them " + PICKUP() + " while the market is open." : "Declined. Nothing trades today.");
     location.hash = "#home"; };
   if ($("#ya")) { $("#ya").onclick = () => decide("approve"); $("#na").onclick = () => decide("reject"); }
 }
 
 
 /* ======================================================= admin (staff only; the database enforces it, this screen just shows it) */
-let ADM = {sel: null, ports: [], hist: []};
+let ADM = {sel: null, ports: [], hist: [], client: null, runs: [], alerts: [], invites: [], people: [], cdata: {}};
 async function admin() {
   if (!isAdmin()) { location.hash = "#home"; return; }
   if (AAL !== "aal2") { $("#view").innerHTML = `<h1>Admin</h1><div class="card"><p>Staff need a two-step code. Without it the database ignores admin powers, even for the owner.</p><a class="btn go" href="#code">Set up or enter my code</a></div>`; return; }
+  const sm = "min-height:36px;padding:0 12px;font-size:13px";
   $("#view").innerHTML = `<h1>Admin</h1><p class="dim" style="margin-top:-6px">${esc(ROLE === "owner" ? "Owner" : "Admin")} · ${esc(USER.email)}</p>
+    <div class="card" id="sys"><h2>System</h2><p class="dim">Loading…</p></div>
     <div class="grid2" id="fleet"></div>
-    <div class="card" style="margin-top:14px"><h2>Portfolios</h2><div id="ports"><p class="dim">Loading…</p></div></div>
+    <div class="card" style="margin-top:14px"><h2>Alerts <span id="anew"></span></h2><div id="alerts"><p class="dim">Loading…</p></div></div>
+    <div class="card"><h2>Portfolios</h2><div id="ports"><p class="dim">Loading…</p></div></div>
     <div class="card" id="ctl" style="overflow-x:auto"></div>
     <div class="card" style="padding:0;overflow:hidden"><div style="padding:12px 16px;border-bottom:1px solid var(--line);font:600 14px var(--head);color:var(--dim)">Terminal <span class="dim" style="font-weight:400">· type help</span></div>
       <div id="out" role="log" aria-live="polite" style="font:13px/1.6 var(--mono);color:#9BE7DF;background:#03070B;height:230px;overflow:auto;padding:10px 14px;white-space:pre-wrap;word-break:break-word"></div>
       <form id="tf" autocomplete="off" style="display:flex;gap:8px;align-items:center;background:#03070B;border-top:1px solid var(--line);padding:8px 14px">
         <label for="cmd" class="mono" style="color:var(--cy);font-size:13px">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off" style="flex:1;background:transparent;border:0;min-height:40px;padding:0;font:16px var(--mono);color:var(--ink)"></form></div>
-    <div class="card"><h2>Clients</h2><div id="clients"><p class="dim">Loading…</p></div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Clients</h2><button class="btn alt" id="csv" style="${sm}">Export CSV</button></div>
+      <input id="cq" type="search" placeholder="Search name or email" aria-label="Search clients" style="margin-top:10px"><div id="clients"><p class="dim">Loading…</p></div></div>
+    <div class="card" id="cdetail" hidden></div>
     <div class="card"><h2>Requests</h2><div id="reqs"><p class="dim">Loading…</p></div></div>
+    <div class="card"><h2>Sign-ups</h2><div id="signups"><p class="dim">Loading…</p></div></div>
+    <div class="card"><h2>Notice to clients</h2><p class="dim" style="font-size:14px;margin-top:0">Shows at the top of every client's Home screen, e.g. planned maintenance or a market note.</p>
+      <label class="f" for="nt">Message</label><textarea id="nt" rows="2" maxlength="300" style="width:100%"></textarea>
+      <div class="row" style="margin-top:8px"><select id="nl" aria-label="Notice style" style="width:auto"><option value="info">Normal</option><option value="warn">Important</option></select>
+        <label class="check" style="margin:0"><input type="checkbox" id="na"> Show it</label><button class="btn go" id="ns" style="${sm}">Save notice</button></div></div>
     ${ROLE === "owner" ? `<div class="card"><h2>Team</h2><p class="dim" style="font-size:14px">Only you (the owner) can add or remove admins. They need an account first and must set up a two-step code before admin powers work.</p>
       <div id="team"></div><form id="af" class="row" style="margin-top:10px"><input id="ae" type="email" placeholder="their account email" aria-label="Email of the person to make an admin" style="flex:1;min-width:200px"><button class="btn go" type="submit">Make admin</button></form></div>` : ""}
     <div class="card"><h2>Audit log</h2><div id="aud"><p class="dim">Loading…</p></div></div>`;
@@ -637,78 +701,193 @@ async function admin() {
   if ($("#af")) $("#af").onsubmit = async e => { e.preventDefault(); const em = $("#ae").value.trim(); if (!em) return;
     if (!confirmBox(`Make ${em} an admin? They'll see every client and can control the bots.`)) return;
     const {error} = await DB.rpc("set_role", {p_email: em, p_role: "admin"}); toast(error ? error.message : em + " is now an admin."); adminData(); };
+  const an = APPSET.announcement || {}; $("#nt").value = an.text || ""; $("#nl").value = an.level || "info"; $("#na").checked = !!an.active;
+  $("#ns").onclick = async () => { const v = {text: $("#nt").value.trim(), level: $("#nl").value, active: $("#na").checked && !!$("#nt").value.trim()};
+    const {error} = await DB.from("app_settings").update({value: v}).eq("key", "announcement"); if (error) { toast(error.message); return; }
+    APPSET.announcement = v; toast(v.active ? "Notice is showing to clients." : "Notice saved (hidden)."); adminData(true); };
+  $("#cq").oninput = () => renderClients();
+  $("#csv").onclick = exportClients;
   out("Portfolio Ops. Changes ask first and are written to the audit log.", "d");
   await adminData();
-  clearInterval(ADM.timer); ADM.timer = setInterval(() => { if (location.hash === "#admin" && !document.hidden) adminData(true); }, 15000);
+  clearInterval(ADM.timer); ADM.timer = setInterval(() => { if (location.hash === "#admin" && !document.hidden) adminData(true); }, 20000);
 }
 const ago = t => { if (!t) return "never"; const m = (Date.now() - new Date(t)) / 60000; return m < 1 ? "just now" : m < 60 ? Math.round(m) + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
-const online = p => p.heartbeat && (Date.now() - new Date(p.heartbeat)) < 3 * 60000;
+/* How often the bots should be running right now: every 15 min on weekdays 5am-3pm Pacific in the cloud, otherwise every 3 hours;
+   GitHub can start scheduled runs late, so "late" allows for that before raising an alarm. */
+function cloudGap(t) { const d = t || new Date(), h = d.getUTCHours(), w = d.getUTCDay(); return w >= 1 && w <= 5 && h >= 13 && h <= 22 ? 15 : 180; }
+function freshMin() { return RUNNER() === "cloud" ? cloudGap() * 2 + 30 : 3; }
+const online = p => p.heartbeat && (Date.now() - new Date(p.heartbeat)) < freshMin() * 60000;
+function health() {
+  if (RUNNER() !== "cloud") { const on = ADM.ports.filter(online).length;
+    return on === ADM.ports.length && on ? {c: "ok", t: "Running on the PC", d: "The PC must stay on. Move the bots to the cloud with move_to_cloud.bat."}
+      : {c: "bad", t: "PC bots offline", d: `${on} of ${ADM.ports.length} portfolios checked in recently. Is the PC on and the Portfolio window open?`}; }
+  const r = ADM.runs[0]; if (!r) return {c: "bad", t: "No cloud runs yet", d: "Check GitHub: the PORTFOLIO_SUPABASE_SECRET secret and the Actions tab."};
+  const age = (Date.now() - new Date(r.started_at)) / 60000, gap = cloudGap();
+  if (r.ok === false) return {c: "bad", t: "Last run had a problem", d: (r.error || "").split("\n")[0].slice(0, 200)};
+  if (age > gap * 4 + 60) return {c: "bad", t: `No run for ${ago(r.started_at).replace(" ago", "")}`, d: "GitHub may have paused the schedule or be having an outage. Open the Actions tab and press Run workflow."};
+  if (age > gap * 2 + 30) return {c: "warn", t: "Running late", d: "GitHub sometimes starts scheduled runs late when it's busy. The next run catches up."};
+  return {c: "ok", t: "Healthy", d: `Runs every ${gap === 15 ? "15 minutes (weekday market hours)" : "3 hours (off-hours)"}.`};
+}
 async function adminData(quiet) {
-  const [P, C, R, A, T, Q] = await Promise.all([
-    DB.from("portfolios").select("id, label, is_demo, snapshot, heartbeat, updated_at").order("id"),
+  const [P, C, R, A, T, Q, RU, AL, IV, ST] = await Promise.all([
+    DB.from("portfolios").select("id, label, is_demo, client, snapshot, heartbeat, updated_at").order("id"),
     DB.from("profiles").select("id, email, full_name, role, created_at").order("created_at", {ascending: false}),
     DB.from("requests").select("id, user_id, kind, amount, note, status, created_at").order("id", {ascending: false}).limit(50),
     DB.from("audit").select("at, actor_email, action, target, detail").order("id", {ascending: false}).limit(40),
     DB.from("client_data").select("user_id, data, updated_at"),
-    DB.from("commands").select("id, portfolio_id, action, value, status, result, requested_email, requested_at").order("id", {ascending: false}).limit(10)]);
+    DB.from("commands").select("id, portfolio_id, action, value, status, result, requested_email, requested_at").order("id", {ascending: false}).limit(10),
+    DB.from("bot_runs").select("id, started_at, finished_at, runner, ok, checks, trades, summary, error").order("id", {ascending: false}).limit(30),
+    DB.from("alerts").select("id, created_at, portfolio_id, client, level, title, body, seen").order("id", {ascending: false}).limit(40),
+    DB.from("invites").select("code, note, uses_left, expires_at, created_by, created_at").order("created_at", {ascending: false}),
+    DB.from("app_settings").select("key, value, updated_at, updated_by")]);
   if (P.error) { $("#ports").innerHTML = `<p class="msg bad">${esc(P.error.message)}</p>`; return; }
+  if (!ST.error) APPSET = Object.fromEntries((ST.data || []).map(r => [r.key, r.value]));
+  const upgraded = !RU.error;
   ADM.ports = P.data || []; if (!ADM.sel && ADM.ports[0]) ADM.sel = ADM.ports[0].id;
-  const people = C.data || [], cdata = Object.fromEntries((T.data || []).map(x => [x.user_id, x.data])), reqs = R.data || [];
+  ADM.runs = RU.data || []; ADM.alerts = AL.data || []; ADM.invites = IV.data || [];
+  const people = ADM.people = C.data || [], cdata = ADM.cdata = Object.fromEntries((T.data || []).map(x => [x.user_id, x.data])), reqs = R.data || [];
   const aum = ADM.ports.reduce((a, p) => a + ((p.snapshot && p.snapshot.plan && p.snapshot.plan.equity) || 0), 0);
   const k = (l, v, c) => `<div class="k" style="${c ? "border-left-color:" + c : ""}"><span>${l}</span><b>${v}</b></div>`;
+  const sm = "min-height:36px;padding:0 12px;font-size:13px";
+  // system
+  const h = health(), col = {ok: "var(--up)", warn: "var(--amber)", bad: "var(--hot)"}[h.c], stopped = RUNNER() === "cloud" ? APPSET.trading_paused === true : ADM.ports.some(p => p.snapshot && p.snapshot.stopped);
+  const day = ADM.runs.filter(r => Date.now() - new Date(r.started_at) < 864e5);
+  $("#sys").innerHTML = `<h2>System</h2>${upgraded ? "" : `<p class="msg warn">Run <b>supabase_cloud_upgrade.sql</b> in Supabase to turn on run history, alerts, sign-up controls and cloud running.</p>`}
+    <div class="row" style="gap:10px;align-items:center"><span aria-hidden="true" style="width:12px;height:12px;border-radius:50%;background:${col};box-shadow:0 0 10px ${col}"></span><b style="font-size:17px">${esc(h.t)}</b></div>
+    <p class="dim" style="font-size:14px;margin:6px 0 10px">${esc(h.d)}</p>
+    <div class="grid2">${k("Bots run on", RUNNER() === "cloud" ? "Cloud (GitHub)" : "Sam's PC")}${k("Last run", ADM.runs[0] ? esc(ago(ADM.runs[0].started_at)) : "–")}
+      ${k("Runs, last 24 h", `${day.length}${day.some(r => r.ok === false) ? ` <span class="neg" style="font-size:13px">${day.filter(r => r.ok === false).length} failed</span>` : ""}`)}${k("Trading", stopped ? '<span class="neg">ALL PAUSED</span>' : '<span class="pos">on</span>', stopped ? "var(--hot)" : "")}</div>
+    <div class="row" style="margin-top:12px"><button class="btn ${stopped ? "go" : "warn"}" id="kill" style="${sm}">${stopped ? "Resume all trading" : "Pause all trading"}</button>
+      <a class="btn alt" style="${sm};display:inline-flex;align-items:center;text-decoration:none" href="https://github.com/sumba32/portfolio/actions" target="_blank" rel="noopener">GitHub run history</a></div>
+    ${ADM.runs.length ? `<details style="margin-top:12px"><summary>Recent runs</summary><table><tbody>${ADM.runs.slice(0, 15).map(r => `<tr><td class="dim" style="white-space:nowrap">${esc(new Date(r.started_at).toLocaleString([], {weekday: "short", hour: "numeric", minute: "2-digit"}))}</td>
+      <td>${r.ok === false ? '<span class="tag" style="color:var(--hot)">problem</span>' : r.finished_at ? '<span class="tag ok">ok</span>' : '<span class="tag wait">running</span>'}</td><td style="font-size:13px">${esc((r.summary || "").slice(0, 160))}${r.error ? `<div class="neg" style="font-size:12.5px">${esc(r.error.split("\n")[0].slice(0, 200))}</div>` : ""}</td></tr>`).join("")}</tbody></table></details>` : ""}`;
+  $("#kill").onclick = () => send(stopped ? "unstop" : "stop");
   $("#fleet").innerHTML = k("Clients", people.filter(p => p.role === "client").length) + k("Money managed (practice)", usd(aum)) +
-    k("Bots online", `${ADM.ports.filter(online).length}/${ADM.ports.length}`, ADM.ports.some(p => !online(p)) ? "var(--hot)" : "") + k("Open requests", reqs.filter(r => r.status === "pending").length, reqs.some(r => r.status === "pending") ? "var(--amber)" : "");
+    k("Bots checked in", `${ADM.ports.filter(online).length}/${ADM.ports.length}`, ADM.ports.some(p => !online(p)) ? "var(--amber)" : "") + k("Open requests", reqs.filter(r => r.status === "pending").length, reqs.some(r => r.status === "pending") ? "var(--amber)" : "");
+  // alerts
+  const unseen = ADM.alerts.filter(a => !a.seen), who = Object.fromEntries(people.map(p => [p.id, p.full_name || p.email]));
+  $("#anew").innerHTML = unseen.length ? `<span class="tag wait">${unseen.length} new</span>` : "";
+  $("#alerts").innerHTML = (upgraded ? alertRows(ADM.alerts.map(a => Object.assign({}, a, {title: (a.client ? (who[a.client] || "client") : (a.portfolio_id || "system")) + ": " + a.title})), 12) : `<p class="dim">Needs the database upgrade.</p>`)
+    + (unseen.length ? `<button class="btn alt" id="aseen" style="${sm};margin-top:8px">Mark all read</button>` : "");
+  if ($("#aseen")) $("#aseen").onclick = async () => { await DB.from("alerts").update({seen: true}).in("id", unseen.map(a => a.id)); adminData(true); };
+  // portfolios + controls
   $("#ports").innerHTML = ADM.ports.length ? `<table><tbody>${ADM.ports.map(p => { const s = p.snapshot || {}, pl = s.plan || {};
-      return `<tr data-p="${esc(p.id)}" style="cursor:pointer;${p.id === ADM.sel ? "background:rgba(59,227,212,.08)" : ""}"><td><b>${esc(p.label || p.id)}</b><div class="dim" style="font-size:13px">${online(p) ? '<span class="pos">online</span>' : '<span class="neg">offline</span>'}, ${esc(ago(p.heartbeat))}</div></td>
+      return `<tr data-p="${esc(p.id)}" style="cursor:pointer;${p.id === ADM.sel ? "background:rgba(59,227,212,.08)" : ""}"><td><b>${esc(p.client ? (who[p.client] || p.label || p.id) : (p.label || p.id))}</b><div class="dim" style="font-size:13px">${online(p) ? '<span class="pos">checked in</span>' : '<span class="neg">late</span>'} ${esc(ago(p.heartbeat))}</div></td>
         <td class="r">${usd(pl.equity || 0)}</td><td class="dim" style="font-size:13px">${esc(s.paused ? "paused" : s.control || "")}<br>${esc(pl.status || "clear")}</td></tr>`; }).join("")}</tbody></table>`
-    : `<p class="dim">No portfolios yet. They appear once the bot on the PC connects (set_supabase_key.bat, then restart).</p>`;
+    : `<p class="dim">No portfolios yet. They appear once the bots connect.</p>`;
   document.querySelectorAll("[data-p]").forEach(tr => tr.onclick = () => { ADM.sel = tr.dataset.p; adminData(true); });
   const sp = ADM.ports.find(p => p.id === ADM.sel), ss = sp && sp.snapshot || {};
-  $("#ctl").innerHTML = sp ? `<h2>Controls: ${esc(sp.label || sp.id)}</h2><div class="row">
+  $("#ctl").innerHTML = sp ? `<h2>Controls: ${esc(sp.client ? (who[sp.client] || sp.label) : (sp.label || sp.id))}</h2><div class="row">
       <button class="btn ${ss.paused ? "go" : "alt"}" data-a="${ss.paused ? "resume" : "pause"}">${ss.paused ? "Resume" : "Pause"}</button>
       <select id="mode" aria-label="Control level" style="width:auto">${["suggest", "approve", "auto"].map(m => `<option ${ss.control === m ? "selected" : ""}>${m}</option>`).join("")}</select><button class="btn alt" data-a="mode">Set mode</button>
-      ${ss.plan && ss.plan.status === "pending approval" ? `<button class="btn go" data-a="approve">Approve trades</button><button class="btn alt" data-a="reject">Reject</button>` : ""}
-      <button class="btn warn" data-a="${ss.stopped ? "unstop" : "stop"}">${ss.stopped ? "Lift emergency stop" : "Emergency stop (all)"}</button></div>
+      ${ss.plan && ss.plan.status === "pending approval" ? `<button class="btn go" data-a="approve">Approve trades</button><button class="btn alt" data-a="reject">Reject</button>` : ""}</div>
+      ${ss.mode === "sim" || !ss.mode ? `<div class="row" style="margin-top:10px"><input id="cash" type="number" inputmode="decimal" placeholder="practice $ (negative takes out)" aria-label="Practice money to add or take out" style="flex:1;min-width:180px"><button class="btn alt" data-a="add_cash">Add practice money</button></div>` : ""}
       ${(Q.data || []).length ? `<h3>Recent commands</h3><table><tbody>${Q.data.map(c => `<tr><td class="mono">${esc(c.action)} ${esc(c.value || "")}</td><td class="dim">${esc(c.requested_email || "")}</td><td><span class="tag ${c.status === "done" ? "ok" : "wait"}">${esc(c.status)}</span> <span class="dim" style="font-size:13px">${esc(c.result || "")}</span></td></tr>`).join("")}</tbody></table>` : ""}
-      <p class="note">The bot picks commands up within about 30 seconds.</p>` : "";
-  document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => send(b.dataset.a, b.dataset.a === "mode" ? $("#mode").value : null));
-  $("#clients").innerHTML = people.length ? people.map(p => { const d = cdata[p.id] || {}, m = d.plan && d.plan.mix;
-      return `<div style="padding:11px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>${esc(p.full_name || p.email)}</b><span class="tag ${p.role === "client" ? "" : "ok"}">${esc(p.role)}</span></div>
-        <div class="dim" style="font-size:13px;overflow-wrap:anywhere">${esc(p.email)}</div>
-        <div class="dim" style="font-size:13px">${m ? m.stocks + "% stocks" : "no plan yet"} · ${d.funded ? esc(d.funded.method) : "not funded"}${d.settings && d.settings.paused ? " · paused" : ""}</div>
-        ${ROLE === "owner" && p.role === "admin" ? `<button class="btn alt" data-demote="${esc(p.email)}" style="min-height:36px;padding:0 12px;font-size:13px;margin-top:6px">Remove admin</button>` : ""}</div>`; }).join("") : `<p class="dim">No one yet.</p>`;
+      <p class="note">The bots pick commands up ${esc(PICKUP())}.</p>` : "";
+  document.querySelectorAll("#ctl [data-a]").forEach(b => b.onclick = () => send(b.dataset.a, b.dataset.a === "mode" ? $("#mode").value : b.dataset.a === "add_cash" ? $("#cash").value : null));
+  renderClients();
+  if (ADM.client) clientDetail(ADM.client);
+  // requests
+  $("#reqs").innerHTML = reqs.length ? reqs.map(r => `<div style="padding:11px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>${esc(r.kind)} ${r.amount ? usd(r.amount) : ""}</b>${r.status === "pending" ? "" : `<span class="tag">${esc(r.status)}</span>`}</div>
+      <div class="dim" style="font-size:13px">${esc(who[r.user_id] || "client")} · ${esc(new Date(r.created_at).toLocaleDateString())}${r.note ? " · " + esc(r.note) : ""}</div>
+      ${r.status === "pending" ? `<div class="row" style="margin-top:6px"><button class="btn alt" data-r="${r.id}" data-s="done" style="${sm}">Done</button><button class="btn alt" data-r="${r.id}" data-s="declined" style="${sm}">Decline</button></div>` : ""}</div>`).join("") : `<p class="dim">None.</p>`;
+  document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { const {error} = await DB.from("requests").update({status: b.dataset.s}).eq("id", +b.dataset.r); toast(error ? error.message : "Updated."); adminData(true); });
+  // sign-ups and invite codes
+  const mode = APPSET.signup_mode || "open";
+  $("#signups").innerHTML = upgraded ? `<label class="f" for="smode">Who can create an account</label>
+    <div class="row"><select id="smode" style="width:auto">${[["open", "Anyone"], ["invite", "Invite code only"], ["closed", "Nobody (paused)"]].map(([v, t]) => `<option value="${v}" ${mode === v ? "selected" : ""}>${t}</option>`).join("")}</select><button class="btn alt" id="ssave" style="${sm}">Save</button></div>
+    <p class="note">The database enforces this, so it can't be skipped. You (the owner) can always sign in.</p>
+    <h3>Invite codes</h3>${ADM.invites.length ? `<table><tbody>${ADM.invites.map(i => { const dead = i.uses_left < 1 || (i.expires_at && new Date(i.expires_at) < new Date());
+      return `<tr><td class="mono" style="${dead ? "opacity:.5" : ""}"><b>${esc(i.code)}</b><div class="dim" style="font-size:12.5px;font-family:inherit">${esc(i.note || "")}</div></td><td class="dim" style="font-size:13px">${i.uses_left} use${i.uses_left === 1 ? "" : "s"} left${i.expires_at ? "<br>until " + esc(new Date(i.expires_at).toLocaleDateString()) : ""}</td>
+        <td class="r"><button class="btn alt" data-del="${esc(i.code)}" style="${sm}">Delete</button></td></tr>`; }).join("")}</tbody></table>` : `<p class="dim">None yet.</p>`}
+    <div class="grid2" style="margin-top:8px"><div><label class="f" for="inote">Who it's for</label><input id="inote" type="text" maxlength="80" placeholder="e.g. Jake from work"></div>
+      <div><label class="f" for="iuses">Uses</label><input id="iuses" type="number" min="1" max="1000" value="1"></div>
+      <div><label class="f" for="idays">Expires after (days, 0 = never)</label><input id="idays" type="number" min="0" max="365" value="14"></div></div>
+    <button class="btn go" id="imake" style="margin-top:10px">Create invite code</button>` : `<p class="dim">Needs the database upgrade.</p>`;
+  if ($("#ssave")) $("#ssave").onclick = async () => { const v = $("#smode").value;
+    if (!confirmBox(v === "open" ? "Let anyone create an account?" : v === "invite" ? "Require an invite code for new accounts?" : "Stop all new sign-ups?")) return;
+    const {error} = await DB.from("app_settings").update({value: v}).eq("key", "signup_mode"); toast(error ? error.message : "Saved."); adminData(true); };
+  if ($("#imake")) $("#imake").onclick = async () => {
+    const a = new Uint8Array(6); crypto.getRandomValues(a); const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", code = "PC-" + Array.from(a, x => abc[x % abc.length]).join("");
+    const days = +$("#idays").value || 0, uses = Math.max(1, Math.min(1000, +$("#iuses").value || 1));
+    const {error} = await DB.from("invites").insert({code, note: $("#inote").value.trim() || null, uses_left: uses, expires_at: days ? new Date(Date.now() + days * 864e5).toISOString() : null});
+    if (error) { toast(error.message); return; }
+    try { await navigator.clipboard.writeText(code); toast(code + " created and copied."); } catch (e) { toast(code + " created."); }
+    adminData(true); };
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (!confirmBox(`Delete invite ${b.dataset.del}?`)) return;
+    const {error} = await DB.from("invites").delete().eq("code", b.dataset.del); toast(error ? error.message : "Deleted."); adminData(true); });
+  // team + audit
+  if ($("#team")) $("#team").innerHTML = people.filter(p => p.role !== "client").map(p => `<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)"><span style="overflow-wrap:anywhere">${esc(p.email)} <span class="tag ok">${esc(p.role)}</span></span>
+      ${p.role === "admin" ? `<button class="btn alt" data-demote="${esc(p.email)}" style="${sm}">Remove admin</button>` : ""}</div>`).join("");
   document.querySelectorAll("[data-demote]").forEach(b => b.onclick = async () => { if (!confirmBox(`Remove admin from ${b.dataset.demote}?`)) return;
     const {error} = await DB.rpc("set_role", {p_email: b.dataset.demote, p_role: "client"}); toast(error ? error.message : "Removed."); adminData(); });
-  const who = Object.fromEntries(people.map(p => [p.id, p.full_name || p.email]));
-  $("#reqs").innerHTML = reqs.length ? reqs.map(r => `<div style="padding:11px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>${esc(r.kind)} ${r.amount ? usd(r.amount) : ""}</b>${r.status === "pending" ? "" : `<span class="tag">${esc(r.status)}</span>`}</div>
-      <div class="dim" style="font-size:13px">${esc(who[r.user_id] || "client")} · ${esc(new Date(r.created_at).toLocaleDateString())}</div>
-      ${r.status === "pending" ? `<div class="row" style="margin-top:6px"><button class="btn alt" data-r="${r.id}" data-s="done" style="min-height:36px;padding:0 12px;font-size:13px">Done</button><button class="btn alt" data-r="${r.id}" data-s="declined" style="min-height:36px;padding:0 12px;font-size:13px">Decline</button></div>` : ""}</div>`).join("") : `<p class="dim">None.</p>`;
-  document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { const {error} = await DB.from("requests").update({status: b.dataset.s}).eq("id", +b.dataset.r); toast(error ? error.message : "Updated."); adminData(true); });
   $("#aud").innerHTML = (A.data || []).length ? A.data.map(a => `<div style="padding:9px 0;border-top:1px solid var(--line);font-size:14px"><span class="mono">${esc(a.action)}${a.detail ? " " + esc(a.detail) : ""}</span>
       <div class="dim" style="font-size:12.5px;overflow-wrap:anywhere">${esc(a.actor_email || "system")} · ${esc(new Date(a.at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</div></div>`).join("") : `<p class="dim">Nothing yet.</p>`;
-  if (!quiet) out(`${ADM.ports.length} portfolio(s), ${people.length} account(s), ${reqs.filter(r => r.status === "pending").length} open request(s).`, "d");
+  if (!quiet) out(`${ADM.ports.length} portfolio(s), ${people.length} account(s), ${reqs.filter(r => r.status === "pending").length} open request(s). System: ${h.t}.`, h.c === "ok" ? "d" : "w");
+}
+function portOf(uid) { return ADM.ports.find(p => p.client === uid); }
+function renderClients() {
+  const q = (($("#cq") || {}).value || "").toLowerCase(), list = ADM.people.filter(p => !q || (p.email + " " + (p.full_name || "")).toLowerCase().includes(q));
+  $("#clients").innerHTML = list.length ? list.map(p => { const d = ADM.cdata[p.id] || {}, m = d.plan && d.plan.mix, pt = portOf(p.id), pl = pt && pt.snapshot && pt.snapshot.plan;
+      return `<button type="button" data-cl="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:${ADM.client === p.id ? "rgba(59,227,212,.08)" : "transparent"};border:0;border-top:1px solid var(--line);color:inherit;padding:11px 4px;cursor:pointer;font:inherit">
+        <div class="row" style="justify-content:space-between"><b>${esc(p.full_name || p.email)}</b><span class="tag ${p.role === "client" ? "" : "ok"}">${esc(p.role)}</span></div>
+        <div class="dim" style="font-size:13px;overflow-wrap:anywhere">${esc(p.email)}</div>
+        <div class="dim" style="font-size:13px">${m ? m.stocks + "% stocks" : "no plan yet"} · ${d.funded ? "funded" : "not funded"}${pl ? " · " + usd(pl.equity || 0) : ""}${d.settings && d.settings.paused ? " · paused" : ""}${pl && pl.status === "pending approval" ? ' · <span style="color:var(--amber)">waiting on them</span>' : ""}</div></button>`; }).join("") : `<p class="dim">${q ? "No match." : "No one yet."}</p>`;
+  document.querySelectorAll("[data-cl]").forEach(b => b.onclick = () => { ADM.client = ADM.client === b.dataset.cl ? null : b.dataset.cl; renderClients(); clientDetail(ADM.client); });
+}
+const ANS = {born: "Born", retire: "Retire at", goal: "Goal", amount: "Starting amount", monthly: "Adds monthly", target: "Target", lump: "Big withdrawal", share: "Share of savings", pension: "Pension / Social Security", emergency: "Emergency fund", debt: "High-interest debt", income: "Income", drop: "In a 30% drop", past: "In 2020/2022", swing: "Prefers", experience: "Experience", account: "Account"};
+function clientDetail(uid) {
+  const box = $("#cdetail"); if (!uid) { box.hidden = true; return; }
+  const p = ADM.people.find(x => x.id === uid); if (!p) { box.hidden = true; return; }
+  const d = ADM.cdata[uid] || {}, q = d.quiz || {}, m = d.plan && d.plan.mix, pt = portOf(uid), s = pt && pt.snapshot || {}, pl = s.plan || {}, S = d.settings || {};
+  const money = k => ["amount", "monthly", "target"].includes(k) ? usd(+q[k] || 0) : esc(q[k]);
+  const al = ADM.alerts.filter(a => a.client === uid).slice(0, 5), sm = "min-height:36px;padding:0 12px;font-size:13px";
+  box.hidden = false;
+  box.innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(p.full_name || p.email)}</h2><button class="btn alt" id="cclose" style="${sm}">Close</button></div>
+    <p class="dim" style="font-size:13.5px;overflow-wrap:anywhere">${esc(p.email)} · ${esc((d.profile || {}).state || "")} · joined ${esc(new Date(p.created_at).toLocaleDateString())}</p>
+    <div class="grid2">${[["Practice value", pl.equity ? usd(pl.equity) : "–"], ["Plan", m ? `${m.stocks}% stocks` : "–"], ["Control", esc(S.control || "approve") + (S.paused ? " (paused)" : "")], ["Today", esc(pl.status || (pt ? "clear" : "being set up"))]].map(([a, b]) => `<div class="k"><span>${a}</span><b style="font-size:16px">${b}</b></div>`).join("")}</div>
+    ${m ? `<div style="margin-top:10px">${stripHtml(m)}</div>${d.plan.limiter ? `<p class="note">Why: ${esc(d.plan.limiter)}</p>` : ""}` : ""}
+    ${Object.keys(q).length ? `<details><summary>Their answers</summary><table><tbody>${Object.keys(ANS).filter(k => q[k] != null && q[k] !== "").map(k => `<tr><td class="dim">${ANS[k]}</td><td>${money(k)}</td></tr>`).join("")}</tbody></table></details>` : ""}
+    ${al.length ? `<h3>Their recent updates</h3>${alertRows(al, 5)}` : ""}
+    ${(d.history || []).length ? `<details><summary>Their changes (${d.history.length})</summary><table><tbody>${d.history.slice(0, 15).map(h => `<tr><td class="dim" style="white-space:nowrap">${esc(new Date(h.at).toLocaleDateString())}</td><td>${esc(h.what)}</td></tr>`).join("")}</tbody></table></details>` : ""}
+    ${pt ? `<div class="row" style="margin-top:12px"><button class="btn alt" id="cgo" style="${sm}">Open in controls</button></div>` : ""}`;
+  $("#cclose").onclick = () => { ADM.client = null; renderClients(); clientDetail(null); };
+  if ($("#cgo")) $("#cgo").onclick = () => { ADM.sel = pt.id; adminData(true); $("#ctl").scrollIntoView({behavior: "smooth"}); };
+}
+function exportClients() {
+  const rows = [["name", "email", "role", "joined", "state", "stocks_pct", "funded", "control", "paused", "practice_value", "today"]];
+  ADM.people.forEach(p => { const d = ADM.cdata[p.id] || {}, pt = portOf(p.id), pl = pt && pt.snapshot && pt.snapshot.plan || {};
+    rows.push([p.full_name || "", p.email, p.role, (p.created_at || "").slice(0, 10), (d.profile || {}).state || "", d.plan && d.plan.mix ? d.plan.mix.stocks : "", d.funded ? (d.funded.amount || "") : "",
+      (d.settings || {}).control || "", (d.settings || {}).paused ? "yes" : "", pl.equity ? pl.equity.toFixed(2) : "", pl.status || ""]); });
+  const csv = rows.map(r => r.map(v => { v = String(v ?? ""); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"})); a.download = `clients-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  toast("Client list downloaded.");
 }
 async function send(action, value) {
   const sp = ADM.ports.find(p => p.id === ADM.sel); if (!sp && !["stop", "unstop"].includes(action)) { toast("Pick a portfolio."); return; }
-  const label = {pause: "Pause", resume: "Resume", mode: "Set mode to " + value + " for", approve: "Approve today's trades for", reject: "Reject today's trades for", stop: "EMERGENCY STOP every portfolio", unstop: "Lift the emergency stop"}[action];
+  if (action === "add_cash") { value = +value; if (!value || Math.abs(value) > 1e6) { toast("Enter an amount up to $1,000,000 (negative takes money out)."); return; } value = String(value); }
+  const label = {pause: "Pause", resume: "Resume", mode: "Set mode to " + value + " for", approve: "Approve today's trades for", reject: "Reject today's trades for", stop: "PAUSE ALL TRADING for every portfolio", unstop: "Resume trading for every portfolio",
+    add_cash: (+value > 0 ? "Add " : "Take out ") + usd(Math.abs(+value)) + " practice money " + (+value > 0 ? "to" : "from")}[action];
   if (!confirmBox(`${label}${["stop", "unstop"].includes(action) ? "" : " " + (sp.label || sp.id)}?`)) return false;
   const {error} = await DB.from("commands").insert({portfolio_id: sp ? sp.id : "all", action, value: value || null});
   if (error) { toast(error.message); out("refused: " + error.message, "e"); return false; }
-  out(`sent: ${action} ${value || ""}. The bot picks it up within ~30 seconds.`, "g"); toast("Sent to the bot."); adminData(true); return true;
+  out(`sent: ${action} ${value || ""}. The bots pick it up ${PICKUP()}.`, "g"); toast("Sent to the bots."); adminData(true); return true;
 }
 function out(text, cls) { const o = $("#out"); if (!o) return; const el = document.createElement("div"); el.style.color = {d: "var(--faint)", e: "var(--hot)", g: "var(--up)", w: "var(--amber)"}[cls] || ""; el.textContent = text; o.appendChild(el); o.scrollTop = 1e9; }
 async function term(line) {
   line = line.trim(); if (!line) return; out("ops> " + line, ""); const [c, ...a] = line.split(/\s+/); const sp = ADM.ports.find(p => p.id === ADM.sel), ss = sp && sp.snapshot || {};
   switch (c.toLowerCase()) {
-    case "help": [["status", "selected portfolio"], ["ls", "all portfolios"], ["use <name>", "pick a portfolio"], ["plan", "today's trades"], ["log", "bot log"], ["pause / resume", ""], ["mode suggest|approve|auto", ""], ["approve / reject", "today's trades"], ["stop / unstop", "emergency stop for all"], ["refresh", ""], ["clear", ""]].forEach(([x, y]) => out(x.padEnd(28) + y)); break;
+    case "help": [["status", "selected portfolio"], ["ls", "all portfolios"], ["use <name>", "pick a portfolio"], ["plan", "today's trades"], ["log", "bot log"], ["pause / resume", ""], ["mode suggest|approve|auto", ""], ["approve / reject", "today's trades"], ["stop / unstop", "pause or resume ALL trading"], ["cash <amount>", "practice money (negative takes out)"], ["health", "bot runs"], ["refresh", ""], ["clear", ""]].forEach(([x, y]) => out(x.padEnd(28) + y)); break;
     case "clear": $("#out").innerHTML = ""; break;
     case "refresh": await adminData(); break;
-    case "ls": ADM.ports.forEach(p => out(`${(p.label || p.id).padEnd(22)} ${online(p) ? "online " : "OFFLINE"}  ${usd((p.snapshot && p.snapshot.plan && p.snapshot.plan.equity) || 0)}`)); break;
+    case "ls": ADM.ports.forEach(p => out(`${(p.label || p.id).padEnd(22)} ${online(p) ? "ok   " : "LATE "}  ${usd((p.snapshot && p.snapshot.plan && p.snapshot.plan.equity) || 0)}`)); break;
     case "use": { const q = a.join(" ").toLowerCase(), p = ADM.ports.find(x => x.id.toLowerCase().includes(q) || (x.label || "").toLowerCase().includes(q)); if (p) { ADM.sel = p.id; out("now on " + (p.label || p.id), "g"); adminData(true); } else out("no portfolio like that", "e"); break; }
-    case "status": if (!sp) { out("no portfolio", "e"); break; } out(`${sp.label || sp.id}: ${usd((ss.plan || {}).equity || 0, 2)}, control ${ss.control}${ss.paused ? " (PAUSED)" : ""}, bot ${online(sp) ? "online" : "OFFLINE"} (${ago(sp.heartbeat)}), last check ${ss.last_run || "never"}`); break;
+    case "status": if (!sp) { out("no portfolio", "e"); break; } out(`${sp.label || sp.id}: ${usd((ss.plan || {}).equity || 0, 2)}, control ${ss.control}${ss.paused ? " (PAUSED)" : ""}, bot ${online(sp) ? "checked in" : "LATE"} (${ago(sp.heartbeat)}), last check ${ss.last_run || "never"}`); break;
     case "plan": if (!ss.plan) { out("no plan", "d"); break; } out("status: " + (ss.plan.status || "clear")); (ss.plan.orders || []).forEach(o => out(`  ${o.side.padEnd(5)} ${o.symbol.padEnd(6)} ${usd(o.dollars)}  ${o.reason}`)); break;
     case "log": (ss.log || []).slice(0, +a[0] || 12).forEach(l => out(l, /ERROR|FAILED/.test(l) ? "e" : /FILLED/.test(l) ? "g" : "")); break;
     case "pause": case "resume": case "approve": case "reject": case "stop": case "unstop": await send(c.toLowerCase()); break;
+    case "cash": await send("add_cash", a[0]); break;
+    case "health": { const h = health(); out(`${h.t}: ${h.d}`, h.c === "ok" ? "g" : h.c === "warn" ? "w" : "e"); ADM.runs.slice(0, 6).forEach(r => out(`${new Date(r.started_at).toLocaleString([], {weekday: "short", hour: "numeric", minute: "2-digit"}).padEnd(14)} ${r.ok === false ? "PROBLEM" : "ok     "} ${(r.summary || "").slice(0, 90)}`, r.ok === false ? "e" : "")); break; }
     case "mode": if (!["suggest", "approve", "auto"].includes(a[0])) { out("usage: mode suggest | approve | auto", "e"); break; } await send("mode", a[0]); break;
     default: out("unknown command (type help)", "e");
   }

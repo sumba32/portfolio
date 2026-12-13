@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+_site/
+bot/logs/
+bot/portfolio_bot/profiles/
+bot/portfolio_bot/STOP

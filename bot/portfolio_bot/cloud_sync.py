@@ -1,0 +1,402 @@
+"""Connects the bot to the app's database (Supabase) WITHOUT opening the PC to the internet.
+
+The bot reaches out; nothing reaches in. Every ~30 seconds it:
+  - says it's alive (heartbeat), so the Admin tab shows "online"
+  - picks up commands admins sent from the app (pause, resume, mode, approve, reject, stop, unstop),
+    carries them out with the same rules as the dashboard, and reports the result
+After each check (and every 30 minutes) it uploads the portfolio's numbers for the app.
+
+Needs: site.json -> "supabase_url", and the SECRET key saved with set_supabase_key.bat
+(Windows variable PORTFOLIO_SUPABASE_SECRET). The secret key never goes in the app or on GitHub."""
+import hashlib
+import json
+import os
+import re
+import time
+import urllib.error
+import urllib.request
+from datetime import date, datetime, timezone
+
+from portfolio_bot import portfolio_dashboard as PD
+from portfolio_bot import build_site as BS
+
+KEY_VAR = "PORTFOLIO_SUPABASE_SECRET"
+ACTIONS = ("pause", "resume", "mode", "approve", "reject", "stop", "unstop", "add_cash")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _cfg():
+    return json.load(open(BS.SITE_CFG)) if os.path.exists(BS.SITE_CFG) else {}
+
+
+class Cloud:
+    def __init__(self, url=None, key=None, opener=None):
+        cfg = _cfg()
+        self.url = (url or cfg.get("supabase_url") or "").rstrip("/")
+        self.key = key or os.environ.get(KEY_VAR, "")
+        self.profiles = cfg.get("profiles") or []
+        self.open = opener or urllib.request.urlopen
+
+    @property
+    def ready(self):
+        return bool(self.url and self.key)
+
+    def _req(self, method, path, body=None, prefer=None):
+        h = {"apikey": self.key, "Content-Type": "application/json", "Accept": "application/json"}
+        if self.key.startswith("eyJ"):                       # older service_role keys are JWTs
+            h["Authorization"] = "Bearer " + self.key
+        if prefer:
+            h["Prefer"] = prefer
+        req = urllib.request.Request(self.url + "/rest/v1/" + path, method=method, headers=h,
+                                     data=None if body is None else json.dumps(body, default=str).encode())
+        try:
+            with self.open(req, timeout=30) as r:
+                raw = r.read()
+                return r.status, (json.loads(raw) if raw else None)
+        except urllib.error.HTTPError as e:
+            return e.code, None
+
+    # ------------------------------------------------------------ outgoing
+    def heartbeat(self):
+        now = datetime.now(timezone.utc).isoformat()
+        for name in set(self.profiles) | set(client_profiles()):
+            self._req("POST", "portfolios?on_conflict=id", {"id": name, "heartbeat": now},
+                      prefer="resolution=merge-duplicates,return=minimal")
+
+    # ------------------------------------------------------------ settings, alerts, run log
+    def settings(self):
+        """App-wide switches the admins set in the app: runner, trading_paused, announcement, signup_mode."""
+        code, rows = self._req("GET", "app_settings?select=key,value")
+        return {r["key"]: r["value"] for r in rows} if code == 200 and rows else {}
+
+    def set_setting(self, key, value):
+        code, _ = self._req("POST", "app_settings?on_conflict=key",
+                            {"key": key, "value": value, "updated_by": "bot",
+                             "updated_at": datetime.now(timezone.utc).isoformat()},
+                            prefer="resolution=merge-duplicates,return=minimal")
+        return code in (200, 201, 204)
+
+    def add_alert(self, portfolio_id, level, title, body="", client=None):
+        self._req("POST", "alerts", {"portfolio_id": portfolio_id, "level": level, "title": title[:200],
+                                     "body": (body or "")[:2000], "client": client}, prefer="return=minimal")
+
+    def start_run(self, runner):
+        code, rows = self._req("POST", "bot_runs", {"runner": runner}, prefer="return=representation")
+        return rows[0]["id"] if code in (200, 201) and rows else None
+
+    def finish_run(self, run_id, ok, checks=0, trades=0, summary="", error=""):
+        if run_id is None:
+            return
+        self._req("PATCH", f"bot_runs?id=eq.{int(run_id)}",
+                  {"finished_at": datetime.now(timezone.utc).isoformat(), "ok": ok, "checks": checks, "trades": trades,
+                   "summary": summary[:2000], "error": (error or "")[:4000]}, prefer="return=minimal")
+
+    # ------------------------------------------------------------ the bots' saved files (so they can run anywhere)
+    def get_files(self):
+        out, offset = {}, 0
+        while True:
+            code, rows = self._req("GET", f"bot_files?select=path,body&order=path.asc&limit=500&offset={offset}")
+            if code != 200:
+                raise RuntimeError(f"could not read saved bot files (Supabase said {code})")
+            for r in rows or []:
+                out[r["path"]] = r["body"]
+            if not rows or len(rows) < 500:
+                return out
+            offset += 500
+
+    def put_files(self, files):
+        items = [{"path": k, "body": v, "updated_at": datetime.now(timezone.utc).isoformat()} for k, v in files.items()]
+        for i in range(0, len(items), 40):
+            code, _ = self._req("POST", "bot_files?on_conflict=path", items[i:i + 40],
+                                prefer="resolution=merge-duplicates,return=minimal")
+            if code not in (200, 201, 204):
+                raise RuntimeError(f"could not save bot files (Supabase said {code})")
+        return len(items)
+
+    def push_snapshot(self):
+        names = set(self.profiles) | set(client_profiles())
+        data = [d for d in PD.data() if d["name"] in names]
+        sent = 0
+        for d in data:
+            d["log"] = BS.PD_log_lines(d["name"])
+            prof = json.load(open(os.path.join(PD.HERE, "profiles", d["name"] + ".json")))
+            owner = prof.get("client_user")
+            label = prof.get("client_label") or {"dad_practice": "Practice portfolio"}.get(d["name"], d["name"].replace("_", " ").title())
+            body = {"id": d["name"], "label": label, "is_demo": not owner and d.get("mode") == "sim", "client": owner,
+                    "snapshot": json.loads(json.dumps(d, default=str)),
+                    "heartbeat": datetime.now(timezone.utc).isoformat(),
+                    "updated_at": datetime.now(timezone.utc).isoformat()}
+            text = json.dumps(body)
+            if any(bad in text for bad in BS.FORBIDDEN):
+                return "cloud: NOT uploaded, safety check failed"
+            code, _ = self._req("POST", "portfolios?on_conflict=id", body, prefer="resolution=merge-duplicates,return=minimal")
+            if code in (200, 201, 204):
+                sent += 1
+            else:
+                return f"cloud: upload failed (Supabase said {code}; check the secret key)"
+        return f"cloud: uploaded {sent} portfolio(s)"
+
+    # ------------------------------------------------------------ incoming commands
+    def poll(self, log=print, cloud_mode=False):
+        code, rows = self._req("GET", "commands?status=eq.pending&order=id.asc&limit=20")
+        if code != 200 or not rows:
+            return 0
+        for c in rows:
+            ok, msg = apply_command(c.get("portfolio_id", ""), c.get("action", ""), c.get("value"),
+                                    cloud=self if cloud_mode else None)
+            self._req("PATCH", f"commands?id=eq.{int(c['id'])}",
+                      {"status": "done" if ok else "refused", "result": msg, "done_at": datetime.now(timezone.utc).isoformat()},
+                      prefer="return=minimal")
+            PD.audit("cloud", "/api/" + str(c.get("action")), c.get("portfolio_id", ""), c.get("value") or "", 200 if ok else 400)
+            log(f"   app command from {c.get('requested_email') or 'admin'}: {c.get('action')} {c.get('value') or ''} -> {msg}")
+        return len(rows)
+
+
+# ---------------------------------------------------------------- one practice bot per client
+MAX_CLIENTS = 30
+TEMPLATE = "dad_practice"
+
+
+def client_profiles():
+    d = os.path.join(PD.HERE, "profiles")
+    return sorted(f[:-5] for f in os.listdir(d) if f.startswith("client_") and f.endswith(".json"))
+
+
+def _clean_mix(mix):
+    try:
+        us, world, bonds = (int(round(float(mix[k]))) for k in ("US stocks", "World stocks", "Bonds"))
+    except (KeyError, TypeError, ValueError):
+        return None
+    if min(us, world, bonds) < 0 or us + world + bonds != 100:
+        return None
+    return {"US stocks": us, "World stocks": world, "Bonds": bonds}
+
+
+def client_profile_from(user_id, data, existing=None):
+    """Build or update a client's practice profile from what they entered in the app. Everything from the app
+    is checked: only a valid mix, a bounded amount, and known choices are accepted."""
+    if not isinstance(data, dict):
+        return None
+    mix = _clean_mix(((data.get("plan") or {}).get("mix")) or {})
+    funded = data.get("funded") or {}
+    if not mix or not funded:
+        return None
+    s = data.get("settings") or {}
+    quiz = data.get("quiz") or {}
+    if existing:
+        p = json.loads(json.dumps(existing))                  # a copy, so changes can be compared to what's saved
+    else:
+        p = json.load(open(os.path.join(PD.HERE, "profiles", TEMPLATE + ".json")))
+        for k in ("glide", "_help_glide", "accounts", "_tuned", "_help"):
+            p.pop(k, None)
+        try:
+            amount = float(funded.get("amount") or 0)
+        except (TypeError, ValueError):
+            amount = 0
+        p["sim_start_cash"] = round(min(10_000_000, amount if amount >= 100 else 10_000), 2)
+        p["client_user"] = str(user_id)
+        p["client_label"] = "Practice account"
+        p["created"] = date.today().isoformat()
+        p["paycheck"] = dict(p.get("paycheck") or {}, enabled=False, amount=0)
+        acct = quiz.get("account")
+        p["account_type"] = acct if acct in ("taxable", "traditional", "roth") else "taxable"
+        p["transition"] = dict(p.get("transition") or {}, enabled=False)
+    p["name"] = "client_" + "".join(ch for ch in str(user_id) if ch.isalnum())[:12]
+    p["enabled"] = True
+    p["mode"] = "sim"
+    for c, t in mix.items():
+        p["classes"][c]["target"] = t
+    ctl = s.get("control")
+    p["control"] = ctl if ctl in ("suggest", "approve", "auto") else "approve"
+    p["approval"] = p["control"] == "approve"
+    p["paused"] = bool(s.get("paused"))
+    return p
+
+
+def sync_clients(cloud, start_bot=None, log=print):
+    """Create or update each funded client's practice bot from the app's records."""
+    code, rows = cloud._req("GET", "client_data?select=user_id,data")
+    if code != 200 or not rows:
+        return 0
+    made = 0
+    have = set(client_profiles())
+    for r in rows:
+        uid = str(r.get("user_id") or "")
+        if len(uid) < 12:
+            continue
+        name = "client_" + "".join(ch for ch in uid if ch.isalnum())[:12]
+        path = os.path.join(PD.HERE, "profiles", name + ".json")
+        existing = json.load(open(path)) if os.path.exists(path) else None
+        if not existing and len(have) >= MAX_CLIENTS:
+            continue
+        p = client_profile_from(uid, r.get("data"), existing)
+        if not p:
+            continue
+        if existing == p:
+            continue
+        PD.save_profile(name, p)
+        if not existing:
+            have.add(name)
+            made += 1
+            log(f"   new client practice account {name}: ${p['sim_start_cash']:,.0f}, "
+                f"{100 - p['classes']['Bonds']['target']}% stocks")
+            if start_bot:
+                start_bot(name)
+    return made
+
+
+def apply_command(name, action, value=None, cloud=None):
+    """Same rules as the dashboard's buttons. Returns (ok, message)."""
+    if action not in ACTIONS:
+        return False, "unknown action"
+    if action in ("stop", "unstop") and cloud is not None:   # in the cloud the switch lives in the database
+        if not cloud.set_setting("trading_paused", action == "stop"):
+            return False, "could not change the switch"
+        return True, "emergency stop ON (all trading paused)" if action == "stop" else "emergency stop lifted"
+    if action in ("stop", "unstop"):
+        stop = os.path.join(PD.HERE, "STOP")
+        if action == "stop":
+            open(stop, "w").write("stopped from the app\n")
+            return True, "emergency stop ON"
+        if os.path.exists(stop):
+            os.remove(stop)
+        return True, "emergency stop lifted"
+    if name not in PD.profiles():
+        return False, "unknown portfolio"
+    if action in ("approve", "reject"):
+        path = os.path.join(PD.ROOT, "logs", "portfolio", name, "plan.json")
+        if not os.path.exists(path):
+            return False, "no plan"
+        doc = json.load(open(path))
+        if doc.get("status") != "pending approval":
+            return False, f"plan is '{doc.get('status')}'"
+        if doc.get("date") != date.today().isoformat():
+            return False, "plan is from an earlier day"
+        doc["status"] = "approved" if action == "approve" else "rejected"
+        json.dump(doc, open(path, "w"), indent=1)
+        return True, doc["status"]
+    prof = json.load(open(os.path.join(PD.HERE, "profiles", name + ".json")))
+    if action == "add_cash":                                 # practice money only
+        try:
+            amt = round(float(value), 2)
+        except (TypeError, ValueError):
+            return False, "amount must be a number"
+        if prof.get("mode", "sim") != "sim":
+            return False, "only practice accounts can get practice money"
+        if not 1 <= abs(amt) <= 1_000_000:
+            return False, "amount must be between $1 and $1,000,000"
+        from portfolio_bot import run_portfolio as RP
+        store = RP.Store(name)
+        broker = RP.make_broker(prof, store)
+        cash, _ = broker.account()
+        if amt < 0 and -amt > cash:
+            return False, f"only ${cash:,.2f} cash to take out"
+        broker.add_cash(amt)
+        st = store.load_state()
+        st["deposits"] = st.get("deposits", 0) + amt
+        store.save_state(st)
+        store.log(f"Practice {'deposit' if amt > 0 else 'withdrawal'} of ${abs(amt):,.2f} from the app."
+                  + (" It gets invested at the next check." if amt > 0 else ""))
+        return True, f"practice cash {'+' if amt > 0 else '-'}${abs(amt):,.2f}"
+    if action in ("pause", "resume"):
+        prof["paused"] = action == "pause"
+    else:                                                     # mode
+        if value not in ("suggest", "approve", "auto"):
+            return False, "mode must be suggest, approve or auto"
+        if prof.get("mode") == "shadow" and value != "suggest":
+            return False, "read-only portfolio: suggest only"
+        prof["control"] = value
+        prof["approval"] = value == "approve"
+    PD.save_profile(name, prof)
+    return True, "paused" if action == "pause" else "resumed" if action == "resume" else f"control = {value}"
+
+
+def run(log=print, every=30, start_bot=None):
+    """Background loop for run_all.py."""
+    c = Cloud()
+    if not c.ready:
+        log("cloud: not connected (needs supabase_url in site.json and set_supabase_key.bat)")
+        return
+    try:
+        sync_clients(c, start_bot, log)
+    except Exception as e:
+        log(f"cloud: client sync error ({e})")
+    log("cloud: connected. " + c.push_snapshot())
+    last_push = last_sync = time.time()
+    while True:
+        try:
+            c.heartbeat()
+            c.poll(log)
+            if time.time() - last_sync > 300:
+                if sync_clients(c, start_bot, log):
+                    c.push_snapshot()
+                last_sync = time.time()
+            if time.time() - last_push > 1800:
+                c.push_snapshot()
+                last_push = time.time()
+        except Exception as e:                               # never let the cloud link hurt the bot
+            log(f"cloud: error ({e})")
+        time.sleep(every)
+
+
+# ---------------------------------------------------------------- moving the bots' files to and from the database
+SAFE_PATH = re.compile(r"^(logs/portfolio/[A-Za-z0-9_]+/[A-Za-z0-9_.-]+|logs/portfolio/[A-Za-z0-9_.-]+"
+                       r"|portfolio_bot/profiles/[A-Za-z0-9_-]+\.json)$")
+LOCAL_ONLY = {"bot.lock", "heartbeat.txt", "plan.json.tmp", "state.json.tmp"}
+SHARED = ("market_history.csv", "fee_cache.json", "admin_audit.csv")
+LOG_KEEP = 400                                               # lines of bot.log kept in the cloud
+
+
+def safe_path(rel):
+    return bool(SAFE_PATH.match(rel)) and ".." not in rel and not rel.endswith(".tmp")
+
+
+def local_files(names, root=None):
+    """The files that make up these portfolios' memory, as {relative path: text}."""
+    root = root or ROOT
+    out = {}
+
+    def add(rel):
+        full = os.path.join(root, *rel.split("/"))
+        if not safe_path(rel) or not os.path.isfile(full) or os.path.getsize(full) > 3_000_000:
+            return
+        try:
+            text = open(full, encoding="utf-8").read()
+        except UnicodeDecodeError:
+            return
+        if rel.endswith("/bot.log"):
+            text = "\n".join(text.splitlines()[-LOG_KEEP:]) + "\n"
+        out[rel] = text
+    for n in names:
+        add(f"portfolio_bot/profiles/{n}.json")
+        d = os.path.join(root, "logs", "portfolio", n)
+        if os.path.isdir(d):
+            for f in sorted(os.listdir(d)):
+                if f not in LOCAL_ONLY:
+                    add(f"logs/portfolio/{n}/{f}")
+    for f in SHARED:
+        add(f"logs/portfolio/{f}")
+    return out
+
+
+def write_files(files, root=None):
+    root = root or ROOT
+    n = 0
+    for rel, text in files.items():
+        if not safe_path(rel):
+            continue
+        full = os.path.join(root, *rel.split("/"))
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+        n += 1
+    return n
+
+
+def fingerprint(files):
+    return {k: hashlib.sha256(v.encode()).hexdigest() for k, v in files.items()}
+
+
+def changed(before, files):
+    fp = fingerprint(files)
+    return {k: files[k] for k in files if before.get(k) != fp[k]}

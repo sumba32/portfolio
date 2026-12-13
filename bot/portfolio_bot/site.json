@@ -1,0 +1,11 @@
+{
+  "repo": "sumba32/portfolio",
+  "branch": "main",
+  "profiles": [
+    "dad_practice"
+  ],
+  "_help": "The read-only client app (GitHub Pages). After each check the bot rebuilds it and uploads what changed. Needs a GitHub token saved with set_github_token.bat (fine-grained, only this repository, Contents: Read and write). The live numbers go in the view/ folder; the client app at the top of the site reads view/data.json.",
+  "path": "view",
+  "supabase_url": "https://auuejxbdlpokmjyirtzc.supabase.co",
+  "_help_supabase": "The app database. The bot sends heartbeats, picks up admin commands from the app and uploads numbers. Needs the SECRET key saved with set_supabase_key.bat (never in the app or on GitHub)."
+}

@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Portfolio Ops</title>
+<link rel="manifest" href="/admin.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ops">
+<meta name="theme-color" content="#05090E">
+<style>
+:root{color-scheme:dark;--bg:#05090E;--panel:rgba(11,19,27,.9);--line:rgba(70,220,210,.16);--line2:rgba(70,220,210,.34);
+  --ink:#E6F3F2;--dim:#8CA3A6;--faint:#5E7478;--cy:#3BE3D4;--up:#3DDC97;--amber:#F2B84B;--hot:#FF5C7A;--violet:#9A8CFF;
+  --head:"Bahnschrift","DIN Alternate","Segoe UI",system-ui,sans-serif;--mono:"Cascadia Mono","Consolas","SFMono-Regular",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif;min-height:100vh;
+  background-image:linear-gradient(rgba(59,227,212,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(59,227,212,.035) 1px,transparent 1px);background-size:44px 44px}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 18px 40px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.brand{font:600 18px var(--head);color:var(--cy);display:flex;align-items:center;gap:9px}
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--up);box-shadow:0 0 10px var(--up);animation:p 2s ease-in-out infinite}
+.pulse.bad{background:var(--hot);box-shadow:0 0 10px var(--hot)}
+@keyframes p{50%{opacity:.35}}
+.clock{font:13px var(--mono);color:var(--faint)}
+header a{margin-left:auto;color:var(--dim);font:600 13px var(--head);text-decoration:none;border:1px solid var(--line2);border-radius:8px;padding:7px 12px}
+header a:hover,header a:focus-visible{color:var(--cy);border-color:var(--cy)}
+.fleet{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.k{border:1px solid var(--line);border-left:2px solid var(--cy);border-radius:8px;padding:10px 13px;background:var(--panel)}
+.k span{display:block;font-size:12px;color:var(--dim)} .k b{display:block;font:600 21px/1.3 var(--mono)}
+.k.warn{border-left-color:var(--amber)} .k.bad{border-left-color:var(--hot)}
+.pos{color:var(--up)} .neg{color:var(--hot)} .amb{color:var(--amber)} .dim{color:var(--dim)}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+h2{font:600 16px var(--head);margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.pill{font:600 11px var(--mono);padding:2px 8px;border-radius:20px;border:1px solid var(--line2);color:var(--dim)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:8px 7px;border-top:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font:500 11px var(--mono);color:var(--faint);border-top:0}
+td.r,th.r{text-align:right;font-family:var(--mono)}
+tbody tr{cursor:pointer} tbody tr:hover{background:rgba(59,227,212,.05)} tbody tr.sel{background:rgba(59,227,212,.10);box-shadow:inset 2px 0 0 var(--cy)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:middle;background:var(--faint)}
+.dot.ok{background:var(--up);box-shadow:0 0 7px var(--up)} .dot.warn{background:var(--amber);box-shadow:0 0 7px var(--amber)} .dot.bad{background:var(--hot);box-shadow:0 0 7px var(--hot)}
+.sym{font:600 13.5px var(--mono)}
+/* terminal */
+.term{margin-top:16px;padding:0;overflow:hidden}
+.term .bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font:600 13px var(--head);color:var(--dim)}
+.term .bar i{width:10px;height:10px;border-radius:50%;background:var(--line2)}
+#out{font:13px/1.6 var(--mono);color:#9BE7DF;background:#03070B;height:360px;overflow:auto;padding:12px 14px;white-space:pre-wrap;word-break:break-word}
+#out .c{color:var(--ink)} #out .e{color:var(--hot)} #out .w{color:var(--amber)} #out .g{color:var(--up)} #out .d{color:var(--faint)}
+form{display:flex;align-items:center;gap:8px;background:#03070B;border-top:1px solid var(--line);padding:10px 14px}
+form label{font:13px var(--mono);color:var(--cy);white-space:nowrap}
+#cmd{flex:1;background:transparent;border:0;color:var(--ink);font:16px var(--mono);outline:none;min-height:30px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px;background:#03070B}
+.chips button{background:transparent;border:1px solid var(--line2);color:var(--dim);border-radius:7px;padding:6px 10px;font:12px var(--mono);cursor:pointer;min-height:32px}
+.chips button:hover,.chips button:focus-visible{color:var(--cy);border-color:var(--cy)}
+.audit{font-size:13px} .audit td{white-space:normal}
+.empty{color:var(--dim);font-size:14px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="pulse" id="pulse"></span>Portfolio Ops</div>
+    <span class="clock" id="clock"></span>
+    <a href="/">Client view</a>
+  </header>
+  <div class="fleet" id="fleet"></div>
+  <div class="grid">
+    <div>
+      <section><h2>Clients <span class="pill" id="ccount">0</span></h2>
+        <div class="scroll"><table><thead><tr><th>Client</th><th>Bot</th><th>Mode</th><th class="r">Value</th><th class="r">Return</th><th class="r">vs S&amp;P</th><th class="r">Drift</th><th>Today</th><th>Last check</th></tr></thead>
+        <tbody id="clients"><tr><td colspan="9" class="empty">Loading…</td></tr></tbody></table></div>
+      </section>
+      <section class="term">
+        <div class="bar"><i></i><i></i><i></i><span>Terminal</span><span class="dim" style="margin-left:auto;font-weight:400">type <b>help</b></span></div>
+        <div id="out" role="log" aria-live="polite"></div>
+        <form id="f" autocomplete="off"><label for="cmd" id="prompt">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send" aria-label="Command"></form>
+        <div class="chips" id="chips"></div>
+      </section>
+    </div>
+    <div>
+      <section><h2>Selected client <span class="pill" id="selname">–</span></h2><div id="detail"><p class="empty">Tap a client.</p></div></section>
+      <section style="margin-top:16px"><h2>Audit log <span class="pill">every change, kept</span></h2><div class="scroll"><table class="audit"><thead><tr><th>Time</th><th>Action</th><th>Client</th><th>Result</th></tr></thead><tbody id="audit"></tbody></table></div></section>
+    </div>
+  </div>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const usd = (x, d = 0) => (x < 0 ? "−$" : "$") + Math.abs(x).toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d});
+const pct = (x, d = 1) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(d) + "%";
+const LABEL = n => ({dad: "Live", dad_practice: "Practice"}[n] || n.replace(/_/g, " ").replace(/^./, c => c.toUpperCase()));
+const MODE = {sim: "practice", alpaca_paper: "paper", shadow: "read-only", alpaca_live: "LIVE"};
+let DATA = [], SEL = null, PENDING = null, HIST = [], hi = -1;
+try { SEL = localStorage.getItem("ops_sel"); } catch (e) {}
+
+const C = n => DATA.find(d => d.name === n);
+const val = d => d.plan ? d.plan.equity : 0;
+const ret = d => { const g = d.growth || []; return g.length ? g[g.length - 1].bot - 1 : null; };
+const vs = d => { const g = d.growth || []; return g.length ? g[g.length - 1].bot - g[g.length - 1].spy : null; };
+const drift = d => d.plan ? Math.max(0, ...Object.keys(d.targets).map(c => Math.abs((d.plan.drift || {})[c] || 0))) : 0;
+const alive = d => !!(d.system && d.system.alive);
+const needs = d => d.plan && (d.plan.status === "pending approval" || d.plan.status === "blocked");
+const health = d => !d.enabled ? "" : !alive(d) || (d.system && d.system.errors_7d) ? "bad" : needs(d) || (d.system && (d.system.missed || []).length) ? "warn" : "ok";
+
+async function load() {
+  try {
+    DATA = await (await fetch("/api/data", {cache: "no-store"})).json();
+    if (!C(SEL)) SEL = (DATA.find(d => d.enabled !== false) || DATA[0] || {}).name;
+    render();
+  } catch (e) { $("#clients").innerHTML = '<tr><td colspan="9" class="empty">Can\'t reach the dashboard server on the PC.</td></tr>'; $("#pulse").classList.add("bad"); }
+  loadAudit();
+}
+async function loadAudit() {
+  try {
+    const a = await (await fetch("/api/audit", {cache: "no-store"})).json();
+    $("#audit").innerHTML = a.slice(0, 25).map(r => `<tr><td class="dim">${esc(r.time.replace("T", " ").slice(5, 16))}</td><td class="sym">${esc(r.action)}${r.value ? " " + esc(r.value) : ""}</td><td>${esc(LABEL(r.profile || ""))}</td><td class="${r.result === "ok" ? "pos" : "neg"}">${esc(r.result)}</td></tr>`).join("") || '<tr><td colspan="4" class="empty">No changes yet.</td></tr>';
+  } catch (e) {}
+}
+
+function render() {
+  const on = DATA.filter(d => d.enabled !== false);
+  const aum = on.reduce((a, d) => a + val(d), 0);
+  const online = on.filter(alive).length, pend = on.filter(needs).length;
+  const errs = on.reduce((a, d) => a + ((d.system && d.system.errors_7d) || 0), 0);
+  const stopped = DATA.some(d => d.stopped);
+  const k = (l, v, cls) => `<div class="k ${cls || ""}"><span>${l}</span><b>${v}</b></div>`;
+  $("#fleet").innerHTML = k("Clients", on.length) + k("Money managed", usd(aum)) + k("Bots online", `${online}/${on.length}`, online < on.length ? "bad" : "") +
+    k("Waiting on you", pend, pend ? "warn" : "") + k("Errors, 7 days", errs, errs ? "bad" : "") + k("Emergency stop", stopped ? "ON" : "off", stopped ? "bad" : "");
+  $("#pulse").classList.toggle("bad", online < on.length || stopped);
+  $("#ccount").textContent = on.length;
+  $("#clients").innerHTML = DATA.map(d => {
+    const r = ret(d), v = vs(d), h = health(d);
+    return `<tr data-n="${esc(d.name)}" class="${d.name === SEL ? "sel" : ""}" tabindex="0">
+      <td><span class="dot ${h}"></span><b>${esc(LABEL(d.name))}</b>${d.enabled === false ? ' <span class="dim">(off)</span>' : ""}</td>
+      <td>${d.enabled === false ? "–" : alive(d) ? '<span class="pos">online</span>' : '<span class="neg">offline</span>'}</td>
+      <td class="sym">${esc(MODE[d.mode] || d.mode)} / ${d.paused ? '<span class="amb">paused</span>' : esc(d.control)}</td>
+      <td class="r">${usd(val(d))}</td><td class="r ${r == null ? "" : r >= 0 ? "pos" : "neg"}">${r == null ? "–" : pct(r)}</td>
+      <td class="r ${v == null ? "" : v >= 0 ? "pos" : "neg"}">${v == null ? "–" : pct(v)}</td>
+      <td class="r ${drift(d) >= d.band ? "neg" : ""}">${drift(d).toFixed(1)}</td>
+      <td>${esc(d.plan ? (d.plan.status || "clear") : "no check yet")}</td><td class="dim">${esc(d.last_run || "–")}</td></tr>`;
+  }).join("");
+  document.querySelectorAll("#clients tr[data-n]").forEach(tr => { const go = () => select(tr.dataset.n); tr.onclick = go; tr.onkeydown = e => { if (e.key === "Enter") go(); }; });
+  detail();
+  $("#prompt").textContent = `ops:${SEL ? LABEL(SEL).toLowerCase().replace(/\s+/g, "-") : "-"}>`;
+  chips();
+}
+function select(n) { SEL = n; try { localStorage.setItem("ops_sel", n); } catch (e) {} render(); }
+function detail() {
+  const d = C(SEL); $("#selname").textContent = d ? LABEL(d.name) : "–";
+  if (!d) return;
+  const p = d.plan, S = d.system || {}, t = d.trust || {};
+  const row = (a, b) => `<tr><td class="dim">${a}</td><td>${b}</td></tr>`;
+  $("#detail").innerHTML = `<table><tbody>
+    ${row("Value", `<b class="sym">${usd(val(d))}</b> (cash ${usd(p ? p.cash : 0)})`)}
+    ${row("Mix now", Object.keys(d.targets).map(c => `${esc(c)} <b class="sym">${(d.targets[c] + ((p && p.drift[c]) || 0)).toFixed(1)}%</b> <span class="dim">/ ${d.targets[c]}</span>`).join("<br>"))}
+    ${row("Control", `${esc(d.control)}${d.paused ? ' <span class="amb">(paused)</span>' : ""}`)}
+    ${row("Bot", alive(d) ? `<span class="pos">online</span>, checked in ${Math.round(S.heartbeat_min)} min ago` : '<span class="neg">offline</span>')}
+    ${row("Next check", esc(S.next_check ? new Date(S.next_check).toLocaleString([], {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) : "–"))}
+    ${row("Trust score", `${t.score ?? "–"}/${t.of ?? "–"} ${t.auto_ready ? '<span class="pos">autopilot ready</span>' : '<span class="dim">autopilot locked</span>'}`)}
+    ${row("Today's plan", p ? `${esc(p.status || "clear")}${p.orders.length ? `, ${p.orders.length} trade(s)` : ""}` : "none")}
+  </tbody></table>`;
+}
+function chips() {
+  const d = C(SEL);
+  const list = ["status", "plan", "trades", "log", "health"].concat(d && needs(d) && d.plan.status === "pending approval" ? ["approve", "reject"] : [])
+    .concat(d && d.paused ? ["resume"] : ["pause"]).concat(["audit", "help"]);
+  $("#chips").innerHTML = list.map(c => `<button type="button" data-c="${c}">${c}</button>`).join("");
+  document.querySelectorAll("#chips button").forEach(b => b.onclick = () => run(b.dataset.c));
+}
+
+/* ---------------- terminal */
+function out(text, cls = "") { const el = document.createElement("div"); if (cls) el.className = cls; el.textContent = text; $("#out").appendChild(el); $("#out").scrollTop = 1e9; }
+function table(rows) { const w = rows[0].map((_, i) => Math.max(...rows.map(r => String(r[i]).length))); rows.forEach((r, j) => out(r.map((c, i) => String(c).padEnd(w[i])).join("  "), j ? "" : "d")); }
+async function post(action, name, value) {
+  const qs = "?profile=" + encodeURIComponent(name) + (value ? "&value=" + encodeURIComponent(value) : "");
+  const r = await fetch(action + qs, {method: "POST", headers: {"X-Requested-With": "portfolio"}});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "refused");
+  return j;
+}
+function confirmThen(msg, fn) { PENDING = fn; out(msg + "  Type y to confirm, anything else cancels.", "w"); }
+const HELP = [
+  ["clients", "list every client"], ["use <client>", "switch client (e.g. use practice)"], ["status", "selected client at a glance"],
+  ["plan", "today's planned trades"], ["trades [n]", "recent trades"], ["log [n]", "bot log lines"], ["health", "is every bot alive"],
+  ["pause / resume", "stop or restart trading for this client"], ["mode suggest|approve|auto", "how much it does alone"],
+  ["approve / reject", "today's pending trades"], ["stop", "emergency stop: ALL clients"], ["unstop", "lift the emergency stop"],
+  ["audit", "recent changes"], ["open", "this client's full dashboard"], ["refresh", "reload data"], ["clear", "clear the screen"],
+];
+const findClient = q => { q = (q || "").toLowerCase(); return DATA.find(d => d.name.toLowerCase() === q || LABEL(d.name).toLowerCase() === q) || DATA.find(d => d.name.toLowerCase().includes(q) || LABEL(d.name).toLowerCase().includes(q)); };
+
+async function run(line) {
+  line = line.trim(); if (!line) return;
+  out(`${$("#prompt").textContent} ${line}`, "c");
+  HIST.unshift(line); hi = -1;
+  if (PENDING) { const fn = PENDING; PENDING = null; if (/^y(es)?$/i.test(line)) { try { await fn(); } catch (e) { out("refused: " + e.message, "e"); } await load(); } else out("cancelled", "d"); return; }
+  const [cmd, ...a] = line.split(/\s+/); const d = C(SEL);
+  const need = () => { if (!d) { out("no client selected (try: clients, then use <name>)", "e"); return false; } return true; };
+  try {
+    switch (cmd.toLowerCase()) {
+      case "help": case "?": HELP.forEach(([c, t]) => out(c.padEnd(28) + t)); break;
+      case "clear": $("#out").innerHTML = ""; break;
+      case "refresh": await load(); out("data reloaded", "g"); break;
+      case "clients": case "ls":
+        table([["client", "bot", "mode", "value", "return", "today"]].concat(DATA.map(x => [LABEL(x.name), x.enabled === false ? "off" : alive(x) ? "online" : "OFFLINE", (MODE[x.mode] || x.mode) + "/" + (x.paused ? "paused" : x.control), usd(val(x)), ret(x) == null ? "-" : pct(ret(x)), x.plan ? (x.plan.status || "clear") : "-"]))); break;
+      case "use": case "cd": { const x = findClient(a.join(" ")); if (!x) out("no client like that (try: clients)", "e"); else { select(x.name); out("now on " + LABEL(x.name), "g"); } break; }
+      case "status": if (!need()) break;
+        out(`${LABEL(d.name)}: ${usd(val(d), 2)}  return ${ret(d) == null ? "-" : pct(ret(d))}  vs S&P ${vs(d) == null ? "-" : pct(vs(d))}  drift ${drift(d).toFixed(1)} pts`);
+        out(`mode ${MODE[d.mode] || d.mode}, control ${d.control}${d.paused ? " (PAUSED)" : ""}, bot ${alive(d) ? "online" : "OFFLINE"}, last check ${d.last_run || "never"}`, alive(d) ? "" : "e"); break;
+      case "plan": if (!need()) break;
+        if (!d.plan) { out("no plan yet", "d"); break; }
+        out(`status: ${d.plan.status || "clear"}  (made ${d.plan.made})`);
+        if (d.plan.orders.length) table([["side", "fund", "amount", "est tax", "why"]].concat(d.plan.orders.map(o => [o.side, o.symbol, usd(o.dollars), o.est_tax ? usd(o.est_tax) : "-", o.reason])));
+        (d.plan.blocked || []).forEach(b => out("held: " + b, "e")); (d.plan.notes || []).forEach(n => out(n, "d")); break;
+      case "trades": if (!need()) break; {
+        const n = +a[0] || 10, t = (d.trades || []).slice(0, n);
+        t.length ? table([["date", "side", "fund", "amount"]].concat(t.map(x => [x.time.slice(0, 10), x.side, x.symbol, usd(+x.dollars)]))) : out("no trades yet", "d"); break; }
+      case "log": if (!need()) break; (d.log || []).slice(0, +a[0] || 15).forEach(l => out(l, /ERROR|FAILED|BLOCKED/.test(l) ? "e" : /FILLED/.test(l) ? "g" : "")); break;
+      case "health": DATA.filter(x => x.enabled !== false).forEach(x => { const S = x.system || {};
+        out(`${LABEL(x.name).padEnd(12)} ${alive(x) ? "online " : "OFFLINE"}  last check ${S.last_run || "never"}  missed ${(S.missed || []).length}  errors ${S.errors_7d || 0}  watchdog ${S.watchdog ? "on" : "off"}`, alive(x) && !S.errors_7d ? "" : "e"); }); break;
+      case "pause": case "resume": if (!need()) break;
+        confirmThen(`${cmd} ${LABEL(d.name)}?`, async () => { await post("/api/control", d.name, cmd.toLowerCase()); out(`${LABEL(d.name)} ${cmd === "pause" ? "paused" : "resumed"}`, "g"); }); break;
+      case "mode": if (!need()) break; {
+        const m = (a[0] || "").toLowerCase();
+        if (!["suggest", "approve", "auto"].includes(m)) { out("usage: mode suggest | approve | auto", "e"); break; }
+        const warn = m === "auto" && !(d.trust || {}).auto_ready ? " Autopilot hasn't earned trust yet." : "";
+        confirmThen(`Set ${LABEL(d.name)} to ${m}?${warn}`, async () => { await post("/api/control", d.name, m); out(`${LABEL(d.name)} control = ${m}`, "g"); }); break; }
+      case "approve": case "reject": if (!need()) break;
+        if (!d.plan || d.plan.status !== "pending approval") { out("nothing waiting for approval", "d"); break; }
+        confirmThen(`${cmd} ${d.plan.orders.length} trade(s) worth ${usd(d.plan.orders.reduce((s, o) => s + o.dollars, 0))} for ${LABEL(d.name)}?`, async () => { await post("/api/" + cmd.toLowerCase(), d.name); out("done: " + cmd, "g"); }); break;
+      case "stop": confirmThen("EMERGENCY STOP every client's trading?", async () => { await post("/api/stop", (DATA[0] || {}).name); out("emergency stop is ON. Nothing trades until: unstop", "e"); }); break;
+      case "unstop": confirmThen("Lift the emergency stop?", async () => { await post("/api/resume", (DATA[0] || {}).name); out("emergency stop lifted", "g"); }); break;
+      case "audit": { const r = await (await fetch("/api/audit", {cache: "no-store"})).json();
+        r.length ? table([["time", "from", "action", "client", "result"]].concat(r.slice(0, +a[0] || 12).map(x => [x.time.replace("T", " ").slice(0, 16), x.from, x.action + (x.value ? " " + x.value : ""), LABEL(x.profile || ""), x.result]))) : out("no changes yet", "d"); break; }
+      case "open": location.href = "/"; break;
+      default: out(`unknown command: ${cmd}  (type help)`, "e");
+    }
+  } catch (e) { out("error: " + e.message, "e"); }
+}
+$("#f").onsubmit = e => { e.preventDefault(); const v = $("#cmd").value; $("#cmd").value = ""; run(v); };
+$("#cmd").onkeydown = e => {
+  if (e.key === "ArrowUp" && HIST.length) { hi = Math.min(hi + 1, HIST.length - 1); $("#cmd").value = HIST[hi]; e.preventDefault(); }
+  if (e.key === "ArrowDown") { hi = Math.max(hi - 1, -1); $("#cmd").value = hi < 0 ? "" : HIST[hi]; e.preventDefault(); }
+};
+const tick = () => { $("#clock").textContent = new Date().toLocaleString([], {weekday: "short", hour: "numeric", minute: "2-digit", second: "2-digit"}); };
+tick(); setInterval(tick, 1000);
+out("Portfolio Ops. Type help for commands. Changes ask for a y first and are written to the audit log.", "d");
+load(); setInterval(() => { if (!document.hidden && !PENDING) load(); }, 30000);
+}
+</script>
+</body>
+</html>
