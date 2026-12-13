@@ -504,7 +504,7 @@ function nextStep(d) {
   if ((ME.settings || {}).paused) return "Paused. Nothing trades until you resume it in Settings.";
   if (!p) return `Your bot makes its first plan at the next weekday morning check (${when}).`;
   switch (p.status) {
-    case "pending approval": return `<b>${n} trade${n === 1 ? "" : "s"} waiting for your OK.</b> <a href="#approve">Review them</a>. If you don't answer today, a fresh plan is made at the next check.`;
+    case "pending approval": return `<b>${n} trade${n === 1 ? " is" : "s are"} waiting for your OK.</b> If you don't answer today, the bot makes a fresh plan at the next check.`;
     case "approved": return `You approved today's trades. They're placed ${esc(PICKUP())} while the market is open.`;
     case "waiting for market open": return "Today's trades are ready and go in once the market opens (6:30 AM Pacific).";
     case "blocked": return `The bot held off today for safety: ${esc((p.blocked || [])[0] || "a check didn't pass")}. It tries again at the next check (${when}).`;
@@ -518,10 +518,9 @@ function goalCard(value) {
   const q = ME.quiz || {}; if (!(q.target > 0) || !(q.born > 0)) return "";
   const m = mixFor(q), years = m.toRetire; if (years <= 0) return "";
   const g = goalCheck(Object.assign({}, q, {amount: value}), m.stocks, years), prog = Math.max(0, Math.min(1, value / q.target));
-  return `<div class="card"><h2>Your goal</h2><p class="dim" style="font-size:14px;margin-top:0">${usd(q.target)} by age ${esc(q.retire)} (in today's dollars)</p>
-    <div class="strip" role="img" aria-label="${Math.round(prog * 100)}% of the way there"><span style="width:${prog * 100}%;background:var(--cy)"></span></div>
-    <p style="font-size:15px">${Math.round(prog * 100)}% of the way. ${g.ok ? `<b class="pos">On track</b>: at this pace it grows to about ${usd(g.reach)}.` : `<b class="neg">Short</b> by about ${usd(q.target - g.reach)} at this pace. Saving about ${usd(g.monthlyNeeded)}/month would close it.`}</p>
-    <p class="note">Rough estimate using long-run returns after inflation (stocks about 5% a year, bonds about 1.5%). Markets don't move in straight lines.</p></div>`;
+  return `<div class="card"><h2>Your goal: ${usd(q.target)} by ${esc(q.retire)}</h2>
+    <div class="strip" role="img" aria-label="${Math.round(prog * 100)}% of the way there"><span style="width:${Math.max(prog * 100, 1.5)}%;background:var(--cy)"></span></div>
+    <p style="font-size:15px;margin:10px 0 0">${g.ok ? `<b class="pos">On track.</b> At this pace it grows to about ${usd(g.reach)}.` : `<b class="neg">A bit short</b> at this pace. Saving about ${usd(g.monthlyNeeded)} a month in total would get you there.`} <a href="#goals">Details</a></p></div>`;
 }
 function alertRows(list, n) {
   const L = list.slice(0, n), col = {good: "var(--up)", warn: "var(--amber)", error: "var(--hot)", info: "var(--cy)"};
@@ -538,29 +537,23 @@ function home() {
   if (DB && (!LIVE || !LIVE.d)) return settingUp();
   const d = P(), p = d && d.plan, g = d ? d.growth || [] : [], a = g.length ? g[g.length - 1] : null, S = ME.settings || {};
   const value = p ? p.equity : 0, gain = d && d.last ? value - +d.last.deposits : 0;
-  const tdf = d && d.bench && d.bench.value ? value - d.bench.value : null;
-  const need = p && (p.status === "pending approval" || p.status === "blocked");
+  const waiting = p && p.status === "pending approval" && CFG.mode !== "demo", unseen = ALERTS.filter(x => !x.seen).length;
+  const showChart = g.length >= 5;
   $("#view").innerHTML = `
-    <p class="dim" style="margin:0">Hi ${esc(((ME.profile || {}).name || "").split(" ")[0])}${CFG.mode === "demo" ? " · showing the example practice portfolio" : " · your practice account"}</p>
-    <div class="amt" id="amt">${usd(p ? value : (d.last ? +d.last.equity : 0) || ((ME.funded || {}).amount || 0))}</div>
-    <p>${!p ? "Funded. First trades at the next weekday morning check." : a ? `<b class="${gain >= 0 ? "pos" : "neg"}">${gain >= 0 ? "Up" : "Down"} ${usd(Math.abs(gain))}</b> since the start (${pct(a.bot - 1)}). S&amp;P 500: ${pct(a.spy - 1)}.` : "Your first results show after the first check."}</p>
+    <p class="dim" style="margin:0">Hi ${esc(((ME.profile || {}).name || "").split(" ")[0])}${CFG.mode === "demo" ? " · example practice portfolio" : ""}</p>
+    <div class="amt" id="amt">${usd(p ? value : (d && d.last ? +d.last.equity : 0) || ((ME.funded || {}).amount || 0))}</div>
+    <p style="margin-top:4px">${!p ? "Funded. Your first trades happen at the next weekday morning check." : a ? `<b class="${gain >= 0 ? "pos" : "neg"}">${gain >= 0 ? "Up" : "Down"} ${usd(Math.abs(gain))}</b> (${pct(a.bot - 1)}) since you started <span class="dim">· S&amp;P 500 ${pct(a.spy - 1)}</span>` : "Your results show after the first check."}</p>
     ${notice()}
     ${S.paused ? `<div class="msg warn">Paused. Nothing trades until you resume it in Settings.</div>` : ""}
-    ${need && CFG.mode === "demo" ? `<div class="msg warn"><b>Needs you:</b> ${esc(p.status)}. <a href="#approve">Review</a></div>` : ""}
-    ${CFG.mode === "demo" ? "" : `<div class="card" style="margin-top:10px"><h2>What happens next</h2><p style="font-size:15px;margin:0">${nextStep(d)}</p></div>`}
-    <div class="grid2">
-      <div class="k"><span>vs S&amp;P 500</span><b class="${a && a.bot - a.spy >= 0 ? "pos" : "neg"}">${a ? pct(a.bot - a.spy) : "–"}</b></div>
-      <div class="k"><span>vs a target-date fund</span><b class="${tdf == null ? "" : tdf >= 0 ? "pos" : "neg"}">${tdf == null ? "starts soon" : (tdf >= 0 ? "+" : "") + usd(tdf)}</b></div>
-      <div class="k"><span>Next check</span><b style="font:600 16px var(--head)">${d && d.system && d.system.next_check ? esc(new Date(d.system.next_check).toLocaleString([], {weekday: "short", hour: "numeric", minute: "2-digit"})) : "–"}</b></div></div>
-    ${ME.plan && CFG.mode === "demo" ? `<div class="card" style="margin-top:14px"><h2>Your plan</h2>${stripHtml(ME.plan.mix)}<p class="note">${ME.plan.mix.stocks}% stocks, ${ME.plan.mix.Bonds}% bonds. Runs on your own account once it's live. Below: the practice portfolio the demo follows.</p></div>` : ""}
-    ${d ? `<div class="card" style="margin-top:14px"><h2>${CFG.mode === "demo" ? "Example portfolio's mix" : "Your mix"}</h2>${stripHtml(Object.fromEntries(Object.keys(d.targets).map(c => [c, d.targets[c] + ((p && p.drift[c]) || 0)])))}
-      <p class="note">Target ${Object.keys(d.targets).map(c => `${c} ${d.targets[c]}%`).join(", ")}. It rebalances when a group drifts ${d.band} points.</p></div>
-    <div class="card"><h2>Growth</h2><canvas id="ch" height="200" role="img" aria-label="Growth compared with the S&P 500"></canvas>
-      <div class="legend" style="font-size:12px;margin-top:6px"><span style="--c:#3BE3D4">You</span><span style="--c:#9A8CFF">S&amp;P 500</span><span style="--c:#F2B84B">Target-date fund</span></div></div>
+    ${d ? `<div class="card" style="margin-top:12px;${waiting ? "border-color:var(--amber)" : ""}"><h2>${waiting ? "Needs your OK" : "What's next"}</h2>
+      <p style="font-size:15px;margin:0">${CFG.mode === "demo" ? (p ? esc(p.status) : "") : nextStep(d)}</p>
+      ${waiting ? `<a class="btn go" href="#approve" style="margin-top:12px">Review trades</a>` : ""}</div>` : ""}
+    ${ME.plan && CFG.mode === "demo" ? `<div class="card"><h2>Your plan</h2>${stripHtml(ME.plan.mix)}<p class="note">${ME.plan.mix.stocks}% stocks, ${ME.plan.mix.Bonds}% bonds. Below: the practice portfolio the demo follows.</p></div>` : ""}
+    ${showChart ? `<div class="card"><h2>Growth</h2><canvas id="ch" height="190" role="img" aria-label="Growth compared with the S&P 500"></canvas>
+      <div class="legend" style="font-size:12px;margin-top:6px"><span style="--c:#3BE3D4">You</span><span style="--c:#9A8CFF">S&amp;P 500</span><span style="--c:#F2B84B">Target-date fund</span></div></div>` : ""}
     ${goalCard(value || +((ME.funded || {}).amount) || 0)}
-    ${DB ? `<div class="card"><h2>Updates${ALERTS.some(a => !a.seen) ? ` <span class="tag wait">${ALERTS.filter(a => !a.seen).length} new</span>` : ""}</h2>${alertRows(ALERTS, 4)}${ALERTS.length > 4 ? `<p class="note"><a href="#activity">All updates</a></p>` : ""}</div>` : ""}
-    <div class="card"><h2>Recent activity</h2>${actRows(4)}<p class="note"><a href="#activity">All activity</a> · <a href="view/">Full dashboard</a></p></div>` : `<div class="card"><p class="dim">Couldn't load portfolio data right now.</p></div>`}`;
-  chart(g);
+    ${DB ? `<div class="card"><h2>Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${actRows(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
+  if (showChart) chart(g);
   setTimeout(markSeen, 4000);
 }
 function actRows(n) {
@@ -578,6 +571,9 @@ function goals() {
   const succ = L ? Math.round(L.success * 100) : null, mix = (ME.plan || {}).mix;
   $("#view").innerHTML = `<h1>Your plan</h1>
     ${mix ? `<div class="card"><h2>${mix.stocks}% stocks, ${mix.Bonds}% bonds</h2>${stripHtml(mix)}<p class="note">From your answers on ${esc(ME.plan.made)}. <a href="#quiz/0">Retake the questions</a> if your life changes.</p></div>` : ""}
+    ${d && d.plan ? `<div class="card"><h2>Right now</h2>${stripHtml(Object.fromEntries(Object.keys(d.targets).map(c => [c, d.targets[c] + ((d.plan.drift || {})[c] || 0)])))}
+      <p class="note">Markets move the mix a little every day. When any part drifts ${d.band} points from the plan, your bot rebalances it.</p></div>` : ""}
+    ${ME.quiz && ME.quiz.target > 0 ? `<p class="note" style="margin:0 2px 12px">Goal estimates use long-run returns after inflation (stocks about 5% a year, bonds about 1.5%). Markets don't move in straight lines.</p>` : ""}
     <div class="card"><h2>Will the money last?</h2>${L ? `<div class="row" style="gap:18px"><div class="ring" style="--p:${succ};--rc:${succ >= 85 ? "var(--cy)" : succ >= 70 ? "var(--amber)" : "var(--hot)"}"><div><b>${succ}%</b><span>of futures<br>never ran out</span></div></div>
       <p class="dim" style="flex:1;min-width:200px;font-size:15px">Taking ${usd(L.spend || 0)}/month for ${L.years} years, tested against every year of the US market since 1871. Middle outcome: <b class="mono">${usd(L.p50[L.p50.length - 1])}</b> left. ${L.safe_spend ? `Up to <b class="mono">${usd(L.safe_spend)}/month</b> lasted in 9 of 10 futures.` : ""}</p></div>` : `<p class="dim">Shows after the first check.</p>`}</div>
     <div class="card"><h2>Retirement paycheck</h2><p class="dim" style="font-size:14px">A set amount sent to your bank each month, selling the least-taxed shares first.</p>
@@ -703,24 +699,25 @@ async function admin() {
     <div class="card" style="margin-top:14px"><h2>Alerts <span id="anew"></span></h2><div id="alerts"><p class="dim">Loading…</p></div></div>
     <div class="card"><h2>Portfolios</h2><div id="ports"><p class="dim">Loading…</p></div></div>
     <div class="card" id="ctl" style="overflow-x:auto"></div>
-    <div class="card" style="padding:0;overflow:hidden"><div style="padding:12px 16px;border-bottom:1px solid var(--line);font:600 14px var(--head);color:var(--dim)">Terminal <span class="dim" style="font-weight:400">· type help</span></div>
+    <details class="card" id="termbox"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Terminal</h2> <span class="dim" style="font-size:13px">type commands · tap to open</span></summary><div style="margin:12px -20px -18px;overflow:hidden;border-top:1px solid var(--line)">
       <div id="out" role="log" aria-live="polite" style="font:13px/1.6 var(--mono);color:#9BE7DF;background:#03070B;height:230px;overflow:auto;padding:10px 14px;white-space:pre-wrap;word-break:break-word"></div>
       <form id="tf" autocomplete="off" style="display:flex;gap:8px;align-items:center;background:#03070B;border-top:1px solid var(--line);padding:8px 14px">
-        <label for="cmd" class="mono" style="color:var(--cy);font-size:13px">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off" style="flex:1;background:transparent;border:0;min-height:40px;padding:0;font:16px var(--mono);color:var(--ink)"></form></div>
+        <label for="cmd" class="mono" style="color:var(--cy);font-size:13px">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off" style="flex:1;background:transparent;border:0;min-height:40px;padding:0;font:16px var(--mono);color:var(--ink)"></form></div></details>
     <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Clients</h2><button class="btn alt" id="csv" style="${sm}">Export CSV</button></div>
       <input id="cq" type="search" placeholder="Search name or email" aria-label="Search clients" style="margin-top:10px"><div id="clients"><p class="dim">Loading…</p></div></div>
     <div class="card" id="cdetail" hidden></div>
     <div class="card"><h2>Requests</h2><div id="reqs"><p class="dim">Loading…</p></div></div>
-    <div class="card"><h2>Sign-ups</h2><div id="signups"><p class="dim">Loading…</p></div></div>
-    <div class="card"><h2>Test clients</h2><p class="dim" style="font-size:14px;margin-top:0">10 pretend clients with different situations (young saver, nervous beginner, retiree with a paycheck…), each with its own practice bot, so you can watch plans, approvals and trades across every type. They have no logins, get no emails, and real clients never see them.</p>
-      <p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="min-height:36px;padding:0 12px;font-size:13px">Create 10 test clients</button><button class="btn warn" id="tdel" style="min-height:36px;padding:0 12px;font-size:13px">Remove all test clients</button></div></div>
-    <div class="card"><h2>Notice to clients</h2><p class="dim" style="font-size:14px;margin-top:0">Shows at the top of every client's Home screen, e.g. planned maintenance or a market note.</p>
+    <h3 style="margin:22px 2px 8px;color:var(--dim)">More tools</h3>
+    <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Sign-ups and invite codes</h2> <span class="dim" style="font-size:13px">who can create an account</span></summary><div id="signups" style="margin-top:12px"><p class="dim">Loading…</p></div></details>
+    <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Test clients</h2> <span class="dim" style="font-size:13px">10 pretend clients</span></summary><p class="dim" style="font-size:14px;margin-top:12px">10 pretend clients with different situations (young saver, nervous beginner, retiree with a paycheck…), each with its own practice bot, so you can watch plans, approvals and trades across every type. They have no logins, get no emails, and real clients never see them.</p>
+      <p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="min-height:36px;padding:0 12px;font-size:13px">Create 10 test clients</button><button class="btn warn" id="tdel" style="min-height:36px;padding:0 12px;font-size:13px">Remove all test clients</button></div></details>
+    <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Notice to clients</h2> <span class="dim" style="font-size:13px">banner on everyone's Home</span></summary><p class="dim" style="font-size:14px;margin-top:12px">Shows at the top of every client's Home screen, e.g. planned maintenance or a market note.</p>
       <label class="f" for="nt">Message</label><textarea id="nt" rows="2" maxlength="300" style="width:100%"></textarea>
       <div class="row" style="margin-top:8px"><select id="nl" aria-label="Notice style" style="width:auto"><option value="info">Normal</option><option value="warn">Important</option></select>
-        <label class="check" style="margin:0"><input type="checkbox" id="na"> Show it</label><button class="btn go" id="ns" style="${sm}">Save notice</button></div></div>
-    ${ROLE === "owner" ? `<div class="card"><h2>Team</h2><p class="dim" style="font-size:14px">Only you (the owner) can add or remove admins. They need an account first and must set up a two-step code before admin powers work.</p>
-      <div id="team"></div><form id="af" class="row" style="margin-top:10px"><input id="ae" type="email" placeholder="their account email" aria-label="Email of the person to make an admin" style="flex:1;min-width:200px"><button class="btn go" type="submit">Make admin</button></form></div>` : ""}
-    <div class="card"><h2>Audit log</h2><div id="aud"><p class="dim">Loading…</p></div></div>`;
+        <label class="check" style="margin:0"><input type="checkbox" id="na"> Show it</label><button class="btn go" id="ns" style="${sm}">Save notice</button></div></details>
+    ${ROLE === "owner" ? `<details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Team</h2> <span class="dim" style="font-size:13px">add or remove admins</span></summary><p class="dim" style="font-size:14px;margin-top:12px">Only you (the owner) can add or remove admins. They need an account first and must set up a two-step code before admin powers work.</p>
+      <div id="team"></div><form id="af" class="row" style="margin-top:10px"><input id="ae" type="email" placeholder="their account email" aria-label="Email of the person to make an admin" style="flex:1;min-width:200px"><button class="btn go" type="submit">Make admin</button></form></details>` : ""}
+    <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Audit log</h2> <span class="dim" style="font-size:13px">every admin action</span></summary><div id="aud" style="margin-top:12px"><p class="dim">Loading…</p></div></details>`;
   $("#tf").onsubmit = e => { e.preventDefault(); const v = $("#cmd").value; $("#cmd").value = ""; term(v); };
   if ($("#af")) $("#af").onsubmit = async e => { e.preventDefault(); const em = $("#ae").value.trim(); if (!em) return;
     if (!confirmBox(`Make ${em} an admin? They'll see every client and can control the bots.`)) return;
