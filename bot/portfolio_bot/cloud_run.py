@@ -230,7 +230,7 @@ def send_emails(cloud, mailer, alerts, meta, now):
         if not who:
             continue
         e = M.alert_email(title, body, who["name"])
-        if e and who["settings"].get(e[3], True) is not False and mailer.send(who["email"], e[0], e[1], e[2]):
+        if e and M.wants(who["settings"], e[3]) and mailer.send(who["email"], e[0], e[1], e[2]):
             sent += 1
     last = (now.replace(day=1) - __import__("datetime").timedelta(days=1)).strftime("%Y-%m")
     label = datetime.strptime(last, "%Y-%m").strftime("%B %Y")

@@ -87,10 +87,10 @@ def lines_html(text):
     return "<br>".join(html.escape(l) for l in (text or "").splitlines() if l.strip())
 
 
-ALERT_EMAILS = {   # alert title -> (setting that turns it off, subject, intro, button)
+ALERT_EMAILS = {   # alert title -> (setting, subject, intro, button); the weekly email is opt-in (setting weeklyEmail)
     "Plan ready": ("tradeAlerts", "Trades are waiting for your OK", "Your bot made a plan and is waiting for you to approve it.", "Review the trades"),
     "Traded": ("tradeAlerts", "Your bot made trades", "Your bot just placed these trades in your practice account:", "See your account"),
-    "Weekly summary": ("weekly", "Your weekly summary", "Here's how your practice account did this week:", "Open Ballastline"),
+    "Weekly summary": ("weeklyEmail", "Your weekly summary", "Here's how your practice account did this week:", "Open Ballastline"),
 }
 
 
@@ -105,6 +105,11 @@ def alert_email(title, body, name=""):
     inner = f"{hi}<br><br>{html.escape(intro)}<br><br>{lines_html(body)}"
     text = f"{hi}\n\n{intro}\n\n{body}\n\n{button}: {link}\n\n{FOOT}"
     return subject, wrap(subject, inner, (button, link)), text, setting
+
+
+def wants(settings, setting):
+    """Trade emails are on unless turned off; the weekly email is off unless turned on."""
+    return settings.get(setting) is True if setting == "weeklyEmail" else settings.get(setting, True) is not False
 
 
 def statement_email(month_label, summary, name=""):
