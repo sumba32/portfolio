@@ -149,7 +149,7 @@ Whoever didn't write a pull request reviews it: Claude reviews Codex's, and Code
   Never change the live database, secrets, or the running bot from an AI session.
 
 The workflow, every time:
-1. **Work comes from GitHub Issues.** Start of a session: read this file, then look at open issues. Work on the one
+1. **Work comes from GitHub Issues.** If an owner just asks in plain words, make the issue for them first (clear title, plain words), then claim it. Owners never have to open GitHub to give you work. Start of a session: read this file, then look at open issues. Work on the one
    the owner names, or suggest the most important unclaimed one and wait. Claim it (see above). One issue per session.
 2. **Never push to `main`.** Branch from the latest `main` using your branch name above.
 3. **Stay in your lane.** Only change files the issue needs. If you must touch another worker's area, say so in the PR.
