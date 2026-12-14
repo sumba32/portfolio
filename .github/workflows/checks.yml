@@ -1,0 +1,43 @@
+# Runs both tests on every pull request, so nobody (person or AI) can merge something that breaks the app or bot.
+# It never touches the live site, the database, or any secret.
+name: Checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true                 # a newer push to the same pull request replaces the older check
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: America/Los_Angeles
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: bot/requirements.txt
+      - name: Install
+        run: |
+          pip install -r bot/requirements.txt pytest freezegun playwright
+          python -m playwright install --with-deps chromium
+      - name: Bot tests
+        run: cd bot && python -m pytest -q portfolio_bot
+      - name: App test (whole app in a browser, fake database)
+        run: |
+          python bot/tests_app/app_test.py | tee app_test.log
+          grep -q "^ERRORS: \[\]" app_test.log
+      - name: No secrets in the site files
+        run: |
+          # real secret keys look like sb_secret_ followed by a long code; the Supabase library only mentions the prefix
+          ! grep -RInE "sb_secret_[A-Za-z0-9_-]{16,}|ntfy\.sh/[A-Za-z0-9_-]{12,}" \
+            --include=*.html --include=*.js --include=*.json --include=*.webmanifest . --exclude-dir=.git --exclude-dir=vendor
