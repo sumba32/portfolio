@@ -561,6 +561,8 @@ function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => { const {error} = await DB.from("client_data").upsert({user_id: USER.id, data: ME, updated_at: new Date().toISOString()}); if (error) toast("Couldn't save: " + error.message); }, 400);
 }
+// "2026-12-14" -> "Dec 14, 2026" (plain dates on client screens)
+function niceDate(iso) { if (!iso) return ""; const d = new Date(String(iso).length === 10 ? iso + "T12:00" : iso); return isNaN(d) ? String(iso) : d.toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"}); }
 function logChange(what) { (ME.history = ME.history || []).unshift({at: new Date().toISOString(), what}); ME.history = ME.history.slice(0, 200); save(); }
 const isAdmin = () => ROLE === "admin" || ROLE === "owner";
 
@@ -1018,18 +1020,18 @@ function goals() {
   const d = P(), L = d && d.insights && d.insights.last, S = ME.settings || {}, pc = S.paycheck || {};
   const succ = L ? Math.round(L.success * 100) : null, mix = (ME.plan || {}).mix;
   $("#view").innerHTML = `<h1>Your plan</h1>
-    ${mix ? `<div class="card"><h2>${pctNum(mix.stocks)}% stocks, ${pctNum(mix.Bonds)}% bonds</h2>${stripHtml(mix)}<p class="note">From your answers on ${esc(ME.plan.made)}. <a href="#quiz/0">Retake the questions</a> if your life changes.</p></div>` : ""}
+    ${mix ? `<div class="card"><h2>${pctNum(mix.stocks)}% stocks, ${pctNum(mix.Bonds)}% bonds</h2>${stripHtml(mix)}<p class="note">From your answers on ${esc(niceDate(ME.plan.made))}. <a href="#quiz/0">Retake the questions</a> if your life changes.</p></div>` : ""}
     ${d && d.plan ? `<div class="card"><h2>Right now</h2>${stripHtml(Object.fromEntries(Object.keys(d.targets).map(c => [c, d.targets[c] + ((d.plan.drift || {})[c] || 0)])))}
       <p class="note">Markets move the mix a little every day. When any part drifts ${d.band} points from the plan, your bot rebalances it.</p></div>` : ""}
     ${ME.quiz && ME.quiz.target > 0 ? `<p class="note" style="margin:0 2px 12px">Goal estimates use long-run returns after inflation (stocks about 5% a year, bonds about 1.5%). Markets don't move in straight lines.</p>` : ""}
     <div class="card"><h2>Will the money last?</h2>${L ? `<div class="row" style="gap:18px"><div class="ring" style="--p:${succ};--rc:${succ >= 85 ? "var(--cy)" : succ >= 70 ? "var(--amber)" : "var(--hot)"}"><div><b>${succ}%</b><span>of futures<br>never ran out</span></div></div>
       <p class="dim" style="flex:1;min-width:200px;font-size:15px">Taking ${usd(L.spend || 0)}/month for ${L.years} years, tested against every year of the US market since 1871. Middle outcome: <b class="mono">${usd(L.p50[L.p50.length - 1])}</b> left. ${L.safe_spend ? `Up to <b class="mono">${usd(L.safe_spend)}/month</b> lasted in 9 of 10 futures.` : ""}</p></div>` : `<p class="dim">Shows after the first check.</p>`}</div>
-    <div class="card"><h2>Retirement paycheck</h2><p class="dim" style="font-size:14px">A set amount sent to your bank each month, selling the least-taxed shares first.</p>
+    <div class="card"><h2>Retirement paycheck</h2><p class="dim" style="font-size:14px">A set amount sent to your bank each month, selling the least-taxed shares first. In the test version this is practice money: nothing is sent.</p>
       <label class="check"><input type="checkbox" id="pon" ${pc.on ? "checked" : ""}> Turn on the paycheck</label>
       <div class="grid2"><div><label class="f" for="pamt">Monthly amount</label><input id="pamt" type="number" inputmode="decimal" min="0" value="${pc.amount || ""}"></div>
       <div><label class="f" for="pst">Starting month</label><input id="pst" type="text" placeholder="2040-07" value="${esc(pc.start || "")}"></div></div>
       <button class="btn go" id="psave" style="margin-top:12px">Save paycheck</button></div>
-    <div class="card"><h2>Take money out</h2><p class="dim" style="font-size:14px">The bot sells what costs you the least tax and keeps your mix on target. Usually arrives in 2 to 3 business days.</p>
+    <div class="card"><h2>Take money out</h2><p class="dim" style="font-size:14px">The bot sells what costs you the least tax and keeps your mix on target. With real accounts, money arrives in 2 to 3 business days. In the test version this is practice money: nothing is sent.</p>
       <label class="f" for="wamt">Amount</label><input id="wamt" type="number" inputmode="decimal" min="0">
       <button class="btn alt" id="wgo" style="margin-top:12px">Request withdrawal</button>
       ${(ME.requests || []).length ? `<h3>Requests</h3><table><tbody>${ME.requests.map(r => `<tr><td class="dim">${esc(r.date)}</td><td class="r">${usd(r.amount)}</td><td><span class="tag wait">${esc(r.status)}</span></td></tr>`).join("")}</tbody></table>` : ""}</div>`;
@@ -1044,11 +1046,12 @@ function documents() {
   const d = P(), own = !!(LIVE && LIVE.own), months = own ? [] : (d && d.months || []), years = own ? [] : (d && d.tax && d.tax.years || []), A = ME.agreed || {};
   const mname = m => new Date(m + "-15T12:00").toLocaleDateString([], {month: "long", year: "numeric"});
   $("#view").innerHTML = `<h1>Documents</h1>
-    <div class="card"><h2>Monthly statements</h2><div class="list">${months.length ? months.map(m => `<a href="view/statements/${encodeURIComponent(d.name)}-${m}.html" target="_blank" rel="noopener">${esc(mname(m))}<span class="dim">Open</span></a>`).join("") : `<p class="dim">${own && d && (d.months || []).length ? "Statements for " + d.months.map(esc).join(", ") + " are being prepared. When accounts are real, each one arrives here and by email." : "Your first statement appears after your first month."}</p>`}</div>
+    <div class="card"><h2>Monthly statements</h2><div class="list">${months.length ? months.map(m => `<a href="view/statements/${encodeURIComponent(d.name)}-${m}.html" target="_blank" rel="noopener">${esc(mname(m))}<span class="dim">Open</span></a>`).join("") : `<p class="dim">${own && d && (d.months || []).length ? "Statements for " + d.months.map(m => esc(mname(m))).join(", ") + " are being prepared. When accounts are real, each one arrives here and by email." : "Your first statement appears after your first month."}</p>`}</div>
       <p class="note">The brokerage also sends official statements. Those are the legal record.</p></div>
     <div class="card"><h2>Tax reports</h2><div class="list">${years.map(y => `<a href="view/tax/${encodeURIComponent(d.name)}-${y}.csv">${esc(y)} gains, losses and dividends<span class="dim">CSV</span></a>`).join("") || `<p class="dim">None yet.</p>`}</div>
       <p class="note">For your tax preparer. Your official 1099 comes from the brokerage each February.</p></div>
-    <div class="card"><h2>Signed agreements</h2><div class="list">${DOCS.map(([k, t]) => `<button type="button" data-doc="${k}">${esc(t)}<span class="dim">${A[k] ? "signed " + esc(A[k]) : "not signed"}</span></button>`).join("")}</div></div>
+    <div class="card"><h2>Agreements</h2><div class="list">${DOCS.map(([k, t]) => `<button type="button" data-doc="${k}">${esc(t)}<span class="dim">${A[k] ? "agreed " + esc(niceDate(A[k])) : "not yet"}</span></button>`).join("")}</div>
+      <p class="note">Drafts for the test version. The final documents are written with a securities lawyer before any real money.</p></div>
     <div class="card"><h2>Invoices</h2><p class="dim" style="font-size:14px">In <a href="#billing">Billing</a>.</p></div>`;
   document.querySelectorAll("[data-doc]").forEach(b => b.onclick = () => { const D = DOCS.find(x => x[0] === b.dataset.doc); toast(D[2]); });
 }
@@ -1092,9 +1095,9 @@ function settings() {
       <a href="#quiz/0">Retake the risk questions<span class="dim">›</span></a>
       <button type="button" id="hh">Add a household viewer<span class="dim">view only</span></button>
       <button type="button" id="exp">Download my data<span class="dim">JSON</span></button>
-      <a href="#help">Help and disclosures<span class="dim">›</span></a></div>
-      ${DB ? `<a href="#code">Two-step sign-in<span class="dim">${AAL === "aal2" ? "on" : "set up"}</span></a>${AAL === "aal2" ? `<button type="button" id="mfanew">Replace two-step code<span class="dim">new phone or exposed key</span></button>` : ""}<button type="button" id="out1">Sign out<span class="dim">${esc(USER ? USER.email : "")}</span></button>` : ""}</div>
-      <p class="note">Signed in as ${esc((ME.profile || {}).email || "")}.</p>
+      <a href="#help">Help and disclosures<span class="dim">›</span></a>
+      ${DB ? `<a href="#code">Two-step sign-in<span class="dim">${AAL === "aal2" ? "on" : "set up"}</span></a>${AAL === "aal2" ? `<button type="button" id="mfanew">Replace two-step code<span class="dim">new phone or exposed key</span></button>` : ""}<button type="button" id="out1">Sign out<span class="dim">${esc(USER ? USER.email : "")}</span></button>` : ""}</div></div>
+      ${DB ? "" : `<p class="note">Signed in as ${esc((ME.profile || {}).email || "")}.</p>`}
       <button class="btn warn" id="close" style="margin-top:10px">Close account</button></div>`;
   document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { S.control = b.dataset.c; logChange("Control: " + b.textContent.trim().split("\n")[0]); settings(); toast("Saved. Takes effect at the next check."); });
   $("#pz").onclick = () => { if (!S.paused && !confirmBox("Pause all trading? Your money stays invested; the bot just stops rebalancing.")) return; S.paused = !S.paused; logChange(S.paused ? "Paused" : "Resumed"); settings(); };
