@@ -121,3 +121,34 @@ class PretendClientsAnswer(unittest.TestCase):
             got.append(CS.test_client_answer("test_nervous_beginner", self.plan(d + "T07:20:00", day=d), datetime.fromisoformat(d + "T09:00:00")))
         self.assertIn("approve", got)
         self.assertIn("reject", got)
+
+
+class EmailRecord(unittest.TestCase):
+    """Admin -> Emails: every client email the bot tries is recorded, with the error when it fails."""
+    def test_sent_and_failed_emails_are_logged(self):
+        from datetime import datetime
+        from portfolio_bot import cloud_run as CR
+
+        class Cloud:
+            def __init__(self):
+                self.logged = []
+            def contacts(self):
+                return {"u1": {"email": "a@x.com", "name": "Ann", "settings": {}}, "u2": {"email": "b@x.com", "name": "Bo", "settings": {}}}
+            def log_email(self, *a):
+                self.logged.append(a)
+
+        class Mailer:
+            last_error = ""
+            def send(self, to, *a, **k):
+                self.last_error = "" if to == "a@x.com" else "535 Username and Password not accepted"
+                return to == "a@x.com"
+
+        now = datetime(2026, 12, 14, 8, 0)
+        last = "2026-11"
+        meta = {"statements": {n: last for n in CR.names()}}       # statements already sent: only alerts this time
+        cloud = Cloud()
+        alerts = [("client_a", "info", "Traded", "Bought VTI", "u1"), ("client_b", "info", "Traded", "Bought VTI", "u2")]
+        sent = CR.send_emails(cloud, Mailer(), alerts, meta, now)
+        self.assertEqual(sent, 1)
+        self.assertEqual([(l[0], l[1], l[4]) for l in cloud.logged], [("u1", "a@x.com", True), ("u2", "b@x.com", False)])
+        self.assertIn("535", cloud.logged[1][5])

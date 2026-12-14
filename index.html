@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<!-- Only this site and our database may load code or receive data; blocks injected scripts from sending data elsewhere -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://auuejxbdlpokmjyirtzc.supabase.co wss://auuejxbdlpokmjyirtzc.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Ballastline</title>
 <meta name="description" content="Automated long-term investing: an age-based plan, low-cost index funds, tax-aware rebalancing.">
 <link rel="manifest" href="app.webmanifest">
@@ -578,6 +581,23 @@ function save() {
 function niceDate(iso) { if (!iso) return ""; const d = new Date(String(iso).length === 10 ? iso + "T12:00" : iso); return isNaN(d) ? String(iso) : d.toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"}); }
 function logChange(what) { (ME.history = ME.history || []).unshift({at: new Date().toISOString(), what}); ME.history = ME.history.slice(0, 200); save(); }
 const isAdmin = () => ROLE === "admin" || ROLE === "owner";
+// passwords: at least 10 characters, not a common one, not your email or name
+const COMMON_PW = ["password", "1234567890", "qwertyuiop", "letmein", "iloveyou", "welcome", "ballastline", "abc123", "111111", "monkey", "dragon", "football", "baseball"];
+function weakPassword(pw, email, name) {
+  const p = pw.toLowerCase(), local = String(email || "").split("@")[0].toLowerCase(), first = String(name || "").split(" ")[0].toLowerCase();
+  if (pw.length < 10) return "Use at least 10 characters.";
+  if (COMMON_PW.some(w => p.includes(w)) || /^(.)\1+$/.test(pw)) return "That password is too easy to guess. Try three or four random words.";
+  if ((local.length >= 4 && p.includes(local)) || (first.length >= 4 && p.includes(first))) return "Don't use your name or email in your password.";
+  return "";
+}
+// idle sign-out: staff after 30 minutes without activity, clients after 2 hours (a shared or lost phone stays safe)
+let LAST_ACT = Date.now();
+["pointerdown", "keydown", "scroll", "touchstart"].forEach(ev => addEventListener(ev, () => { LAST_ACT = Date.now(); }, {passive: true}));
+setInterval(async () => {
+  if (!DB || !USER) return;
+  const limit = (isAdmin() ? 30 : 120) * 60000;
+  if (Date.now() - LAST_ACT > limit) { await DB.auth.signOut(); USER = null; ME = {}; ROLE = "client"; location.hash = "#signin"; route(); toast("Signed out after a while with no activity, to keep your account safe."); }
+}, 60000);
 
 async function loadSession() {
   if (!DB) return;
@@ -764,7 +784,7 @@ function signup() {
     const nm = $("#nm").value.trim(), em = $("#em").value.trim(), st = $("#st").value.trim();
     if (!nm || !/^\S+@\S+\.\S+$/.test(em) || !st) { toast("Fill in your name, a valid email and your state."); return; }
     if (!DB) { ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); save(); location.hash = "#quiz/0"; return; }
-    const pw = $("#pw").value; if (pw.length < 10) { toast("Use a password of at least 10 characters."); return; }
+    const pw = $("#pw").value, weak = weakPassword(pw, em, nm); if (weak) { toast(weak); return; }
     $("#go").disabled = true;
     const inv = ($("#inv").value || "").trim().toUpperCase();
     const {data, error} = await DB.auth.signUp({email: em, password: pw, options: {data: {full_name: nm, state: st, invite: inv}, emailRedirectTo: location.origin + location.pathname}});
@@ -804,7 +824,7 @@ function reset() {
 function newpass() {
   $("#view").innerHTML = `<h1>New password</h1><form id="f" class="card" novalidate><label class="f" for="pw">New password (at least 10 characters)</label><input id="pw" type="password" autocomplete="new-password">
     <div style="margin-top:14px"><button class="btn go full" type="submit">Save password</button></div></form>`;
-  $("#f").onsubmit = async e => { e.preventDefault(); const pw = $("#pw").value; if (pw.length < 10) { toast("At least 10 characters."); return; }
+  $("#f").onsubmit = async e => { e.preventDefault(); const pw = $("#pw").value, weak = weakPassword(pw, USER && USER.email, ME.profile && ME.profile.name); if (weak) { toast(weak); return; }
     const {error} = await DB.auth.updateUser({password: pw}); if (error) { toast(error.message); return; } toast("Password saved."); location.hash = "#home"; };
 }
 /* two-step codes (authenticator app). Required for admins: the database ignores admin powers without one. */
@@ -1217,7 +1237,7 @@ function settings() {
       <button type="button" id="exp">Download my data<span class="dim">JSON</span></button>
       <a href="#help">Help and disclosures<span class="dim">›</span></a>
       <a href="#status">Bot status<span class="dim">›</span></a>
-      ${DB ? `<a href="#code">Two-step sign-in<span class="dim">${AAL === "aal2" ? "on" : "set up"}</span></a>${AAL === "aal2" ? `<button type="button" id="mfanew">Replace two-step code<span class="dim">new phone or exposed key</span></button>` : ""}<button type="button" id="out1">Sign out<span class="dim">${esc(USER ? USER.email : "")}</span></button>` : ""}</div></div>
+      ${DB ? `<a href="#code">Two-step sign-in<span class="dim">${AAL === "aal2" ? "on" : "set up"}</span></a>${AAL === "aal2" ? `<button type="button" id="mfanew">Replace two-step code<span class="dim">new phone or exposed key</span></button>` : ""}<button type="button" id="out1">Sign out<span class="dim">${esc(USER ? USER.email : "")}</span></button><button type="button" id="outall">Sign out everywhere<span class="dim">all devices</span></button>` : ""}</div></div>
       ${DB ? "" : `<p class="note">Signed in as ${esc((ME.profile || {}).email || "")}.</p>`}
       <button class="btn warn" id="close" style="margin-top:10px">Close account</button></div>`;
   document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { S.control = b.dataset.c; logChange("Control: " + b.textContent.trim().split("\n")[0]); settings(); toast("Saved. Takes effect at the next check."); });
@@ -1236,6 +1256,8 @@ function settings() {
     for (const x of (f && f.all || [])) { const {error} = await DB.auth.mfa.unenroll({factorId: x.id}); if (error) { toast(error.message); return; } }
     logChange("Replaced two-step code"); await DB.auth.refreshSession(); await loadSession(); location.hash = "#code"; };
   if ($("#out1")) $("#out1").onclick = async () => { await DB.auth.signOut(); USER = null; ME = {}; ROLE = "client"; location.hash = "#welcome"; };
+  if ($("#outall")) $("#outall").onclick = async () => { if (!confirmBox("Sign out on every phone and computer, including this one?")) return;
+    await DB.auth.signOut({scope: "global"}); USER = null; ME = {}; ROLE = "client"; location.hash = "#signin"; toast("Signed out everywhere."); };
   $("#close").onclick = async () => {
     if (DB) { if (!confirmBox("Ask us to close your account? We'll confirm by email, then delete your data.")) return;
       const {error} = await DB.from("requests").insert({kind: "close"}); toast(error ? error.message : "Request sent."); return; }
@@ -1292,6 +1314,11 @@ async function admin() {
       <input id="cq" type="search" placeholder="Search name or email" aria-label="Search clients" style="margin-top:10px"><div id="clients"><p class="dim">Loading…</p></div></div>
     <div class="card" id="cdetail" hidden></div>
     <div class="card"><h2>Requests</h2><div id="reqs"><p class="dim">Loading…</p></div></div>
+    <h3 style="margin:22px 2px 8px;color:var(--dim)">Oversight</h3>
+    ${[["ovt", "Trade review", "sign off on each day's trades"], ["ove", "Exceptions", "anything that looks off"], ["ovs", "Suitability", "plans that may not fit"],
+       ["ovc", "Complaints", "log and close"], ["ovm", "Emails", "what the bot sent"], ["ovg", "Growth", "sign-ups and money"],
+       ["ova", "Access review", "who has staff access"], ["ovx", "Records export", "for an exam or audit"], ["ovk", "Compliance calendar", "what's due"]]
+      .map(([id, t, h]) => `<details class="card" id="${id}"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">${t}</h2> <span class="dim" style="font-size:13px" id="${id}-s">${h}</span></summary><div id="${id}-b" style="margin-top:12px"><p class="dim">Loading…</p></div></details>`).join("")}
     <h3 style="margin:22px 2px 8px;color:var(--dim)">More tools</h3>
     <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Sign-ups and invite codes</h2> <span class="dim" style="font-size:13px">who can create an account</span></summary><div id="signups" style="margin-top:12px"><p class="dim">Loading…</p></div></details>
     <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Test clients</h2> <span class="dim" style="font-size:13px">10 pretend clients</span></summary><p class="dim" style="font-size:14px;margin-top:12px">10 pretend clients with different situations (young saver, nervous beginner, retiree with a paycheck…), each with its own practice bot, so you can watch plans, approvals and trades across every type. They have no logins, get no emails, and real clients never see them.</p>
@@ -1357,6 +1384,15 @@ function renderNeeds(people, reqs, day) {
   const bad = day.filter(r => r.ok === false);
   if (bad.length) rows.push(["bad", `${bad.length} bot run${bad.length === 1 ? "" : "s"} failed in the last 24 h. Latest: ${(bad[0].error || bad[0].summary || "").split("\n")[0].slice(0, 140)}`, null]);
   const h = health(); if (h.c !== "ok") rows.push([h.c, `${h.t}. ${h.d}`, null]);
+  const ov = ADM.ov;
+  if (ov && !ov.missing) {
+    const un = tradeDays().filter(d => d < today() && Date.now() - new Date(d + "T12:00") < 8 * 864e5 && !ov.reviews.some(r => r.kind === "trades" && r.day === d));
+    if (un.length) rows.push(["info", `${un.length} day${un.length === 1 ? "" : "s"} of trades not reviewed yet (Oversight, Trade review)`, null]);
+    const open = ov.complaints.filter(c => c.status === "open"); if (open.length) rows.push(["warn", `${open.length} open complaint${open.length === 1 ? "" : "s"}`, null]);
+    const fail = ov.emails.filter(m => m.ok === false && Date.now() - new Date(m.sent_at) < 864e5); if (fail.length) rows.push(["warn", `${fail.length} email${fail.length === 1 ? "" : "s"} failed to send in the last 24 h`, null]);
+    const no2 = (ov.access || []).filter(a => !a.two_step); if (no2.length) rows.push(["bad", `Staff without two-step sign-in: ${no2.map(a => a.email).join(", ")}`, null]);
+  }
+  const ex = exceptionsList().filter(x => x[0] !== "info"); if (ex.length) rows.push(["warn", `${ex.length} exception${ex.length === 1 ? "" : "s"} to look at (Oversight, Exceptions)`, null]);
   const order = {bad: 0, warn: 1, info: 2}, col = {bad: "var(--hot)", warn: "var(--amber)", info: "var(--cy)"};
   rows.sort((a, b) => order[a[0]] - order[b[0]]);
   $("#needs").innerHTML = `<h2>Needs you${rows.length ? ` <span class="tag wait">${rows.length}</span>` : ""}</h2>${rows.length
@@ -1464,6 +1500,145 @@ async function adminData(quiet) {
   $("#aud").innerHTML = (A.data || []).length ? A.data.map(a => `<div style="padding:9px 0;border-top:1px solid var(--line);font-size:14px"><span class="mono">${esc(a.action)}${a.detail ? " " + esc(a.detail) : ""}</span>
       <div class="dim" style="font-size:12.5px;overflow-wrap:anywhere">${esc(a.actor_email || "system")} · ${esc(new Date(a.at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</div></div>`).join("") : `<p class="dim">Nothing yet.</p>`;
   if (!quiet) out(`${ADM.ports.length} portfolio(s), ${people.length} account(s), ${reqs.filter(r => r.status === "pending").length} open request(s). System: ${h.t}.`, h.c === "ok" ? "d" : "w");
+  await oversightData(); renderOversight(); renderNeeds(people, reqs, day);
+}
+/* ======================================================= Oversight: what a real advisory firm checks every day */
+async function oversightData() {
+  const [RV, CP, EM, AC] = await Promise.all([
+    DB.from("reviews").select("id, kind, day, note, reviewer_email, reviewed_at").order("day", {ascending: false}).limit(120),
+    DB.from("complaints").select("id, received_on, client, from_text, summary, action, status, closed_on, created_at").order("id", {ascending: false}).limit(300),
+    DB.from("email_log").select("id, sent_at, client, to_email, kind, subject, ok, error").order("id", {ascending: false}).limit(80),
+    DB.rpc("access_review")]);
+  ADM.ov = {missing: !!(RV.error || CP.error || EM.error), reviews: RV.data || [], complaints: CP.data || [], emails: EM.data || [], access: AC && !AC.error ? (AC.data || []) : null};
+}
+const ovNeedsSql = () => `<p class="msg warn">Run <b>bot/supabase_oversight.sql</b> in Supabase (SQL Editor) to turn this on.</p>`;
+const personName = id => { const p = (ADM.people || []).find(x => x.id === id); return p ? (p.full_name || p.email) : null; };
+const portName = p => personName(p.client) || (p.is_demo ? "Example portfolio" : p.label || p.id);
+function allTrades() {
+  return ADM.ports.flatMap(p => ((p.snapshot && p.snapshot.trades) || []).map(t => Object.assign({}, t, {who: portName(p), test: p.id.startsWith("test_")})));
+}
+function tradeDays() { return [...new Set(allTrades().map(t => String(t.time).slice(0, 10)))].sort().reverse(); }
+function exceptionsList() {
+  const out = [];   // [level, who, what]
+  ADM.ports.forEach(p => { const s = p.snapshot || {}, pl = s.plan, nm = portName(p); if (!pl) return;
+    const band = s.band || 10, far = Object.entries(pl.drift || {}).filter(([, d]) => Math.abs(d) >= band);
+    if (far.length && !["pending approval", "blocked", "approved", "waiting for market open"].includes(pl.status))
+      out.push(["warn", nm, `${far.map(([c, d]) => `${c} ${d > 0 ? "+" : ""}${(+d).toFixed(1)} points`).join(", ")} off plan, and no trade planned`]);
+    const cash = +pl.cash || 0, eq = +pl.equity || 0, keep = Math.min(1000, eq * 0.01);
+    if (eq > 0 && cash - keep > Math.max(100, eq * 0.05)) out.push(["info", nm, `${usd(cash)} cash not invested (${(cash / eq * 100).toFixed(0)}% of the account)`]);
+    if (pl.status === "blocked") out.push(["warn", nm, `held off: ${(pl.blocked || [])[0] || "a safety check"}`]);
+    const ws = (s.tax && s.tax.possible_wash_sales) || []; if (ws.length) out.push(["warn", nm, `${ws.length} possible wash sale${ws.length === 1 ? "" : "s"}`]);
+    if (s.system && s.system.errors_7d) out.push(["warn", nm, `${s.system.errors_7d} error(s) in the last 7 days`]);
+    if (s.system && (s.system.missed || []).length) out.push(["warn", nm, `missed checks: ${s.system.missed.slice(0, 3).join(", ")}`]);
+    (pl.notes || []).filter(n => /fail|error|rejected|could not|couldn't/i.test(n)).slice(0, 2).forEach(n => out.push(["bad", nm, n]));
+  });
+  return out.sort((a, b) => ({bad: 0, warn: 1, info: 2})[a[0]] - ({bad: 0, warn: 1, info: 2})[b[0]]);
+}
+function suitabilityList() {
+  return (ADM.people || []).filter(p => p.role === "client").flatMap(p => {
+    const d = ADM.cdata[p.id] || {}, q = d.quiz, nm = p.full_name || p.email;
+    if (!q || !d.plan || !d.plan.mix || QUIZ.some(Q => q[Q.k] === undefined)) return [];
+    const m = mixFor(q), out = [];
+    if (d.plan.mix.stocks > m.stocks + 5) out.push(`plan is ${d.plan.mix.stocks}% stocks, above the ${m.stocks}% their answers support (they moved the slider up)`);
+    conflicts(q, m).forEach(t => out.push("shown to them: " + t));
+    const last = [d.checkin, d.plan.made].filter(Boolean).sort().pop();
+    if (last && (Date.now() - new Date(String(last).slice(0, 10) + "T12:00")) / 864e5 > 395) out.push("yearly check-in overdue");
+    return out.map(t => [p.id, nm, t]);
+  });
+}
+function renderOversight() {
+  const ov = ADM.ov || {}, sm = "min-height:34px;padding:0 12px;font-size:13px", set = (id, sum, html) => { if ($(`#${id}-b`)) { $(`#${id}-s`).textContent = sum; $(`#${id}-b`).innerHTML = html; } };
+  // trade review
+  const T = allTrades(), days = tradeDays(), done = new Set(ov.reviews.filter(r => r.kind === "trades").map(r => r.day));
+  const day = ADM.ovDay && days.includes(ADM.ovDay) ? ADM.ovDay : days.find(d => d < today() && !done.has(d)) || days[0];
+  const dayT = T.filter(t => String(t.time).slice(0, 10) === day), rv = ov.reviews.find(r => r.kind === "trades" && r.day === day);
+  const open7 = days.filter(d => d < today() && Date.now() - new Date(d + "T12:00") < 8 * 864e5 && !done.has(d)).length;
+  set("ovt", ov.missing ? "needs setup" : open7 ? `${open7} day(s) waiting` : "all reviewed", (ov.missing ? ovNeedsSql() : "") + (days.length ? `
+    <div class="row"><label class="f" for="ovday" style="margin:0">Day</label><select id="ovday" style="width:auto">${days.slice(0, 30).map(d => `<option value="${d}" ${d === day ? "selected" : ""}>${esc(niceDate(d))}${done.has(d) ? " ✓" : ""}</option>`).join("")}</select></div>
+    <div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Who</th><th>Trade</th><th class="r">Amount</th><th>Why</th></tr></thead><tbody>${dayT.map(t => `<tr><td style="font-size:13.5px">${esc(t.who)}${t.test ? ' <span class="tag">test</span>' : ""}</td><td><span class="${t.side === "buy" ? "pos" : "neg"}">${t.side === "buy" ? "Buy" : "Sell"}</span> <span class="mono">${esc(t.symbol)}</span></td><td class="r mono">${usd(+t.dollars)}</td><td class="dim" style="font-size:13px">${esc(t.reason || "")}${+t.est_tax > 0 ? ` · tax ~${usd(+t.est_tax)}` : ""}</td></tr>`).join("")}</tbody></table></div>
+    <p class="dim" style="font-size:14px">${dayT.length} trade(s), ${usd(sumD(dayT.filter(t => t.side === "buy")))} bought, ${usd(sumD(dayT.filter(t => t.side === "sell")))} sold.</p>
+    ${rv ? `<p class="pos" style="font-size:14px">Reviewed by ${esc(rv.reviewer_email || "staff")} on ${esc(new Date(rv.reviewed_at).toLocaleString())}.${rv.note ? " Note: " + esc(rv.note) : ""}</p>`
+      : ov.missing ? "" : `<label class="f" for="ovnote">Note (optional)</label><input id="ovnote" type="text" maxlength="300" placeholder="Anything unusual?"><button class="btn go" id="ovok" style="${sm};margin-top:8px">Mark ${esc(niceDate(day))} reviewed</button>`}` : `<p class="dim">No trades yet.</p>`));
+  if ($("#ovday")) $("#ovday").onchange = e => { ADM.ovDay = e.target.value; renderOversight(); };
+  if ($("#ovok")) $("#ovok").onclick = async () => { const {error} = await DB.from("reviews").insert({kind: "trades", day, note: $("#ovnote").value.trim() || null}); toast(error ? error.message : "Marked reviewed."); ADM.ovDay = day; await oversightData(); renderOversight(); };
+  // exceptions
+  const ex = exceptionsList(), col = {bad: "var(--hot)", warn: "var(--amber)", info: "var(--cy)"};
+  set("ove", ex.length ? `${ex.length} to look at` : "none", ex.length ? ex.map(([l, w, t]) => `<div class="row" style="gap:10px;padding:7px 0;border-top:1px solid var(--line);flex-wrap:nowrap;align-items:baseline"><span aria-hidden="true" style="flex:none;width:9px;height:9px;border-radius:50%;background:${col[l]}"></span><span style="font-size:14px"><b>${esc(w)}</b>: ${esc(t)}</span></div>`).join("")
+    : `<p class="pos" style="margin:0">Nothing unusual. Every account is on plan, invested, and checking in.</p>`);
+  // suitability
+  const su = suitabilityList();
+  set("ovs", su.length ? `${su.length} flag(s)` : "none", su.length ? su.map(([id, n, t]) => `<div style="padding:7px 0;border-top:1px solid var(--line);font-size:14px"><b>${esc(n)}</b>: ${esc(t)} <button type="button" class="btn alt" data-need="${esc(id)}" style="min-height:28px;padding:0 9px;font-size:12px">Open</button></div>`).join("")
+    + `<p class="note">These don't block anything. They're for a person to look at, and to reach out if the plan may not fit.</p>` : `<p class="pos" style="margin:0">Every client's plan matches their answers.</p>`);
+  document.querySelectorAll("#ovs [data-need]").forEach(b => b.onclick = () => { clientDetail(b.dataset.need); $("#cdetail").scrollIntoView({behavior: "smooth"}); });
+  // complaints
+  const C = ov.complaints || [], openC = C.filter(c => c.status === "open");
+  set("ovc", ov.missing ? "needs setup" : openC.length ? `${openC.length} open` : `${C.length} total, none open`, ov.missing ? ovNeedsSql() : `
+    ${C.length ? C.map(c => `<div style="padding:9px 0;border-top:1px solid var(--line);font-size:14px"><div class="row" style="gap:8px"><span class="tag ${c.status === "open" ? "wait" : "ok"}">${esc(c.status)}</span><b>${esc(c.from_text || personName(c.client) || "client")}</b><span class="dim" style="margin-left:auto;font-size:12.5px">${esc(niceDate(c.received_on))}</span></div>
+      <div>${esc(c.summary)}</div>${c.action ? `<div class="dim" style="font-size:13px">What we did: ${esc(c.action)}${c.closed_on ? ` (closed ${esc(niceDate(c.closed_on))})` : ""}</div>` : ""}
+      ${c.status === "open" ? `<button class="btn alt" data-close="${c.id}" style="${sm};margin-top:6px">Close with what we did</button>` : ""}</div>`).join("") : `<p class="dim">No complaints logged.</p>`}
+    <h3>Log a complaint</h3><p class="dim" style="font-size:13.5px">Any written or spoken complaint from a client, even a small one. Records are kept and can't be deleted.</p>
+    <label class="f" for="cfrom">From (name or email)</label><input id="cfrom" type="text" maxlength="200">
+    <label class="f" for="csum">What they said</label><textarea id="csum" rows="2" maxlength="2000" style="width:100%"></textarea>
+    <button class="btn go" id="cadd" style="${sm};margin-top:8px">Add complaint</button>`);
+  if ($("#cadd")) $("#cadd").onclick = async () => { const sum = $("#csum").value.trim(); if (!sum) { toast("Write what they said."); return; }
+    const from = $("#cfrom").value.trim(), match = (ADM.people || []).find(p => p.email.toLowerCase() === from.toLowerCase());
+    const {error} = await DB.from("complaints").insert({from_text: from || null, client: match ? match.id : null, summary: sum}); toast(error ? error.message : "Logged."); await oversightData(); renderOversight(); };
+  document.querySelectorAll("[data-close]").forEach(b => b.onclick = async () => { const act = (window.prompt ? window.prompt("What did we do about it?") : "") || "";
+    if (!act.trim()) { toast("Write what was done before closing."); return; }
+    const {error} = await DB.from("complaints").update({status: "closed", action: act.trim().slice(0, 2000)}).eq("id", +b.dataset.close); toast(error ? error.message : "Closed."); await oversightData(); renderOversight(); });
+  // emails
+  const E = ov.emails || [], bad = E.filter(m => m.ok === false);
+  set("ovm", ov.missing ? "needs setup" : `${E.length} recent${bad.length ? `, ${bad.length} failed` : ""}`, ov.missing ? ovNeedsSql() : E.length ? `<div style="overflow-x:auto"><table><thead><tr><th>When</th><th>To</th><th>Email</th><th></th></tr></thead><tbody>${E.map(m => `<tr><td class="dim" style="white-space:nowrap;font-size:13px">${esc(new Date(m.sent_at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</td><td style="font-size:13px;overflow-wrap:anywhere">${esc(m.to_email || "")}</td><td style="font-size:13px">${esc(m.subject || m.kind || "")}${m.error ? `<div class="neg" style="font-size:12px">${esc(m.error)}</div>` : ""}</td><td>${m.ok ? '<span class="tag ok">sent</span>' : '<span class="tag" style="color:var(--hot)">failed</span>'}</td></tr>`).join("")}</tbody></table></div>
+      <p class="note">"535 Username and Password not accepted" means the Gmail app password in GitHub secrets is wrong or expired.</p>` : `<p class="dim">No emails recorded yet. They show here from the next bot run.</p>`);
+  // growth
+  const cl = (ADM.people || []).filter(p => p.role === "client"), cd = id => ADM.cdata[id] || {};
+  const steps = [["Signed up", cl.length], ["Finished the questions", cl.filter(p => cd(p.id).plan).length], ["Signed the agreements", cl.filter(p => cd(p.id).agreed && cd(p.id).agreed.date).length], ["Funded (practice)", cl.filter(p => cd(p.id).funded).length]];
+  const real = ADM.ports.filter(p => p.client && !p.id.startsWith("test_")), money = real.reduce((a, p) => a + ((p.snapshot && p.snapshot.plan && +p.snapshot.plan.equity) || 0), 0);
+  const weeks = [...Array(8)].map((_, i) => { const end = Date.now() - i * 7 * 864e5, n = cl.filter(p => { const t = new Date(p.created_at); return t <= end && t > end - 7 * 864e5; }).length; return [i, n]; }).reverse();
+  const wmax = Math.max(1, ...weeks.map(w => w[1]));
+  set("ovg", `${cl.length} client(s), ${usd(money)} practice`, `${steps.map(([t, n]) => `<div style="margin:6px 0"><div class="row" style="justify-content:space-between;font-size:14px"><span>${t}</span><b class="mono">${n}</b></div><div class="strip" style="height:8px"><span style="width:${cl.length ? n / cl.length * 100 : 0}%;background:var(--cy)"></span></div></div>`).join("")}
+    <div class="grid2" style="margin-top:12px"><div class="k"><span>Practice money managed (real clients)</span><b>${usd(money)}</b></div><div class="k"><span>Average account</span><b>${usd(real.length ? money / real.length : 0)}</b></div></div>
+    <h3>Sign-ups per week</h3><div class="row" style="align-items:flex-end;gap:6px;height:70px">${weeks.map(([i, n]) => `<div title="${n} sign-up(s)" style="flex:1;background:var(--cy);opacity:${n ? 0.85 : 0.2};height:${Math.max(4, n / wmax * 64)}px;border-radius:4px 4px 0 0"></div>`).join("")}</div><p class="note">Last 8 weeks, oldest on the left.</p>`);
+  // access review
+  const A = ov.access;
+  set("ova", A === null ? "needs setup" : `${A.length} staff${A.some(a => !a.two_step) ? ", some without two-step" : ""}`, A === null ? ovNeedsSql() : `<table><thead><tr><th>Who</th><th>Role</th><th>Two-step</th><th>Last sign-in</th></tr></thead><tbody>${A.map(a => `<tr><td style="font-size:13.5px;overflow-wrap:anywhere">${esc(a.email)}</td><td>${esc(a.role)}</td><td>${a.two_step ? '<span class="pos">on</span>' : '<b class="neg">off</b>'}</td><td class="dim" style="font-size:13px">${esc(ago(a.last_sign_in))}</td></tr>`).join("")}</tbody></table>
+    <p class="note">Check this monthly. Remove anyone who no longer needs staff access (More tools, Team). Everyone on staff must use two-step sign-in.</p>`);
+  // records export
+  if (!$("#xgo")) set("ovx", "download", `<p class="dim" style="font-size:14px">Everything a regulator could ask for, for a date range: clients and their signed agreements, plans, changes, trades, invoices, requests, complaints, reviews, emails and the audit log. Keep the file somewhere safe: it has personal information.</p>
+    <div class="grid2"><div><label class="f" for="xfrom">From</label><input id="xfrom" type="date" value="${new Date().getFullYear()}-01-01"></div><div><label class="f" for="xto">To</label><input id="xto" type="date" value="${today()}"></div></div>
+    <button class="btn go" id="xgo" style="${sm};margin-top:10px">Download records</button>`);
+  if ($("#xgo")) $("#xgo").onclick = exportRecords;
+  // compliance calendar
+  const nextDow = dow => { const d = new Date(); d.setDate(d.getDate() + ((dow - d.getDay() + 7) % 7)); return d; };
+  const qEnd = (() => { const d = new Date(), q = Math.floor(d.getMonth() / 3); return new Date(d.getFullYear(), q * 3 + 3, 0); })();
+  const nextMonth1 = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 1); })();
+  const jan = new Date(new Date().getFullYear() + 1, 0, 15), short = d => d.toLocaleDateString([], {weekday: "short", month: "short", day: "numeric"});
+  const cal = [["Every weekday", "Trade review and exceptions (this page)", "Now"], ["Every Monday", "Pick the week's work together", short(nextDow(1))], ["Every Friday", "Publish the release notes", short(nextDow(5))],
+    ["Monthly, the 1st", "Access review; check the GitHub tokens and the Claude key haven't expired", short(nextMonth1)],
+    ["Each quarter end", "Review invoices before anything is charged (once real)", short(qEnd)],
+    ["Yearly, January", "Yearly compliance review; update the brochure and registration once registered", short(jan)]];
+  set("ovk", "recurring", `<table><tbody>${cal.map(([w, t, n]) => `<tr><td style="white-space:nowrap;font-size:13.5px"><b>${w}</b></td><td style="font-size:13.5px">${t}</td><td class="dim" style="white-space:nowrap;font-size:13px">${n}</td></tr>`).join("")}</tbody></table>`);
+}
+async function exportRecords() {
+  const from = $("#xfrom").value || "1970-01-01", to = $("#xto").value || today(), inR = t => { const d = String(t || "").slice(0, 10); return d >= from && d <= to; };
+  $("#xgo").disabled = true;
+  const [AU, RQ, EM, CM] = await Promise.all([DB.from("audit").select("at, actor_email, action, target, detail").order("id", {ascending: false}).limit(10000),
+    DB.from("requests").select("id, user_id, kind, amount, note, status, created_at").order("id", {ascending: false}).limit(5000),
+    DB.from("email_log").select("sent_at, client, to_email, kind, subject, ok, error").order("id", {ascending: false}).limit(10000),
+    DB.from("commands").select("id, portfolio_id, action, value, status, result, requested_email, requested_at").order("id", {ascending: false}).limit(5000)]);
+  $("#xgo").disabled = false;
+  const clients = (ADM.people || []).filter(p => p.role === "client").map(p => { const d = ADM.cdata[p.id] || {};
+    return {email: p.email, name: p.full_name, joined: p.created_at, state: (d.profile || {}).state, agreements: d.agreed || null, plan: d.plan || null, settings: d.settings || null,
+      changes: (d.history || []).filter(h => inR(h.at))}; });
+  const rec = {exported_at: new Date().toISOString(), exported_by: USER.email, from, to, note: "Test version: practice money only.",
+    clients, trades: allTrades().filter(t => inR(t.time)),
+    invoices: ADM.ports.flatMap(p => ((p.snapshot && p.snapshot.billing && p.snapshot.billing.invoices) || []).map(i => Object.assign({who: portName(p)}, i))).filter(i => inR(i.end || i.start)),
+    requests: (RQ.data || []).filter(r => inR(r.created_at)), commands: (CM.data || []).filter(c => inR(c.requested_at)),
+    complaints: (ADM.ov.complaints || []).filter(c => inR(c.received_on) || inR(c.closed_on)), reviews: (ADM.ov.reviews || []).filter(r => inR(r.day)),
+    emails: (EM.data || []).filter(m => inR(m.sent_at)), audit: (AU.data || []).filter(a => inR(a.at))};
+  const url = URL.createObjectURL(new Blob([JSON.stringify(rec, null, 1)], {type: "application/json"})), a = document.createElement("a");
+  a.href = url; a.download = `ballastline-records-${from}-to-${to}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast(`Downloaded: ${clients.length} clients, ${rec.trades.length} trades, ${rec.audit.length} audit entries.`);
 }
 function portOf(uid) { return ADM.ports.find(p => p.client === uid); }
 function renderClients() {

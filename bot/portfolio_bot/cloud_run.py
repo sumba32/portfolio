@@ -237,8 +237,10 @@ def send_emails(cloud, mailer, alerts, meta, now):
         if not who:
             continue
         e = M.alert_email(title, body, who["name"])
-        if e and M.wants(who["settings"], e[3]) and mailer.send(who["email"], e[0], e[1], e[2]):
-            sent += 1
+        if e and M.wants(who["settings"], e[3]):
+            ok = mailer.send(who["email"], e[0], e[1], e[2])
+            _log_email(cloud, mailer, client, who["email"], "alert", e[0], ok)
+            sent += ok
     last = (now.replace(day=1) - __import__("datetime").timedelta(days=1)).strftime("%Y-%m")
     label = datetime.strptime(last, "%Y-%m").strftime("%B %Y")
     done = meta.setdefault("statements", {})
@@ -256,10 +258,20 @@ def send_emails(cloud, mailer, alerts, meta, now):
             continue
         page = X.monthly_statement(folder, last, "Ballastline practice account")
         subject, html_body, text = M.statement_email(label, summary, who["name"])
-        if mailer.send(who["email"], subject, html_body, text, [(f"Ballastline-statement-{last}.html", page or "", "html")]):
+        ok = mailer.send(who["email"], subject, html_body, text, [(f"Ballastline-statement-{last}.html", page or "", "html")])
+        _log_email(cloud, mailer, prof.get("client_user"), who["email"], "statement", subject, ok)
+        if ok:
             done[name] = last
             sent += 1
     return sent
+
+
+def _log_email(cloud, mailer, client, to, kind, subject, ok):
+    try:
+        if hasattr(cloud, "log_email"):
+            cloud.log_email(client, to, kind, subject, ok, "" if ok else getattr(mailer, "last_error", ""))
+    except Exception:
+        pass        # the record is nice to have; never let it stop an email run
 
 
 def build_only(cloud, out):
