@@ -36,7 +36,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `bot/portfolio_bot/cloud_sync.py` | Talks to Supabase: commands, snapshots, clients, test clients, saved files. |
 | `bot/portfolio_bot/mailer.py` | Client emails (trade alerts, opt-in weekly summary, monthly statements) via Gmail. |
 | `bot/portfolio_bot/brokers.py` | Practice broker + prices (Yahoo, with Alpaca as backup). |
-| `bot/*.sql` | Database setup. `supabase_cloud_upgrade.sql` then `supabase_instant.sql` (already run). |
+| `bot/*.sql` | Database setup. `supabase_cloud_upgrade.sql`, then `supabase_instant.sql`, then `supabase_schedule.sql` (the database's alarm clock for the bots). |
 | `bot/research/plan_rules_test.py` | The backtest that chose the plan rules. |
 | `bot/tests_app/app_test.py` | Browser test of the whole app against a fake database. |
 | `.github/workflows/bots.yml` | Schedule, secrets, and site deploy. |
@@ -45,7 +45,9 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `.github/workflows/keep-current.yml` | Brings waiting pull requests up to date with `main` so they're retested. |
 
 ## Key facts
-- **Schedule:** every 15 min, weekdays ~5 AM–3 PM Pacific; every ~3 h otherwise. The bot's clock is `America/Los_Angeles`.
+- **Schedule:** every 15 min, weekdays ~5 AM–3 PM Pacific; every ~3 h otherwise. Supabase's pg_cron starts these runs
+  (`supabase_schedule.sql` → `wake_bots()`), because GitHub's own timer never fired on this repo; the bots.yml schedule stays as a backup.
+  If the `github_wake_token` in the Supabase Vault expires, scheduled runs AND instant wake-ups stop: renew it before it expires. The bot's clock is `America/Los_Angeles`.
   Daily check after 7:15 AM. A check stays "due" until it happens that day, so late or skipped GitHub runs catch up.
 - **Where the bots' memory lives:** Supabase table `bot_files` (profiles, state, trades, logs). Runners are stateless.
   `app_settings.runner` = `cloud` (normal) or `pc` (Sam's old PC setup; `move_to_cloud.bat` / `move_to_pc.bat` switch).
