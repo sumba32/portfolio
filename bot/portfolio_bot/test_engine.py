@@ -305,3 +305,21 @@ class YearlyGainLimit(unittest.TestCase):
     def test_ira_ignores_the_limit(self):
         p = self.plan_with(500, account="roth")
         self.assertGreater(total_by_side(p, "sell"), 2500)
+
+
+class CashCushion(unittest.TestCase):
+    """The cash kept aside follows what the account is worth now, capped at the fixed amount."""
+    def test_fixed_amount_without_percent(self):
+        self.assertEqual(E.cash_reserve({"cash_reserve": 1000}, 50_000), 1000)
+
+    def test_percent_of_current_value_with_cap(self):
+        r = {"cash_reserve": 1000, "cash_reserve_pct": 1}
+        self.assertEqual(E.cash_reserve(r, 1_000), 10)        # a $1,000 account keeps $10
+        self.assertEqual(E.cash_reserve(r, 40_000), 400)
+        self.assertEqual(E.cash_reserve(r, 900_000), 1000)    # never more than the cap
+
+    def test_small_account_gets_invested(self):
+        prof = copy.deepcopy(PROFILE)
+        prof["rules"].update(cash_reserve=1000, cash_reserve_pct=1, min_trade=5)
+        p = run({}, 1000, profile=prof)
+        self.assertGreater(total_by_side(p, "buy"), 980)

@@ -328,10 +328,9 @@ class ClientPracticeAccounts(unittest.TestCase):
                                                                                   "keep": ["aapl", "BRK.B", "../x", 5]}))
         self.assertEqual(p["rules"]["max_gain_per_year"], 3000)
         self.assertEqual(p["transition"]["keep"], ["AAPL", "BRK.B"])
-        self.assertEqual(p["rules"]["cash_reserve"], 10)            # 1% of $1,000, not a flat $1,000
+        self.assertEqual((p["rules"]["cash_reserve"], p["rules"]["cash_reserve_pct"]), (1000.0, 1))   # 1% of value, max $1,000
         p = CS.client_profile_from(uid, self.data(settings={"taxCap": -5}))
         self.assertEqual(p["rules"]["max_gain_per_year"], 0)
-        self.assertEqual(p["rules"]["cash_reserve"], 200)           # 1% of $20,000
 
     def test_sync_creates_and_updates(self):
         from portfolio_bot import cloud_sync as CS

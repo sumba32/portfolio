@@ -299,7 +299,7 @@ def check(profile, store, dry_run=False, force_execute=False):
             plan_doc["status"] = "done"
             cash, pos = broker.account()                     # show the account AFTER the trades
             vals = E.class_values(profile, {s: q for s, q in pos.items() if s in prices and E.class_of(profile, s)}, prices)
-            tot = sum(vals.values()) + cash - profile["rules"].get("cash_reserve", 0)
+            tot = sum(vals.values()) + cash - E.cash_reserve(profile["rules"], cash + sum(q * prices.get(s, 0) for s, q in pos.items()))
             plan_doc["cash"] = cash
             plan_doc["equity"] = cash + sum(q * prices.get(s, 0) for s, q in pos.items())
             plan_doc["drift"] = {c: (vals[c] / tot * 100 - spec["target"]) if tot else 0 for c, spec in profile["classes"].items()}
@@ -325,13 +325,14 @@ def check(profile, store, dry_run=False, force_execute=False):
 
 def execute(profile, store, broker, state, p, prices, lots, today):
     hist = state["history"]
-    _, pos = broker.account()
+    cash0, pos = broker.account()
+    reserve = E.cash_reserve(profile["rules"], cash0 + sum(q * prices.get(s, 0) for s, q in pos.items()))
     done = []
     for o in p.orders:                                   # sells come first (engine sorts them)
         try:
             if o.side == "buy":
                 cash, _ = broker.account()
-                dollars = min(o.dollars, cash - profile["rules"].get("cash_reserve", 0))
+                dollars = min(o.dollars, cash - reserve)
                 if dollars < profile["rules"].get("min_trade", 25):
                     store.log(f"   skip buy {o.symbol}: only ${cash:,.2f} cash left")
                     continue
