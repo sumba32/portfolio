@@ -556,7 +556,19 @@ const RUNNER = () => APPSET.runner === "cloud" ? "cloud" : "pc";
 const PICKUP = () => RUNNER() !== "cloud" ? "within about a minute" : APPSET.wake === true ? "usually within a minute or two" : "within about 15 minutes on weekdays (a few hours on weekends)";
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 let saveTimer = null;
+// before signing up, answers and the plan live only on this device ("preview"), then move into the new account
+const PREV_KEY = "bl_preview";
+function readPreview() { try { return JSON.parse(localStorage.getItem(PREV_KEY)) || {}; } catch (e) { return {}; } }
+function adoptPreview() {
+  const pv = readPreview(); if (!pv.quiz || !USER) return;
+  if (!ME.quiz || !Object.keys(ME.quiz).length) {
+    ME.quiz = pv.quiz; ME.planAdjust = pv.planAdjust || 0; if (pv.plan) ME.plan = pv.plan;
+    logChange(pv.plan ? `Saved the plan made before signing up: ${pv.plan.mix.stocks}% stocks` : "Saved answers from before signing up");
+  }
+  try { localStorage.removeItem(PREV_KEY); } catch (e) {}
+}
 function save() {
+  if (DB && !USER) { try { localStorage.setItem(PREV_KEY, JSON.stringify({quiz: ME.quiz, planAdjust: ME.planAdjust, plan: ME.plan})); } catch (e) {} return; }
   if (!DB) { try { localStorage.setItem(KEY, JSON.stringify(ME)); } catch (e) {} return; }
   if (!USER) return;
   clearTimeout(saveTimer);
@@ -571,7 +583,7 @@ async function loadSession() {
   if (!DB) return;
   const {data: {session}} = await DB.auth.getSession();
   USER = session ? session.user : null;
-  if (!USER) { ME = {}; ROLE = "client"; return; }
+  if (!USER) { ME = readPreview(); ROLE = "client"; return; }
   const [{data: prof}, {data: cd}, aal, st] = await Promise.all([
     DB.from("profiles").select("email, full_name, role").eq("id", USER.id).maybeSingle(),
     DB.from("client_data").select("data").eq("user_id", USER.id).maybeSingle(),
@@ -709,7 +721,8 @@ function welcome() {
         <div class="kicker">Retirement planning</div>
         <h1>Your future.<br><span>Your timeline.</span></h1>
         <p class="lede">Pick a retirement date and see how your mix of stocks and bonds could change over time. Try it with practice money.</p>
-        <div class="row"><a class="btn go" href="#signup">Get started</a><a class="btn alt" href="#signin">Sign in</a></div>
+        <div class="row"><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">See my plan</a><a class="btn alt" href="#signin">Sign in</a></div>
+        ${DB ? `<p class="note">Answer ${QUIZ.length} questions and see your plan first. No account needed.</p>` : ""}
       </div>
       <aside class="sample">
         <div class="kicker">Practice portfolio</div>
@@ -736,7 +749,8 @@ function feeText(f) {
 }
 function signup() {
   const pr = ME.profile || {};
-  $("#view").innerHTML = `<h1>Create your account</h1><p class="lede">Takes about 5 minutes. You can stop and come back.</p>
+  const pv = DB && !USER ? readPreview() : {};
+  $("#view").innerHTML = `<h1>Create your account</h1><p class="lede">${pv.plan ? `Your plan (<b>${pctNum(pv.plan.mix.stocks)}% stocks, ${pctNum(pv.plan.mix.Bonds)}% bonds</b>) is saved on this device. Create your account to keep it.` : "Takes about 5 minutes. You can stop and come back."}</p>
     <form id="f" class="card" novalidate>
       <label class="f" for="nm">Full legal name</label><input id="nm" type="text" autocomplete="name" required value="${esc(pr.name || "")}">
       <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required value="${esc(pr.email || "")}">
@@ -757,7 +771,7 @@ function signup() {
     $("#go").disabled = false;
     if (error) { toast(/database error saving new user/i.test(error.message) ? (inv ? "That invite code didn't work. Check it, or ask for a new one." : "Sign-ups need an invite code right now. Enter the code you were given.") : error.message); return; }
     if (!data.session) { $("#view").innerHTML = `<h1>Check your email</h1><p class="lede">We sent a confirmation link to <b>${esc(em)}</b>. Open it on this device to finish signing up.</p><a class="btn alt" href="#signin">Back to sign in</a>`; return; }
-    await afterSignIn(); ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); location.hash = "#quiz/0"; };
+    await afterSignIn(); ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); location.hash = "#" + stage(); };
 }
 function signin() {
   if (!DB) { if (ME.profile) location.hash = "#home"; else $("#view").innerHTML = `<h1>Sign in</h1><p class="lede">In the demo there are no passwords: your account lives in this browser.</p><a class="btn go" href="#signup">Create account</a>`; return; }
@@ -776,7 +790,7 @@ function signin() {
 let SIGNING = false;
 async function afterSignIn() {
   SIGNING = true;
-  try { await loadSession(); } finally { SIGNING = false; } await loadLive();
+  try { await loadSession(); } finally { SIGNING = false; } adoptPreview(); await loadLive();
   const {data} = await DB.auth.mfa.getAuthenticatorAssuranceLevel();
   if (data && data.nextLevel === "aal2" && data.currentLevel !== "aal2") { location.hash = "#code"; route(); return; }
   location.hash = "#" + stage(); route();
@@ -874,9 +888,12 @@ function planView() {
     <div class="card"><h2>What the bot does for you</h2><ul class="dim" style="font-size:15px;margin:0;padding-left:20px">
       <li>Checks every weekday morning and rebalances only when the mix drifts too far</li><li>Sells the least-taxed shares first and harvests losses to cut your tax bill</li>
       <li>Moves out of single stocks you already own gradually, spreading the tax over 3 years</li><li>Never sells more than a set amount in a day without asking you</li></ul></div>
-    <div class="row"><a class="btn alt" href="#quiz/0">Change answers</a><button class="btn go" id="ok">Looks good</button></div>`;
+    ${DB && !USER ? `<div class="msg">Like it? Create a free account to save this plan and try it with practice money. Nothing is saved until you do, except on this device.</div>` : ""}
+    <div class="row"><a class="btn alt" href="#quiz/0">Change answers</a><button class="btn go" id="ok">${DB && !USER ? "Save my plan" : "Looks good"}</button></div>`;
   $("#adj").oninput = e => { ME.planAdjust = +e.target.value; save(); planView(); };
-  $("#ok").onclick = () => { ME.plan = {mix: fin, made: today()}; logChange(`Accepted plan: ${fin.stocks}% stocks`); save(); location.hash = "#agree"; };
+  $("#ok").onclick = () => { ME.plan = {mix: fin, made: today()};
+    if (DB && !USER) { save(); location.hash = "#signup"; return; }
+    logChange(`Accepted plan: ${fin.stocks}% stocks`); save(); location.hash = "#agree"; };
 }
 function agree() {
   ME.agreed = ME.agreed || {};
@@ -1621,7 +1638,7 @@ function route() {
   let h = location.hash.slice(1); if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
   const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin"];
-  const open = ["welcome", "signup", "signin", "reset", "help"];
+  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;

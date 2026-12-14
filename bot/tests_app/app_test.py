@@ -47,7 +47,8 @@ async def main():
         assert await pg.evaluate("document.documentElement.dataset.theme") == saved
         await pg.click("#appearance")
         # --- owner signs up, two-step, admin
-        await pg.click("text=Get started"); await pg.wait_for_timeout(300)
+        assert await pg.locator("text=See my plan").count(), "welcome should offer the plan preview"
+        await pg.goto(B+"#signup"); await pg.wait_for_timeout(300)
         await pg.fill("#nm","Sam Owner"); await pg.fill("#em","owner@example.com"); await pg.fill("#st","California"); await pg.fill("#pw","correcthorse1")
         await pg.click("#go"); await pg.wait_for_timeout(600)
         await pg.goto(B+"#code"); await pg.wait_for_timeout(700); await pg.fill("#c","123456"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(1000)
@@ -67,19 +68,25 @@ async def main():
         print("TERM:", (await pg.inner_text("#out"))[-260:].replace("\n"," | "))
         await pg.screenshot(path=os.path.join(HERE, "admin1.png"), full_page=True)
         await pg.evaluate("const S=window.__mockDB(); S.session=null; localStorage.MOCKDB=JSON.stringify(S)"); await pg.goto(B+"#welcome"); await pg.reload(); await pg.wait_for_timeout(800)
-        # --- client: no code refused, with code ok
-        await pg.goto(B+"#signup"); await pg.wait_for_timeout(400)
-        await pg.fill("#nm","Jake Client"); await pg.fill("#em","jake@x.com"); await pg.fill("#st","Texas"); await pg.fill("#pw","correcthorse1")
-        await pg.click("#go"); await pg.wait_for_timeout(500)
-        print("NO CODE TOAST:", await pg.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"))
-        await pg.fill("#inv", code.lower()); await pg.click("#go"); await pg.wait_for_timeout(900)
-        print("after code signup at:", pg.url.split("#")[-1])
+        # --- plan preview: answer the questions and see the plan with no account
+        await pg.goto(B+"#quiz/0"); await pg.wait_for_timeout(400)
         A={"born":"1990","retire":"65","goal":"retire","amount":"20000","monthly":"500","target":"900000","lump":"never","share":"half","pension":"half","emergency":"yes","debt":"no","income":"steady","drop":"hold","past":"held","swing":"growth","experience":"some","account":"roth"}
         for k in ["born","retire","goal","amount","monthly","target","lump","share","pension","emergency","debt","income","drop","past","swing","experience","account"]:
             if k in ("born","retire","amount","monthly","target"): await pg.fill("#num",A[k]); await pg.click("button[type=submit]")
             else: await pg.click(f'.opt[data-v="{A[k]}"]')
             await pg.wait_for_timeout(120)
-        await pg.wait_for_timeout(300); await pg.click("#ok"); await pg.wait_for_timeout(300)
+        await pg.wait_for_timeout(300); assert "#plan" in pg.url and "Save my plan" in await pg.inner_text("main"), "signed-out visitors should see their plan"
+        await pg.screenshot(path=os.path.join(HERE, "phone_preview.png"), full_page=True)
+        await pg.click("#ok"); await pg.wait_for_timeout(400)
+        assert "#signup" in pg.url and "is saved on this device" in await pg.inner_text("main")
+        # --- client: no code refused, with code ok
+        await pg.fill("#nm","Jake Client"); await pg.fill("#em","jake@x.com"); await pg.fill("#st","Texas"); await pg.fill("#pw","correcthorse1")
+        await pg.click("#go"); await pg.wait_for_timeout(500)
+        print("NO CODE TOAST:", await pg.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"))
+        await pg.fill("#inv", code.lower()); await pg.click("#go"); await pg.wait_for_timeout(900)
+        print("after code signup at:", pg.url.split("#")[-1])
+        assert "#agree" in pg.url, "after signing up, the plan made before sign-up should be kept and go straight to the agreements"
+        assert "before signing up" in await pg.evaluate("JSON.stringify(window.__mockDB().client_data)"), "the preview plan should be saved to the new account"
         for cb in await pg.query_selector_all("[data-k]"): await cb.check()
         await pg.fill("#sig","Jake Client"); await pg.click("#sign"); await pg.wait_for_timeout(300)
         assert "required for every client" not in await pg.content()
