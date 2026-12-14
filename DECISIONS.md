@@ -1,0 +1,15 @@
+# Decision log
+
+Why things are the way they are. Newest first. Add a line when an owner makes a decision an AI shouldn't undo on
+its own (format: date, decision, why, who decided). Changing one of these needs the owners.
+
+| Date | Decision | Why | Decided by |
+|---|---|---|---|
+| 2026-12-13 | Changes merge by themselves when tests pass; the owner check (PR #4) turns on before real money | Fast while it's practice money; a person's OK once clients' money is real | Sam |
+| 2026-12-13 | Supabase's scheduler starts the bot runs | GitHub's own timer never fired on this repository | Sam |
+| 2026-12-13 | Client accounts keep 1% as cash (at most $1,000) | A flat $1,000 left small accounts uninvested | Sam |
+| 2026-12-13 | Three AIs work in separate lanes (Sam's Claude Code, partner's Claude Code, Codex) and review each other | Work at the same time without breaking each other's changes | Sam + partner |
+| 2026-12-13 | Plan rules: 90% stocks until 20 years out, 60% at retirement, rising to 80% over 10 retired years; a third of stocks international | Won an 84-path backtest on 1871–2026 data (a Vanguard-style path lost) | Sam |
+| 2026-12-13 | Name: Ballastline | Fits a steady, long-term product; not taken | Sam |
+| 2026-12-13 | Bots run in the cloud (GitHub Actions + Supabase), not on Sam's PC | Always on, even when the PC is off | Sam |
+| 2026-12-13 | Practice money only until registered as an investment adviser and a brokerage is connected | The law requires registration before giving advice for pay | Sam |

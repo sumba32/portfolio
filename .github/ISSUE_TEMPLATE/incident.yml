@@ -1,0 +1,46 @@
+name: Incident report (something went wrong for clients)
+description: Write this after anything clients felt is fixed. Blameless — about what happened and how to prevent it, never who.
+title: "Incident: "
+labels: [incident]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Blameless:** this is about what happened and how to stop it happening again, not about who did it.
+        Never put a client's name or email here (the repo is public).
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Two or three sentences a client could understand.
+    validations: { required: true }
+  - type: textarea
+    id: impact
+    attributes:
+      label: Who was affected, and how?
+      placeholder: "e.g. About 5 clients saw a blank Home screen for 40 minutes. No trades were affected."
+    validations: { required: true }
+  - type: textarea
+    id: timeline
+    attributes:
+      label: Timeline (Pacific time)
+      placeholder: |
+        9:02 update went live
+        9:15 Sam noticed the blank screen
+        9:20 reverted, back to normal
+  - type: textarea
+    id: why
+    attributes:
+      label: Why did it happen?
+      description: What let it get through (a missing test, an unclear rule, a check that didn't run)? Usually more than one thing.
+  - type: textarea
+    id: actions
+    attributes:
+      label: What we'll change so it can't happen again
+      description: Each one becomes its own issue with the `incident` label.
+  - type: dropdown
+    id: sev
+    attributes:
+      label: How bad was it?
+      options: ["Major: money, trades, data or sign-in affected", "Medium: a feature was broken for clients", "Minor: looked wrong, nothing lost"]
+    validations: { required: true }
