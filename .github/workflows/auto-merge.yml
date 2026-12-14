@@ -1,6 +1,10 @@
 # Turns on auto-merge for every ready (non-draft) pull request from this repo, so it goes live by itself once the
 # checks are green. No AI has to remember to press the button. Drafts are left alone (e.g. #4, parked until real money).
 # To hold a pull request back: mark it as a draft, or click "Disable auto-merge" on it.
+# It turns auto-merge on with the owners' token (secret PORTFOLIO_GH_TOKEN), so GitHub merges as the owner and the
+# merge starts the deploy and the after-merge checks. With GitHub's own built-in token, a merge starts no other
+# workflow at all: the change reached main but the live site wasn't rebuilt until the next morning's bot run.
+# Without the secret it still works the old way (merges, but nothing deploys until the next publish).
 name: Auto-merge
 
 on:
@@ -19,5 +23,10 @@ jobs:
     steps:
       - name: Turn on auto-merge
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh pr merge "${{ github.event.pull_request.number }}" --auto --merge -R "${{ github.repository }}"
+          GH_TOKEN: ${{ secrets.PORTFOLIO_GH_TOKEN || github.token }}
+          OWNER_TOKEN_SET: ${{ secrets.PORTFOLIO_GH_TOKEN != '' }}
+        run: |
+          if [ "$OWNER_TOKEN_SET" != "true" ]; then
+            echo "::warning::No PORTFOLIO_GH_TOKEN secret: this pull request will merge, but the live site won't update until the next bot run publishes it."
+          fi
+          gh pr merge "${{ github.event.pull_request.number }}" --auto --merge -R "${{ github.repository }}"
