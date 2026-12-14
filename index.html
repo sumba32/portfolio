@@ -66,7 +66,7 @@ p{margin:0 0 12px} .lede{color:var(--dim);font-size:16.5px;line-height:1.6;max-w
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
 .k{position:relative;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));overflow:hidden;
   transition:border-color .25s var(--ease),transform .25s var(--ease)}
-.k::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,var(--cy),var(--violet));opacity:.85}
+.k::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--kc,linear-gradient(180deg,var(--cy),var(--violet)));opacity:.85}
 .k:hover{border-color:rgba(255,255,255,.14)}
 .k span{display:block;font-size:12.5px;color:var(--dim)} .k b{display:block;font:650 20px/1.3 var(--head);font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:2px 0}
 .btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 22px;border-radius:14px;border:0;font:650 15.5px var(--head);letter-spacing:-.005em;cursor:pointer;text-decoration:none;
@@ -153,6 +153,58 @@ a:hover{color:#8FF5EA}
 footer.site{margin-top:34px;padding-top:20px;border-top:1px solid var(--line);color:var(--faint);font-size:12.5px;line-height:1.65}
 footer.site nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:12px} footer.site a{color:var(--dim);text-decoration:none;font-weight:500} footer.site a:hover{color:var(--cy)}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.opt:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
+/* admin: control room */
+.wrap:has(.adm-head){max-width:1160px}
+.adm-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.adm-head h1{margin:2px 0 0}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cy)}
+.eyebrow::before{content:"";width:18px;height:1px;background:linear-gradient(90deg,transparent,var(--cy))}
+.adm-who{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);padding:6px 12px 6px 6px;border:1px solid var(--line);border-radius:99px;background:var(--glass);overflow-wrap:anywhere}
+.adm-grid{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+.adm-grid>.card{margin:0}
+.adm-grid>.card:nth-child(2){animation-delay:.04s} .adm-grid>.card:nth-child(3){animation-delay:.08s} .adm-grid>.card:nth-child(4){animation-delay:.12s} .adm-grid>.card:nth-child(n+5){animation-delay:.16s}
+@media (min-width:960px){.adm-grid{grid-template-columns:1fr 1fr}.adm-grid .span2{grid-column:1/-1}#cdetail{grid-column:1/-1}}
+.adm-sec{margin:30px 2px 12px;font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);display:flex;align-items:center;gap:12px}
+.adm-sec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.sys{background:radial-gradient(120% 140% at 0% 0%,rgba(69,235,219,.10),transparent 55%),var(--panel),var(--glass)}
+.sys>h2{font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:12px}
+.sys-h b{font:700 clamp(22px,4vw,28px)/1.1 var(--head);letter-spacing:-.025em}
+.sys .grid2{grid-template-columns:repeat(2,1fr)} @media (min-width:720px){.sys .grid2{grid-template-columns:repeat(4,1fr)}}
+.beacon{position:relative;width:12px;height:12px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor;flex:none}
+.beacon::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid currentColor;opacity:0;animation:ping 2s var(--ease) infinite}
+@keyframes ping{0%{transform:scale(.5);opacity:.7}100%{transform:scale(1.6);opacity:0}}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px} @media (min-width:720px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpis .k{padding:16px 18px 18px;border-radius:18px;background:var(--panel),var(--glass);box-shadow:var(--shadow);animation:rise .55s var(--ease) both}
+.kpis .k::before{top:auto;bottom:0;left:18px;right:18px;width:auto;height:2px;border-radius:2px 2px 0 0}
+.kpis .k span{font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.kpis .k b{font-size:clamp(24px,4vw,30px);letter-spacing:-.03em;margin-top:6px}
+details.fold{padding:0;overflow:hidden}
+details.fold>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:18px 20px;min-height:0;cursor:pointer;transition:background-color .2s}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary:hover{background:rgba(255,255,255,.025)}
+details.fold>summary::after{content:"";margin-left:auto;flex:none;width:9px;height:9px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg) translate(-2px,-2px);transition:transform .25s var(--ease)}
+details.fold[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+details.fold>:not(summary){margin-left:20px;margin-right:20px}
+details.fold>:last-child:not(summary){margin-bottom:20px}
+details.fold[open]{background:var(--panel),var(--glass)}
+.fold-t b{display:block;font:650 17px/1.25 var(--head);letter-spacing:-.015em} .fold-t small{display:block;color:var(--dim);font-size:13px;margin-top:2px}
+details.term>.term-win{margin:0 14px 14px!important}
+.term-win{border:1px solid rgba(255,255,255,.08);border-radius:14px;overflow:hidden;background:#02050A;box-shadow:inset 0 0 40px rgba(69,235,219,.04)}
+.term-bar{display:flex;align-items:center;gap:6px;padding:9px 12px;background:rgba(255,255,255,.035);border-bottom:1px solid rgba(255,255,255,.06)}
+.term-bar i{width:10px;height:10px;border-radius:50%;background:#FF5F57} .term-bar i:nth-child(2){background:#FEBC2E} .term-bar i:nth-child(3){background:#28C840}
+.term-bar span{margin-left:8px;font:500 11.5px var(--mono);color:var(--faint)}
+.term-out{font:13px/1.65 var(--mono);color:#A6F1E8;height:240px;overflow:auto;padding:12px 14px;white-space:pre-wrap;word-break:break-word;text-shadow:0 0 8px rgba(69,235,219,.25)}
+.term-in{display:flex;gap:8px;align-items:center;border-top:1px solid rgba(255,255,255,.06);padding:6px 14px}
+.term-in label{color:var(--cy);font-size:13px;text-shadow:0 0 8px rgba(69,235,219,.6)}
+.term-in input#cmd{flex:1;background:transparent!important;border:0!important;box-shadow:none!important;min-height:40px;padding:0;font:16px var(--mono);color:var(--ink);caret-color:var(--cy)}
+.k b span{display:inline;font-size:inherit} .k b .pos{color:var(--up)} .k b .neg{color:var(--hot)}
+.term-in{transition:background-color .2s} .term-in:focus-within{background:rgba(69,235,219,.06);box-shadow:inset 2px 0 0 var(--cy)}
+.term-in input#cmd:focus-visible{outline:none}
+.crows{margin-top:8px}
+.crow{display:block;width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);color:inherit;padding:12px 10px;cursor:pointer;font:inherit;border-radius:12px;transition:background-color .15s}
+.crow:first-child{border-top:0} .crow:hover{background:rgba(255,255,255,.035)}
+.crow[aria-current=true]{background:rgba(69,235,219,.08);box-shadow:inset 3px 0 0 var(--cy)}
+#ports tr[data-p]{transition:background-color .15s} #ports tr[data-p]:hover{background:rgba(255,255,255,.035)}
 @media (max-width:520px){.card{padding:18px;border-radius:20px}.wrap{padding:18px 16px 30px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -755,32 +807,37 @@ let ADM = {sel: null, ports: [], hist: [], client: null, runs: [], alerts: [], i
 async function admin() {
   if (!isAdmin()) { location.hash = "#home"; return; }
   if (AAL !== "aal2") { $("#view").innerHTML = `<h1>Admin</h1><div class="card"><p>Staff need a two-step code. Without it the database ignores admin powers, even for the owner.</p><a class="btn go" href="#code">Set up or enter my code</a></div>`; return; }
-  const sm = "min-height:36px;padding:0 12px;font-size:13px";
-  $("#view").innerHTML = `<h1>Admin</h1><p class="dim" style="margin-top:-6px">${esc(ROLE === "owner" ? "Owner" : "Admin")} · ${esc(USER.email)}</p>
-    <div class="card" id="sys"><h2>System</h2><p class="dim">Loading…</p></div>
-    <div class="grid2" id="fleet"></div>
-    <div class="card" style="margin-top:14px"><h2>Alerts <span id="anew"></span></h2><div id="alerts"><p class="dim">Loading…</p></div></div>
+  const sm = "min-height:38px;padding:0 14px;font-size:13px;border-radius:11px";
+  $("#view").innerHTML = `<div class="adm-head"><div><span class="eyebrow">Control room</span><h1>Admin</h1></div><span class="adm-who"><span class="tag ok">${esc(ROLE === "owner" ? "Owner" : "Admin")}</span> ${esc(USER.email)}</span></div>
+    <div class="adm-grid">
+    <div class="card span2 sys" id="sys"><h2>System</h2><p class="dim">Loading…</p></div>
+    <div class="kpis span2" id="fleet"></div>
+    <div class="card"><h2>Alerts <span id="anew"></span></h2><div id="alerts"><p class="dim">Loading…</p></div></div>
     <div class="card"><h2>Portfolios</h2><div id="ports"><p class="dim">Loading…</p></div></div>
     <div class="card" id="ctl" style="overflow-x:auto"></div>
-    <details class="card" id="termbox"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Terminal</h2> <span class="dim" style="font-size:13px">type commands · tap to open</span></summary><div style="margin:12px -20px -18px;overflow:hidden;border-top:1px solid var(--line)">
-      <div id="out" role="log" aria-live="polite" style="font:13px/1.6 var(--mono);color:#9BE7DF;background:#03070B;height:230px;overflow:auto;padding:10px 14px;white-space:pre-wrap;word-break:break-word"></div>
-      <form id="tf" autocomplete="off" style="display:flex;gap:8px;align-items:center;background:#03070B;border-top:1px solid var(--line);padding:8px 14px">
-        <label for="cmd" class="mono" style="color:var(--cy);font-size:13px">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off" style="flex:1;background:transparent;border:0;min-height:40px;padding:0;font:16px var(--mono);color:var(--ink)"></form></div></details>
+    <details class="card fold term" id="termbox"><summary><span class="fold-t"><b>Terminal</b><small>type commands · tap to open</small></span></summary><div class="term-win">
+      <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>ops — portfolio bots</span></div>
+      <div id="out" role="log" aria-live="polite" class="term-out"></div>
+      <form id="tf" autocomplete="off" class="term-in">
+        <label for="cmd" class="mono">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off"></form></div></details>
     <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Clients</h2><button class="btn alt" id="csv" style="${sm}">Export CSV</button></div>
-      <input id="cq" type="search" placeholder="Search name or email" aria-label="Search clients" style="margin-top:10px"><div id="clients"><p class="dim">Loading…</p></div></div>
+      <input id="cq" type="search" placeholder="Search name or email" aria-label="Search clients" style="margin-top:12px"><div id="clients" class="crows"><p class="dim">Loading…</p></div></div>
     <div class="card" id="cdetail" hidden></div>
     <div class="card"><h2>Requests</h2><div id="reqs"><p class="dim">Loading…</p></div></div>
-    <h3 style="margin:22px 2px 8px;color:var(--dim)">More tools</h3>
-    <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Sign-ups and invite codes</h2> <span class="dim" style="font-size:13px">who can create an account</span></summary><div id="signups" style="margin-top:12px"><p class="dim">Loading…</p></div></details>
-    <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Test clients</h2> <span class="dim" style="font-size:13px">10 pretend clients</span></summary><p class="dim" style="font-size:14px;margin-top:12px">10 pretend clients with different situations (young saver, nervous beginner, retiree with a paycheck…), each with its own practice bot, so you can watch plans, approvals and trades across every type. They have no logins, get no emails, and real clients never see them.</p>
-      <p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="min-height:36px;padding:0 12px;font-size:13px">Create 10 test clients</button><button class="btn warn" id="tdel" style="min-height:36px;padding:0 12px;font-size:13px">Remove all test clients</button></div></details>
-    <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Notice to clients</h2> <span class="dim" style="font-size:13px">banner on everyone's Home</span></summary><p class="dim" style="font-size:14px;margin-top:12px">Shows at the top of every client's Home screen, e.g. planned maintenance or a market note.</p>
+    </div>
+    <h3 class="adm-sec">More tools</h3>
+    <div class="adm-grid tools">
+    <details class="card fold"><summary><span class="fold-t"><b>Sign-ups and invite codes</b><small>who can create an account</small></span></summary><div id="signups" style="margin-top:12px"><p class="dim">Loading…</p></div></details>
+    <details class="card fold"><summary><span class="fold-t"><b>Test clients</b><small>10 pretend clients</small></span></summary><p class="dim" style="font-size:14px;margin-top:12px">10 pretend clients with different situations (young saver, nervous beginner, retiree with a paycheck…), each with its own practice bot, so you can watch plans, approvals and trades across every type. They have no logins, get no emails, and real clients never see them.</p>
+      <p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="${sm}">Create 10 test clients</button><button class="btn warn" id="tdel" style="${sm}">Remove all test clients</button></div></details>
+    <details class="card fold"><summary><span class="fold-t"><b>Notice to clients</b><small>banner on everyone's Home</small></span></summary><p class="dim" style="font-size:14px;margin-top:12px">Shows at the top of every client's Home screen, e.g. planned maintenance or a market note.</p>
       <label class="f" for="nt">Message</label><textarea id="nt" rows="2" maxlength="300" style="width:100%"></textarea>
       <div class="row" style="margin-top:8px"><select id="nl" aria-label="Notice style" style="width:auto"><option value="info">Normal</option><option value="warn">Important</option></select>
         <label class="check" style="margin:0"><input type="checkbox" id="na"> Show it</label><button class="btn go" id="ns" style="${sm}">Save notice</button></div></details>
-    ${ROLE === "owner" ? `<details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Team</h2> <span class="dim" style="font-size:13px">add or remove admins</span></summary><p class="dim" style="font-size:14px;margin-top:12px">Only you (the owner) can add or remove admins. They need an account first and must set up a two-step code before admin powers work.</p>
+    ${ROLE === "owner" ? `<details class="card fold"><summary><span class="fold-t"><b>Team</b><small>add or remove admins</small></span></summary><p class="dim" style="font-size:14px;margin-top:12px">Only you (the owner) can add or remove admins. They need an account first and must set up a two-step code before admin powers work.</p>
       <div id="team"></div><form id="af" class="row" style="margin-top:10px"><input id="ae" type="email" placeholder="their account email" aria-label="Email of the person to make an admin" style="flex:1;min-width:200px"><button class="btn go" type="submit">Make admin</button></form></details>` : ""}
-    <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Audit log</h2> <span class="dim" style="font-size:13px">every admin action</span></summary><div id="aud" style="margin-top:12px"><p class="dim">Loading…</p></div></details>`;
+    <details class="card fold"><summary><span class="fold-t"><b>Audit log</b><small>every admin action</small></span></summary><div id="aud" style="margin-top:12px"><p class="dim">Loading…</p></div></details>
+    </div>`;
   $("#tf").onsubmit = e => { e.preventDefault(); const v = $("#cmd").value; $("#cmd").value = ""; term(v); };
   if ($("#af")) $("#af").onsubmit = async e => { e.preventDefault(); const em = $("#ae").value.trim(); if (!em) return;
     if (!confirmBox(`Make ${em} an admin? They'll see every client and can control the bots.`)) return;
@@ -839,13 +896,13 @@ async function adminData(quiet) {
   const aum = ADM.ports.filter(p => !isTest(p)).reduce((a, p) => a + ((p.snapshot && p.snapshot.plan && p.snapshot.plan.equity) || 0), 0);
   const nt = ADM.ports.filter(isTest).length;
   if ($("#tcount")) $("#tcount").textContent = nt ? `${nt} test client(s) running.` : "No test clients right now.";
-  const k = (l, v, c) => `<div class="k" style="${c ? "border-left-color:" + c : ""}"><span>${l}</span><b>${v}</b></div>`;
-  const sm = "min-height:36px;padding:0 12px;font-size:13px";
+  const k = (l, v, c) => `<div class="k" style="${c ? "--kc:" + c : ""}"><span>${l}</span><b>${v}</b></div>`;
+  const sm = "min-height:38px;padding:0 14px;font-size:13px;border-radius:11px";
   // system
   const h = health(), col = {ok: "var(--up)", warn: "var(--amber)", bad: "var(--hot)"}[h.c], stopped = RUNNER() === "cloud" ? APPSET.trading_paused === true : ADM.ports.some(p => p.snapshot && p.snapshot.stopped);
   const day = ADM.runs.filter(r => Date.now() - new Date(r.started_at) < 864e5);
   $("#sys").innerHTML = `<h2>System</h2>${upgraded ? "" : `<p class="msg warn">Run <b>supabase_cloud_upgrade.sql</b> in Supabase to turn on run history, alerts, sign-up controls and cloud running.</p>`}
-    <div class="row" style="gap:10px;align-items:center"><span aria-hidden="true" style="width:12px;height:12px;border-radius:50%;background:${col};box-shadow:0 0 10px ${col}"></span><b style="font-size:17px">${esc(h.t)}</b></div>
+    <div class="row sys-h" style="gap:12px;align-items:center"><span class="beacon" aria-hidden="true" style="color:${col}"></span><b>${esc(h.t)}</b></div>
     <p class="dim" style="font-size:14px;margin:6px 0 10px">${esc(h.d)}</p>
     <div class="grid2">${k("Bots run on", RUNNER() === "cloud" ? "Cloud (GitHub)" : "Sam's PC")}${k("Last run", ADM.runs[0] ? esc(ago(ADM.runs[0].started_at)) : "–")}
       ${k("Runs, last 24 h", `${day.length}${day.some(r => r.ok === false) ? ` <span class="neg" style="font-size:13px">${day.filter(r => r.ok === false).length} failed</span>` : ""}`)}${k("Trading", stopped ? '<span class="neg">ALL PAUSED</span>' : '<span class="pos">on</span>', stopped ? "var(--hot)" : "")}</div>
@@ -864,7 +921,7 @@ async function adminData(quiet) {
   if ($("#aseen")) $("#aseen").onclick = async () => { await DB.from("alerts").update({seen: true}).in("id", unseen.map(a => a.id)); adminData(true); };
   // portfolios + controls
   $("#ports").innerHTML = ADM.ports.length ? `<table><tbody>${ADM.ports.map(p => { const s = p.snapshot || {}, pl = s.plan || {};
-      return `<tr data-p="${esc(p.id)}" style="cursor:pointer;${p.id === ADM.sel ? "background:rgba(59,227,212,.08)" : ""}"><td><b>${esc(p.client ? (who[p.client] || p.label || p.id) : (p.label || p.id))}</b><div class="dim" style="font-size:13px">${online(p) ? '<span class="pos">checked in</span>' : '<span class="neg">late</span>'} ${esc(ago(p.heartbeat))}</div></td>
+      return `<tr data-p="${esc(p.id)}" style="cursor:pointer;${p.id === ADM.sel ? "background:rgba(69,235,219,.08);box-shadow:inset 3px 0 0 var(--cy)" : ""}"><td><b>${esc(p.client ? (who[p.client] || p.label || p.id) : (p.label || p.id))}</b><div class="dim" style="font-size:13px">${online(p) ? '<span class="pos">checked in</span>' : '<span class="neg">late</span>'} ${esc(ago(p.heartbeat))}</div></td>
         <td class="r">${usd(pl.equity || 0)}</td><td class="dim" style="font-size:13px">${p.id.startsWith("test_") ? '<span class="tag">test</span> ' : ""}${esc(s.paused ? "paused" : s.control || "")}<br>${esc(pl.status || "clear")}</td></tr>`; }).join("")}</tbody></table>`
     : `<p class="dim">No portfolios yet. They appear once the bots connect.</p>`;
   document.querySelectorAll("[data-p]").forEach(tr => tr.onclick = () => { ADM.sel = tr.dataset.p; adminData(true); });
@@ -921,7 +978,7 @@ function portOf(uid) { return ADM.ports.find(p => p.client === uid); }
 function renderClients() {
   const q = (($("#cq") || {}).value || "").toLowerCase(), list = ADM.people.filter(p => !q || (p.email + " " + (p.full_name || "")).toLowerCase().includes(q));
   $("#clients").innerHTML = list.length ? list.map(p => { const d = ADM.cdata[p.id] || {}, m = d.plan && d.plan.mix, pt = portOf(p.id), pl = pt && pt.snapshot && pt.snapshot.plan;
-      return `<button type="button" data-cl="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:${ADM.client === p.id ? "rgba(59,227,212,.08)" : "transparent"};border:0;border-top:1px solid var(--line);color:inherit;padding:11px 4px;cursor:pointer;font:inherit">
+      return `<button type="button" data-cl="${esc(p.id)}" class="crow" ${ADM.client === p.id ? 'aria-current="true"' : ""}>
         <div class="row" style="justify-content:space-between"><b>${esc(p.full_name || p.email)}</b><span class="tag ${p.role === "client" ? "" : "ok"}">${esc(p.role)}</span></div>
         <div class="dim" style="font-size:13px;overflow-wrap:anywhere">${esc(p.email)}</div>
         <div class="dim" style="font-size:13px">${m ? m.stocks + "% stocks" : "no plan yet"} · ${d.funded ? "funded" : "not funded"}${pl ? " · " + usd(pl.equity || 0) : ""}${d.settings && d.settings.paused ? " · paused" : ""}${pl && pl.status === "pending approval" ? ' · <span style="color:var(--amber)">waiting on them</span>' : ""}</div></button>`; }).join("") : `<p class="dim">${q ? "No match." : "No one yet."}</p>`;
@@ -933,7 +990,7 @@ function clientDetail(uid) {
   const p = ADM.people.find(x => x.id === uid); if (!p) { box.hidden = true; return; }
   const d = ADM.cdata[uid] || {}, q = d.quiz || {}, m = d.plan && d.plan.mix, pt = portOf(uid), s = pt && pt.snapshot || {}, pl = s.plan || {}, S = d.settings || {};
   const money = k => ["amount", "monthly", "target"].includes(k) ? usd(+q[k] || 0) : esc(q[k]);
-  const al = ADM.alerts.filter(a => a.client === uid).slice(0, 5), sm = "min-height:36px;padding:0 12px;font-size:13px";
+  const al = ADM.alerts.filter(a => a.client === uid).slice(0, 5), sm = "min-height:38px;padding:0 14px;font-size:13px;border-radius:11px";
   box.hidden = false;
   box.innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(p.full_name || p.email)}</h2><button class="btn alt" id="cclose" style="${sm}">Close</button></div>
     <p class="dim" style="font-size:13.5px;overflow-wrap:anywhere">${esc(p.email)} · ${esc((d.profile || {}).state || "")} · joined ${esc(new Date(p.created_at).toLocaleDateString())}</p>
