@@ -66,6 +66,7 @@ textarea{min-height:90px}
 .check{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:15px;cursor:pointer} .check input{width:20px;height:20px;accent-color:var(--cy);flex:none;margin-top:2px}
 details{border:1px solid var(--line);border-radius:10px;padding:10px 13px;margin:8px 0;background:rgba(5,9,14,.45)}
 details summary{cursor:pointer;font-weight:600;min-height:28px} details p,details li{font-size:14px;color:var(--dim)}
+.crash{border-color:rgba(242,184,75,.55)} details.trade summary{display:flex;gap:8px;align-items:baseline;font-weight:500} details.pts{margin-top:10px}
 .tag{font:600 11px var(--mono);padding:2px 8px;border-radius:20px;border:1px solid var(--line2);color:var(--dim);white-space:nowrap}
 .tag.ok{color:var(--up);border-color:rgba(61,220,151,.45)} .tag.wait{color:var(--amber);border-color:rgba(242,184,75,.5)}
 table{width:100%;border-collapse:collapse;font-size:14px} td,th{padding:9px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
@@ -977,12 +978,89 @@ async function markSeen() {
   const {error} = await DB.from("alerts").update({seen: true}).in("id", ids);
   if (!error) ALERTS.forEach(a => a.seen = true);
 }
+/* ======================================================= what the bot did, in plain words */
+// a "point" is a percentage point of the whole account; clients asked what it means
+function pointsHelp(band) {
+  return `<details class="pts"><summary>What's a "point"?</summary><p>A point is one percentage point of your whole account. If your plan is 60% stocks and stocks grow to 70% of your account, stocks are 10 points over plan. Small moves happen every day, so your bot only trades when a part is ${band || 10} or more points off. That keeps trading and taxes low.</p></details>`;
+}
+const sumD = L => L.reduce((a, x) => a + (+x.dollars || 0), 0);
+function todayStory(d) {
+  const p = d && d.plan; if (!p) return "";
+  const band = d.band || 10, day = String(p.made || p.date || "").slice(0, 10), when = day === today() ? "Today" : "On " + niceDate(day);
+  const t = (d.trades || []).filter(x => String(x.time || "").slice(0, 10) === day), n = (p.orders || []).length;
+  const far = Object.entries(p.drift || {}).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
+  let text;
+  if (p.status === "pending approval" && !decidedNow(p)) text = `${when} your bot found ${n} trade${n === 1 ? "" : "s"} to bring your mix back to plan. They're waiting for your OK.`;
+  else if (p.status === "blocked") text = `${when} your bot held off on trading for safety: ${esc((p.blocked || [])[0] || "a check didn't pass")}. Nothing was bought or sold.`;
+  else if (t.length) {
+    const b = t.filter(x => x.side === "buy"), sl = t.filter(x => x.side === "sell");
+    text = `${when} your bot ${[sl.length ? `sold ${usd(sumD(sl))}` : "", b.length ? `bought ${usd(sumD(b))}` : ""].filter(Boolean).join(" and ")} in ${t.length} trade${t.length === 1 ? "" : "s"} to keep your account on plan. <a href="#activity">See why</a>.`;
+  } else text = `${when} your bot checked your account. Every part is within ${band} points of your plan${far && Math.abs(far[1]) >= 0.5 ? ` (the furthest is ${esc(far[0])}, ${Math.abs(far[1]).toFixed(1)} points ${far[1] > 0 ? "over" : "under"})` : ""}, so no trades were needed.`;
+  return `<div class="card"><h2>What your bot did</h2><p style="font-size:15px;margin:0">${text}</p>${pointsHelp(band)}</div>`;
+}
+// why each trade happened, from the reason the bot wrote down
+function whyTrade(x, band) {
+  const r = String(x.reason || "");
+  const W = [[/^Invest cash/, "Cash was sitting idle (a deposit or dividends), so the bot bought the part of your mix that was furthest below plan."],
+    [/^Rebalance/, `This part of your mix was ${band} or more points over plan, so the bot sold a little to bring it back.`],
+    [/^Tax-loss harvest: down/, "This fund was down enough to sell for a loss that can lower your taxes. The bot bought a similar fund the same day, so your money stayed invested."],
+    [/^Tax-loss harvest: replaces/, "This is the similar fund bought with the money from a tax-loss sale, so you stayed invested."],
+    [/^Transition/, "Moving out of an investment that isn't in your plan, a little each year so the tax is spread out."],
+    [/^Raise cash/, "Money you asked to take out. The bot sold from the part of your mix that was most over plan."]];
+  const hit = W.find(([re]) => re.test(r));
+  return hit ? hit[1] : "To keep your account on plan.";
+}
+function tradeList(n) {
+  const d = P(), t = (d && d.trades || []).slice(0, n), band = (d && d.band) || 10;
+  return t.length ? t.map(x => `<details class="trade"><summary><span class="dim">${esc(niceDate(String(x.time).slice(0, 10)).replace(/, \d{4}$/, ""))}</span> <span class="${x.side === "buy" ? "pos" : "neg"}">${x.side === "buy" ? "Bought" : "Sold"}</span> <span class="mono">${esc(x.symbol)}</span><span class="mono" style="margin-left:auto">${usd(+x.dollars)}</span></summary>
+      <p style="margin:6px 0 4px"><b>Why:</b> ${esc(whyTrade(x, band))}</p>
+      <p class="dim" style="margin:0;font-size:13px">${esc(x.reason || "")}${+x.shares ? ` · ${(+x.shares).toFixed(3)} shares at ${usd(+x.price, 2)}` : ""}${+x.est_tax > 0 ? ` · estimated tax ${usd(+x.est_tax, 2)}` : ""}</p></details>`).join("")
+    : `<p class="dim">No trades yet.</p>`;
+}
+// taxes and costs, in dollars (fund costs: Vanguard's published expense ratios for the main funds)
+const FUND_COST = {"US stocks": 0.03, "World stocks": 0.05, "Bonds": 0.03};
+function moneyCard(d) {
+  const p = d && d.plan; if (!p) return "";
+  const taxable = (d.account_type || "taxable") === "taxable", h = +d.harvested_total || 0, made = +d.est_tax_total || 0;
+  const est = d.billing && d.billing.estimate, value = +p.equity || 0, days = est ? +est.days || 0 : 0;
+  const fundYear = Object.entries(d.targets || {}).reduce((a, [c, t]) => a + value * t / 100 * (FUND_COST[c] || 0.04) / 100, 0);
+  const tile = (label, big, small) => `<div class="k"><span>${label}</span><b>${big}</b><small class="dim" style="font-size:12.5px;display:block;line-height:1.35">${small}</small></div>`;
+  return `<div class="card"><h2>Taxes and costs</h2><div class="grid2">
+    ${taxable ? tile("Tax savings so far", h > 0 ? `${usd(h * 0.15)} to ${usd(h * 0.24)}` : "$0", h > 0 ? `From ${usd(h)} of losses harvested. The exact amount depends on your tax bracket.` : "Nothing has been down enough to harvest yet. That's normal when markets are up.")
+      + tile("Tax from the bot's sales", usd(made, 2), "Estimated, for the whole time. The bot sells the least-taxed shares first.")
+      : tile("Taxes", "$0", "Trades inside an IRA aren't taxed, so there's nothing to harvest.")}
+    ${est ? tile("Our fee this quarter", usd(+est.fee || 0, 2), CFG.mode === "live" ? "So far. See Billing." : "So far. Test version: not charged.") : ""}
+    ${tile("Fund costs" + (est ? " this quarter" : " per year"), usd(est ? fundYear * days / 365 : fundYear, 2), "About 0.03% to 0.05% a year, taken inside the funds' prices.")}
+  </div></div>`;
+}
+// crash mode: when the market or the account is 10%+ below its high since the account started
+function crashInfo(d) {
+  const g = (d && d.growth) || []; if (g.length < 2) return null;
+  const drop = k => { const v = g.map(x => +x[k] || 0), peak = Math.max(...v), now = v[v.length - 1]; return peak > 0 ? now / peak - 1 : 0; };
+  const m = drop("spy"), a = drop("bot");
+  return m <= -0.10 || a <= -0.10 ? {market: m, acct: a} : null;
+}
+function crashCard(c) {
+  return `<div class="card crash"><h2>Markets are down. Your plan is working.</h2>
+    <p style="font-size:15px">The stock market is ${Math.abs(c.market * 100).toFixed(0)}% below its high since you started, and your account is ${Math.abs(c.acct * 100).toFixed(0)}% below its high. Drops like this are a normal part of investing. In U.S. history, every drop has eventually recovered, though some took years.</p>
+    <p style="font-size:15px"><b>What your bot is doing:</b> keeping your mix on plan. That means it buys a little of what fell, never panic selling.</p>
+    <details><summary>What should I do?</summary><p><b>Usually nothing.</b> Selling after a drop is what turns a temporary loss into a permanent one. If you'll need some of this money within a few years, or you truly can't stay with your plan, retake the questions to lower your stocks a little, instead of selling everything. You can also email us to talk it through.</p></details></div>`;
+}
+// once a year: has anything changed?
+function checkinDue() {
+  const last = [ME.checkin, ME.plan && ME.plan.made].filter(Boolean).sort().pop();
+  return !!(last && (Date.now() - new Date(String(last).slice(0, 10) + "T12:00")) / 864e5 >= 365);
+}
+function checkinCard() {
+  return `<div class="card" style="border-color:var(--cy)"><h2>Yearly check-in</h2><p style="font-size:15px">It's been a year since you set your plan. Has anything changed: a new job, a move, a new retirement date, a big expense coming up?</p>
+    <div class="row"><button class="btn go" id="ck0" type="button">Nothing changed</button><a class="btn alt" href="#quiz/0">Something changed</a></div></div>`;
+}
 function home() {
   if (DB && (!LIVE || !LIVE.d)) return settingUp();
   const d = P(), p = d && d.plan, g = d ? d.growth || [] : [], a = g.length ? g[g.length - 1] : null, S = ME.settings || {};
   const value = p ? p.equity : 0, gain = d && d.last ? value - +d.last.deposits : 0;
   const waiting = p && p.status === "pending approval" && CFG.mode !== "demo" && !decidedNow(p), unseen = ALERTS.filter(x => !x.seen).length;
-  const showChart = g.length >= 2;
+  const showChart = g.length >= 2, crash = crashInfo(d), checkin = CFG.mode !== "demo" && checkinDue();
   $("#view").innerHTML = `
     <section class="balance">
       <div>
@@ -995,24 +1073,25 @@ function home() {
       ${targetMix(d?.targets || (CFG.mode !== "demo" && ME.plan?.mix))}
     </section>
     ${notice()}
+    ${crash ? crashCard(crash) : ""}
+    ${checkin ? checkinCard() : ""}
     ${S.paused ? `<div class="msg warn">Paused. Nothing trades until you resume it in Settings.</div>` : ""}
+    ${p && CFG.mode !== "demo" ? todayStory(d) : ""}
     ${d ? `<div class="card" style="margin-top:12px;${waiting ? "border-color:var(--amber)" : ""}"><h2>${waiting ? "Ready for review" : "What's next"}</h2>
       <p style="font-size:15px;margin:0">${CFG.mode === "demo" ? (p ? esc(p.status) : "") : nextStep(d)}</p>
       ${waiting ? `<a class="btn go" href="#approve" style="margin-top:12px">Review trades</a>` : ""}</div>` : ""}
     ${ME.plan && CFG.mode === "demo" ? `<div class="card"><h2>Your plan</h2>${stripHtml(ME.plan.mix)}<p class="note">${pctNum(ME.plan.mix.stocks)}% stocks, ${pctNum(ME.plan.mix.Bonds)}% bonds. The example portfolio may have a different mix.</p></div>` : ""}
     ${showChart ? performanceCard(d) : ""}
     ${goalCard(value || +((ME.funded || {}).amount) || 0)}
-    ${DB ? `<div class="card"><h2>Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${actRows(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
+    ${moneyCard(d)}
+    ${DB ? `<div class="card"><h2>Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${tradeList(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
   if (showChart) chart(g);
+  if ($("#ck0")) $("#ck0").onclick = () => { ME.checkin = today(); logChange("Yearly check-in: nothing changed"); save(); toast("Thanks. We'll check in again next year."); home(); };
   setTimeout(markSeen, 4000);
-}
-function actRows(n) {
-  const t = (P() && P().trades || []).slice(0, n);
-  return t.length ? `<table><tbody>${t.map(x => `<tr><td class="dim">${esc(x.time.slice(5, 10))}</td><td class="${x.side === "buy" ? "pos" : "neg"}">${x.side === "buy" ? "Bought" : "Sold"}</td><td class="mono">${esc(x.symbol)}</td><td class="r">${usd(+x.dollars)}</td></tr><tr><td></td><td colspan="3" class="dim" style="border-top:0;padding-top:0;font-size:13px">${esc(x.reason || "")}</td></tr>`).join("")}</tbody></table>` : `<p class="dim">No trades yet.</p>`;
 }
 function activity() {
   const H = ME.history || [];
-  $("#view").innerHTML = `<h1>Activity</h1>${DB ? `<div class="card"><h2>Latest updates</h2>${alertRows(ALERTS, 30)}</div>` : ""}<div class="card"><h2>Trades</h2>${actRows(50)}</div>
+  $("#view").innerHTML = `<h1>Activity</h1>${DB ? `<div class="card"><h2>Latest updates</h2>${alertRows(ALERTS, 30)}</div>` : ""}<div class="card"><h2>Trades</h2><p class="note" style="margin-top:0">Tap a trade to see why it happened.</p>${tradeList(50)}</div>
     <div class="card"><h2>Your changes</h2>${H.length ? `<table><tbody>${H.slice(0, 40).map(h => `<tr><td class="dim">${esc(new Date(h.at).toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"}))}</td><td>${esc(h.what)}</td></tr>`).join("")}</tbody></table>` : `<p class="dim">None yet.</p>`}
       <p class="note">Every change you make is recorded with the time, for your protection and ours.</p></div>`;
 }
@@ -1022,7 +1101,8 @@ function goals() {
   $("#view").innerHTML = `<h1>Your plan</h1>
     ${mix ? `<div class="card"><h2>${pctNum(mix.stocks)}% stocks, ${pctNum(mix.Bonds)}% bonds</h2>${stripHtml(mix)}<p class="note">From your answers on ${esc(niceDate(ME.plan.made))}. <a href="#quiz/0">Retake the questions</a> if your life changes.</p></div>` : ""}
     ${d && d.plan ? `<div class="card"><h2>Right now</h2>${stripHtml(Object.fromEntries(Object.keys(d.targets).map(c => [c, d.targets[c] + ((d.plan.drift || {})[c] || 0)])))}
-      <p class="note">Markets move the mix a little every day. When any part drifts ${d.band} points from the plan, your bot rebalances it.</p></div>` : ""}
+      <p class="note">Markets move the mix a little every day. When any part drifts ${d.band} points from the plan, your bot rebalances it.</p>${pointsHelp(d.band)}</div>` : ""}
+    ${whatIfCard()}
     ${ME.quiz && ME.quiz.target > 0 ? `<p class="note" style="margin:0 2px 12px">Goal estimates use long-run returns after inflation (stocks about 5% a year, bonds about 1.5%). Markets don't move in straight lines.</p>` : ""}
     <div class="card"><h2>Will the money last?</h2>${L ? `<div class="row" style="gap:18px"><div class="ring" style="--p:${succ};--rc:${succ >= 85 ? "var(--cy)" : succ >= 70 ? "var(--amber)" : "var(--hot)"}"><div><b>${succ}%</b><span>of futures<br>never ran out</span></div></div>
       <p class="dim" style="flex:1;min-width:200px;font-size:15px">Taking ${usd(L.spend || 0)}/month for ${L.years} years, tested against every year of the US market since 1871. Middle outcome: <b class="mono">${usd(L.p50[L.p50.length - 1])}</b> left. ${L.safe_spend ? `Up to <b class="mono">${usd(L.safe_spend)}/month</b> lasted in 9 of 10 futures.` : ""}</p></div>` : `<p class="dim">Shows after the first check.</p>`}</div>
@@ -1035,12 +1115,35 @@ function goals() {
       <label class="f" for="wamt">Amount</label><input id="wamt" type="number" inputmode="decimal" min="0">
       <button class="btn alt" id="wgo" style="margin-top:12px">Request withdrawal</button>
       ${(ME.requests || []).length ? `<h3>Requests</h3><table><tbody>${ME.requests.map(r => `<tr><td class="dim">${esc(r.date)}</td><td class="r">${usd(r.amount)}</td><td><span class="tag wait">${esc(r.status)}</span></td></tr>`).join("")}</tbody></table>` : ""}</div>`;
+  whatIfWire();
   $("#psave").onclick = () => { const s = ME.settings = ME.settings || {}; s.paycheck = {on: $("#pon").checked, amount: +$("#pamt").value || 0, start: $("#pst").value.trim()};
     if (s.paycheck.on && !(s.paycheck.amount > 0 && /^\d{4}-\d{2}$/.test(s.paycheck.start))) { toast("Enter an amount and a month like 2040-07."); return; }
     logChange(s.paycheck.on ? `Paycheck on: ${usd(s.paycheck.amount)}/month from ${s.paycheck.start}` : "Paycheck off"); toast("Saved. Takes effect at the next check."); };
   $("#wgo").onclick = async () => { const a = +$("#wamt").value; if (!(a > 0)) { toast("Enter an amount."); return; }
     if (DB) { const {error} = await DB.from("requests").insert({kind: "withdraw", amount: a}); if (error) { toast(error.message); return; } }
     (ME.requests = ME.requests || []).unshift({date: today(), amount: a, status: DB ? "sent to us" : "demo only"}); logChange(`Requested withdrawal of ${usd(a)}`); goals(); toast(DB ? "Request sent. Practice money: nothing is actually paid out." : "Requested (demo only)."); };
+}
+// "what if" sliders: retire later, add more each month (same long-run return assumptions as the goal check)
+function whatIfCard() {
+  const q = ME.quiz || {}; if (!(q.born > 0) || !(q.retire > 0)) return "";
+  const m = mixFor(q); if (m.toRetire <= 0) return "";
+  return `<div class="card"><h2>What if...</h2>
+    <label class="f" for="wiy">Retire <b id="wiyv">at ${esc(q.retire)}</b></label><input id="wiy" type="range" min="-5" max="10" step="1" value="0" style="width:100%;accent-color:var(--cy)">
+    <label class="f" for="wim">Add <b id="wimv">${usd(+q.monthly || 0)}</b> a month</label><input id="wim" type="range" min="0" max="3000" step="25" value="${Math.min(3000, +q.monthly || 0)}" style="width:100%;accent-color:var(--cy)">
+    <p id="wiout" style="font-size:15px;margin:12px 0 0"></p>
+    <p class="note">In today's dollars, assuming stocks earn about 5% a year and bonds about 1.5% after inflation. Real results vary a lot.</p></div>`;
+}
+function whatIfWire() {
+  if (!$("#wiy")) return;
+  const q = ME.quiz, m = mixFor(q), d = P(), start = (d && d.plan && +d.plan.equity) || +(ME.funded || {}).amount || +q.amount || 0;
+  const draw = () => {
+    const dy = +$("#wiy").value, mo = +$("#wim").value, yrs = m.toRetire + dy;
+    const base = grow(start, +q.monthly || 0, m.toRetire, realReturn(m.stocks)), now = grow(start, mo, yrs, realReturn(m.stocks));
+    $("#wiyv").textContent = "at " + (+q.retire + dy); $("#wimv").textContent = usd(mo);
+    const diff = now - base;
+    $("#wiout").innerHTML = `At retirement you'd have about <b class="mono">${usd(now)}</b>${Math.abs(diff) >= 1 ? `, <b class="${diff > 0 ? "pos" : "neg"}">${diff > 0 ? "+" : "−"}${usd(Math.abs(diff))}</b> compared with your current plan` : ""}.${q.target > 0 ? ` Your goal is ${usd(q.target)}.` : ""}`;
+  };
+  $("#wiy").oninput = draw; $("#wim").oninput = draw; draw();
 }
 function documents() {
   const d = P(), own = !!(LIVE && LIVE.own), months = own ? [] : (d && d.months || []), years = own ? [] : (d && d.tax && d.tax.years || []), A = ME.agreed || {};
@@ -1126,6 +1229,7 @@ function help() {
     ["Can I take money out any time?", "Yes. Request it in Plan. There are no withdrawal fees; the bot sells what costs you the least tax."],
     ["Who holds my money?", "An independent brokerage, in an account in your name. We can trade it; we can't withdraw it to ourselves. Brokerage accounts are protected by SIPC up to its limits if the brokerage fails (not against market losses)."],
     ["Is this FDIC insured?", "No. Investments aren't bank deposits and can lose value."],
+    ["What does \"points\" mean?", "A point is one percentage point of your whole account. If your plan is 60% stocks and stocks grow to 70% of the account, they're 10 points over plan. Your bot only trades when a part is 10 or more points off, so small daily moves don't cause trades or taxes."],
     ["How do you choose the funds?", "Low-cost index funds covering the whole US market, the rest of the world, and high-quality bonds. Fund fees are about 0.03% to 0.05% a year."],
     ["How do I complain or report a problem?", "Contact support first. You can also contact your state securities regulator or the SEC."],
   ];

@@ -115,6 +115,28 @@ async def main():
         for href in links + ["legal/"]:
             r = await pg.request.get(B.split("#")[0] + href)
             assert r.ok and "Draft for the test version" in await r.text(), f"{href} should load and say it's a draft"
+        # a busier account: trades, a harvested loss, a market drop, and a plan set over a year ago
+        await pg.evaluate("""() => { const S = window.__mockDB(), port = S.portfolios.find(x => x.id === 'client_x'), sn = port.snapshot, day = new Date().toISOString().slice(0, 10);
+            sn.plan.status = 'done'; sn.plan.made = day + 'T07:16:00'; sn.plan.drift = {'US stocks': 2.4, 'World stocks': -1.1, 'Bonds': -1.3};
+            sn.trades = [{time: day + 'T07:16:00', side: 'sell', symbol: 'VXUS', shares: '20', price: '70', dollars: '1400', est_tax: '0', reason: 'Tax-loss harvest: down $600, swap to IXUS'},
+                         {time: day + 'T07:16:00', side: 'buy', symbol: 'IXUS', shares: '18', price: '77', dollars: '1400', est_tax: '0', reason: 'Tax-loss harvest: replaces VXUS (same kind of fund)'}];
+            sn.harvested_total = 600; sn.est_tax_total = 12.5; sn.account_type = 'taxable';
+            sn.growth = [{date: '2026-10-01', bot: 1, spy: 1}, {date: '2026-11-01', bot: 1.06, spy: 1.08}, {date: day, bot: 0.93, spy: 0.95}];
+            const r = S.client_data.find(x => x.user_id === port.client); r.data.plan.made = '2025-11-01';
+            localStorage.MOCKDB = JSON.stringify(S); }""")
+        await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1500)
+        main = await pg.inner_text("main")
+        for want in ("Markets are down", "Yearly check-in", "What your bot did", "Taxes and costs", "Tax savings so far"):
+            assert want in main, f"Home should show '{want}'"
+        await pg.screenshot(path=os.path.join(HERE, "phone_home_busy.png"), full_page=True)
+        await pg.click("#ck0"); await pg.wait_for_timeout(500)
+        assert "Yearly check-in" not in await pg.inner_text("main"), "check-in card should go away after 'Nothing changed'"
+        await pg.goto(B+"#activity"); await pg.wait_for_timeout(500); await pg.click("details.trade summary"); await pg.wait_for_timeout(200)
+        assert "lower your taxes" in await pg.inner_text("main"), "tapping a trade should explain why"
+        await pg.screenshot(path=os.path.join(HERE, "phone_activity_busy.png"), full_page=True)
+        await pg.goto(B+"#goals"); await pg.wait_for_timeout(500); await pg.fill("#wim", "500"); await pg.dispatch_event("#wim", "input")
+        assert "At retirement you'd have about" in await pg.inner_text("#wiout")
+        await pg.screenshot(path=os.path.join(HERE, "phone_goals_busy.png"), full_page=True)
         lp = await ctx.new_page(); await lp.goto(B.split("#")[0] + "legal/brochure.html"); await lp.screenshot(path=os.path.join(HERE, "phone_legal.png"), full_page=False); await lp.close()
         await pg.goto(B+"#settings"); await pg.wait_for_timeout(400); await pg.click("#out1"); await pg.wait_for_timeout(600)
         # --- a client's saved plan is their own data: a booby-trapped mix must not run code on the admin screen
