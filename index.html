@@ -71,6 +71,7 @@ details summary{cursor:pointer;font-weight:600;min-height:28px} details p,detail
 table{width:100%;border-collapse:collapse;font-size:14px} td,th{padding:9px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
 th{font:500 11px var(--mono);color:var(--faint);border-top:0} .r{text-align:right;font-family:var(--mono);white-space:nowrap}
 .note{font-size:13px;color:var(--faint);margin-top:10px}
+.legal h2{font-size:17px;margin:20px 0 6px} .legal h2:first-child{margin-top:0} .legal p{line-height:1.6}
 .msg{padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:rgba(59,227,212,.06);font-size:14px;margin:10px 0}
 .msg.warn{border-color:rgba(242,184,75,.45);background:rgba(242,184,75,.08)} .msg.bad{border-color:rgba(255,92,122,.45);background:rgba(255,92,122,.08)}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;justify-content:space-around;background:rgba(5,9,14,.96);border-top:1px solid var(--line);backdrop-filter:blur(8px);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
@@ -404,7 +405,7 @@ const CFG = {
   mode: "test",                                  // "demo" = no logins (this browser only); "test" = real logins, practice money; "live" = real money
   supabase: {url: "https://auuejxbdlpokmjyirtzc.supabase.co", key: "sb_publishable_HZ7bVmBxKPvsEOSHhnADrA_LP5-cWU8"},  // public by design
   firm: "Ballastline",
-  support: "Support email goes here",            // your real support address
+  support: "ballastline.app@gmail.com",           // shown in Help and the legal pages
   states: "Not yet registered in any state",     // where you're registered to advise
   fees: null,                                    // filled from the bot's billing settings (view/data.json)
 };
@@ -600,6 +601,76 @@ const DOCS = [
   ["edelivery", "Paperless delivery consent", "Statements, invoices, tax forms and notices come in this app and by email instead of by mail. You can ask for paper any time."],
 ];
 
+/* ======================================================= legal pages (test version). Drafts: the owners approve the wording; a lawyer reviews before real money. */
+const LEGAL_DATE = "December 13, 2026";
+function legalText() {
+  const F = esc(CFG.firm), mail = /@/.test(CFG.support) ? `<a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a>` : "the support address in Help";
+  return {
+    terms: {title: "Terms of use", lede: `These terms cover the test version of ${F}. By creating an account you agree to them. Please read them: they're short.`, sections: [
+      ["What this is", [`${F} is a test version of an investing app. It runs a <b>practice account with pretend money</b> and real market prices, so you can see how an automatic, age-based plan would behave.`,
+        `It does <b>not</b> open a real account, accept money, or buy or sell anything for you. Nothing in the app moves real money.`]],
+      ["Not investment advice", [`The plan, the trades and everything else in the app are an educational practice tool. They are not personal investment, tax or legal advice, and not an offer to buy or sell any investment.`,
+        `${F} is not registered as an investment adviser with the SEC or any state. Before you make real decisions with real money, talk to a licensed professional.`,
+        `Practice and back-tested results are not real results and don't predict what would happen to real money. See <a href="#disclosures">Disclosures</a>.`]],
+      ["Who can use it", [`You must be at least 18 and live in the United States. Give true information, keep one account per person, and keep your password and two-step code to yourself. Sign-ups may need an invite code.`]],
+      ["Your account", [`You can stop using the app and ask us to close your account any time (Settings, then Close account).`,
+        `This is a test. We may change, pause or end it, reset practice accounts, or close an account (for example if it's misused), at any time. We'll tell you in the app or by email when we can.`]],
+      ["Using it fairly", [`Don't try to get into other people's accounts or parts of the app you aren't allowed into, get around its security, overload it, copy it in bulk with automated tools, or use it to break any law.`]],
+      ["Emails", [`We send emails you need for your account: sign-up and sign-in messages, monthly practice statements, and notices about these terms. Trade emails and the weekly summary can be turned off or on in Settings.`]],
+      ["Prices and mistakes", [`Prices and market data come from outside providers and can be late or wrong. The app is new software: it can have bugs, make mistakes, or be unavailable.`]],
+      ["No promises, limited responsibility", [`The test version is provided "as is", without any promise that it's accurate, complete or always available.`,
+        `Because it uses pretend money, you agree not to rely on it for real financial decisions. To the fullest extent the law allows, ${F} and its owners are not responsible for any loss that comes from using it, including decisions you make with real money based on what you saw here.`]],
+      ["Ours and yours", [`The app, its name and its logo belong to ${F}. Your answers and information stay yours; you let us use them to run your practice account as described in the <a href="#privacy">Privacy policy</a>.`]],
+      ["If you become a real client later", [`Real accounts would need separate agreements (a client agreement, our firm brochure and a privacy notice) and only once ${F} is registered. Using the test version doesn't make you a client.`]],
+      ["Changes", [`We may update these terms. The date at the top shows the latest version, and we'll tell you in the app or by email about big changes. If you keep using the app after a change, the new terms apply.`]],
+      ["Law", [`These terms are governed by the laws of the State of California.`]],
+      ["Questions", [`Contact ${mail}.`]],
+    ]},
+    privacy: {title: "Privacy policy", lede: `What the test version of ${F} collects, why, who sees it, and how to see, change or delete it. We don't sell your information and we don't show ads.`, sections: [
+      ["What we collect", [`<b>Account:</b> your full legal name, email, the state you live in, and your password (stored only in scrambled form by our database provider; we can't see it). If you set up a two-step code, the setup for it.`,
+        `<b>Your answers:</b> the 17 questions, including your birth year, when you plan to retire, your goal, how much you have and plan to save, your income, debt, emergency savings and pension, your investing experience, the account type, and how you'd react to a market drop.`,
+        `<b>Agreements:</b> the boxes you check, the name you type to sign, and the dates.`,
+        `<b>Your practice account:</b> practice deposits, your plan, its trades, the trades you approve or decline, your settings, and a history of changes you make.`,
+        `<b>Requests:</b> things you send us in the app, like asking to close your account.`,
+        `<b>Technical:</b> the app keeps you signed in and remembers settings such as light or dark mode in your browser's storage. Our hosting and database providers keep standard logs, such as IP addresses and device type, for security. We don't use advertising or tracking cookies, or analytics tools.`]],
+      ["Why we use it", [`To run your practice account and its bot, build and update your plan, send the emails you need or chose, keep the app secure, fix problems, improve the app, and follow the law.`]],
+      ["Who sees it", [`<b>The owners of ${F}</b> and any admins they appoint, who need a two-step code to see client information.`,
+        `<b>Companies that run the app for us:</b> Supabase (database and sign-in), GitHub (hosts the app and runs the bots), Google (Gmail, which sends our emails), and an alert service that sends the owners status messages about the bots. They handle your information only to provide their service.`,
+        `Price data providers (such as Yahoo Finance and Alpaca) receive no information about you.`,
+        `We don't sell your information or share it for advertising. We'd disclose it only if the law requires it, to protect people or the app, or as part of a sale of the business (and we'd tell you first).`]],
+      ["How long we keep it", [`While your account is open. If you ask us to close it, we delete your information within 30 days, except anything the law requires us to keep, and backups and logs that expire on their own.`]],
+      ["Your choices", [`<b>See it:</b> Settings, then Download my data.`,
+        `<b>Change it:</b> Settings, then Retake the risk questions, or contact us to fix anything else.`,
+        `<b>Delete it:</b> Settings, then Close account.`,
+        `<b>Emails:</b> turn trade emails and the weekly summary on or off in Settings.`,
+        `We honor these requests wherever you live.`]],
+      ["Keeping it safe", [`Connections are encrypted, the database only lets each client see their own information, and staff need a two-step code. No system is perfectly secure. If your information is ever exposed, we'll tell you as soon as we can, and within 30 days.`]],
+      ["Children", [`The app isn't for anyone under 18. If we learn we have a child's information, we delete it.`]],
+      ["Changes", [`If we change this policy, we'll update the date at the top and tell you in the app or by email about big changes.`]],
+      ["Questions", [`Contact ${mail}.`]],
+    ]},
+    disclosures: {title: "Disclosures", lede: `Important things to know about the test version of ${F}.`, sections: [
+      ["Test version, practice money", [`${F} is a test version. It is <b>not registered as an investment adviser</b> with the SEC or any state, does not open accounts or accept money, and does not buy or sell anything for anyone. Nothing here is investment advice or an offer to buy or sell any investment.`]],
+      ["Practice and back-tested results", [`Practice results use pretend money with real prices. Back-tested results show how rules would have done on past data. Both are hypothetical: no real money was invested, the rules were chosen knowing how history turned out, and they may leave out costs, taxes, fees and trading problems a real account would have. Real results would differ and could be worse.`,
+        `Past results, whether real, practice or back-tested, don't guarantee future results.`]],
+      ["Comparisons", [`Comparisons with the S&P 500 or a target-date fund are shown only for context. You can't invest directly in an index, and a comparison over a short period says little about the future. Nothing here claims ${F} does better than the market.`]],
+      ["Fees", [`Fees shown in the app are planned, not charged. The test version is free.`]],
+      ["Investing risks", [`Investing involves risk, including losing money. Stocks can fall a lot and take years to recover. Bonds lose value when interest rates rise, and their issuers can fail to pay. International investments add currency and political risk. Rebalancing, tax-aware selling and an age-based mix don't guarantee a profit or protect against loss.`,
+        `Tax amounts in the app are estimates, not tax advice.`]],
+      ["Automated tool", [`The bot is software. It can make mistakes, use late or wrong prices, or be unavailable.`]],
+      ["Not insured", [`Investments are not FDIC insured, not bank guaranteed, and can lose value.`]],
+      ["Questions or complaints", [`Contact ${mail}. You can also contact your state securities regulator or the SEC.`]],
+    ]},
+  };
+}
+function legalPage(kind) {
+  const L = legalText()[kind];
+  $("#view").innerHTML = `<h1>${esc(L.title)}</h1><p class="lede">${L.lede}</p><p class="note" style="margin-top:-4px">Last updated ${LEGAL_DATE}. Test version.</p>
+    <div class="card legal">${L.sections.map(([h, ps]) => `<h2>${esc(h)}</h2>${ps.map(p => `<p>${p}</p>`).join("")}`).join("")}</div>
+    <p class="note">Also see: ${[["terms", "Terms of use"], ["privacy", "Privacy policy"], ["disclosures", "Disclosures"]].filter(([k]) => k !== kind).map(([k, t]) => `<a href="#${k}">${t}</a>`).join(" · ")}</p>`;
+}
+const terms = () => legalPage("terms"), privacy = () => legalPage("privacy"), disclosures = () => legalPage("disclosures");
+
 function welcome() {
   const f = CFG.fees, P = DEMO && DEMO.d, LIVE = DEMO;
   $("#view").innerHTML = `
@@ -642,21 +713,23 @@ function signup() {
       <label class="f" for="st">State you live in</label><input id="st" type="text" autocomplete="address-level1" required value="${esc(pr.state || "")}">
       ${DB ? `<label class="f" for="pw">Password (at least 10 characters)</label><input id="pw" type="password" autocomplete="new-password" minlength="10" required>
       <label class="f" for="inv">Invite code <span class="dim" style="font-weight:400">(if you were given one)</span></label><input id="inv" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32">` : ""}
+      <label class="check" style="margin-top:14px"><input type="checkbox" id="tos" ${pr.terms ? "checked" : ""}> <span>I'm 18 or older and I agree to the <a href="#terms" target="_blank" rel="noopener">Terms of use</a> and <a href="#privacy" target="_blank" rel="noopener">Privacy policy</a>.</span></label>
       <p class="note">${DB ? "We'll email you a link to confirm it's you. You can add a two-step code in Settings (required for staff)." : "The demo keeps everything in this browser only."}</p>
       <div style="margin-top:14px"><button class="btn go full" type="submit" id="go">Continue</button></div>
       ${DB ? `<p class="note" style="text-align:center">Already have an account? <a href="#signin">Sign in</a></p>` : ""}</form>`;
   $("#f").onsubmit = async e => { e.preventDefault();
     const nm = $("#nm").value.trim(), em = $("#em").value.trim(), st = $("#st").value.trim();
     if (!nm || !/^\S+@\S+\.\S+$/.test(em) || !st) { toast("Fill in your name, a valid email and your state."); return; }
-    if (!DB) { ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); save(); location.hash = "#quiz/0"; return; }
+    if (!$("#tos").checked) { toast("Check the box to agree to the terms of use and privacy policy."); return; }
+    if (!DB) { ME.profile = {name: nm, email: em, state: st, created: today(), terms: LEGAL_DATE}; logChange("Created account"); save(); location.hash = "#quiz/0"; return; }
     const pw = $("#pw").value; if (pw.length < 10) { toast("Use a password of at least 10 characters."); return; }
     $("#go").disabled = true;
     const inv = ($("#inv").value || "").trim().toUpperCase();
-    const {data, error} = await DB.auth.signUp({email: em, password: pw, options: {data: {full_name: nm, state: st, invite: inv}, emailRedirectTo: location.origin + location.pathname}});
+    const {data, error} = await DB.auth.signUp({email: em, password: pw, options: {data: {full_name: nm, state: st, invite: inv, terms: LEGAL_DATE}, emailRedirectTo: location.origin + location.pathname}});
     $("#go").disabled = false;
     if (error) { toast(/database error saving new user/i.test(error.message) ? (inv ? "That invite code didn't work. Check it, or ask for a new one." : "Sign-ups need an invite code right now. Enter the code you were given.") : error.message); return; }
     if (!data.session) { $("#view").innerHTML = `<h1>Check your email</h1><p class="lede">We sent a confirmation link to <b>${esc(em)}</b>. Open it on this device to finish signing up.</p><a class="btn alt" href="#signin">Back to sign in</a>`; return; }
-    await afterSignIn(); ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); location.hash = "#quiz/0"; };
+    await afterSignIn(); ME.profile = {name: nm, email: em, state: st, created: today(), terms: LEGAL_DATE}; logChange("Created account"); location.hash = "#quiz/0"; };
 }
 function signin() {
   if (!DB) { if (ME.profile) location.hash = "#home"; else $("#view").innerHTML = `<h1>Sign in</h1><p class="lede">In the demo there are no passwords: your account lives in this browser.</p><a class="btn go" href="#signup">Create account</a>`; return; }
@@ -1013,7 +1086,8 @@ function help() {
   ];
   $("#view").innerHTML = `<h1>Help</h1><div class="card">${QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
     <div class="card"><h2>Contact</h2><p class="dim">${esc(CFG.support)}</p></div>
-    <div class="card"><h2>Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p></div>`;
+    <div class="card"><h2>Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p>
+      <p class="note"><a href="#disclosures">All disclosures</a> · <a href="#privacy">Privacy policy</a> · <a href="#terms">Terms of use</a></p></div>`;
 }
 function approve() {
   const p = P() && P().plan;
@@ -1349,17 +1423,17 @@ function drawReturns(g, selected) {
 }
 
 function siteFooter() {
-  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#help">Help</a><a href="#help">Disclosures</a><a href="#help">Privacy</a><a href="view/">Live practice portfolio</a></nav>
+  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#help">Help</a><a href="#disclosures">Disclosures</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="view/">Live practice portfolio</a></nav>
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
-const ROUTES = {welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve};
+const ROUTES = {welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve, terms, privacy, disclosures};
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 function route() {
   let h = location.hash.slice(1); if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
   const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin"];
-  const open = ["welcome", "signup", "signin", "reset", "help"];
+  const open = ["welcome", "signup", "signin", "reset", "help", "terms", "privacy", "disclosures"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;
@@ -1371,9 +1445,9 @@ function route() {
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
   Promise.resolve((ROUTES[r] || welcome)(arg)).then(() => {
-    if (["welcome", "signup", "signin", "reset", "help"].includes(r) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
+    if (["welcome", "signup", "signin", "reset", "help", "terms", "privacy", "disclosures"].includes(r) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
-  document.title = ({welcome: "", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
+  document.title = ({welcome: "", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account", terms: "Terms of use", privacy: "Privacy policy", disclosures: "Disclosures"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account", terms: "Terms of use", privacy: "Privacy policy", disclosures: "Disclosures"}[r] + " · ") : "") + "Ballastline";
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);

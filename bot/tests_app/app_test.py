@@ -49,6 +49,17 @@ async def main():
         # --- owner signs up, two-step, admin
         await pg.click("text=Get started"); await pg.wait_for_timeout(300)
         await pg.fill("#nm","Sam Owner"); await pg.fill("#em","electrichockey10@gmail.com"); await pg.fill("#st","California"); await pg.fill("#pw","correcthorse1")
+        # --- legal pages open without signing in; sign-up refuses until the terms box is checked
+        for page, head in (("terms", "Terms of use"), ("privacy", "Privacy policy"), ("disclosures", "Disclosures")):
+            await pg.goto(B+"#"+page); await pg.wait_for_timeout(400)
+            h1 = await pg.inner_text("h1"); n = await pg.evaluate("document.querySelectorAll('.legal h2').length")
+            print("LEGAL:", page, h1, n, "sections, footer:", await pg.evaluate("!!document.querySelector('footer.site a[href=\"#terms\"]')")); assert h1 == head and n >= 5
+        await pg.goto(B+"#signup"); await pg.wait_for_timeout(400)
+        await pg.fill("#nm","Sam Owner"); await pg.fill("#em","electrichockey10@gmail.com"); await pg.fill("#st","California"); await pg.fill("#pw","correcthorse1")
+        await pg.click("#go"); await pg.wait_for_timeout(400)
+        print("NO TERMS TOAST:", await pg.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"))
+        assert "#signup" in pg.url
+        await pg.check("#tos")
         await pg.click("#go"); await pg.wait_for_timeout(600)
         await pg.goto(B+"#code"); await pg.wait_for_timeout(700); await pg.fill("#c","123456"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(1000)
         await pg.goto(B+"#admin"); await pg.wait_for_timeout(1200); await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
@@ -70,6 +81,7 @@ async def main():
         # --- client: no code refused, with code ok
         await pg.goto(B+"#signup"); await pg.wait_for_timeout(400)
         await pg.fill("#nm","Jake Client"); await pg.fill("#em","jake@x.com"); await pg.fill("#st","Texas"); await pg.fill("#pw","correcthorse1")
+        await pg.check("#tos")
         await pg.click("#go"); await pg.wait_for_timeout(500)
         print("NO CODE TOAST:", await pg.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"))
         await pg.fill("#inv", code.lower()); await pg.click("#go"); await pg.wait_for_timeout(900)
