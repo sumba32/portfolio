@@ -1,0 +1,35 @@
+/* Ballastline legal documents: plain, readable pages that print cleanly. */
+:root{--bg:#F6FAFA;--paper:#FFFFFF;--ink:#13232A;--dim:#4F6469;--line:#D5E3E4;--accent:#0B7F77;--warn-bg:#FFF6E0;--warn-ink:#6B4A00;--warn-line:#F0D38A;
+  --head:"Bahnschrift","DIN Alternate","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#05090E;--paper:#0B131B;--ink:#E6F3F2;--dim:#93A9AC;--line:rgba(70,220,210,.18);--accent:#3BE3D4;--warn-bg:#2A2108;--warn-ink:#F6D58A;--warn-line:rgba(242,184,75,.4)}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+.top{max-width:760px;margin:0 auto;padding:16px 20px 0;display:flex;align-items:center;gap:12px}
+.brand{font:600 18px var(--head);color:var(--accent);text-decoration:none}
+.top .back{margin-left:auto;font-size:15px}
+main{max-width:760px;margin:12px auto 0;padding:24px 20px 28px;background:var(--paper);border:1px solid var(--line);border-radius:14px}
+@media (max-width:800px){main{border-radius:0;border-left:0;border-right:0}}
+h1{font:600 clamp(28px,6vw,38px)/1.15 var(--head);margin:8px 0 4px;letter-spacing:-.01em}
+h2{font:600 21px/1.3 var(--head);margin:30px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font:600 17px/1.35 var(--head);margin:20px 0 6px}
+p,ul,ol{margin:0 0 14px} li{margin:0 0 6px} ul,ol{padding-left:22px}
+a{color:var(--accent);text-underline-offset:2px}
+.meta{color:var(--dim);font-size:15px;margin-bottom:18px}
+.draft{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);border-radius:10px;padding:12px 14px;font-size:15px;line-height:1.5}
+.note{color:var(--dim);font-size:15px}
+.ask{border-left:3px solid var(--accent);padding:6px 0 6px 14px;margin:0 0 14px}
+.ask b{display:block;font-family:var(--head);font-weight:600}
+.blank{background:rgba(11,127,119,.08);border:1px dashed var(--line);border-radius:4px;padding:0 4px;color:var(--dim);font-size:.95em}
+table{border-collapse:collapse;width:100%;margin:0 0 16px;font-size:15.5px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-family:var(--head);font-weight:600;background:rgba(11,127,119,.06)}
+.toc{columns:2 220px;column-gap:28px;padding-left:20px}
+.doclist{list-style:none;padding:0}
+.doclist li{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.doclist a{font:600 18px var(--head);text-decoration:none}
+.doclist span{display:block;color:var(--dim);font-size:15px;margin-top:2px}
+footer{max-width:760px;margin:0 auto;padding:18px 20px 40px;color:var(--dim);font-size:14px}
+footer nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:10px}
+@media print{body{background:#fff;color:#000;font-size:12pt}.top,footer nav{display:none}main{border:0;padding:0;max-width:none}a{color:#000}
+  .draft{border:1px solid #999;background:#fff;color:#000}h2{break-after:avoid}}
