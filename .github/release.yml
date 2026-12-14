@@ -1,0 +1,13 @@
+# How GitHub groups the weekly release notes (Releases → Draft a new release → Generate release notes).
+changelog:
+  exclude:
+    labels: [ignore-for-release]
+  categories:
+    - title: What clients will notice
+      labels: [client-facing]
+    - title: New and improved
+      labels: [enhancement]
+    - title: Fixes
+      labels: [bug, incident]
+    - title: Under the hood
+      labels: ["*"]

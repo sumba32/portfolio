@@ -1,0 +1,12 @@
+# Keeps the building blocks up to date. Each week, GitHub opens a pull request when a newer, safer version exists;
+# the tests check it and it merges by itself like any other change.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    labels: [dependencies]
+  - package-ecosystem: pip
+    directory: /bot
+    schedule: { interval: weekly, day: monday }
+    labels: [dependencies]

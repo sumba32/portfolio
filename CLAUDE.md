@@ -43,7 +43,9 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `.github/workflows/checks.yml` | Runs both tests on every pull request and after every merge. |
 | `.github/workflows/auto-merge.yml` | Turns on auto-merge for every ready (non-draft) pull request. |
 | `.github/workflows/owner-alerts.yml` | Labels pull requests that need an owner (`owner-action`) and pings their phones. |
-| `.github/ISSUE_TEMPLATE/` | Bug, feature and quick-idea forms for new issues. |
+| `.github/ISSUE_TEMPLATE/` | Bug, feature, quick-idea and incident-report forms for new issues. |
+| `.github/release.yml`, `.github/dependabot.yml` | How weekly release notes are grouped; weekly updates of building blocks. |
+| `DECISIONS.md`, `SECURITY.md` | Owners' decisions (don't undo without asking); how to report a security problem. |
 | `.github/workflows/keep-current.yml` | Brings waiting pull requests up to date with `main` so they're retested. |
 
 ## Key facts
@@ -126,6 +128,14 @@ Whoever didn't write a pull request reviews it: Claude reviews Codex's, and Code
 - **Asking the owners.** Anything an owner must do (SQL, a secret, a decision) goes under "What the owners need to do"
   in the pull request. `owner-alerts.yml` then labels it `owner-action` and pings their phones. Write "Nothing." when
   nothing is needed, so they aren't pinged for no reason.
+- **Decisions.** `DECISIONS.md` lists choices the owners made. Don't undo one without asking; add a line when the
+  owners decide something new.
+- **Incidents.** If clients were affected, after it's fixed open an "Incident report" issue (blameless: what
+  happened and how to prevent it, never who), and turn each prevention step into its own issue.
+- **Releases.** Every Friday an owner publishes a release (Releases → Draft a new release → tag like `v2026.12.18`
+  → Generate release notes). Label pull requests well, because that's how the notes get grouped.
+- **Updates.** Dependabot opens weekly pull requests for newer versions of the building blocks; they're tested and
+  merge like anything else. If one breaks the tests, leave it closed and say why.
 - **Don't pull the rug out.** Before renaming or removing anything (a function, a button id, a database column, a
   setting), search the whole repo for every use and update them in the same pull request. Prefer adding the new
   thing and keeping the old one working over deleting it.
