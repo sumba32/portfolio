@@ -68,6 +68,8 @@ async def main():
         print("TERM:", (await pg.inner_text("#out"))[-260:].replace("\n"," | "))
         await pg.screenshot(path=os.path.join(HERE, "admin1.png"), full_page=True)
         await pg.evaluate("const S=window.__mockDB(); S.session=null; localStorage.MOCKDB=JSON.stringify(S)"); await pg.goto(B+"#welcome"); await pg.reload(); await pg.wait_for_timeout(800)
+        await pg.goto(B+"#status"); await pg.wait_for_timeout(500)
+        assert "Example practice portfolio" in await pg.inner_text("main"), "status page should work signed out"
         # --- plan preview: answer the questions and see the plan with no account
         await pg.goto(B+"#quiz/0"); await pg.wait_for_timeout(400)
         A={"born":"1990","retire":"65","goal":"retire","amount":"20000","monthly":"500","target":"900000","lump":"never","share":"half","pension":"half","emergency":"yes","debt":"no","income":"steady","drop":"hold","past":"held","swing":"growth","experience":"some","account":"roth"}
@@ -141,6 +143,8 @@ async def main():
         await pg.goto(B+"#activity"); await pg.wait_for_timeout(500); await pg.click("details.trade summary"); await pg.wait_for_timeout(200)
         assert "lower your taxes" in await pg.inner_text("main"), "tapping a trade should explain why"
         await pg.screenshot(path=os.path.join(HERE, "phone_activity_busy.png"), full_page=True)
+        await pg.goto(B+"#status"); await pg.wait_for_timeout(500)
+        assert "Your bot" in await pg.inner_text("main"); await pg.screenshot(path=os.path.join(HERE, "phone_status.png"), full_page=True)
         await pg.goto(B+"#goals"); await pg.wait_for_timeout(500); await pg.fill("#wim", "500"); await pg.dispatch_event("#wim", "input")
         assert "At retirement you'd have about" in await pg.inner_text("#wiout")
         await pg.screenshot(path=os.path.join(HERE, "phone_goals_busy.png"), full_page=True)
@@ -168,6 +172,12 @@ async def main():
         print("CMDS:", await pg.evaluate("window.__mockDB().commands.map(c=>c.portfolio_id+' '+c.action+' '+(c.value||'')).join(', ')"))
         print("ALERTS CARD:", (await pg.inner_text("#alerts"))[:200].replace("\n"," | "))
         await pg.screenshot(path=os.path.join(HERE, "admin2.png"), full_page=True)
+        await pg.evaluate("""async () => { const S = window.__mockDB(), port = S.portfolios.find(x => x.id === 'client_x'); port.snapshot.plan.status = 'pending approval'; port.snapshot.plan.made = '2026-01-01T07:16:00'; localStorage.MOCKDB = JSON.stringify(S); }""")
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        needs = await pg.inner_text("#needs")
+        assert "waiting for their OK" in needs, "a client waiting on approval should show under Needs you"; print("NEEDS:", needs[:300].replace("\n"," | "))
+        assert "Needs you" in needs
+        await pg.locator("#needs").screenshot(path=os.path.join(HERE, "admin_needs.png"))
         print("ERRORS:", errs)
         await b.close()
 try:
