@@ -1,0 +1,95 @@
+# Ballastline team playbook
+
+How Sam, Ethan and the AIs work together. New here? Start with [Ethan's setup guide](ETHAN_SETUP.md).
+
+## The team
+
+| Who | Does |
+|---|---|
+| Sam | Decides what's next. Runs SQL, adds secrets. Money and legal calls. |
+| Ethan | Decides what's next. Leads his own projects (below). |
+| Ethan's Claude | Big, long jobs (his plan has 5x the usage). Also runs `@claude` in GitHub. |
+| Sam's Claude | Money, the bot, the database, security, quick fixes. |
+| Codex | Looks and wording. Reviews Claude's work. |
+
+## Issues in one minute
+
+An **issue** is a to-do card on GitHub. One card = one task, with a number like #48.
+
+| To | Do |
+|---|---|
+| See all the cards | [Issues tab](https://github.com/sumba32/portfolio/issues) |
+| Make a card | **Issues** → **New issue** → pick a form. Or just tell any AI: "Make an issue for ____." |
+| Get it done | Tell an AI: "Work on issue #48." |
+| See where it's at | Open the card. The AI comments as it works. |
+| Know it's done | The card closes by itself when the change goes live. |
+
+**Don't want to touch GitHub?** Skip it. Tell your Claude what you want in plain words. It makes the card, does the work, and the card closes itself.
+
+## How a change goes live
+
+You ask, the AI builds, a robot checks, it goes live. You don't click anything.
+
+1. **You ask.** Tell an AI what you want, in plain words.
+2. **The AI builds it on the side.** Clients can't see it yet. (GitHub calls this a "pull request": a proposed change.)
+3. **A robot tests it.** About 2 minutes. If anything breaks, nothing goes live.
+4. **It goes live by itself.** About 3 minutes later. Your phone pings "update is live."
+
+**The only time you act:** your phone pings that a change *needs you* (for example: paste something into Supabase).
+
+**Didn't like what went live?** Tell your Claude "undo the last change."
+
+## Weekly routine
+
+- **Monday, 20 min:** pick this week's issues together.
+- **Friday:** Ethan tests the app on his phone. Sam clicks **Releases** → **Draft a new release** → **Generate release notes**.
+
+## Sam's to-do
+
+- [ ] Add Ethan: repo **Settings** → **Collaborators** → **Add people**.
+- [ ] Install the Claude app: github.com/apps/claude → **Install** → only **portfolio**.
+- [ ] With Ethan: paste his `@claude` key into **Settings** → **Secrets and variables** → **Actions** as `CLAUDE_CODE_OAUTH_TOKEN`.
+- [ ] Codex: chatgpt.com/codex → **Settings** → **Code review** → on for portfolio → **Automatic reviews** on.
+- [ ] Phone: GitHub app + ntfy app. Add the ntfy topic as secret `PORTFOLIO_NTFY_TOPIC`.
+- [ ] In the Ballastline app: make Ethan an admin (**Admin** → **More tools** → **Team**).
+- [ ] Calendar reminders for when the 2 GitHub tokens expire.
+
+## Ethan's projects
+
+His to own, with his Claude doing the building. Pick one to start.
+
+| Project | What it is | Issue |
+|---|---|---|
+| Phone notifications | Notifications for clients, no App Store needed | [#53](https://github.com/sumba32/portfolio/issues/53) |
+| Learn section | Short, friendly money lessons in the app | [#48](https://github.com/sumba32/portfolio/issues/48) |
+| Brand and launch | Logo polish, socials, a waitlist page | [#49](https://github.com/sumba32/portfolio/issues/49) |
+| Goals and milestones | Progress rings, milestone moments, a yearly recap | [#50](https://github.com/sumba32/portfolio/issues/50) |
+| Tester program | Who gets in, welcome message, feedback | [#51](https://github.com/sumba32/portfolio/issues/51) |
+
+All follow the same rules: no return promises, and money or legal calls are made together.
+
+## If something breaks
+
+| You see | Do |
+|---|---|
+| App looks wrong after an update | Tell your Claude "undo the last change", or open the last merged pull request → **Revert**. |
+| "This branch is out-of-date" | Click **Update branch**. |
+| Not sure, something's urgent | Ballastline app: **Admin** → **Pause all trading**. |
+
+## Rules
+
+- Never paste a password or key into any AI chat.
+- Practice money only.
+- Fees, legal and client emails: decide together.
+- Nobody turns off the tests.
+
+## Later: make Ethan a full owner
+
+A personal repo can't have two owners. Moving it into a free GitHub organization fixes that, but changes the app's web address, so do it on a weekend with Sam's Claude ([issue #46](https://github.com/sumba32/portfolio/issues/46)).
+
+## Links
+
+- App: https://sumba32.github.io/portfolio/
+- Project: https://github.com/sumba32/portfolio
+- Changes waiting or live: https://github.com/sumba32/portfolio/pulls
+- Rules every AI follows: [CLAUDE.md](../CLAUDE.md)
