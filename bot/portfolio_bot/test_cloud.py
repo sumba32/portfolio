@@ -84,3 +84,40 @@ class Commands(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PretendClientsAnswer(unittest.TestCase):
+    """Test clients approve or decline waiting trades by themselves, like people would."""
+    def plan(self, made, orders=None, status="pending approval", day="2026-12-14"):
+        return {"status": status, "date": day, "made": made, "orders": orders or [{"side": "buy", "symbol": "VTI"}]}
+
+    def test_waits_before_answering(self):
+        from datetime import datetime
+        from portfolio_bot import cloud_sync as CS
+        now = datetime(2026, 12, 14, 7, 30)
+        self.assertIsNone(CS.test_client_answer("test_steady_midcareer", self.plan("2026-12-14T07:20:00"), now))
+
+    def test_answers_and_stays_consistent(self):
+        from datetime import datetime
+        from portfolio_bot import cloud_sync as CS
+        now = datetime(2026, 12, 14, 8, 0)
+        a = CS.test_client_answer("test_steady_midcareer", self.plan("2026-12-14T07:20:00"), now)
+        self.assertIn(a, ("approve", "reject", None))
+        self.assertEqual(a, CS.test_client_answer("test_steady_midcareer", self.plan("2026-12-14T07:20:00"), now))
+
+    def test_never_touches_real_clients_or_finished_plans(self):
+        from datetime import datetime
+        from portfolio_bot import cloud_sync as CS
+        now = datetime(2026, 12, 14, 9, 0)
+        self.assertIsNone(CS.test_client_answer("client_abcdef123456", self.plan("2026-12-14T07:20:00"), now))
+        self.assertIsNone(CS.test_client_answer("test_steady_midcareer", self.plan("2026-12-14T07:20:00", status="approved"), now))
+
+    def test_mix_of_answers_across_days(self):
+        from datetime import datetime, timedelta
+        from portfolio_bot import cloud_sync as CS
+        got = []
+        for i in range(60):
+            d = (datetime(2027, 1, 1) + timedelta(days=i)).date().isoformat()
+            got.append(CS.test_client_answer("test_nervous_beginner", self.plan(d + "T07:20:00", day=d), datetime.fromisoformat(d + "T09:00:00")))
+        self.assertIn("approve", got)
+        self.assertIn("reject", got)

@@ -200,6 +200,38 @@ TEST_CLIENTS = [
 ]
 
 
+# How each pretend client answers "Trades are waiting for your OK" (chance to approve, chance to decline; the rest
+# never answer that day, like a busy person). They answer at least 20 minutes after the plan is made, like a real person.
+TEST_HABITS = {
+    "steady_midcareer": (0.90, 0.05),
+    "nervous_beginner": (0.55, 0.35),
+    "house_soon": (0.80, 0.10),
+    "debt_no_savings": (0.60, 0.10),
+    "near_retirement": (0.85, 0.10),
+    "older_retiree": (0.75, 0.15),
+}
+TEST_ANSWER_AFTER_MIN = 20
+
+
+def test_client_answer(name, plan, now):
+    """What a pretend client does about a waiting plan right now: "approve", "reject" or None (not yet / never today).
+    Same answer every time for the same client and day, so reruns don't flip it."""
+    import hashlib
+    if not name.startswith(TEST_PREFIX) or (plan or {}).get("status") != "pending approval":
+        return None
+    try:
+        made = datetime.fromisoformat(plan.get("made", ""))
+    except ValueError:
+        return None
+    if (now - made).total_seconds() < TEST_ANSWER_AFTER_MIN * 60:
+        return None
+    ok, no = TEST_HABITS.get(name[len(TEST_PREFIX):], (0.85, 0.10))
+    roll = int(hashlib.sha256(f"{name}|{plan.get('date')}".encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
+    if any(o.get("side") == "sell" for o in plan.get("orders") or []):
+        ok -= 0.15                                           # people hesitate a bit more when something gets sold
+    return "approve" if roll < ok else "reject" if roll < ok + no else None
+
+
 def test_profiles():
     d = os.path.join(PD.HERE, "profiles")
     return sorted(f[:-5] for f in os.listdir(d) if f.startswith(TEST_PREFIX) and f.endswith(".json")) if os.path.isdir(d) else []
