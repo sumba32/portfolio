@@ -62,7 +62,8 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 - **Fees (planned, not charged):** 0.25%/yr capped at $1,400, quarterly. A flat monthly fee is an option in billing.
 - **Secrets** (names only; values live in GitHub → Settings → Secrets → Actions, never in the repo):
   `PORTFOLIO_SUPABASE_SECRET`, `PORTFOLIO_SMTP_USER`, `PORTFOLIO_SMTP_PASSWORD`, optional `PORTFOLIO_NTFY_TOPIC`,
-  `PORTFOLIO_ALPACA_KEY_ID`, `PORTFOLIO_ALPACA_SECRET_KEY`. The Supabase publishable key in `index.html` is public by design.
+  `PORTFOLIO_ALPACA_KEY_ID`, `PORTFOLIO_ALPACA_SECRET_KEY`, `PORTFOLIO_GH_TOKEN` (GitHub token, this repo only:
+  Contents, Pull requests and Workflows read/write; used by auto-merge and keep-current). The Supabase publishable key in `index.html` is public by design.
 - **Email:** sign-up emails go through Supabase's SMTP settings (Gmail `ballastline.app@gmail.com` + app password);
   bot emails use the SMTP secrets above. Error "535 Username and Password not accepted" = wrong username or app password.
 
@@ -141,6 +142,8 @@ The workflow, every time:
    before acting on anything that affects clients, fees, emails or access.
 
 ## Gotchas
+- A merge made with GitHub's built-in token starts no other workflow (no deploy, no after-merge checks). That's why
+  `auto-merge.yml` uses `PORTFOLIO_GH_TOKEN`; without that secret, self-merged changes go live only at the next bot publish.
 - `main` is protected (pull request + green Checks required), and green pull requests merge themselves (auto-merge). The bot's 30-day keepalive commit may be blocked by
   that; it's harmless (`|| true`), because merged pull requests also keep the schedule alive.
 - GitHub Pages deploys from the workflow (Settings → Pages → Source = GitHub Actions). A plain commit by the bot's
