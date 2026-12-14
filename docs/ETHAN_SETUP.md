@@ -1,0 +1,54 @@
+# Ethan's setup guide
+
+About 20 minutes, one time. Then see the [team playbook](PLAYBOOK.md).
+
+## 1. Accept the invite
+
+Sam adds you on GitHub. Open the email from GitHub (or https://github.com/notifications) and click **Accept invitation**.
+
+## 2. Get Claude Code
+
+1. Download the Claude app from https://claude.ai/download and sign in with your $100 account.
+   (Or use https://claude.ai/code in a browser.)
+2. Open the **Code** tab, connect GitHub, and allow **sumba32/portfolio** only.
+
+## 3. Make the @claude key (do this with Sam)
+
+Your plan runs `@claude` for the team.
+
+1. Open a terminal. Windows: press the Windows key, type **PowerShell**, press Enter. Mac: press Cmd + Space, type **Terminal**, press Enter.
+2. Paste this, press Enter, and wait until it finishes:
+   - Windows: `irm https://claude.ai/install.ps1 | iex`
+   - Mac: `curl -fsSL https://claude.ai/install.sh | bash`
+3. Open a new terminal window. Type `claude setup-token`, press Enter, and approve in the browser.
+4. Copy the long key it shows. Don't text or email it.
+5. Sitting with Sam (or on a screen share), paste it into his GitHub: **portfolio** → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**. Name: `CLAUDE_CODE_OAUTH_TOKEN`. Paste, then **Add secret**.
+6. Test it: comment `@claude hi` on any issue. It replies within a couple of minutes.
+
+## 4. Start working
+
+Open the **Code** tab on the portfolio repo and paste:
+
+> Read CLAUDE.md. You're Ethan's Claude Code (branches `claude-partner/...`). You take the bigger, longer jobs. Suggest the most important open issue for you and wait for my OK.
+
+## 5. Phone
+
+- [ ] **GitHub** app: sign in, turn on notifications for **portfolio**.
+- [ ] **ntfy** app: subscribe to the topic name Sam texts you.
+
+## Every day
+
+| To | Do |
+|---|---|
+| Work | Tell your Claude: "Read the guide, then work on issue #__." |
+| Report a bug or idea | GitHub → **Issues** → **New issue** → pick a form |
+| Get a quick fix | Comment on the issue: `@claude please do this` |
+| Know when you're needed | You get a ping, and the pull request is labeled `owner-action` |
+
+Your projects are listed in the [playbook](PLAYBOOK.md#ethans-projects).
+
+## Rules
+
+- Never paste a password or key into any chat.
+- Practice money only.
+- Fees, legal and client emails: decide with Sam first.
