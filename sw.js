@@ -1,6 +1,6 @@
 // Network first, so the app always shows the newest version. Only this site's own files are saved for offline use:
 // sign-in and account data from the database are never stored on the device.
-const C = "pf-v20";
+const C = "pf-v21";
 self.addEventListener("install", e => { self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

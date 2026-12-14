@@ -309,6 +309,11 @@ def plan(profile, positions, cash, prices, lots, history, today, prev_prices=Non
     if out_of_band:
         p.notes.append("Rebalancing: " + ", ".join(f"{c} {d:+.1f} pts" for c, d in out_of_band.items()) + f" (limit {band:g})")
         targets = {c: total * spec["target"] / 100 for c, spec in profile["classes"].items()}
+        # Settings -> Taxes: "most taxable gain per year". Sales that would go past it are held back; spare cash and
+        # new deposits fix the drift instead. Sales at a loss are always fine.
+        gain_cap = float(rules.get("max_gain_per_year", 0) or 0) if taxable else 0.0
+        gain_room = gain_cap - float(rules.get("gain_so_far", 0) or 0)
+        held_back = 0.0
         # sells: overweight classes, newest-funded fund last... sell from the fund with the smallest tax hit
         for c, spec in profile["classes"].items():
             excess = sim_vals[c] - targets[c]
@@ -322,6 +327,16 @@ def plan(profile, positions, cash, prices, lots, history, today, prev_prices=Non
                 dollars = min(have, excess)
                 qty = sim_pos[s] if dollars >= have - 0.01 else dollars / prices[s]
                 gain, tax = fifo_sell(sim_lots, s, qty, prices[s], today, rates) if taxable else (0.0, 0.0)
+                if gain_cap and gain > 0 and gain > gain_room:
+                    keep_share = max(0.0, gain_room) / gain     # sell only as much as fits under the limit
+                    held_back += dollars * (1 - keep_share)
+                    dollars *= keep_share
+                    if dollars < min_trade:
+                        continue
+                    qty = dollars / prices[s]
+                    gain, tax = fifo_sell(sim_lots, s, qty, prices[s], today, rates)
+                if gain_cap and gain > 0:
+                    gain_room -= gain
                 p.orders.append(Order(s, "sell", dollars, f"Rebalance: {c} is overweight", tax, qty=qty))
                 p.est_tax += tax
                 sim_cash += dollars
@@ -330,6 +345,9 @@ def plan(profile, positions, cash, prices, lots, history, today, prev_prices=Non
                 sim_pos[s] -= qty
                 if gain < 0:
                     sim_hist.append({"symbol": s, "side": "sell", "date": today, "loss": -gain})
+    if out_of_band and held_back >= min_trade:
+        p.notes.append(f"Held back about ${held_back:,.0f} of sales to stay under your ${gain_cap:,.0f} yearly limit on "
+                       "taxable gains. New deposits will fix the rest of the drift.")
     # --- 3) put spare cash to work, most-underweight first (this alone fixes most drift)
     if sim_cash >= min_trade:
         total_after = sum(sim_vals.values()) + sim_cash
