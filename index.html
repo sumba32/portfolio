@@ -439,7 +439,8 @@ nav.tabs a[aria-current=page] svg{stroke-width:2.2}
   .intro .row{gap:10px}
   .intro .btn{padding-inline:16px;font-size:15px}
   .sample .mixBox{padding-inline:7px}
-  .balance::before{background-size:cover;background-position:43% 88%;mask-image:linear-gradient(transparent,#000 38%)}
+  .balance{container-type:inline-size}
+  .balance::before{height:auto;aspect-ratio:4;bottom:-4.5cqw;mask-image:linear-gradient(transparent 21%,#000 57%)}
 }
 @media(min-width:821px) and (max-width:1020px){
   .intro .sample{padding:20px}
@@ -457,7 +458,7 @@ nav.tabs a[aria-current=page] svg{stroke-width:2.2}
   .intro .row{margin-top:18px}
   .intro .btn{font-size:14px}
   .balance{padding-bottom:88px}
-  .balance::before{height:102px;background-size:cover;background-position:43% bottom}
+  .balance::before{height:102px;background-size:100% 100%;background-position:43% bottom}
   .intro .sample .mixBox{margin:14px 0 0;padding:18px 6px}
 }
 @media(max-width:540px){
@@ -524,7 +525,7 @@ function targetMix(m) {
     return COLORS[k] + " " + start + "deg " + angle + "deg";
   });
   return `<div class="mixBox" role="group" aria-label="Target investment mix">
-    <div class="mixWheel" aria-hidden="true" style="background:conic-gradient(${stops.join(",")})"><b>Target mix</b></div>
+    <div class="mixWheel" aria-hidden="true" style="background:conic-gradient(${stops.join(",")})"><b>Target<br>mix</b></div>
     <div class="mixList">${rows.map(k=>`<div><i style="--dot:${COLORS[k]}"></i>${k}<b>${+Number(m[k]).toFixed(1)}%</b></div>`).join("")}</div></div>`;
 }
 let repaintChart;
