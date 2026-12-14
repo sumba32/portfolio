@@ -1,0 +1,37 @@
+# Keeps waiting pull requests up to date with main, so every change is tested against the LATEST app before it
+# merges (one AI can't merge code that looks for something another AI just renamed or removed).
+# Needs the secret PORTFOLIO_GH_TOKEN (a GitHub fine-grained token for this repo only: Contents + Pull requests,
+# read and write). Without it, this does nothing and the owners click "Update branch" on a stale pull request instead.
+# It never runs pull-request code with the token: it only asks GitHub to bring each branch up to date.
+name: Keep pull requests current
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-current
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Bring open pull requests up to date with main
+        env:
+          GH_TOKEN: ${{ secrets.PORTFOLIO_GH_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "No PORTFOLIO_GH_TOKEN secret: skipping."; exit 0; fi
+          for n in $(gh api "repos/$REPO/pulls?state=open&base=main&per_page=50" --jq '.[] | select(.draft == false) | .number'); do
+            behind=$(gh api "repos/$REPO/compare/main...$(gh api repos/$REPO/pulls/$n --jq .head.sha)" --jq .behind_by)
+            if [ "$behind" != "0" ]; then
+              echo "Pull request #$n is $behind commit(s) behind main: updating so it's retested."
+              gh api -X PUT "repos/$REPO/pulls/$n/update-branch" >/dev/null || echo "  #$n has a conflict: its AI (or an owner) must fix it."
+            fi
+          done
