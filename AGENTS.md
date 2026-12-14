@@ -63,7 +63,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 - **Secrets** (names only; values live in GitHub → Settings → Secrets → Actions, never in the repo):
   `PORTFOLIO_SUPABASE_SECRET`, `PORTFOLIO_SMTP_USER`, `PORTFOLIO_SMTP_PASSWORD`, optional `PORTFOLIO_NTFY_TOPIC`,
   `PORTFOLIO_ALPACA_KEY_ID`, `PORTFOLIO_ALPACA_SECRET_KEY`, `PORTFOLIO_GH_TOKEN` (GitHub token, this repo only:
-  Contents + Pull requests read/write; used by auto-merge and keep-current). The Supabase publishable key in `index.html` is public by design.
+  Contents, Pull requests and Workflows read/write; used by auto-merge and keep-current). The Supabase publishable key in `index.html` is public by design.
 - **Email:** sign-up emails go through Supabase's SMTP settings (Gmail `ballastline.app@gmail.com` + app password);
   bot emails use the SMTP secrets above. Error "535 Username and Password not accepted" = wrong username or app password.
 
