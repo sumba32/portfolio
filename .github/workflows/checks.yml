@@ -23,14 +23,14 @@ jobs:
     env:
       TZ: America/Los_Angeles
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: bot/requirements.txt
       - name: Remember the test browser between runs (saves ~20s)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('bot/requirements.txt') }}-v1

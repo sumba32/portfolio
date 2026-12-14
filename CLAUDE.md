@@ -12,7 +12,7 @@ bought or sold. Real money needs (1) the company registered as an investment adv
 Series 65 for the owner) and (2) a brokerage API. **Don't build real-money trading** until the owners say both are done.
 
 - Live app: https://sumba32.github.io/portfolio/ (installable on phones: Share → Add to Home Screen)
-- Owners: Sam (the owner account in the app is set by email in the database, `owner_email()`) and his partner.
+- Owners: Sam (the owner account in the app is set by email in the database, `owner_email()`) and his partner Ethan.
 - Company: the owners' LLC, doing business as Ballastline (planned).
 - The people running this don't code. Explain things in plain words, give exact clicks, and do the work yourself where you can.
 
@@ -42,6 +42,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `.github/workflows/bots.yml` | Schedule, secrets, and site deploy. |
 | `.github/workflows/checks.yml` | Runs both tests on every pull request and after every merge. |
 | `.github/workflows/auto-merge.yml` | Turns on auto-merge for every ready (non-draft) pull request. |
+| `.github/workflows/claude.yml`, `claude-review.yml` | `@claude` in issues/pull requests, and Claude reviewing Codex's pull requests (secret `CLAUDE_CODE_OAUTH_TOKEN`, Ethan's plan). |
 | `.github/workflows/owner-alerts.yml` | Labels pull requests that need an owner (`owner-action`) and pings their phones. |
 | `.github/ISSUE_TEMPLATE/` | Bug, feature, quick-idea and incident-report forms for new issues. |
 | `.github/release.yml`, `.github/dependabot.yml` | How weekly release notes are grouped; weekly updates of building blocks. |
@@ -68,7 +69,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 - **Fees (planned, not charged):** 0.25%/yr capped at $1,400, quarterly. A flat monthly fee is an option in billing.
 - **Secrets** (names only; values live in GitHub → Settings → Secrets → Actions, never in the repo):
   `PORTFOLIO_SUPABASE_SECRET`, `PORTFOLIO_SMTP_USER`, `PORTFOLIO_SMTP_PASSWORD`, optional `PORTFOLIO_NTFY_TOPIC`,
-  `PORTFOLIO_ALPACA_KEY_ID`, `PORTFOLIO_ALPACA_SECRET_KEY`, `PORTFOLIO_GH_TOKEN` (GitHub token, this repo only:
+  `PORTFOLIO_ALPACA_KEY_ID`, `PORTFOLIO_ALPACA_SECRET_KEY`, `CLAUDE_CODE_OAUTH_TOKEN` (Ethan's Claude plan, for @claude; renew with `claude setup-token` when it expires), `PORTFOLIO_GH_TOKEN` (GitHub token, this repo only:
   Contents, Pull requests and Workflows read/write; used by auto-merge and keep-current). The Supabase publishable key in `index.html` is public by design.
 - **Email:** sign-up emails go through Supabase's SMTP settings (Gmail `ballastline.app@gmail.com` + app password);
   bot emails use the SMTP secrets above. Error "535 Username and Password not accepted" = wrong username or app password.
@@ -92,17 +93,17 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 7. Ask the owners before changing billing, plan rules, security, email settings, or anything clients get charged or emailed.
 
 ## How we work as a team (people + AIs)
-Three AIs can work at the same time: **Sam's Claude Code**, **the partner's Claude Code**, and **Codex**. They never
+Three AIs can work at the same time: **Sam's Claude Code**, **Ethan's Claude Code** (the partner), and **Codex**. They never
 share a branch, so one can't break another's work in progress. Everything meets only in a pull request, where the
 automatic checks and a review happen before anything reaches `main`.
 
 Who does what by default (anyone can do anything, but this avoids collisions):
 | Who | Main job | Branch names |
 |---|---|---|
-| Sam's Claude Code | The bot, trades, database, security (`bot/`, `*.sql`, workflows) | `claude-sam/<task>` |
-| Partner's Claude Code | Features and admin tools in the app's logic (`index.html` script parts), emails, notifications | `claude-partner/<task>` |
+| Sam's Claude Code | Money, the bot, trades, database, security (`bot/`, `*.sql`, workflows); quick fixes and checks | `claude-sam/<task>` |
+| Ethan's (partner's) Claude Code | The bigger, longer jobs (Ethan's plan has about 5x the usage): new features, admin tools, multi-step builds, research and backtests. Logic in `index.html` script parts, emails, notifications | `claude-partner/<task>` |
 | Codex (ChatGPT) | How the app looks and reads: design, layout, colors, wording (`index.html` `<style>` and text, `sw.js`) | `codex/<task>` |
-| Sam and partner | Pick what gets built, merge pull requests, run SQL, set secrets, talk to clients | — |
+| Sam and Ethan | Pick what gets built, merge pull requests, run SQL, set secrets, talk to clients | — |
 Whoever didn't write a pull request reviews it: Claude reviews Codex's, and Codex (or the other Claude) reviews Claude's.
 
 **Not stepping on each other**
@@ -122,6 +123,9 @@ Whoever didn't write a pull request reviews it: Claude reviews Codex's, and Code
 - **Always tested against the latest app.** `main` requires pull requests to be up to date before merging, and
   `keep-current.yml` updates waiting pull requests after every merge so they're retested. The checks also rerun on
   `main` after each merge and open an issue if it went red: fixing that comes before anything else.
+- **@claude in GitHub** (`claude.yml`, runs on Ethan's Claude plan): anyone with write access comments `@claude ...` on an
+  issue or pull request. Its branches start with `claude/`. It follows this guide like any other session. Small jobs only.
+  `claude-review.yml` has Claude review pull requests that Codex or a person wrote; Codex reviews Claude's.
 - **Labels.** `this-week` = picked at the Monday meeting (work on these first). `idea` = not decided, don't build.
   `owner-action` = waiting on an owner. `client-facing` = clients will see it. Claim with `claude-sam`,
   `claude-partner` or `codex`. Issues are opened from templates (bug, feature, quick idea) so they come with what you need.

@@ -40,8 +40,8 @@ jobs:
       PORTFOLIO_ALPACA_SECRET_KEY: ${{ secrets.PORTFOLIO_ALPACA_SECRET_KEY }}
       PYTHONUNBUFFERED: "1"
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -64,7 +64,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add bot/keepalive.txt
           git commit -m "Keep the bot schedule active" && git push || true
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         if: steps.bot.outputs.publish == 'true' || steps.build.outputs.publish == 'true'
         with:
           path: _site
@@ -78,7 +78,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
       - name: Tell the owners an update is live (phone notification, if set up)
         if: github.event_name == 'push'
         env:
