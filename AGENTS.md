@@ -40,7 +40,8 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `bot/research/plan_rules_test.py` | The backtest that chose the plan rules. |
 | `bot/tests_app/app_test.py` | Browser test of the whole app against a fake database. |
 | `.github/workflows/bots.yml` | Schedule, secrets, and site deploy. |
-| `.github/workflows/checks.yml` | Runs both tests on every pull request. |
+| `.github/workflows/checks.yml` | Runs both tests on every pull request and after every merge. |
+| `.github/workflows/keep-current.yml` | Brings waiting pull requests up to date with `main` so they're retested. |
 
 ## Key facts
 - **Schedule:** every 15 min, weekdays ~5 AM–3 PM Pacific; every ~3 h otherwise. The bot's clock is `America/Los_Angeles`.
@@ -110,6 +111,12 @@ Whoever didn't write a pull request reviews it: Claude reviews Codex's, and Code
 - **Merging is automatic (practice-money phase).** When your pull request is finished and reviewed by another AI,
   turn on auto-merge (`gh pr merge <n> --auto --merge`, or the "Enable auto-merge" button). It goes live by itself
   once the checks are green. Never merge with red checks, and never weaken the checks to get green.
+- **Always tested against the latest app.** `main` requires pull requests to be up to date before merging, and
+  `keep-current.yml` updates waiting pull requests after every merge so they're retested. The checks also rerun on
+  `main` after each merge and open an issue if it went red: fixing that comes before anything else.
+- **Don't pull the rug out.** Before renaming or removing anything (a function, a button id, a database column, a
+  setting), search the whole repo for every use and update them in the same pull request. Prefer adding the new
+  thing and keeping the old one working over deleting it.
 - **`sw.js` version:** each pull request that changes the app sets `pf-vN` to one more than `main`'s number at
   the time. If two collide, whoever merges second takes `main`'s number + 1 while fixing the conflict.
 - **Database and secrets are shared and live.** Only one SQL change in flight at a time, and only the owners run it.
