@@ -109,6 +109,13 @@ async def main():
         for shot in ("home", "activity", "goals", "settings", "documents"):
             await pg.goto(B+"#"+shot); await pg.wait_for_timeout(600)
             await pg.screenshot(path=os.path.join(HERE, f"phone_{shot}.png"), full_page=True)
+        # every agreement in Documents opens its draft page, and every page loads
+        links = await pg.eval_on_selector_all('main a[href^="legal/"]', "els => els.map(e => e.getAttribute('href'))")
+        assert len(links) == 6, f"Documents should link all 6 agreement drafts, found {links}"
+        for href in links + ["legal/"]:
+            r = await pg.request.get(B.split("#")[0] + href)
+            assert r.ok and "Draft for the test version" in await r.text(), f"{href} should load and say it's a draft"
+        lp = await ctx.new_page(); await lp.goto(B.split("#")[0] + "legal/brochure.html"); await lp.screenshot(path=os.path.join(HERE, "phone_legal.png"), full_page=False); await lp.close()
         await pg.goto(B+"#settings"); await pg.wait_for_timeout(400); await pg.click("#out1"); await pg.wait_for_timeout(600)
         # --- a client's saved plan is their own data: a booby-trapped mix must not run code on the admin screen
         await pg.evaluate("""() => { const S = window.__mockDB(), j = S.profiles.find(p => p.email === 'jake@x.com'), r = S.client_data.find(x => x.user_id === j.id);

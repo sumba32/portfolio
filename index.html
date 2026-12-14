@@ -500,7 +500,7 @@ const CFG = {
   mode: "test",                                  // "demo" = no logins (this browser only); "test" = real logins, practice money; "live" = real money
   supabase: {url: "https://auuejxbdlpokmjyirtzc.supabase.co", key: "sb_publishable_HZ7bVmBxKPvsEOSHhnADrA_LP5-cWU8"},  // public by design
   firm: "Ballastline",
-  support: "Support email goes here",            // your real support address
+  support: "ballastline.app@gmail.com",          // your real support address
   states: "Not yet registered in any state",     // where you're registered to advise
   fees: null,                                    // filled from the bot's billing settings (view/data.json)
 };
@@ -692,12 +692,12 @@ const QUIZ = [
   {k: "account", q: "What kind of account is this?", opts: [["taxable", "Regular (taxable)", "A normal brokerage account"], ["traditional", "Traditional IRA or 401(k) rollover"], ["roth", "Roth IRA"]]},
 ];
 const DOCS = [
-  ["agreement", "Client agreement", "What we do (manage this one account with an age-based plan of low-cost index funds), what you can change, how either side can end it any time, and our duty to act in your best interest."],
-  ["crs", "Relationship summary (Form CRS)", "A short plain-English summary of our services, fees, conflicts of interest, and any disciplinary history."],
-  ["adv", "Firm brochure (Form ADV Part 2)", "How the strategy works, its risks and limits, how fees are figured, and how the bot's settings are chosen and tested."],
-  ["privacy", "Privacy notice", "What we collect, why, who we share it with (only the brokerage and service providers that run your account), and how we'd tell you within 30 days if your information were ever exposed."],
-  ["fee", "Fee payment authorization", "Lets the brokerage pay our fee from your account each quarter. You get an itemized invoice every time: the formula, your account value and the period."],
-  ["edelivery", "Paperless delivery consent", "Statements, invoices, tax forms and notices come in this app and by email instead of by mail. You can ask for paper any time."],
+  ["agreement", "Client agreement", "What we do (manage this one account with an age-based plan of low-cost index funds), what you can change, how either side can end it any time, and our duty to act in your best interest.", "agreement"],
+  ["crs", "Relationship summary (Form CRS)", "A short plain-English summary of our services, fees, conflicts of interest, and any disciplinary history.", "crs"],
+  ["adv", "Firm brochure (Form ADV Part 2)", "How the strategy works, its risks and limits, how fees are figured, and how the bot's settings are chosen and tested.", "brochure"],
+  ["privacy", "Privacy notice", "What we collect, why, who we share it with (only the brokerage and service providers that run your account), and how we'd tell you within 30 days if your information were ever exposed.", "privacy"],
+  ["fee", "Fee payment authorization", "Lets the brokerage pay our fee from your account each quarter. You get an itemized invoice every time: the formula, your account value and the period.", "fee-authorization"],
+  ["edelivery", "Paperless delivery consent", "Statements, invoices, tax forms and notices come in this app and by email instead of by mail. You can ask for paper any time.", "paperless"],
 ];
 
 function welcome() {
@@ -880,7 +880,7 @@ function planView() {
 function agree() {
   ME.agreed = ME.agreed || {};
   $("#view").innerHTML = `<h1>Agreements</h1><p class="lede">Read each one, check the box, and sign. These are drafts until the business is registered and a lawyer has reviewed them.</p>
-    <div class="card">${DOCS.map(([k, t, s]) => `<details><summary>${esc(t)}</summary><p>${esc(s)}</p><p class="note">Full document: draft, to be written with a securities lawyer.</p></details>
+    <div class="card">${DOCS.map(([k, t, s, f]) => `<details><summary>${esc(t)}</summary><p>${esc(s)}</p><p class="note"><a href="legal/${f}.html" target="_blank" rel="noopener">Read the full draft</a>. It will be rewritten with a securities lawyer before any real money.</p></details>
       <label class="check"><input type="checkbox" data-k="${k}" ${ME.agreed[k] ? "checked" : ""}> I've read and agree to the ${esc(t.toLowerCase())}</label>`).join("")}
       <label class="f" for="sig">Type your full name to sign</label><input id="sig" type="text" autocomplete="name" value="${esc(ME.agreed.signature || "")}">
       <div style="margin-top:14px"><button class="btn go full" id="sign">Sign and continue</button></div></div>`;
@@ -1050,10 +1050,9 @@ function documents() {
       <p class="note">The brokerage also sends official statements. Those are the legal record.</p></div>
     <div class="card"><h2>Tax reports</h2><div class="list">${years.map(y => `<a href="view/tax/${encodeURIComponent(d.name)}-${y}.csv">${esc(y)} gains, losses and dividends<span class="dim">CSV</span></a>`).join("") || `<p class="dim">None yet.</p>`}</div>
       <p class="note">For your tax preparer. Your official 1099 comes from the brokerage each February.</p></div>
-    <div class="card"><h2>Agreements</h2><div class="list">${DOCS.map(([k, t]) => `<button type="button" data-doc="${k}">${esc(t)}<span class="dim">${A[k] ? "agreed " + esc(niceDate(A[k])) : "not yet"}</span></button>`).join("")}</div>
+    <div class="card"><h2>Agreements</h2><div class="list">${DOCS.map(([k, t, , f]) => `<a href="legal/${f}.html" target="_blank" rel="noopener">${esc(t)}<span class="dim">${A[k] ? "agreed " + esc(niceDate(A[k])) : "not yet"}</span></a>`).join("")}</div>
       <p class="note">Drafts for the test version. The final documents are written with a securities lawyer before any real money.</p></div>
     <div class="card"><h2>Invoices</h2><p class="dim" style="font-size:14px">In <a href="#billing">Billing</a>.</p></div>`;
-  document.querySelectorAll("[data-doc]").forEach(b => b.onclick = () => { const D = DOCS.find(x => x[0] === b.dataset.doc); toast(D[2]); });
 }
 function billing() {
   const f = CFG.fees, B = P() && P().billing, inv = B ? B.invoices : [], est = B && B.estimate, S = ME.settings || {};
@@ -1132,7 +1131,7 @@ function help() {
   ];
   $("#view").innerHTML = `<h1>Help</h1><div class="card">${QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
     <div class="card"><h2>Contact</h2><p class="dim">${esc(CFG.support)}</p></div>
-    <div class="card"><h2>Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p></div>`;
+    <div class="card"><h2>Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p><div class="list"><a href="legal/" target="_blank" rel="noopener">Agreements and disclosures (drafts)<span class="dim">›</span></a></div></div>`;
 }
 function approve() {
   const p = P() && P().plan;
@@ -1508,7 +1507,7 @@ function drawReturns(g, selected) {
 }
 
 function siteFooter() {
-  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#help">Help</a><a href="#help">Disclosures</a><a href="#help">Privacy</a><a href="view/">Live practice portfolio</a></nav>
+  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#help">Help</a><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a><a href="view/">Live practice portfolio</a></nav>
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
