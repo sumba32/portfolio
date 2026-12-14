@@ -12,7 +12,7 @@ bought or sold. Real money needs (1) the company registered as an investment adv
 Series 65 for the owner) and (2) a brokerage API. **Don't build real-money trading** until the owners say both are done.
 
 - Live app: https://sumba32.github.io/portfolio/ (installable on phones: Share → Add to Home Screen)
-- Owners: Sam (the owner account in the app is set by email in the database, `owner_email()`) and his partner.
+- Owners: Sam (the owner account in the app is set by email in the database, `owner_email()`) and his partner Ethan.
 - Company: the owners' LLC, doing business as Ballastline (planned).
 - The people running this don't code. Explain things in plain words, give exact clicks, and do the work yourself where you can.
 
@@ -92,7 +92,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 7. Ask the owners before changing billing, plan rules, security, email settings, or anything clients get charged or emailed.
 
 ## How we work as a team (people + AIs)
-Three AIs can work at the same time: **Sam's Claude Code**, **the partner's Claude Code**, and **Codex**. They never
+Three AIs can work at the same time: **Sam's Claude Code**, **Ethan's Claude Code** (the partner), and **Codex**. They never
 share a branch, so one can't break another's work in progress. Everything meets only in a pull request, where the
 automatic checks and a review happen before anything reaches `main`.
 
@@ -100,9 +100,9 @@ Who does what by default (anyone can do anything, but this avoids collisions):
 | Who | Main job | Branch names |
 |---|---|---|
 | Sam's Claude Code | The bot, trades, database, security (`bot/`, `*.sql`, workflows) | `claude-sam/<task>` |
-| Partner's Claude Code | Features and admin tools in the app's logic (`index.html` script parts), emails, notifications | `claude-partner/<task>` |
+| Ethan's (partner's) Claude Code | Features and admin tools in the app's logic (`index.html` script parts), emails, notifications | `claude-partner/<task>` |
 | Codex (ChatGPT) | How the app looks and reads: design, layout, colors, wording (`index.html` `<style>` and text, `sw.js`) | `codex/<task>` |
-| Sam and partner | Pick what gets built, merge pull requests, run SQL, set secrets, talk to clients | — |
+| Sam and Ethan | Pick what gets built, merge pull requests, run SQL, set secrets, talk to clients | — |
 Whoever didn't write a pull request reviews it: Claude reviews Codex's, and Codex (or the other Claude) reviews Claude's.
 
 **Not stepping on each other**
