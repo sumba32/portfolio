@@ -111,6 +111,9 @@ async def main():
         await pg.fill("#cq","jake"); await pg.wait_for_timeout(200)
         await pg.click("[data-cl]"); await pg.wait_for_timeout(400)
         print("DETAIL:", (await pg.inner_text("#cdetail"))[:420].replace("\n"," | "))
+        det = await pg.inner_text("#cdetail"); print("PORTFOLIO:", det[det.find("Things to check"):][:700].replace("\n"," | "))
+        assert "Things to check" in det and "Their portfolio" in det and "VTI" in det and "Bot health" in det
+        await pg.evaluate("document.querySelectorAll('#cdetail details').forEach(d=>d.open=true)"); await pg.locator("#cdetail").screenshot(path=os.path.join(HERE, "admin_client.png"))
         await pg.click("#cgo"); await pg.wait_for_timeout(600)
         await pg.fill("#cash","2500"); await pg.click('#ctl [data-a="add_cash"]'); await pg.wait_for_timeout(600)
         print("CMDS:", await pg.evaluate("window.__mockDB().commands.map(c=>c.portfolio_id+' '+c.action+' '+(c.value||'')).join(', ')"))

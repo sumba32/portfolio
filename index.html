@@ -1200,12 +1200,48 @@ function renderClients() {
   const q = (($("#cq") || {}).value || "").toLowerCase(), list = ADM.people.filter(p => !q || (p.email + " " + (p.full_name || "")).toLowerCase().includes(q));
   $("#clients").innerHTML = list.length ? list.map(p => { const d = ADM.cdata[p.id] || {}, m = d.plan && d.plan.mix, pt = portOf(p.id), pl = pt && pt.snapshot && pt.snapshot.plan;
       return `<button type="button" data-cl="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:${ADM.client === p.id ? "rgba(59,227,212,.08)" : "transparent"};border:0;border-top:1px solid var(--line);color:inherit;padding:11px 4px;cursor:pointer;font:inherit">
-        <div class="row" style="justify-content:space-between"><b>${esc(p.full_name || p.email)}</b><span class="tag ${p.role === "client" ? "" : "ok"}">${esc(p.role)}</span></div>
+        <div class="row" style="justify-content:space-between"><b>${esc(p.full_name || p.email)}</b><span>${p.role === "client" && clientIssues(d, pt).some(x => x[0] === "bad") ? '<span class="tag" style="color:var(--hot)">needs a look</span> ' : ""}<span class="tag ${p.role === "client" ? "" : "ok"}">${esc(p.role)}</span></span></div>
         <div class="dim" style="font-size:13px;overflow-wrap:anywhere">${esc(p.email)}</div>
         <div class="dim" style="font-size:13px">${m ? m.stocks + "% stocks" : "no plan yet"} · ${d.funded ? "funded" : "not funded"}${pl ? " · " + usd(pl.equity || 0) : ""}${d.settings && d.settings.paused ? " · paused" : ""}${pl && pl.status === "pending approval" ? ' · <span style="color:var(--amber)">waiting on them</span>' : ""}</div></button>`; }).join("") : `<p class="dim">${q ? "No match." : "No one yet."}</p>`;
   document.querySelectorAll("[data-cl]").forEach(b => b.onclick = () => { ADM.client = ADM.client === b.dataset.cl ? null : b.dataset.cl; renderClients(); clientDetail(ADM.client); });
 }
 const ANS = {born: "Born", retire: "Retire at", goal: "Goal", amount: "Starting amount", monthly: "Adds monthly", target: "Target", lump: "Big withdrawal", share: "Share of savings", pension: "Pension / Social Security", emergency: "Emergency fund", debt: "High-interest debt", income: "Income", drop: "In a 30% drop", past: "In 2020/2022", swing: "Prefers", experience: "Experience", account: "Account"};
+/* what an admin should look at for one client: each item is [level, title, detail] */
+function clientIssues(d, pt) {
+  const out = [], s = pt && pt.snapshot || {}, pl = s.plan || {}, sy = s.system || {};
+  if (!d.plan) out.push(["warn", "No plan yet", "They haven't finished the questions."]);
+  else if (!d.funded) out.push(["warn", "Not funded", "They have a plan but haven't picked a practice amount."]);
+  else if (!pt) out.push(["warn", "No bot yet", "Funded, but no bot has connected for them yet."]);
+  if (!pt) return out;
+  if (!online(pt)) out.push(["bad", "Bot hasn't checked in", "Last heard from " + ago(pt.heartbeat) + "."]);
+  if (sy.errors_7d) out.push(["bad", sy.errors_7d + " error(s) in the last 7 days", "See the bot log below."]);
+  if ((sy.missed || []).length) out.push(["warn", "Missed checks", sy.missed.slice(0, 3).join(", ")]);
+  if (pl.status === "pending approval") out.push(["warn", "Trades waiting for their OK", "Planned " + (pl.date || "") + "."]);
+  if ((pl.blocked || []).length) out.push(["warn", "Blocked trades", pl.blocked.map(b => typeof b === "string" ? b : [b.symbol, b.reason].filter(Boolean).join(" ")).join("; ")]);
+  if (s.paused || (d.settings || {}).paused) out.push(["info", "Paused", "Their bot won't trade until it's resumed."]);
+  const band = +s.band || 10, t = s.targets || {}, h = pl.holdings || [], eq = h.reduce((a, x) => a + (+x.value || 0), 0) + (+pl.cash || 0);
+  if (h.length && eq) Object.keys(t).forEach(c => { const pct = h.filter(x => x.class === c).reduce((a, x) => a + (+x.value || 0), 0) / eq * 100;
+    if (Math.abs(pct - t[c]) > band) out.push(["warn", c + " off target", `${pct.toFixed(1)}% vs ${t[c]}% (limit ±${band} pts)`]); });
+  return out;
+}
+function portfolioDetail(s) {
+  const pl = s.plan || {}, last = s.last || {}, sy = s.system || {}, eq = +pl.equity || +last.equity || 0, dep = +last.deposits || 0, t = s.targets || {};
+  const gain = eq - dep, h = (pl.holdings || []).slice(), tot = h.reduce((a, x) => a + (+x.value || 0), 0) + (+pl.cash || 0); h.sort((a, b) => (+b.value || 0) - (+a.value || 0));
+  const cell = (l, v) => `<div class="k"><span>${l}</span><b>${v}</b></div>`;
+  const tr = (s.trades || []).slice().sort((a, b) => String(b.time).localeCompare(String(a.time))).slice(0, 10);
+  const log = Array.isArray(s.log) ? s.log.slice(-20) : [];
+  return `<h3>Their portfolio</h3><div class="grid2">${cell("Value", usd(eq))}${cell("Put in", dep ? usd(dep) : "–")}
+      ${cell("Gain", dep ? `<span class="${gain < 0 ? "neg" : "pos"}">${usd(gain)} (${(gain / dep * 100).toFixed(1)}%)</span>` : "–")}${cell("Cash", usd(+pl.cash || 0))}</div>
+    ${h.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Fund</th><th>Type</th><th class="r">Shares</th><th class="r">Value</th><th class="r">Share</th></tr></thead><tbody>${h.map(x => `<tr><td class="mono">${esc(x.symbol)}</td><td class="dim">${esc(x.class || "")}</td>
+      <td class="r">${(+x.shares || 0).toFixed(2)}</td><td class="r">${usd(+x.value || 0)}</td><td class="r">${tot ? ((+x.value || 0) / tot * 100).toFixed(1) + "%" : "–"}</td></tr>`).join("")}</tbody></table></div>
+      ${Object.keys(t).length ? `<p class="note">Targets: ${Object.keys(t).map(c => `${esc(c)} ${t[c]}%`).join(" · ")}${s.band ? ` · rebalances past ±${esc(s.band)} pts` : ""}</p>` : ""}` : `<p class="dim">No holdings yet.</p>`}
+    ${(pl.orders || []).length ? `<h3>Latest plan (${esc(pl.date || "")}, ${esc(pl.status || "")})</h3><table><tbody>${pl.orders.map(o => `<tr><td class="mono">${esc(o.side)} ${esc(o.symbol)}</td><td class="r">${usd(+o.dollars || 0)}</td><td class="dim" style="font-size:13px">${esc(o.reason || "")}</td></tr>`).join("")}</tbody></table>` : ""}
+    ${(pl.notes || []).length ? `<p class="note">${pl.notes.map(esc).join("<br>")}</p>` : ""}
+    ${tr.length ? `<details><summary>Recent trades (${(s.trades || []).length})</summary><table><tbody>${tr.map(x => `<tr><td class="dim" style="white-space:nowrap">${esc(String(x.time || "").slice(0, 10))}</td><td class="mono">${esc(x.side)} ${esc(x.symbol)}</td><td class="r">${usd(+x.dollars || 0)}</td><td class="dim" style="font-size:13px">${esc(x.reason || "")}</td></tr>`).join("")}</tbody></table></details>` : ""}
+    <details><summary>Bot health</summary><table><tbody><tr><td class="dim">Last run</td><td>${esc(sy.last_run || s.last_run || "–")}</td></tr><tr><td class="dim">Next check</td><td>${esc(String(sy.next_check || "–").replace("T", " "))}</td></tr>
+      <tr><td class="dim">Errors, last 7 days</td><td>${esc(sy.errors_7d || 0)}</td></tr><tr><td class="dim">Mode</td><td>${esc(s.mode || "sim")}${s.mode === "sim" || !s.mode ? " (practice)" : ""}</td></tr></tbody></table>
+      ${log.length ? `<pre class="mono" style="font-size:12px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;margin-top:8px">${log.map(esc).join("\n")}</pre>` : ""}</details>`;
+}
 function clientDetail(uid) {
   const box = $("#cdetail"); if (!uid) { box.hidden = true; return; }
   const p = ADM.people.find(x => x.id === uid); if (!p) { box.hidden = true; return; }
@@ -1216,7 +1252,9 @@ function clientDetail(uid) {
   box.innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(p.full_name || p.email)}</h2><button class="btn alt" id="cclose" style="${sm}">Close</button></div>
     <p class="dim" style="font-size:13.5px;overflow-wrap:anywhere">${esc(p.email)} · ${esc((d.profile || {}).state || "")} · joined ${esc(new Date(p.created_at).toLocaleDateString())}</p>
     <div class="grid2">${[["Practice value", pl.equity ? usd(pl.equity) : "–"], ["Plan", m ? `${m.stocks}% stocks` : "–"], ["Control", esc(S.control || "approve") + (S.paused ? " (paused)" : "")], ["Today", esc(pl.status || (pt ? "clear" : "being set up"))]].map(([a, b]) => `<div class="k"><span>${a}</span><b style="font-size:16px">${b}</b></div>`).join("")}</div>
+    ${(() => { const iss = clientIssues(d, pt); return `<h3>Things to check</h3>${iss.length ? `<div class="list">${iss.map(([lv, t, x]) => `<div style="padding:6px 0;border-top:1px solid var(--line)"><span class="tag ${lv === "bad" ? "" : lv === "info" ? "ok" : "wait"}" style="${lv === "bad" ? "color:var(--hot)" : ""}">${lv === "bad" ? "problem" : lv === "info" ? "note" : "check"}</span> <b>${esc(t)}</b><div class="dim" style="font-size:13px">${esc(x)}</div></div>`).join("")}</div>` : `<p class="dim">Nothing looks wrong.</p>`}`; })()}
     ${m ? `<div style="margin-top:10px">${stripHtml(m)}</div>${d.plan.limiter ? `<p class="note">Why: ${esc(d.plan.limiter)}</p>` : ""}` : ""}
+    ${pt ? portfolioDetail(s) : ""}
     ${Object.keys(q).length ? `<details><summary>Their answers</summary><table><tbody>${Object.keys(ANS).filter(k => q[k] != null && q[k] !== "").map(k => `<tr><td class="dim">${ANS[k]}</td><td>${money(k)}</td></tr>`).join("")}</tbody></table></details>` : ""}
     ${al.length ? `<h3>Their recent updates</h3>${alertRows(al, 5)}` : ""}
     ${(d.history || []).length ? `<details><summary>Their changes (${d.history.length})</summary><table><tbody>${d.history.slice(0, 15).map(h => `<tr><td class="dim" style="white-space:nowrap">${esc(new Date(h.at).toLocaleDateString())}</td><td>${esc(h.what)}</td></tr>`).join("")}</tbody></table></details>` : ""}
