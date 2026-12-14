@@ -20,6 +20,32 @@ async def main():
         pg.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
         await pg.route("**/vendor/supabase-2.119.2.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
         await pg.goto(B, wait_until="networkidle"); await pg.wait_for_timeout(900)
+        async def check_appearance(selector):
+            await pg.wait_for_selector(selector)
+            for width in (1280, 390, 320):
+                await pg.set_viewport_size({"width": width, "height": 844})
+                for _ in range(2):
+                    before = await pg.evaluate("document.documentElement.dataset.theme")
+                    await pg.click("#appearance")
+                    await pg.wait_for_timeout(100)
+                    assert await pg.evaluate("""old => {
+                        const theme = document.documentElement.dataset.theme;
+                        return theme !== old && theme === localStorage.getItem('ballastline.theme');
+                    }""", before)
+                    assert await pg.evaluate("""sel => {
+                        const nodes = document.querySelectorAll(sel + ', .top, .mixBox, .performance, #appearance');
+                        return [...nodes].every(el => el.scrollWidth <= el.clientWidth + 1 &&
+                            el.getBoundingClientRect().right <= innerWidth + 1);
+                    }""", selector), (selector, width)
+            await pg.set_viewport_size({"width": 390, "height": 844})
+            print("Appearance OK", selector, "both themes at 320, 390 and 1280px")
+
+        await check_appearance(".intro")
+        await pg.click("#appearance")
+        saved = await pg.evaluate("document.documentElement.dataset.theme")
+        await pg.reload(wait_until="networkidle")
+        assert await pg.evaluate("document.documentElement.dataset.theme") == saved
+        await pg.click("#appearance")
         # --- owner signs up, two-step, admin
         await pg.click("text=Get started"); await pg.wait_for_timeout(300)
         await pg.fill("#nm","Sam Owner"); await pg.fill("#em","electrichockey10@gmail.com"); await pg.fill("#st","California"); await pg.fill("#pw","correcthorse1")
@@ -60,6 +86,13 @@ async def main():
         print("SETTING UP:", (await pg.inner_text("main"))[:330].replace("\n"," | "))
         await pg.evaluate("window.__mockAddClientPortfolio('jake@x.com'); window.__mockAlert('jake@x.com','Plan ready'); window.__mockAlert('electrichockey10@gmail.com','not for jake')")
         await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1500)
+        await check_appearance(".balance")
+        if await pg.locator("#ch").count():
+            await pg.locator("#compare").uncheck()
+            await pg.locator("#inspect").press("Home")
+            assert await pg.locator("#marketKey").is_hidden()
+            assert "Portfolio" in await pg.inner_text("#reading")
+            await pg.locator("#compare").check()
         txt = await pg.inner_text("main"); print("HOME:", txt[:900].replace("\n"," | "))
         await pg.screenshot(path=os.path.join(HERE, "home.png"), full_page=True)
         await pg.wait_for_timeout(4500)

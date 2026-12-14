@@ -267,12 +267,19 @@ def build_site(out):
     if os.path.exists(out):
         shutil.rmtree(out)
     os.makedirs(out)
+    def skip_notes(_directory, names):
+        return [name for name in names if name.lower().endswith(".md")]
+
     for item in os.listdir(repo):
         # notes for people (README, CLAUDE.md, AGENTS.md...) mention secret names: never publish them
         if item in ("bot", ".github", ".git", "_site", "view") or item.startswith(".") or item.lower().endswith(".md"):
             continue
         src = os.path.join(repo, item)
-        (shutil.copytree if os.path.isdir(src) else shutil.copy)(src, os.path.join(out, item))
+        dest = os.path.join(out, item)
+        if os.path.isdir(src):
+            shutil.copytree(src, dest, ignore=skip_notes)
+        else:
+            shutil.copy(src, dest)
     open(os.path.join(out, ".nojekyll"), "w").close()
     cfg = CS._cfg()
     have = set(RP_profiles())
@@ -280,7 +287,7 @@ def build_site(out):
     if profs:
         BS.build(os.path.join(out, "view"), profs)
     elif os.path.isdir(os.path.join(repo, "view")):        # no saved files yet: keep the last published view
-        shutil.copytree(os.path.join(repo, "view"), os.path.join(out, "view"))
+        shutil.copytree(os.path.join(repo, "view"), os.path.join(out, "view"), ignore=skip_notes)
     bad = BS.safe_to_publish(out)
     if bad:
         raise SystemExit(f"NOT publishing: safety check failed ({bad})")
