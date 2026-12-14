@@ -37,11 +37,12 @@ def closing_prices(symbols):
     return out, prev
 
 
+# threads=False: with threads on, yfinance's little price cache sometimes says "database is locked" and drops a symbol.
 def _yahoo_closes(syms, out, prev):
     if not syms:
         return
     import yfinance as yf
-    d = yf.download(syms, period="10d", auto_adjust=False, progress=False, threads=True)["Close"]
+    d = yf.download(syms, period="10d", auto_adjust=False, progress=False, threads=False)["Close"]
     if hasattr(d, "columns"):
         d = d.dropna(how="all")
     for s in syms:
@@ -110,7 +111,7 @@ def live_prices(symbols):
     syms = sorted(set(symbols))
     out, prev = {}, {}
     try:
-        daily = yf.download(syms, period="10d", auto_adjust=False, progress=False, threads=True)["Close"]
+        daily = yf.download(syms, period="10d", auto_adjust=False, progress=False, threads=False)["Close"]
         for s in syms:
             try:
                 col = (daily[s] if len(syms) > 1 else daily).dropna()
@@ -123,7 +124,7 @@ def live_prices(symbols):
         pass
     intraday = [s for s in syms if not (len(s) == 5 and s.endswith("X"))]   # mutual funds price once a day only
     try:
-        d = yf.download(intraday, period="1d", interval="1m", auto_adjust=False, progress=False, threads=True)["Close"] if intraday else None
+        d = yf.download(intraday, period="1d", interval="1m", auto_adjust=False, progress=False, threads=False)["Close"] if intraday else None
         for s in (intraday if d is not None else []):
             col = (d[s] if len(intraday) > 1 else d).dropna()
             if len(col):
