@@ -41,6 +41,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `bot/tests_app/app_test.py` | Browser test of the whole app against a fake database. |
 | `.github/workflows/bots.yml` | Schedule, secrets, and site deploy. |
 | `.github/workflows/checks.yml` | Runs both tests on every pull request and after every merge. |
+| `.github/workflows/auto-merge.yml` | Turns on auto-merge for every ready (non-draft) pull request. |
 | `.github/workflows/keep-current.yml` | Brings waiting pull requests up to date with `main` so they're retested. |
 
 ## Key facts
@@ -108,9 +109,9 @@ Whoever didn't write a pull request reviews it: Claude reviews Codex's, and Code
 - **Branch from the latest `main`, every time**, and keep pull requests small, so they merge in hours, not days.
 - **The checks are the referee.** `.github/workflows/checks.yml` runs both tests on every pull request. Red means
   it can't be merged. Don't weaken or skip it.
-- **Merging is automatic (practice-money phase).** When your pull request is finished and reviewed by another AI,
-  turn on auto-merge (`gh pr merge <n> --auto --merge`, or the "Enable auto-merge" button). It goes live by itself
-  once the checks are green. Never merge with red checks, and never weaken the checks to get green.
+- **Merging is automatic (practice-money phase).** `auto-merge.yml` turns on auto-merge for every ready pull request,
+  so it goes live by itself once the checks are green. **Open it as a draft while you're still working**, and mark
+  it "Ready for review" only when it's finished. Never merge with red checks, and never weaken the checks.
 - **Always tested against the latest app.** `main` requires pull requests to be up to date before merging, and
   `keep-current.yml` updates waiting pull requests after every merge so they're retested. The checks also rerun on
   `main` after each merge and open an issue if it went red: fixing that comes before anything else.
