@@ -26,6 +26,7 @@ class Mailer:
         self._smtp_factory = smtp
         self._conn = None
         self.sent = 0
+        self.last_error = ""
 
     @property
     def ready(self):
@@ -58,8 +59,10 @@ class Mailer:
         try:
             self._open().send_message(m)
             self.sent += 1
+            self.last_error = ""
             return True
-        except Exception:
+        except Exception as ex:
+            self.last_error = str(ex)[:300]      # kept for Admin -> Emails (never includes the password)
             self.close()
             return False
 

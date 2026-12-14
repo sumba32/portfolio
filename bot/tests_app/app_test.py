@@ -17,7 +17,8 @@ async def main():
         b = await p.chromium.launch(); errs=[]
         ctx = await b.new_context(viewport={"width": 390, "height": 844}, service_workers="block", accept_downloads=True)
         pg = await ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: m.type=="error" and errs.append("console: "+m.text))
-        pg.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+        accept_dialog = lambda d: asyncio.ensure_future(d.accept())
+        pg.on("dialog", accept_dialog)
         await pg.route("**/vendor/supabase-2.119.2.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
         await pg.goto(B, wait_until="networkidle"); await pg.wait_for_timeout(900)
         async def check_appearance(selector):
@@ -82,7 +83,10 @@ async def main():
         await pg.click("#ok"); await pg.wait_for_timeout(400)
         assert "#signup" in pg.url and "is saved on this device" in await pg.inner_text("main")
         # --- client: no code refused, with code ok
-        await pg.fill("#nm","Jake Client"); await pg.fill("#em","jake@x.com"); await pg.fill("#st","Texas"); await pg.fill("#pw","correcthorse1")
+        await pg.fill("#nm","Jake Client"); await pg.fill("#em","jake@x.com"); await pg.fill("#st","Texas"); await pg.fill("#pw","password2026!")
+        await pg.click("#go"); await pg.wait_for_timeout(300)
+        assert "too easy to guess" in await pg.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"), "common passwords should be refused"
+        await pg.fill("#pw","correcthorse1")
         await pg.click("#go"); await pg.wait_for_timeout(500)
         print("NO CODE TOAST:", await pg.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"))
         await pg.fill("#inv", code.lower()); await pg.click("#go"); await pg.wait_for_timeout(900)
@@ -178,6 +182,23 @@ async def main():
         assert "waiting for their OK" in needs, "a client waiting on approval should show under Needs you"; print("NEEDS:", needs[:300].replace("\n"," | "))
         assert "Needs you" in needs
         await pg.locator("#needs").screenshot(path=os.path.join(HERE, "admin_needs.png"))
+        # --- oversight: review a day of trades, log and close a complaint, access review, export
+        await pg.evaluate("document.querySelectorAll('details[id^=ov]').forEach(d=>d.open=true)")
+        ovt = await pg.inner_text("#ovt"); print("TRADE REVIEW:", ovt[:200].replace("\n"," | "))
+        if await pg.locator("#ovok").count():
+            await pg.click("#ovok"); await pg.wait_for_timeout(700)
+            assert "Reviewed by owner@example.com" in await pg.inner_text("#ovt"), "a reviewed day should say who reviewed it"
+        await pg.fill("#cfrom","jake@x.com"); await pg.fill("#csum","Statement email went to junk."); await pg.click("#cadd"); await pg.wait_for_timeout(700)
+        assert "Statement email went to junk." in await pg.inner_text("#ovc")
+        pg.remove_listener("dialog", accept_dialog); pg.once("dialog", lambda d: asyncio.ensure_future(d.accept("Told him to mark it Not spam.")))
+        await pg.click("[data-close]"); await pg.wait_for_timeout(700); pg.on("dialog", accept_dialog)
+        assert "What we did: Told him" in await pg.inner_text("#ovc")
+        assert "owner@example.com" in await pg.inner_text("#ova") and "on" in await pg.inner_text("#ova")
+        async with pg.expect_download() as dl: await pg.click("#xgo")
+        rec = json.load(open(await (await dl.value).path())); assert rec["clients"] and rec["complaints"] and "audit" in rec
+        print("EXPORT:", {k: len(v) for k, v in rec.items() if isinstance(v, list)})
+        for sel in ("#ove", "#ovs", "#ovm", "#ovg", "#ovk"): assert "Loading" not in await pg.inner_text(sel), sel + " should load"
+        await pg.screenshot(path=os.path.join(HERE, "admin_oversight.png"), full_page=True)
         print("ERRORS:", errs)
         await b.close()
 try:

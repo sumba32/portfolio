@@ -3,6 +3,7 @@
 const S = JSON.parse(localStorage.getItem("MOCKDB") || "null") || {users: [], profiles: [], client_data: [], portfolios: [], commands: [], requests: [], audit: [], session: null, factors: {}, seq: 1,
   app_settings: [{key: "runner", value: "cloud"}, {key: "trading_paused", value: false}, {key: "announcement", value: {text: "", active: false}}, {key: "signup_mode", value: "open"}],
   alerts: [], bot_runs: [{id: 1, started_at: new Date(Date.now() - 6e5).toISOString(), finished_at: new Date().toISOString(), runner: "cloud", ok: true, checks: 1, trades: 0, summary: "1 check(s), 0 trade(s)"}], invites: []};
+["reviews", "complaints", "email_log"].forEach(t => { S[t] = S[t] || []; });
 const persist = () => localStorage.setItem("MOCKDB", JSON.stringify(S));
 if (!S.portfolios.length && window.__SNAP) { S.portfolios.push({id: "dad_practice", label: "Practice portfolio", is_demo: true, snapshot: window.__SNAP, heartbeat: new Date().toISOString(), updated_at: new Date().toISOString()}); persist(); }
 const me = () => S.session && S.users.find(u => u.id === S.session.uid);
@@ -11,7 +12,7 @@ const admin = () => prof() && ["admin","owner"].includes(prof().role) && S.sessi
 const canSee = (t, r) => { const u = me(); if (!u) return false;
   if (t === "profiles") return r.id === u.id || admin(); if (t === "client_data") return r.user_id === u.id || admin();
   if (t === "portfolios") return r.is_demo || r.client === u.id || admin(); if (t === "commands") return admin() || r.requested_by === u.id; if (t === "audit") return admin(); if (t === "requests") return r.user_id === u.id || admin();
-  if (t === "app_settings") return true; if (t === "alerts") return r.client === u.id || admin(); if (t === "bot_runs" || t === "invites") return admin(); return false; };
+  if (t === "app_settings") return true; if (t === "alerts") return r.client === u.id || admin(); if (t === "bot_runs" || t === "invites" || t === "reviews" || t === "complaints") return admin(); if (t === "email_log") return admin() || r.client === u.id; return false; };
 window.__mockAlert = (email, title, level) => { const u = S.users.find(x => x.email === email); S.alerts.push({id: S.seq++, created_at: new Date().toISOString(), portfolio_id: "client_x", client: u ? u.id : null, level: level || "info", title, body: "test body", seen: false}); persist(); };
 window.__mockDB = () => S;
 const audit = (action, target, detail) => S.audit.push({id: S.seq++, at: new Date().toISOString(), actor_email: me() && me().email, action, target, detail});
@@ -36,6 +37,9 @@ Q.prototype.run = function(){
   if (this.op === "insert") {
     if (this.t === "commands") { const own = ["approve","reject"].includes(this.row.action) && S.portfolios.some(p => p.id === this.row.portfolio_id && p.client === u.id);
       if (!admin() && !own) return {error: {message: "new row violates row-level security policy for table \"commands\""}}; T.push(Object.assign({id: S.seq++, status: "pending", requested_by: u.id, requested_email: u.email, requested_at: new Date().toISOString()}, this.row)); audit("command " + this.row.action, this.row.portfolio_id, this.row.value || ""); }
+    else if (this.t === "reviews" || this.t === "complaints") { if (!admin()) return {error: {message: "new row violates row-level security policy"}};
+      if (this.t === "reviews" && T.some(r => r.kind === this.row.kind && r.day === this.row.day)) return {error: {message: "duplicate key value violates unique constraint"}};
+      T.push(Object.assign({id: S.seq++, reviewer_email: u.email, reviewed_at: new Date().toISOString(), created_at: new Date().toISOString(), received_on: new Date().toISOString().slice(0, 10), status: "open"}, this.row)); audit(this.t, "", ""); }
     else if (this.t === "requests") T.push(Object.assign({id: S.seq++, user_id: u.id, status: "pending", created_at: new Date().toISOString()}, this.row));
     else if (this.t === "invites") { if (!admin()) return {error: {message: "new row violates row-level security policy for table \"invites\""}}; T.push(Object.assign({created_at: new Date().toISOString(), created_by: u.email}, this.row)); audit("invite insert", this.row.code, this.row.note || ""); }
     persist(); return {data: null, error: null}; }
@@ -51,7 +55,10 @@ Q.prototype.run = function(){
 const listeners = [];
 const client = {
   from: t => new Q(t),
-  rpc: async (fn, a) => { if (fn !== "set_role") return {error: {message: "no fn"}};
+  rpc: async (fn, a) => {
+    if (fn === "access_review") { if (!admin()) return {data: [], error: null};
+      return {data: S.profiles.filter(p => ["admin", "owner"].includes(p.role)).map(p => ({email: p.email, role: p.role, two_step: (S.factors[p.id] || []).some(x => x.status === "verified"), last_sign_in: new Date().toISOString(), joined: p.created_at})), error: null}; }
+    if (fn !== "set_role") return {error: {message: "no fn"}};
     if (!(prof() && prof().role === "owner" && S.session.aal === "aal2")) return {error: {message: "Only the owner, signed in with a two-step code, can change roles."}};
     const p = S.profiles.find(x => x.email.toLowerCase() === a.p_email.toLowerCase()); if (!p) return {error: {message: "No account with that email yet. They need to sign up first."}};
     if (p.id === me().id) return {error: {message: "You cannot change your own role."}}; p.role = a.p_role; audit("set role", a.p_email, a.p_role); persist(); return {data: "ok", error: null}; },

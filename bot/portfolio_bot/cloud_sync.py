@@ -80,6 +80,12 @@ class Cloud:
         self._req("POST", "alerts", {"portfolio_id": portfolio_id, "level": level, "title": title[:200],
                                      "body": (body or "")[:2000], "client": client}, prefer="return=minimal")
 
+    def log_email(self, client, to, kind, subject, ok, error=""):
+        """Admin -> Emails: a record of every client email the bot tried to send (needs supabase_oversight.sql)."""
+        self._req("POST", "email_log", {"client": client, "to_email": (to or "")[:200], "kind": kind[:40],
+                                         "subject": (subject or "")[:200], "ok": bool(ok), "error": (error or "")[:300]},
+                  prefer="return=minimal")
+
     def start_run(self, runner):
         code, rows = self._req("POST", "bot_runs", {"runner": runner}, prefer="return=representation")
         return rows[0]["id"] if code in (200, 201) and rows else None
