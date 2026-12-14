@@ -790,7 +790,7 @@ function agree() {
     all.forEach(x => ME.agreed[x.dataset.k] = today()); ME.agreed.signature = sig; ME.agreed.date = today(); logChange("Signed agreements"); save(); location.hash = "#fund"; };
 }
 function fund() {
-  $("#view").innerHTML = `<h1>Fund your account</h1><p class="lede">Your account is opened in your name at an independent brokerage. We can trade and rebalance it; we can never withdraw money to ourselves.</p>
+  $("#view").innerHTML = `<h1>Fund your account</h1><p class="lede">${CFG.mode === "live" ? "Your account is opened in your name at an independent brokerage. We can trade and rebalance it; we can never withdraw money to ourselves." : "This is practice money: no real account is opened and no real money moves. Pick how your practice account starts and how much to practice with."}</p>
     <div class="opts">
       <button class="opt" type="button" data-m="transfer"><span><b>Move an existing account</b><small>From Fidelity, Schwab, Vanguard and others. Single stocks you own are moved into the plan gradually to keep taxes low.</small></span></button>
       <button class="opt" type="button" data-m="bank"><span><b>Deposit from your bank</b><small>One-time or monthly.</small></span></button>
@@ -802,7 +802,7 @@ function fund() {
     $("#fx").innerHTML = m === "demo" ? `<button class="btn go full" id="done">Start the demo</button>`
       : `<div class="card"><label class="f" for="amt">${m === "transfer" ? "About how much is in that account?" : "Amount"}</label><input id="amt" type="number" inputmode="decimal" min="0" value="${(ME.quiz || {}).amount || ""}">
          ${m === "transfer" ? `<label class="f" for="frm">From which firm?</label><input id="frm" type="text"><label class="check"><input type="checkbox" id="ss"> It holds individual stocks</label>` : `<label class="check"><input type="checkbox" id="mo"> Repeat every month</label>`}
-         <p class="note">When it's live, this connects your bank securely and starts the transfer at the brokerage. In the demo nothing moves.</p>
+         <p class="note">${CFG.mode === "live" ? "This connects your bank securely and starts the transfer at the brokerage." : "Practice only: nothing connects to your bank or another firm, and no money moves."}</p>
          <button class="btn go full" id="done" style="margin-top:12px">Continue</button></div>`;
     $("#done").onclick = () => { ME.funded = {method: m, amount: $("#amt") ? +$("#amt").value || 0 : 0, from: $("#frm") ? $("#frm").value : "", singles: $("#ss") ? $("#ss").checked : false, monthly: $("#mo") ? $("#mo").checked : false, date: today()};
       ME.settings = ME.settings || {control: "approve", paused: false, weekly: true, tradeAlerts: true, taxCap: 0, keep: [], paycheck: {on: false, amount: 0, start: ""}};
