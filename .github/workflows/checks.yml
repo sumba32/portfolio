@@ -30,7 +30,7 @@ jobs:
           cache: pip
           cache-dependency-path: bot/requirements.txt
       - name: Remember the test browser between runs (saves ~20s)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('bot/requirements.txt') }}-v1
