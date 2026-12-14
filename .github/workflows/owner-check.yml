@@ -1,0 +1,48 @@
+# "Owner check": lets low-risk pull requests merge themselves, but holds anything that touches money, trades,
+# emails, the database, security or these workflows until an owner adds the label "owner-approved".
+# Design, wording, docs and tests pass straight away. Owners: add the label only after reading the description.
+name: Owner check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  owner-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Does this change need an owner's OK?
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'owner-approved') }}
+        run: |
+          # files that decide trades, money, emails, logins, the database, or how things get published
+          SENSITIVE='^(bot/portfolio_bot/(engine|run_portfolio|cloud_run|cloud_sync|brokers|mailer|move_to_cloud|move_to_pc|run_all|build_site)\.py|bot/.*\.sql|bot/requirements\.txt|\.github/|vendor/|app\.webmanifest)'
+          # inside the app file, lines that touch plan rules, fees, sign-in or roles
+          APP_WORDS='mixFor|WORLD|finalMix|ageCheck|fee|Fee|auth\.|signUp|signIn|mfa|aal|role|owner|admin_|invite|rpc\('
+          files=$(git diff --name-only "$BASE" "$HEAD")
+          hits=$(echo "$files" | grep -E "$SENSITIVE" || true)
+          if git diff "$BASE" "$HEAD" -- index.html | grep -E '^[+-][^+-]' | grep -qE "$APP_WORDS"; then
+            hits="$hits
+          index.html (plan rules, fees, sign-in or roles)"
+          fi
+          if [ -z "$(echo "$hits" | tr -d '[:space:]')" ]; then
+            echo "Low-risk change (design, wording, docs or tests): no owner OK needed."
+            exit 0
+          fi
+          echo "This change touches:"; echo "$hits"
+          if [ "$APPROVED" = "true" ]; then
+            echo "An owner added 'owner-approved'. OK."
+            exit 0
+          fi
+          echo "::error::Needs an owner's OK. Read the description, then add the label 'owner-approved'."
+          exit 1

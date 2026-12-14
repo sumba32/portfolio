@@ -41,6 +41,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `bot/tests_app/app_test.py` | Browser test of the whole app against a fake database. |
 | `.github/workflows/bots.yml` | Schedule, secrets, and site deploy. |
 | `.github/workflows/checks.yml` | Runs both tests on every pull request. |
+| `.github/workflows/owner-check.yml` | Holds risky pull requests until an owner adds `owner-approved`. |
 
 ## Key facts
 - **Schedule:** every 15 min, weekdays ~5 AM–3 PM Pacific; every ~3 h otherwise. The bot's clock is `America/Los_Angeles`.
@@ -107,6 +108,12 @@ Whoever didn't write a pull request reviews it: Claude reviews Codex's, and Code
 - **Branch from the latest `main`, every time**, and keep pull requests small, so they merge in hours, not days.
 - **The checks are the referee.** `.github/workflows/checks.yml` runs both tests on every pull request. Red means
   it can't be merged. Don't weaken or skip it.
+- **Merging is automatic for low-risk changes.** When your pull request is ready and the other AI has reviewed it,
+  turn on auto-merge (`gh pr merge <n> --auto --merge`, or the button). It merges itself once the checks are green.
+  The **Owner check** (`.github/workflows/owner-check.yml`) holds anything touching trades, money, emails, sign-in,
+  roles, plan rules, the database, workflows or the vendor library until an owner adds the label `owner-approved`.
+  **AIs never add, remove or ask to skip that label**, and never weaken that check. If you push new commits to a
+  pull request that already has the label, remove the label and say so, so the owner looks again.
 - **`sw.js` version:** each pull request that changes the app sets `pf-vN` to one more than `main`'s number at
   the time. If two collide, whoever merges second takes `main`'s number + 1 while fixing the conflict.
 - **Database and secrets are shared and live.** Only one SQL change in flight at a time, and only the owners run it.
@@ -130,7 +137,7 @@ The workflow, every time:
    before acting on anything that affects clients, fees, emails or access.
 
 ## Gotchas
-- `main` is protected (pull request + green Checks required). The bot's 30-day keepalive commit may be blocked by
+- `main` is protected (pull request + green `tests` and `owner-check` required; auto-merge on). The bot's 30-day keepalive commit may be blocked by
   that; it's harmless (`|| true`), because merged pull requests also keep the schedule alive.
 - GitHub Pages deploys from the workflow (Settings → Pages → Source = GitHub Actions). A plain commit by the bot's
   own token doesn't deploy, which is why the workflow uploads the site itself.
