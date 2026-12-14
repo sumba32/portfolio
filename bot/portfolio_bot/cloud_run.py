@@ -151,6 +151,10 @@ def run_once(cloud, log=print, now=None, force=False):
             X.write_heartbeat(store.p("heartbeat.txt"), now)
             t0 = trades_count(store)
             ran = False
+            if profile.get("test") and os.path.exists(store.plan_path):    # pretend clients answer by themselves
+                answer = CS.test_client_answer(name, json.load(open(store.plan_path)), now)
+                if answer and CS.apply_command(name, answer)[0]:
+                    lines.append(f"{name}: {'approved' if answer == 'approve' else 'declined'} (pretend client)")
             if os.path.exists(store.plan_path) and RP.run_approved(profile, store):
                 ran = True
             elif due(profile, store, now):
