@@ -661,8 +661,10 @@ function nearestPilot(m) {
   const P = DEMO && DEMO.d && DEMO.d.pilots || []; if (!P.length) return null;
   return P.map(p => [Math.abs(100 - (p.targets["Bonds"] || 0) - m.stocks), p]).sort((a, b) => a[0] - b[0])[0][1];
 }
-const stripHtml = m => `<div class="strip">${["US stocks", "World stocks", "Bonds"].map(c => `<span style="width:${m[c]}%;background:${COLORS[c]}"></span>`).join("")}</div>
-  <div class="legend">${["US stocks", "World stocks", "Bonds"].map(c => `<span style="--c:${COLORS[c]}">${c} <b class="mono">${Math.round(m[c])}%</b></span>`).join("")}</div>`;
+/* a mix share as a safe number 0-100: a client's saved plan is their own data, so it never goes into the page as text */
+const pctNum = v => Math.max(0, Math.min(100, Math.round(+v || 0)));
+const stripHtml = m => `<div class="strip">${["US stocks", "World stocks", "Bonds"].map(c => `<span style="width:${pctNum(m[c])}%;background:${COLORS[c]}"></span>`).join("")}</div>
+  <div class="legend">${["US stocks", "World stocks", "Bonds"].map(c => `<span style="--c:${COLORS[c]}">${c} <b class="mono">${pctNum(m[c])}%</b></span>`).join("")}</div>`;
 
 /* ======================================================= onboarding */
 const QUIZ = [
@@ -990,7 +992,7 @@ function home() {
     ${d ? `<div class="card" style="margin-top:12px;${waiting ? "border-color:var(--amber)" : ""}"><h2>${waiting ? "Ready for review" : "What's next"}</h2>
       <p style="font-size:15px;margin:0">${CFG.mode === "demo" ? (p ? esc(p.status) : "") : nextStep(d)}</p>
       ${waiting ? `<a class="btn go" href="#approve" style="margin-top:12px">Review trades</a>` : ""}</div>` : ""}
-    ${ME.plan && CFG.mode === "demo" ? `<div class="card"><h2>Your plan</h2>${stripHtml(ME.plan.mix)}<p class="note">${ME.plan.mix.stocks}% stocks, ${ME.plan.mix.Bonds}% bonds. The example portfolio may have a different mix.</p></div>` : ""}
+    ${ME.plan && CFG.mode === "demo" ? `<div class="card"><h2>Your plan</h2>${stripHtml(ME.plan.mix)}<p class="note">${pctNum(ME.plan.mix.stocks)}% stocks, ${pctNum(ME.plan.mix.Bonds)}% bonds. The example portfolio may have a different mix.</p></div>` : ""}
     ${showChart ? performanceCard(d) : ""}
     ${goalCard(value || +((ME.funded || {}).amount) || 0)}
     ${DB ? `<div class="card"><h2>Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${actRows(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
@@ -1011,7 +1013,7 @@ function goals() {
   const d = P(), L = d && d.insights && d.insights.last, S = ME.settings || {}, pc = S.paycheck || {};
   const succ = L ? Math.round(L.success * 100) : null, mix = (ME.plan || {}).mix;
   $("#view").innerHTML = `<h1>Your plan</h1>
-    ${mix ? `<div class="card"><h2>${mix.stocks}% stocks, ${mix.Bonds}% bonds</h2>${stripHtml(mix)}<p class="note">From your answers on ${esc(ME.plan.made)}. <a href="#quiz/0">Retake the questions</a> if your life changes.</p></div>` : ""}
+    ${mix ? `<div class="card"><h2>${pctNum(mix.stocks)}% stocks, ${pctNum(mix.Bonds)}% bonds</h2>${stripHtml(mix)}<p class="note">From your answers on ${esc(ME.plan.made)}. <a href="#quiz/0">Retake the questions</a> if your life changes.</p></div>` : ""}
     ${d && d.plan ? `<div class="card"><h2>Right now</h2>${stripHtml(Object.fromEntries(Object.keys(d.targets).map(c => [c, d.targets[c] + ((d.plan.drift || {})[c] || 0)])))}
       <p class="note">Markets move the mix a little every day. When any part drifts ${d.band} points from the plan, your bot rebalances it.</p></div>` : ""}
     ${ME.quiz && ME.quiz.target > 0 ? `<p class="note" style="margin:0 2px 12px">Goal estimates use long-run returns after inflation (stocks about 5% a year, bonds about 1.5%). Markets don't move in straight lines.</p>` : ""}
@@ -1302,7 +1304,7 @@ function renderClients() {
       return `<button type="button" data-cl="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:${ADM.client === p.id ? "rgba(59,227,212,.08)" : "transparent"};border:0;border-top:1px solid var(--line);color:inherit;padding:11px 4px;cursor:pointer;font:inherit">
         <div class="row" style="justify-content:space-between"><b>${esc(p.full_name || p.email)}</b><span>${p.role === "client" && clientIssues(d, pt).some(x => x[0] === "bad") ? '<span class="tag" style="color:var(--hot)">needs a look</span> ' : ""}<span class="tag ${p.role === "client" ? "" : "ok"}">${esc(p.role)}</span></span></div>
         <div class="dim" style="font-size:13px;overflow-wrap:anywhere">${esc(p.email)}</div>
-        <div class="dim" style="font-size:13px">${m ? m.stocks + "% stocks" : "no plan yet"} · ${d.funded ? "funded" : "not funded"}${pl ? " · " + usd(pl.equity || 0) : ""}${d.settings && d.settings.paused ? " · paused" : ""}${pl && pl.status === "pending approval" ? ' · <span style="color:var(--amber)">waiting on them</span>' : ""}</div></button>`; }).join("") : `<p class="dim">${q ? "No match." : "No one yet."}</p>`;
+        <div class="dim" style="font-size:13px">${m ? pctNum(m.stocks) + "% stocks" : "no plan yet"} · ${d.funded ? "funded" : "not funded"}${pl ? " · " + usd(pl.equity || 0) : ""}${d.settings && d.settings.paused ? " · paused" : ""}${pl && pl.status === "pending approval" ? ' · <span style="color:var(--amber)">waiting on them</span>' : ""}</div></button>`; }).join("") : `<p class="dim">${q ? "No match." : "No one yet."}</p>`;
   document.querySelectorAll("[data-cl]").forEach(b => b.onclick = () => { ADM.client = ADM.client === b.dataset.cl ? null : b.dataset.cl; renderClients(); clientDetail(ADM.client); });
 }
 const ANS = {born: "Born", retire: "Retire at", goal: "Goal", amount: "Starting amount", monthly: "Adds monthly", target: "Target", lump: "Big withdrawal", share: "Share of savings", pension: "Pension / Social Security", emergency: "Emergency fund", debt: "High-interest debt", income: "Income", drop: "In a 30% drop", past: "In 2020/2022", swing: "Prefers", experience: "Experience", account: "Account"};
@@ -1351,7 +1353,7 @@ function clientDetail(uid) {
   box.hidden = false;
   box.innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(p.full_name || p.email)}</h2><button class="btn alt" id="cclose" style="${sm}">Close</button></div>
     <p class="dim" style="font-size:13.5px;overflow-wrap:anywhere">${esc(p.email)} · ${esc((d.profile || {}).state || "")} · joined ${esc(new Date(p.created_at).toLocaleDateString())}</p>
-    <div class="grid2">${[["Practice value", pl.equity ? usd(pl.equity) : "–"], ["Plan", m ? `${m.stocks}% stocks` : "–"], ["Control", esc(S.control || "approve") + (S.paused ? " (paused)" : "")], ["Today", esc(pl.status || (pt ? "clear" : "being set up"))]].map(([a, b]) => `<div class="k"><span>${a}</span><b style="font-size:16px">${b}</b></div>`).join("")}</div>
+    <div class="grid2">${[["Practice value", pl.equity ? usd(pl.equity) : "–"], ["Plan", m ? `${pctNum(m.stocks)}% stocks` : "–"], ["Control", esc(S.control || "approve") + (S.paused ? " (paused)" : "")], ["Today", esc(pl.status || (pt ? "clear" : "being set up"))]].map(([a, b]) => `<div class="k"><span>${a}</span><b style="font-size:16px">${b}</b></div>`).join("")}</div>
     ${(() => { const iss = clientIssues(d, pt); return `<h3>Things to check</h3>${iss.length ? `<div class="list">${iss.map(([lv, t, x]) => `<div style="padding:6px 0;border-top:1px solid var(--line)"><span class="tag ${lv === "bad" ? "" : lv === "info" ? "ok" : "wait"}" style="${lv === "bad" ? "color:var(--hot)" : ""}">${lv === "bad" ? "problem" : lv === "info" ? "note" : "check"}</span> <b>${esc(t)}</b><div class="dim" style="font-size:13px">${esc(x)}</div></div>`).join("")}</div>` : `<p class="dim">Nothing looks wrong.</p>`}`; })()}
     ${m ? `<div style="margin-top:10px">${stripHtml(m)}</div>${d.plan.limiter ? `<p class="note">Why: ${esc(d.plan.limiter)}</p>` : ""}` : ""}
     ${pt ? portfolioDetail(s) : ""}
@@ -1367,7 +1369,7 @@ function exportClients() {
   ADM.people.forEach(p => { const d = ADM.cdata[p.id] || {}, pt = portOf(p.id), pl = pt && pt.snapshot && pt.snapshot.plan || {};
     rows.push([p.full_name || "", p.email, p.role, (p.created_at || "").slice(0, 10), (d.profile || {}).state || "", d.plan && d.plan.mix ? d.plan.mix.stocks : "", d.funded ? (d.funded.amount || "") : "",
       (d.settings || {}).control || "", (d.settings || {}).paused ? "yes" : "", pl.equity ? pl.equity.toFixed(2) : "", pl.status || ""]); });
-  const csv = rows.map(r => r.map(v => { v = String(v ?? ""); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(",")).join("\n");
+  const csv = rows.map(r => r.map(v => { v = String(v ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(",")).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"})); a.download = `clients-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove();
   toast("Client list downloaded.");
 }

@@ -152,6 +152,22 @@ class EndToEnd(unittest.TestCase):
         doc = json.load(open(self.store.plan_path))
         self.assertIn(doc["status"], ("pending approval", "done"))
 
+    def test_dry_run_changes_nothing(self):
+        prof = self.write(approval=True)
+        R.check(prof, self.store)
+        R.approve(prof, self.store)
+        sent = []
+        real_alert, R.alert = R.alert, lambda t, m: sent.append(t)
+        try:
+            del self.prices["VTI"]      # no price: the plan is blocked
+            d = R.check(prof, self.store, dry_run=True)
+        finally:
+            R.alert = real_alert
+        self.assertEqual(d["status"], "blocked")
+        self.assertEqual(sent, [], "a dry run must not alert anyone (the real check right after it does)")
+        self.assertEqual(json.load(open(self.store.plan_path))["status"], "approved",
+                         "a dry run must not overwrite the approved plan")
+
     def test_emergency_stop(self):
         prof = self.write()
         open(STOP, "w").write("x")
