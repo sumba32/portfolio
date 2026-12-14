@@ -59,10 +59,10 @@ const client = {
     getSession: async () => ({data: {session: S.session ? {user: me()} : null}}),
     signUp: async ({email, password, options}) => { if (S.users.find(u => u.email === email)) return {error: {message: "User already registered"}};
       const mode = (S.app_settings.find(r => r.key === "signup_mode") || {}).value || "open";
-      if (email !== "electrichockey10@gmail.com" && mode !== "open") { const iv = S.invites.find(i => i.code === (options.data.invite || "") && i.uses_left > 0);
+      if (email !== "owner@example.com" && mode !== "open") { const iv = S.invites.find(i => i.code === (options.data.invite || "") && i.uses_left > 0);
         if (mode === "closed" || !iv) return {data: {}, error: {message: "Database error saving new user"}}; iv.uses_left -= 1; }
       const u = {id: "u" + (S.seq++), email, user_metadata: options.data}; S.users.push(u);
-      S.profiles.push({id: u.id, email, full_name: options.data.full_name, role: email === "electrichockey10@gmail.com" ? "owner" : "client", created_at: new Date().toISOString()});
+      S.profiles.push({id: u.id, email, full_name: options.data.full_name, role: email === "owner@example.com" ? "owner" : "client", created_at: new Date().toISOString()});
       S.session = {uid: u.id, aal: "aal1"}; persist(); return {data: {session: {user: u}, user: u}, error: null}; },
     signInWithPassword: async ({email}) => { const u = S.users.find(x => x.email === email); if (!u) return {error: {message: "Invalid login credentials"}}; S.session = {uid: u.id, aal: "aal1"}; persist(); listeners.forEach(f => f("SIGNED_IN")); return {data: {}, error: null}; },
     signOut: async () => { S.session = null; persist(); return {error: null}; },

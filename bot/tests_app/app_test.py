@@ -48,7 +48,7 @@ async def main():
         await pg.click("#appearance")
         # --- owner signs up, two-step, admin
         await pg.click("text=Get started"); await pg.wait_for_timeout(300)
-        await pg.fill("#nm","Sam Owner"); await pg.fill("#em","electrichockey10@gmail.com"); await pg.fill("#st","California"); await pg.fill("#pw","correcthorse1")
+        await pg.fill("#nm","Sam Owner"); await pg.fill("#em","owner@example.com"); await pg.fill("#st","California"); await pg.fill("#pw","correcthorse1")
         await pg.click("#go"); await pg.wait_for_timeout(600)
         await pg.goto(B+"#code"); await pg.wait_for_timeout(700); await pg.fill("#c","123456"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(1000)
         await pg.goto(B+"#admin"); await pg.wait_for_timeout(1200); await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
@@ -86,7 +86,7 @@ async def main():
         fund_text = await pg.inner_text("main"); print("FUND:", fund_text[:120].replace("\n"," | ")); assert "no real account is opened" in fund_text and "opened in your name" not in fund_text
         await pg.click('[data-m="bank"]'); await pg.wait_for_timeout(200); await pg.fill("#amt","20000"); await pg.click("#done"); await pg.wait_for_timeout(900)
         print("SETTING UP:", (await pg.inner_text("main"))[:330].replace("\n"," | "))
-        await pg.evaluate("window.__mockAddClientPortfolio('jake@x.com'); window.__mockAlert('jake@x.com','Plan ready'); window.__mockAlert('electrichockey10@gmail.com','not for jake')")
+        await pg.evaluate("window.__mockAddClientPortfolio('jake@x.com'); window.__mockAlert('jake@x.com','Plan ready'); window.__mockAlert('owner@example.com','not for jake')")
         await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1500)
         await check_appearance(".balance")
         if await pg.locator("#ch").count():
@@ -104,7 +104,7 @@ async def main():
         print("APPROVE TOAST:", await pg.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"))
         await pg.goto(B+"#settings"); await pg.wait_for_timeout(400); await pg.click("#out1"); await pg.wait_for_timeout(600)
         # --- owner again: client detail, practice cash
-        await pg.goto(B+"#signin"); await pg.wait_for_timeout(400); await pg.fill("#em","electrichockey10@gmail.com"); await pg.fill("#pw","correcthorse1"); await pg.click("#go"); await pg.wait_for_timeout(900)
+        await pg.goto(B+"#signin"); await pg.wait_for_timeout(400); await pg.fill("#em","owner@example.com"); await pg.fill("#pw","correcthorse1"); await pg.click("#go"); await pg.wait_for_timeout(900)
         print("owner after sign-in at:", pg.url.split("#")[-1])
         if "code" in pg.url: await pg.fill("#c","123456"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(1000)
         await pg.goto(B+"#admin"); await pg.wait_for_timeout(1300); await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
