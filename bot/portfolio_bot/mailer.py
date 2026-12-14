@@ -10,7 +10,7 @@ import os
 import smtplib
 import ssl
 from email.message import EmailMessage
-from email.utils import formataddr, make_msgid
+from email.utils import formataddr, make_msgid, formatdate
 
 BRAND = "Ballastline"
 APP_URL = "https://sumba32.github.io/portfolio/"
@@ -47,7 +47,10 @@ class Mailer:
         m["From"] = formataddr((BRAND, self.user))
         m["To"] = to
         m["Subject"] = subject
-        m["Message-ID"] = make_msgid(domain="ballastline")
+        m["Reply-To"] = self.user
+        m["Date"] = formatdate(localtime=True)
+        # a Message-ID from the real sending domain (gmail.com); a made-up domain is a spam signal
+        m["Message-ID"] = make_msgid(domain=self.user.split("@")[-1])
         m.set_content(body_text)
         m.add_alternative(body_html, subtype="html")
         for fname, content, sub in attachments:

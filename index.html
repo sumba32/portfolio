@@ -936,10 +936,15 @@ function notice() {
   return a && a.active && a.text ? `<div class="msg ${a.level === "warn" ? "warn" : ""}" role="status"><b>Notice:</b> ${esc(a.text)}</div>` : "";
 }
 const nextAt = d => d && d.system && d.system.next_check ? new Date(d.system.next_check).toLocaleString([], {weekday: "long", hour: "numeric", minute: "2-digit"}) : "the next weekday morning";
+// the client already answered this plan; the bot just hasn't picked it up yet (hide the Review button meanwhile)
+function decidedNow(p) { return !!(p && ME.decided && ME.decided.made && ME.decided.made === p.made); }
 function nextStep(d) {
   const p = d && d.plan, n = p && p.orders ? p.orders.length : 0, when = esc(nextAt(d));
   if ((ME.settings || {}).paused) return "Paused. Nothing trades until you resume it in Settings.";
   if (!p) return `Your bot makes its first plan at the next weekday morning check (${when}).`;
+  if (p.status === "pending approval" && decidedNow(p)) return ME.decided.action === "approve"
+    ? `You approved today's trades. They're placed ${esc(PICKUP())} while the market is open.`
+    : `You said not today. Nothing trades today. Next check: ${when}.`;
   switch (p.status) {
     case "pending approval": return `<b>${n} trade${n === 1 ? " is" : "s are"} waiting for your OK.</b> If you wait, the app will update your plan at the next check.`;
     case "approved": return `You approved today's trades. They're placed ${esc(PICKUP())} while the market is open.`;
@@ -974,7 +979,7 @@ function home() {
   if (DB && (!LIVE || !LIVE.d)) return settingUp();
   const d = P(), p = d && d.plan, g = d ? d.growth || [] : [], a = g.length ? g[g.length - 1] : null, S = ME.settings || {};
   const value = p ? p.equity : 0, gain = d && d.last ? value - +d.last.deposits : 0;
-  const waiting = p && p.status === "pending approval" && CFG.mode !== "demo", unseen = ALERTS.filter(x => !x.seen).length;
+  const waiting = p && p.status === "pending approval" && CFG.mode !== "demo" && !decidedNow(p), unseen = ALERTS.filter(x => !x.seen).length;
   const showChart = g.length >= 2;
   $("#view").innerHTML = `
     <section class="balance">
@@ -1005,7 +1010,7 @@ function actRows(n) {
 }
 function activity() {
   const H = ME.history || [];
-  $("#view").innerHTML = `<h1>Activity</h1>${DB ? `<div class="card"><h2>Updates from your bot</h2>${alertRows(ALERTS, 30)}</div>` : ""}<div class="card"><h2>Trades</h2>${actRows(50)}</div>
+  $("#view").innerHTML = `<h1>Activity</h1>${DB ? `<div class="card"><h2>Latest updates</h2>${alertRows(ALERTS, 30)}</div>` : ""}<div class="card"><h2>Trades</h2>${actRows(50)}</div>
     <div class="card"><h2>Your changes</h2>${H.length ? `<table><tbody>${H.slice(0, 40).map(h => `<tr><td class="dim">${esc(new Date(h.at).toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"}))}</td><td>${esc(h.what)}</td></tr>`).join("")}</tbody></table>` : `<p class="dim">None yet.</p>`}
       <p class="note">Every change you make is recorded with the time, for your protection and ours.</p></div>`;
 }
@@ -1128,10 +1133,12 @@ function help() {
 }
 function approve() {
   const p = P() && P().plan;
+  if (decidedNow(p)) { $("#view").innerHTML = `<h1>Trades</h1><div class="card"><p>${ME.decided.action === "approve" ? `You approved these. They're placed ${esc(PICKUP())} while the market is open.` : "You said not today. Nothing trades today."}</p><a class="btn alt" href="#home">Back to Home</a></div>`; return; }
   $("#view").innerHTML = `<h1>Trades waiting for you</h1>${p && p.orders.length ? `<div class="card"><table><tbody>${p.orders.map(o => `<tr><td class="${o.side === "buy" ? "pos" : "neg"}">${o.side === "buy" ? "Buy" : "Sell"}</td><td class="mono">${esc(o.symbol)}</td><td class="r">${usd(o.dollars)}</td></tr><tr><td></td><td colspan="2" class="dim" style="border-top:0;padding-top:0;font-size:13px">${esc(o.reason)}</td></tr>`).join("")}</tbody></table>
     <div class="row" style="margin-top:14px"><button class="btn go" id="ya">Approve</button><button class="btn alt" id="na">Not today</button></div></div>` : `<p class="dim">Nothing waiting.</p>`}`;
   const decide = async (action) => {
     if (DB && LIVE && LIVE.own) { const {error} = await DB.from("commands").insert({portfolio_id: LIVE.id, action}); if (error) { toast(error.message); return; } }
+    ME.decided = {made: p && p.made, action, at: new Date().toISOString()};
     logChange(action === "approve" ? "Approved today's trades" : "Declined today's trades");
     toast(!DB ? "Demo: noted, nothing traded." : action === "approve" ? "Approved. Your bot places them " + PICKUP() + " while the market is open." : "Declined. Nothing trades today.");
     location.hash = "#home"; };
