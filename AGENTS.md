@@ -43,6 +43,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `.github/workflows/checks.yml` | Runs both tests on every pull request and after every merge. |
 | `.github/workflows/auto-merge.yml` | Turns on auto-merge for every ready (non-draft) pull request. |
 | `.github/workflows/claude.yml`, `claude-review.yml` | `@claude` in issues/pull requests, and Claude reviewing Codex's pull requests (secret `CLAUDE_CODE_OAUTH_TOKEN`, Ethan's plan). |
+| `.github/workflows/idea-alerts.yml` | Phone ping for every new `idea` issue. |
 | `.github/workflows/owner-alerts.yml` | Labels pull requests that need an owner (`owner-action`) and pings their phones. |
 | `.github/ISSUE_TEMPLATE/` | Bug, feature, quick-idea and incident-report forms for new issues. |
 | `.github/release.yml`, `.github/dependabot.yml` | How weekly release notes are grouped; weekly updates of building blocks. |
@@ -161,7 +162,8 @@ The workflow, every time:
    words, tests, scope). Leave specific comments; approve only if you'd merge it yourself.
 7. **When `main` moves under you:** update your branch from `main`, fix conflicts, rerun the tests, then ask for review again.
 8. **Leave things better:** at the end of each session, list up to 3 improvements you noticed (bugs, confusing
-   screens, missing tests, risks) and open them as unclaimed issues with clear titles. Don't fix them in the same PR.
+   screens, missing tests, risks) and open them as unclaimed issues with clear titles and the `idea` label (the owners'
+   phones get a ping for every new idea). Don't fix them in the same PR.
 9. **Never guess about money, law or security.** Check current sources, say what you checked, and ask the owners
    before acting on anything that affects clients, fees, emails or access.
 

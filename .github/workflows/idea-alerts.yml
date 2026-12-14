@@ -1,0 +1,29 @@
+# Phone ping when a new idea shows up: any issue opened with (or given) the "idea" label, by a person or an AI.
+# Needs the PORTFOLIO_NTFY_TOPIC secret; without it, does nothing.
+name: Idea alerts
+
+on:
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    if: >-
+      (github.event.action == 'opened' && contains(github.event.issue.labels.*.name, 'idea')) ||
+      (github.event.action == 'labeled' && github.event.label.name == 'idea')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Send the idea to the owners' phones
+        env:
+          NTFY: ${{ secrets.PORTFOLIO_NTFY_TOPIC }}
+          TITLE: ${{ github.event.issue.title }}
+          URL: ${{ github.event.issue.html_url }}
+          WHO: ${{ github.event.issue.user.login }}
+        run: |
+          [ -z "$NTFY" ] && { echo "No PORTFOLIO_NTFY_TOPIC secret: skipping."; exit 0; }
+          curl -s -m 10 -H "Title: New idea for Ballastline" -H "Tags: bulb" -H "Click: $URL" \
+            -d "$TITLE" "https://ntfy.sh/$NTFY" >/dev/null || true
