@@ -58,6 +58,16 @@ def holdings_value(positions, prices):
     return {s: q * prices[s] for s, q in positions.items() if q > 1e-9}
 
 
+def cash_reserve(rules, account_value):
+    """Cash the bot keeps aside. A fixed amount, or, with cash_reserve_pct, that share of what the account is worth
+    right now, capped at the fixed amount (so a $1,000 account keeps $10, not $1,000)."""
+    cap = float(rules.get("cash_reserve", 0.0) or 0)
+    pct = rules.get("cash_reserve_pct")
+    if pct is None:
+        return cap
+    return round(min(cap, max(0.0, float(pct)) / 100 * max(0.0, account_value)), 2)
+
+
 def class_values(profile, positions, prices):
     vals = {c: 0.0 for c in profile["classes"]}
     for s, v in holdings_value(positions, prices).items():
@@ -227,8 +237,8 @@ def plan(profile, positions, cash, prices, lots, history, today, prev_prices=Non
     positions = {s: q for s, q in positions.items() if s in managed}
 
     vals = class_values(profile, positions, prices)
-    reserve = rules.get("cash_reserve", 0.0)
     invested = sum(vals.values())
+    reserve = cash_reserve(rules, invested + cash)
     total = invested + cash - reserve
     t_orders = []
     if unknown and (profile.get("transition") or {}).get("enabled"):
@@ -446,9 +456,9 @@ def raise_cash(profile, positions, cash, prices, lots, amount, today):
     fund whose sale costs the least tax (losses first, then long-term gains)."""
     rates = profile.get("tax_rates", {"short_term": 24, "long_term": 15})
     taxable = profile.get("account_type", "taxable") == "taxable"
-    reserve = profile["rules"].get("cash_reserve", 0.0)
     managed = {f for spec in profile["classes"].values() for f in spec["funds"]}
     pos = {s: q for s, q in positions.items() if s in managed and q > 0}
+    reserve = cash_reserve(profile["rules"], cash + sum(q * prices.get(s, 0) for s, q in pos.items()))
     need = max(0.0, amount - max(0.0, cash - reserve))       # spare cash covers part of it first
     p = Plan()
     if need <= 0:
