@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from portfolio_bot import portfolio_dashboard as PD  # noqa: E402
 
 NAME = "Ballastline"
-BG = "#05090E"
+BG = "#F1EBDD"
 
 SW = """// Network first, so the app always shows the newest numbers; the saved copy is only for when offline.
 const C = "pf-v1";

@@ -8,9 +8,12 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Portfolio">
-<meta name="theme-color" content="#05090E">
+<meta name="theme-color" content="#F1EBDD">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@800&family=Gloock&family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600;700&display=swap">
 <style>
   :root{
     color-scheme:dark;
@@ -235,13 +238,105 @@ body:has(.tape[style*="none"]) .tabs{top:0}
 @media(max-width:700px){.top #checked{display:block;width:100%}}
 @media(max-width:960px){.summary{grid-template-columns:1fr}.allocation{justify-content:start}.weights{max-width:480px}}
 @media(max-width:560px){.wheel{width:112px}.allocation{flex-direction:column;gap:8px}.weights{width:100%}.weight{padding:7px 0}.card{padding:16px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi b{font-size:17px}.kpi{padding:12px}.tabs button{padding:13px 10px}.chartTop label{min-height:40px}.top #checked{display:block;font-size:13px;width:100%}}
+
+/* ===== Ballastline "waterline" look (matches the app): chart paper, navy ink, hull red, brass; printed cards, no glows ===== */
+:root{color-scheme:light;
+  --bg:#F1EBDD;--panel:#FBF8F0;--panel2:#E7DFCC;--line:rgba(20,33,61,.16);--line2:rgba(20,33,61,.34);
+  --ink:#14213D;--dim:#4F5B72;--faint:#7C8394;--cy:#1E5785;--up:#2F7A4D;--amber:#B7841D;--hot:#C5402A;--violet:#4F86B3;
+  --well:#F1EBDD;--track:#E2D9C4;--red:#C5402A;--brass:#C99A2E;
+  --c1:#14213D;--c2:#4F86B3;--c3:#C99A2E;--c4:#C5402A;--c5:#2F7A4D;
+  --head:"Public Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;--display:"Gloock",Georgia,serif;--stencil:"Big Shoulders Stencil Display","Public Sans",sans-serif;
+  --sh:3px 3px 0 #14213D}
+body{background-color:var(--bg);color:var(--ink);font:16px/1.6 var(--head);-webkit-font-smoothing:antialiased;background-attachment:scroll;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .13 0 0 0 0 .24 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:auto}
+.wrap::before{content:"";display:block;height:9px;margin:-20px calc(50% - 50vw) 24px;background:linear-gradient(var(--ink) 0 4px,var(--panel) 4px 6px,var(--red) 6px)}
+.tape{background:var(--ink);border-bottom:0;backdrop-filter:none;color:#E9E2CF} .tape span{color:#B9C0CE} .tape b{color:#F1EBDD} .tape .u{color:#8FD3A4} .tape .d{color:#F08A75}
+.brand{font:800 22px/1 var(--stencil);letter-spacing:.12em;text-transform:uppercase;color:var(--ink);gap:10px}
+.brand svg{width:30px;height:30px}
+.pulse{display:none}
+.checked{color:var(--dim);font:12px var(--mono)}
+.viewbtn{border:1.5px solid var(--ink);border-radius:4px;background:var(--panel);color:var(--ink);font:700 14px var(--head);padding:8px 14px;box-shadow:2px 2px 0 var(--ink);transition:transform .12s,box-shadow .12s}
+.viewbtn:hover,.viewbtn:focus-visible{border-color:var(--ink);transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
+.viewbtn:active{transform:translate(2px,2px);box-shadow:none}
+.stop{border:1.5px solid var(--hot);border-radius:4px;color:var(--hot);background:var(--panel);font:700 13px var(--head);box-shadow:2px 2px 0 var(--hot)} .stop.on{background:var(--hot);color:#fff}
+.who{border:1.5px solid var(--ink);border-radius:4px;background:var(--panel)} .who button{border-radius:2px;color:var(--dim)} .who button[aria-selected=true]{background:var(--ink);color:var(--panel)}
+.chip{border:1.5px solid var(--ink);border-radius:3px;background:var(--panel);color:var(--dim);box-shadow:2px 2px 0 var(--ink)}
+.chip b{color:var(--ink)} .chip i{border:1px solid var(--ink)}
+.chip.ok i{background:var(--up);box-shadow:none} .chip.warn i{background:var(--brass);box-shadow:none} .chip.bad i{background:var(--hot);box-shadow:none} .chip.bad{border-color:var(--hot)}
+.tabs{background:var(--bg);backdrop-filter:none;border-bottom:2px solid var(--ink)}
+.tabs button{color:var(--dim);font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.tabs button[aria-selected=true]{color:var(--ink)} .tabs button[aria-selected=true]::after{height:5px;bottom:-2px;background:var(--red);box-shadow:none}
+.tabs .badge{background:var(--red);box-shadow:none}
+.tabintro{color:var(--dim)}
+.summary,.card,.kpi{border-radius:6px;border:1.5px solid var(--ink);background:var(--panel);box-shadow:var(--sh)}
+.summary{background:var(--panel)}
+.eyebrow{font:600 11px var(--mono);letter-spacing:.14em;color:var(--red);display:inline-flex;align-items:center;gap:8px}
+.eyebrow::before{content:"";width:22px;height:2px;background:var(--red)}
+.summary .amt,.amt{font:400 clamp(44px,6vw,76px)/1.05 var(--display);letter-spacing:-.02em;color:var(--ink);text-shadow:none}
+.summary .headline{border-top:1.5px solid var(--ink);font:400 clamp(22px,2.6vw,28px)/1.2 var(--display)}
+.headline{font-family:var(--display);font-weight:400}
+.headline.attn{color:var(--hot);text-shadow:none}
+.result,.timing,.weight,.mode{color:var(--dim)}
+.wheel{box-shadow:0 0 0 1.5px var(--ink);border:0}
+.wheel span{background:var(--panel);box-shadow:0 0 0 1.5px var(--ink);font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.weight+ .weight{border-top:1px solid var(--line)}
+.weight:first-child{font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.weight i{border:1.5px solid var(--ink);border-radius:2px;width:11px;height:11px}
+.weight b{font-family:var(--mono)}
+.card h2,.chartTop h2{font:700 18px/1.25 var(--head)}
+.lede,.card .lede{color:var(--dim)}
+#reading{color:var(--ink);font-family:var(--mono);font-weight:600;font-size:13px}
+#periods button{border-radius:3px;color:var(--dim);font:600 12px var(--mono);letter-spacing:.06em}
+#periods button:hover,#periods button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.key span::before{height:4px;border-radius:0}
+.pill{border-radius:2px;border:1.5px solid var(--ink);color:var(--ink);background:var(--panel);font:600 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.pill.ok{background:var(--up);border-color:var(--up);color:#fff} .pill.wait{background:#E9C268;color:var(--ink)} .pill.bad{background:var(--hot);border-color:var(--hot);color:#fff}
+.action{border-color:var(--ink);box-shadow:3px 3px 0 var(--brass)} .action.blocked{box-shadow:3px 3px 0 var(--hot)}
+td,th{border-top:1px solid var(--line)} th{font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.msg{border-radius:4px;background:var(--panel);border:1.5px solid var(--ink);border-left-width:6px;border-left-color:var(--cy)}
+.msg.bad{background:#FBE7E2;border-color:var(--ink);border-left-color:var(--hot);color:var(--ink)}
+.btn{border-radius:4px;border:1.5px solid var(--ink);font:700 14px var(--head);transition:transform .12s,box-shadow .12s}
+.btn.yes{background:var(--ink);color:var(--panel);box-shadow:3px 3px 0 var(--red)} .btn.no{background:var(--panel);color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:none}
+.stat{background:var(--bg);border:1.5px solid var(--ink);border-radius:4px}
+.stat b{font:400 26px var(--display)} .stat span{font:13px/1.45 var(--head);color:var(--dim)}
+.kpi{border-left-width:1.5px;padding:14px 16px;position:relative}
+.kpi::before{content:"";position:absolute;left:-1.5px;right:-1.5px;top:-1.5px;height:5px;background:var(--ink);border-radius:6px 6px 0 0}
+.kpi span{font:500 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-top:4px}
+.kpi b{font:400 26px/1.2 var(--display)}
+.kpi small{color:var(--faint)}
+.fine{color:var(--faint)}
+.ring{border:1.5px solid var(--ink);background:conic-gradient(var(--rc,var(--ink)) calc(var(--p)*1%),var(--track) 0);filter:none}
+.ring>div{background:var(--panel);border:1.5px solid var(--ink)} .ring b{font:400 36px/1 var(--display)} .ring span{font:12px/1.3 var(--head);color:var(--dim)}
+input,input[type=range],.toggle input{accent-color:var(--ink)}
+.bar{background:var(--track);border-radius:0;border:1px solid var(--ink)} .bar i{background:repeating-linear-gradient(-45deg,var(--hot) 0 3px,#D9705C 3px 6px)}
+.crash .row b{color:var(--hot)}
+.m.y{background:var(--up);color:#fff;box-shadow:none} .m.n{background:var(--track);color:var(--faint)}
+.ladder span{border:1.5px solid var(--line2);border-radius:3px;font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.04em}
+.ladder span.on{border-color:var(--ink);background:var(--ink);color:var(--panel)}
+.pilot{background:var(--panel);border:1.5px solid var(--ink);border-radius:4px;box-shadow:2px 2px 0 var(--ink);transition:transform .12s,box-shadow .12s}
+.pilot:hover{border-color:var(--ink);transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
+.pilot.on{background:var(--ink);color:var(--panel);box-shadow:3px 3px 0 var(--red)} .pilot.on .ds,.pilot.on .k{color:#C9D0DD} .pilot.on .k i{color:#fff}
+.mixmini{border:1px solid var(--ink);border-radius:0}
+.term{background:var(--ink);color:#E9E2CF;border:1.5px solid var(--ink);border-radius:4px} .term .e{color:#F08A75} .term .f{color:#8FD3A4} .term .p{color:#E9C268}
+.wbar{background:var(--track);border-radius:0} .flag{color:var(--hot)}
+.strip{border:1.5px solid var(--ink);box-shadow:none;border-radius:3px;background:var(--track)}
+.strip span+span{border-left:1.5px solid var(--ink)}
+.ticks i{background:var(--ink);opacity:.8}
+.mlist a{color:var(--ink);border:1.5px solid var(--ink);border-radius:3px;background:var(--panel);box-shadow:2px 2px 0 var(--ink)}
+.mlist a:hover,.mlist a:focus-visible{background:#fff}
+ul.plain li:before{background:var(--red);border-radius:0}
+.modal{background:rgba(20,33,61,.55)}
+a{color:var(--cy)} a:hover{color:var(--red)}
+button:focus-visible,input:focus-visible,:focus-visible{outline:2.5px solid var(--red);outline-offset:3px}
+@media(max-width:560px){.wrap::before{margin-top:-14px}}
 </style>
 </head>
 <body>
 <div class="tape" aria-label="Live prices"><div class="run" id="tape">Loading prices…</div></div>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span class="pulse"></span>Ballastline</div>
+    <div class="brand"><span class="pulse"></span><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="#FBF8F0" stroke="#14213D" stroke-width="1.6"/><path d="M5.5 12.5h21" stroke="#C5402A" stroke-width="1.9" stroke-linecap="round"/><path d="M8.5 12.5C9.6 16.6 12.2 18 16 18s6.4-1.4 7.5-5.5z" fill="#14213D" stroke="#14213D" stroke-width="2" stroke-linejoin="round"/><path d="M16 18v4" stroke="#14213D" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="24.6" r="2.4" fill="#C5402A"/></svg>Ballastline</div>
     <div class="who" id="who" role="tablist" aria-label="Portfolio"></div>
     <span class="checked" id="checked"></span>
     <button class="viewbtn" id="viewbtn" aria-pressed="false">Simple view</button>
@@ -407,7 +502,7 @@ function lastCard(d) {
       </div></div>
     <p class="say" id="lastsay"></p>
     <canvas class="chart" id="fan" style="height:170px;margin-top:8px" role="img" aria-label="Range of possible values over time"></canvas>
-    <div class="key"><span style="--c:var(--cy)">Middle outcome</span><span style="--c:#1d3a44">Bad (1 in 10) to good (9 in 10)</span></div></section>`;
+    <div class="key"><span style="--c:var(--cy)">Middle outcome</span><span style="--c:#C8D4E2">Bad (1 in 10) to good (9 in 10)</span></div></section>`;
 }
 function crashCard(d) {
   const I = d.insights || {}; if (!I.stress) return "";
@@ -560,7 +655,7 @@ function cashCard(d) {
     <p class="lede">Type an amount. The bot works out what to sell with the least tax while keeping the mix on target. ${d.mode === "shadow" ? "Then make those sells at Fidelity and transfer the cash." : ""} Advice only: nothing is sold from here.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <label class="sr" for="wamt" style="color:var(--dim);font-size:14px">Amount</label>
-      <input id="wamt" type="number" min="0" step="100" placeholder="5000" style="background:#03070B;border:1px solid var(--line2);color:var(--ink);border-radius:8px;padding:10px 12px;font:600 15px var(--mono);width:160px">
+      <input id="wamt" type="number" min="0" step="100" placeholder="5000" style="background:#fff;border:1.5px solid var(--ink);color:var(--ink);border-radius:4px;padding:10px 12px;font:600 15px var(--mono);width:160px">
       <button class="btn yes" id="wgo">Plan it</button></div>
     <div id="wout" style="margin-top:12px"></div></section>`;
 }
@@ -774,26 +869,26 @@ function drawReturns(g, selected) {
   const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
   c.width = W * dpr; c.height = H * dpr;
   const x = c.getContext("2d"); x.scale(dpr, dpr);
-  x.font = "12px Consolas, monospace"; x.fillStyle = "#8CA3A6";
+  x.font = "12px 'IBM Plex Mono', Consolas, monospace"; x.fillStyle = "#4F5B72";
   if (g.length < 2) { x.fillText("Waiting for a second data point", 0, 24); return; }
   const all = g.flatMap(p => [p.bot, p.spy].filter(v => v != null).concat(p.tdf != null ? [p.tdf] : []));
   let lo = Math.min(...all, 1), hi = Math.max(...all, 1); const pad = (hi - lo) * 0.12 || 0.01; lo -= pad; hi += pad;
   const L = 52, R = 6, T = 10, B = 22, X = i => L + (W - L - R) * i / (g.length - 1), Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
-  x.strokeStyle = "rgba(59,227,212,.10)";
+  x.strokeStyle = "rgba(20,33,61,.12)";
   const dg = hi - lo < 0.06 ? 1 : 0;
   for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(W - R, Y(v)); x.stroke(); x.fillText(pct(v - 1, dg), 2, Y(v) + 4); }
   const f = s => new Date(s + "T12:00").toLocaleDateString([], {month: "short", day: "numeric"});
   x.fillText(f(g[0].date), L, H - 4); const e = f(g[g.length - 1].date); x.fillText(e, W - R - x.measureText(e).width, H - 4);
-  const grad = x.createLinearGradient(0, T, 0, H - B); grad.addColorStop(0, "rgba(59,227,212,.25)"); grad.addColorStop(1, "rgba(59,227,212,0)");
+  const grad = x.createLinearGradient(0, T, 0, H - B); grad.addColorStop(0, "rgba(20,33,61,.16)"); grad.addColorStop(1, "rgba(20,33,61,0)");
   x.beginPath(); g.forEach((p, i) => i ? x.lineTo(X(i), Y(p.bot)) : x.moveTo(X(i), Y(p.bot))); x.lineTo(X(g.length - 1), H - B); x.lineTo(X(0), H - B); x.closePath(); x.fillStyle = grad; x.fill();
-  [["tdf", "#F2B84B", 1.5, 0], ["spy", "#9A8CFF", 1.5, 0], ["bot", "#3BE3D4", 2.6, 14]].forEach(([k, col, w, glow]) => {
+  [["tdf", "#C99A2E", 1.8, 0], ["spy", "#4F86B3", 1.8, 0], ["bot", "#14213D", 2.8, 0]].forEach(([k, col, w, glow]) => {
     const pts = g.map((p, i) => [i, p[k]]).filter(q => q[1] != null); if (pts.length < 2) return;
     x.save(); x.strokeStyle = col; x.lineWidth = w; x.shadowColor = col; x.shadowBlur = glow; x.lineJoin = "round"; x.beginPath();
     pts.forEach(([i, v], j) => j ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); x.stroke(); x.restore();
   });
   const px = X(selected), py = Y(g[selected].bot);
-  x.strokeStyle = "#93bfc9"; x.setLineDash([3,4]); x.beginPath(); x.moveTo(px,T); x.lineTo(px,H-B); x.stroke();
-  x.fillStyle = "#3BE3D4"; x.beginPath(); x.arc(px,py,5,0,2*Math.PI); x.fill();
+  x.strokeStyle = "#C5402A"; x.setLineDash([3,4]); x.beginPath(); x.moveTo(px,T); x.lineTo(px,H-B); x.stroke();
+  x.fillStyle = "#C5402A"; x.beginPath(); x.arc(px,py,5,0,2*Math.PI); x.fill(); x.strokeStyle = "#FBF8F0"; x.lineWidth = 2; x.setLineDash([]); x.stroke();
 }
 function fan(r) {
   const c = $("#fan"); if (!c) return;
@@ -802,11 +897,11 @@ function fan(r) {
   const x = c.getContext("2d"); x.scale(dpr, dpr);
   const n = r.p50.length, hi = Math.max(...r.p90, 1), L = 58, R = 6, T = 8, B = 18;
   const X = i => L + (W - L - R) * i / (n - 1), Y = v => T + (H - T - B) * (1 - v / hi);
-  x.font = "11px Consolas, monospace"; x.fillStyle = "#8CA3A6"; x.strokeStyle = "rgba(59,227,212,.10)";
+  x.font = "11px 'IBM Plex Mono', Consolas, monospace"; x.fillStyle = "#4F5B72"; x.strokeStyle = "rgba(20,33,61,.12)";
   for (let k = 0; k <= 3; k++) { const v = hi * k / 3; x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(W - R, Y(v)); x.stroke(); x.fillText(v >= 1e6 ? "$" + (v / 1e6).toFixed(1) + "M" : "$" + Math.round(v / 1000) + "k", 2, Y(v) + 4); }
   x.fillText("now", L, H - 3); const e = r.years + " yrs"; x.fillText(e, W - R - x.measureText(e).width, H - 3);
-  x.beginPath(); r.p90.forEach((v, i) => i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); for (let i = n - 1; i >= 0; i--) x.lineTo(X(i), Y(r.p10[i])); x.closePath(); x.fillStyle = "rgba(59,227,212,.13)"; x.fill();
-  x.save(); x.strokeStyle = "#3BE3D4"; x.lineWidth = 2.4; x.shadowColor = "#3BE3D4"; x.shadowBlur = 12; x.beginPath(); r.p50.forEach((v, i) => i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); x.stroke(); x.restore();
+  x.beginPath(); r.p90.forEach((v, i) => i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); for (let i = n - 1; i >= 0; i--) x.lineTo(X(i), Y(r.p10[i])); x.closePath(); x.fillStyle = "rgba(79,134,179,.22)"; x.fill();
+  x.save(); x.strokeStyle = "#14213D"; x.lineWidth = 2.6; x.shadowBlur = 0; x.beginPath(); r.p50.forEach((v, i) => i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); x.stroke(); x.restore();
 }
 
 if (STATIC) document.querySelector(".tape").style.display = "none";
