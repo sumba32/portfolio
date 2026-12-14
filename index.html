@@ -266,6 +266,122 @@ nav.tabs a{min-height:50px}
   .intro .sample .mixBox,.balance .mixBox{gap:12px}
   nav.tabs:has(a:nth-child(6)){padding-inline:2px}
 }
+
+/* Ballastline: the fine curved lines are decorative, independent of portfolio data. */
+:root{
+  --bg:#060c18;--soft:#0b1426;--panel:#0f1a2d;--panel2:#15243c;
+  --line:#243750;--line2:#3b546f;--ink:#f2f7ff;--dim:#b7c9df;--faint:#9aafc9;
+  --cy:#5cf0d2;--violet:#b29bff;--amber:#ffc56c;--wash:#10383e;
+  --accent2:#86caff;--glow:#3879e32b;--surface:linear-gradient(132deg,#162641ee,#0b1629f7 65%);
+  --button:linear-gradient(110deg,#69f3d7,#60dcea);--on-button:#042529;
+  --shadow:0 16px 48px #01061029;--wave-opacity:.31;
+  --waves:url("%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 520' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a'%3E%3Cstop stop-color='%23526aff'/%3E%3Cstop offset='.45' stop-color='%2323e5d5'/%3E%3Cstop offset='.72' stop-color='%2355afff'/%3E%3Cstop offset='1' stop-color='%23a893ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='none' stroke='url(%23a)' stroke-width='1'%3E%3Cpath d='M-5 388 C315 181 490 620 775 272 S1170 245 1445 52'/%3E%3Cpath d='M-5 383 C315 191 490 614 775 275 S1170 257 1445 59'/%3E%3Cpath d='M-5 378 C315 201 490 608 775 278 S1170 269 1445 66'/%3E%3Cpath d='M-5 373 C315 211 490 602 775 281 S1170 281 1445 73'/%3E%3Cpath d='M-5 368 C315 221 490 596 775 284 S1170 293 1445 80'/%3E%3Cpath d='M-5 363 C315 231 490 590 775 287 S1170 305 1445 87'/%3E%3Cpath d='M-5 358 C315 241 490 584 775 290 S1170 317 1445 94'/%3E%3Cpath d='M-5 353 C315 251 490 578 775 293 S1170 329 1445 101'/%3E%3Cpath d='M-5 348 C315 261 490 572 775 296 S1170 341 1445 108'/%3E%3Cpath d='M-5 343 C315 271 490 566 775 299 S1170 353 1445 115'/%3E%3Cpath d='M-5 338 C315 281 490 560 775 302 S1170 365 1445 122'/%3E%3Cpath d='M-5 333 C315 291 490 554 775 305 S1170 377 1445 129'/%3E%3Cpath d='M-5 328 C315 301 490 548 775 308 S1170 389 1445 136'/%3E%3Cpath d='M-5 323 C315 311 490 542 775 311 S1170 401 1445 143'/%3E%3Cpath d='M-5 318 C315 321 490 536 775 314 S1170 413 1445 150'/%3E%3Cpath d='M-5 313 C315 331 490 530 775 317 S1170 425 1445 157'/%3E%3Cpath d='M-5 308 C315 341 490 524 775 320 S1170 437 1445 164'/%3E%3Cpath d='M-5 303 C315 351 490 518 775 323 S1170 449 1445 171'/%3E%3Cpath d='M-5 298 C315 361 490 512 775 326 S1170 461 1445 178'/%3E%3Cpath d='M-5 293 C315 371 490 506 775 329 S1170 473 1445 185'/%3E%3Cpath d='M-5 288 C315 381 490 500 775 332 S1170 485 1445 192'/%3E%3Cpath d='M-5 283 C315 391 490 494 775 335 S1170 497 1445 199'/%3E%3Cpath d='M-5 278 C315 401 490 488 775 338 S1170 509 1445 206'/%3E%3Cpath d='M-5 273 C315 411 490 482 775 341 S1170 521 1445 213'/%3E%3Cpath d='M-5 268 C315 421 490 476 775 344 S1170 533 1445 220'/%3E%3Cpath d='M-5 263 C315 431 490 470 775 347 S1170 545 1445 227'/%3E%3C/g%3E%3C/svg%3E");
+}
+:root[data-theme=light]{
+  --bg:#f4f7fc;--soft:#f5f8fd;--panel:#fff;--panel2:#ecf2fa;
+  --line:#d6e2f0;--line2:#a8bbd5;--ink:#0e2141;--dim:#405775;--faint:#536a84;
+  --cy:#006f72;--violet:#6545c7;--amber:#a45800;--wash:#d9f5f2;
+  --accent2:#265eca;--glow:#79a9fa30;--surface:linear-gradient(130deg,#fffffffa,#f1f7ffed);
+  --button:linear-gradient(115deg,#006b71,#095a94);--on-button:white;
+  --shadow:0 12px 34px #1637610c;--wave-opacity:.42;
+}
+body{background:radial-gradient(ellipse 65% 620px at 84% 0,var(--glow),transparent),var(--bg);font-family:var(--head)}
+body:has(.intro){background:radial-gradient(ellipse 55% 510px at 74% 14%,var(--glow),transparent),radial-gradient(ellipse 36% 360px at 97% 15%,color-mix(in srgb,var(--violet) 11%,transparent),transparent),var(--bg)}
+.demo,[data-theme=light] .demo{color:var(--dim);background:var(--soft);border-bottom:1px solid var(--line);font-weight:500;letter-spacing:.01em}
+.demo::before,.kicker::before{content:"";display:inline-block;width:7px;height:7px;margin-right:9px;border-radius:50%;background:var(--amber);vertical-align:2px}
+.brand{font-size:22px;letter-spacing:-.045em;gap:10px}
+.brand svg{width:34px;height:34px;filter:drop-shadow(0 3px 9px #17cfc326)}
+#appearance{font-weight:550;background:color-mix(in srgb,var(--panel) 65%,transparent);border-color:var(--line2)}
+.intro{position:relative;isolation:isolate}
+.intro::before,.balance::before{content:"";position:absolute;pointer-events:none;z-index:-1;background:var(--waves) center/100% 100% no-repeat;opacity:var(--wave-opacity)}
+.intro::before{inset:-8% 0 -18%;mask-image:linear-gradient(to top,#000 10%,#000 22%,transparent 38%),linear-gradient(100deg,transparent 32%,#000 49%)}
+.intro h1{font-size:clamp(42px,5.1vw,72px);font-weight:720;line-height:1.04;letter-spacing:-.059em;margin:22px 0 20px}
+.intro h1 span{color:var(--cy);background:linear-gradient(110deg,var(--cy) 12%,var(--accent2));background-clip:text;-webkit-text-fill-color:transparent}
+.intro .lede{max-width:42ch;font-size:clamp(16px,1.35vw,19px);line-height:1.55;text-wrap:pretty}
+.intro .row{gap:14px;margin-top:28px}
+.kicker{font-size:12px;font-weight:650;letter-spacing:.125em}
+.kicker::before{background:var(--cy);box-shadow:0 0 0 4px color-mix(in srgb,var(--cy) 12%,transparent);margin-left:4px}
+.intro>div>.kicker::before{width:26px;height:2px;border-radius:2px;box-shadow:none;vertical-align:4px;margin-left:0}
+.btn.go,[data-theme=light] .btn.go{background:var(--button);color:var(--on-button);font-weight:700;box-shadow:0 6px 24px #009f9a20}
+.btn.alt{background:var(--soft)}
+.intro .btn{padding-inline:24px;border-radius:14px}
+.intro .btn.go::after{content:"";width:14px;height:14px;margin-left:5px;background:currentColor;clip-path:polygon(0 44%,75% 44%,41% 10%,52% 0,100% 50%,52% 100%,41% 90%,75% 56%,0 56%)}
+.sample,.balance{isolation:isolate;border:1px solid transparent;background:var(--surface) padding-box,linear-gradient(118deg,var(--cy),var(--line) 30%,var(--line2) 74%,var(--violet)) border-box;box-shadow:0 24px 70px var(--glow),var(--shadow);border-radius:26px}
+.sample{padding:clamp(22px,2.6vw,36px)}
+.sample .amt,.balance .amt{font-weight:660;letter-spacing:-.045em}
+.sample .amt{font-size:clamp(34px,3.7vw,52px);margin:14px 0 2px}
+.sample .dim,.balance p{line-height:1.5}
+.sample>a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:600}
+.sample .note{margin:0}
+.sample .mixBox{margin:20px 0 10px;padding:26px 0;gap:clamp(22px,2.2vw,34px)}
+.mixWheel{position:relative;box-shadow:inset 0 0 0 1px #ffffff21,0 0 28px var(--glow)}
+.mixWheel::after{content:"";position:absolute;inset:-7%;border-radius:50%;background:repeating-conic-gradient(var(--dim) 0deg 1deg,transparent 1deg 6deg);opacity:.6;mask-image:radial-gradient(closest-side,transparent 95%,black 96%)}
+.mixWheel b{font-weight:600;color:var(--dim);background:var(--soft);box-shadow:inset 0 3px 16px #0001}
+.mixList{gap:0}
+.mixList>div{padding-block:10px;font-size:15px;color:var(--dim)}
+.mixList>div+div{border-top:1px solid var(--line)}
+.mixList b{font-weight:650;color:var(--ink)}
+.mixList i{height:10px;width:10px;border-radius:50%}
+.balance::before{inset:0;opacity:.16;mask-image:linear-gradient(100deg,transparent 12%,black 36%,transparent 57%)}
+.balance h1{font-size:15px;color:var(--cy);letter-spacing:.01em}
+.card h2{letter-spacing:-.025em;font-size:21px}
+#view:has(>.intro)>.card:has(.grid2){border:0;box-shadow:none;background:none;padding:20px 0 0}
+#view:has(>.intro) .grid2{margin-top:18px!important}
+#view:has(>.intro) .k{padding:22px;background:var(--surface);border-radius:18px}
+#view:has(>.intro) .k span:first-child{font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+#view:has(>.intro) .k b{font-size:18px!important;margin:12px 0 6px;letter-spacing:-.02em}
+#view:has(>.intro) .k span:last-child{font-size:15px}
+nav.tabs a[aria-current=page]{color:var(--cy);background:linear-gradient(105deg,var(--wash),color-mix(in srgb,var(--wash) 48%,var(--panel)))}
+nav.tabs a[aria-current=page] svg{stroke-width:2.2}
+#view:has(.balance)>.card:has(a[href="#approve"]){background:linear-gradient(115deg,color-mix(in srgb,var(--amber) 7%,var(--panel)),var(--panel))}
+@media(min-width:1000px){
+  .wrap:has(.intro){max-width:1220px}
+  .intro{grid-template-columns:1.1fr 1fr;gap:clamp(48px,7vw,112px)}
+  .balance{padding:34px}
+  .balance .mixBox{padding-left:36px}
+  nav.tabs{background:var(--surface)}
+  nav.tabs a[aria-current=page]{box-shadow:inset 3px 0 var(--cy)}
+  #view:has(.balance)>.card:has(a[href="#approve"]){display:grid;grid-template-columns:1fr auto;column-gap:28px;align-items:center}
+  #view:has(.balance) a[href="#approve"].btn{grid-column:2;grid-row:1/3;margin-top:0!important}
+}
+@media(max-width:999px){
+  .intro .btn{padding-inline:14px}
+  .intro h1{font-size:clamp(40px,5.6vw,54px)}
+  .sample .mixList>div,.balance .mixList>div{font-size:14px}
+}
+@media(max-width:820px){
+  .intro::before{inset:18% 0 21%;mask-image:linear-gradient(100deg,transparent 36%,#000 82%)}
+  .intro h1{margin:14px 0}
+  .intro .row{margin-top:20px;gap:10px}
+  .balance::before{mask-image:linear-gradient(95deg,transparent 26%,black 90%);height:58%}
+  .balance .mixBox{padding-inline:8px}
+}
+@media(max-width:540px){
+  .brand{font-size:18px;gap:7px}
+  .brand svg{width:29px;height:29px}
+  .demo{font-size:12px}
+  .intro .btn{padding-inline:5px}
+  .sample,.balance{border-radius:20px;padding:18px}
+  .sample .mixBox{padding:18px 6px;margin:16px 0 8px;gap:20px}
+  .sample .mixList>div,.balance .mixList>div{font-size:13px;padding-block:8px}
+  .sample .dim,.sample .note{font-size:13px}
+  .sample>a{font-size:15px}
+  .balance .mixBox{padding-inline:6px}
+  #view:has(>.intro) .k{padding:18px}
+  #view:has(>.intro) .k b{margin-top:6px}
+  .intro::before{opacity:.18}
+}
+@media(max-width:365px){
+  .brand{font-size:16px}
+  .sample .mixBox,.balance .mixBox{gap:14px;padding-inline:4px}
+  .mixWheel{width:76px}
+  .sample .mixList>div,.balance .mixList>div{font-size:12px;gap:4px}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .btn,#appearance,nav.tabs a{transition:transform .17s ease,filter .17s ease,border-color .17s ease}
+  .btn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.08)}
+}
+@media(forced-colors:active){.intro h1 span{-webkit-text-fill-color:currentColor}}
 </style>
 </head>
 <body>
@@ -488,26 +604,26 @@ function welcome() {
   $("#view").innerHTML = `
     <section class="intro">
       <div>
-        <div class="kicker">Long-term investing</div>
-        <h1>Your money.<br><span>Your timeline.</span></h1>
-        <p class="lede">Build a practice portfolio around your retirement date. See how your mix of stocks and bonds changes over time, and review each trade before it happens if you choose.</p>
+        <div class="kicker">Retirement planning</div>
+        <h1>Your future.<br><span>Your timeline.</span></h1>
+        <p class="lede">Choose when you want to retire. See how your mix of stocks and bonds could change along the way. Try it with practice money.</p>
         <div class="row"><a class="btn go" href="#signup">Get started</a><a class="btn alt" href="#signin">I have an account</a></div>
       </div>
       <aside class="sample">
         <div class="kicker">Practice portfolio</div>
-        ${P?.plan ? `<div class="amt">${usd(P.plan.equity,2)}</div><p class="dim">Simulated money · Real market prices</p>
+        ${P?.plan ? `<div class="amt">${usd(P.plan.equity,2)}</div><p class="dim">Practice money at real market prices</p>
         ${targetMix(P.targets)}
-        <a href="view/">Explore the practice dashboard →</a><p class="note">Updated ${esc(LIVE.updated)}</p>` :
-        `<h2>Explore an example plan</h2><p class="dim">An illustrative mix of stocks and bonds, using practice money.</p>${targetMix({"US stocks":40,"World stocks":20,"Bonds":40})}<a href="view/">Explore the practice dashboard →</a>`}
+        <a href="view/">See what’s in the portfolio →</a><p class="note">Updated ${esc(LIVE.updated)}</p>` :
+        `<h2>Explore an example plan</h2><p class="dim">An illustrative mix of stocks and bonds, using practice money.</p>${targetMix({"US stocks":40,"World stocks":20,"Bonds":40})}<a href="view/">See what’s in the portfolio →</a>`}
       </aside>
     </section>
     <div class="card"><h2>How it works</h2>
       <div class="grid2" style="margin-top:10px">
-        <div class="k"><span>Step 1</span><b style="font:600 16px var(--head)">Answer ${QUIZ.length} questions</b><span>Age, timeline, how you handle drops.</span></div>
-        <div class="k"><span>Step 2</span><b style="font:600 16px var(--head)">Get your plan</b><span>A mix of US stocks, world stocks and bonds that shifts as you age.</span></div>
-        <div class="k"><span>Step 3</span><b style="font:600 16px var(--head)">It runs every weekday</b><span>Checks your mix, rebalances, harvests tax losses, tells you what it did.</span></div>
+        <div class="k"><span>Step 1</span><b style="font:600 16px var(--head)">Answer ${QUIZ.length} questions</b><span>Tell us when you want to retire and how comfortable you are with market swings.</span></div>
+        <div class="k"><span>Step 2</span><b style="font:600 16px var(--head)">See your investment mix</b><span>See how much of your plan goes into US stocks, international stocks and bonds.</span></div>
+        <div class="k"><span>Step 3</span><b style="font:600 16px var(--head)">Choose how trades happen</b><span>Review trades yourself or let the app adjust your practice portfolio on weekdays.</span></div>
       </div></div>
-    <div class="card"><h2>What it costs</h2>${feeText(f)}<p class="note">Fund fees are separate and tiny: about 0.03% to 0.05% a year for the index funds used.</p></div>
+    <div class="card"><h2>What it costs</h2>${feeText(f)}<p class="note">The index funds also charge about 0.03% to 0.05% a year.</p></div>
     <div class="card"><h2>Good to know</h2>
       <p class="dim" style="font-size:14px">Investing involves risk, including losing money. Past results don't guarantee future ones. Your money is held at an independent brokerage in your own name, not by us. ${esc(CFG.states)}.</p></div>`;
 }
@@ -722,7 +838,7 @@ function nextStep(d) {
   if ((ME.settings || {}).paused) return "Paused. Nothing trades until you resume it in Settings.";
   if (!p) return `Your bot makes its first plan at the next weekday morning check (${when}).`;
   switch (p.status) {
-    case "pending approval": return `<b>${n} trade${n === 1 ? " is" : "s are"} waiting for your OK.</b> If you don't answer today, the bot makes a fresh plan at the next check.`;
+    case "pending approval": return `<b>${n} trade${n === 1 ? " is" : "s are"} waiting for your OK.</b> If you wait, the app will update your plan at the next check.`;
     case "approved": return `You approved today's trades. They're placed ${esc(PICKUP())} while the market is open.`;
     case "waiting for market open": return "Today's trades are ready and go in once the market opens (6:30 AM Pacific).";
     case "blocked": return `The bot held off today for safety: ${esc((p.blocked || [])[0] || "a check didn't pass")}. It tries again at the next check (${when}).`;
@@ -770,7 +886,7 @@ function home() {
     </section>
     ${notice()}
     ${S.paused ? `<div class="msg warn">Paused. Nothing trades until you resume it in Settings.</div>` : ""}
-    ${d ? `<div class="card" style="margin-top:12px;${waiting ? "border-color:var(--amber)" : ""}"><h2>${waiting ? "Needs your OK" : "What's next"}</h2>
+    ${d ? `<div class="card" style="margin-top:12px;${waiting ? "border-color:var(--amber)" : ""}"><h2>${waiting ? "Ready for review" : "What's next"}</h2>
       <p style="font-size:15px;margin:0">${CFG.mode === "demo" ? (p ? esc(p.status) : "") : nextStep(d)}</p>
       ${waiting ? `<a class="btn go" href="#approve" style="margin-top:12px">Review trades</a>` : ""}</div>` : ""}
     ${ME.plan && CFG.mode === "demo" ? `<div class="card"><h2>Your plan</h2>${stripHtml(ME.plan.mix)}<p class="note">${ME.plan.mix.stocks}% stocks, ${ME.plan.mix.Bonds}% bonds. The example portfolio may have a different mix.</p></div>` : ""}
@@ -1152,7 +1268,7 @@ let period = "All", compareMarket = true;
 function performanceCard(d) {
   return `<section class="card performance">
     <div class="chartBar"><h2>Investment return</h2><div id="ranges" role="group" aria-label="Time range"></div></div>
-    <p class="lede">Deposits and withdrawals don’t count as returns.</p>
+    <p class="lede">This shows how your investments performed, excluding money you added or took out.</p>
     <div class="chartBar"><div id="reading" aria-live="polite"></div>
     <label><input type="checkbox" id="compare" ${compareMarket ? "checked" : ""}> Compare with S&amp;P 500</label></div>
     <canvas class="chart" id="ch"  role="img" aria-label="Investment returns over time"></canvas>
