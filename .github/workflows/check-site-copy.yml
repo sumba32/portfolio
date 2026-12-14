@@ -1,21 +1,48 @@
-name: Site copy checks
+name: Responsive previews
 on:
   push:
     branches: [checks/site-markdown-49180098296]
 permissions:
   contents: read
 jobs:
-  tests:
+  previews:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-          ref: 0d9a9470fb04c5823d6c39bd4bfdc74913c6342f
+          ref: 4ed8500ca966c7fbbd406c054fd511529c6de2c2
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install -r bot/requirements.txt pytest
-      - run: mkdir -p bot/portfolio_bot/profiles
-      - run: cd bot && python -m pytest -q portfolio_bot
+      - run: pip install playwright pillow && python -m playwright install --with-deps chromium
+      - name: Capture mock customer screens at each width
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('bot/tests_app/app_test.py')
+          s=p.read_text().replace('(1280, 390, 320)', '(1440, 1024, 820, 390, 320)')
+          pos=s.index('                    assert await pg.evaluate("""old')
+          s=s[:pos]+'''                    await pg.evaluate("window.scrollTo(0,0)")
+                              await pg.wait_for_timeout(220)
+                              theme=await pg.evaluate("document.documentElement.dataset.theme")
+                              print("LAYOUT",selector,width,theme,await pg.evaluate("""() => [...document.querySelectorAll('.top,.tabs:not([hidden]) a,.mixList>div,.balance,.intro,.performance,.card,.sample')].filter(e=>e.scrollWidth>e.clientWidth+2 || e.getBoundingClientRect().right>innerWidth+1).map(e=>e.className || e.tagName)"""))
+                              await pg.screenshot(path=f"preview-{selector[1:]}-{width}-{theme}.png",animations="disabled",mask=[pg.locator('#who')])
+                              if width in (1440,390) and theme=="dark":
+                                  from PIL import Image
+                                  import io,base64
+                                  im=Image.open(f"preview-{selector[1:]}-{width}-{theme}.png").convert("RGB")
+                                  im.thumbnail((680,540)); out=io.BytesIO(); im.save(out,"JPEG",quality=62)
+                                  data=base64.b64encode(out.getvalue()).decode()
+                                  for j in range(0,len(data),4000): print("FRAME",selector,width,j,data[j:j+4000])
+          '''+s[pos:]
+          p.write_text(s)
+          PY
+          python bot/tests_app/app_test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: customer-layouts
+          path: preview-*.png
+          retention-days: 14
