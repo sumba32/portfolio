@@ -29,10 +29,16 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: bot/requirements.txt
+      - name: Remember the test browser between runs (saves ~20s)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('bot/requirements.txt') }}-v1
       - name: Install
         run: |
           pip install -r bot/requirements.txt pytest freezegun playwright
-          python -m playwright install --with-deps chromium
+          python -m playwright install chromium
+          python -m playwright install-deps chromium
       - name: Bot tests
         run: cd bot && python -m pytest -q portfolio_bot
       - name: Build the site locally and check the public files (no secrets, no Markdown)
