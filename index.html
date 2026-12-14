@@ -1013,7 +1013,8 @@ function todayStory(d) {
     const b = t.filter(x => x.side === "buy"), sl = t.filter(x => x.side === "sell");
     text = `${when} your bot ${[sl.length ? `sold ${usd(sumD(sl))}` : "", b.length ? `bought ${usd(sumD(b))}` : ""].filter(Boolean).join(" and ")} in ${t.length} trade${t.length === 1 ? "" : "s"} to keep your account on plan. <a href="#activity">See why</a>.`;
   } else text = `${when} your bot checked your account. Every part is within ${band} points of your plan${far && Math.abs(far[1]) >= 0.5 ? ` (the furthest is ${esc(far[0])}, ${Math.abs(far[1]).toFixed(1)} points ${far[1] > 0 ? "over" : "under"})` : ""}, so no trades were needed.`;
-  return `<div class="card"><h2>What your bot did</h2><p style="font-size:15px;margin:0">${text}</p>${pointsHelp(band)}</div>`;
+  const hb = LIVE && LIVE.heartbeat ? `<p class="note">Bot last checked in ${esc(ago(LIVE.heartbeat))}. <a href="#status">Status</a></p>` : "";
+  return `<div class="card"><h2>What your bot did</h2><p style="font-size:15px;margin:0">${text}</p>${hb}${pointsHelp(band)}</div>`;
 }
 // why each trade happened, from the reason the bot wrote down
 function whyTrade(x, band) {
@@ -1215,6 +1216,7 @@ function settings() {
       <button type="button" id="hh">Add a household viewer<span class="dim">view only</span></button>
       <button type="button" id="exp">Download my data<span class="dim">JSON</span></button>
       <a href="#help">Help and disclosures<span class="dim">›</span></a>
+      <a href="#status">Bot status<span class="dim">›</span></a>
       ${DB ? `<a href="#code">Two-step sign-in<span class="dim">${AAL === "aal2" ? "on" : "set up"}</span></a>${AAL === "aal2" ? `<button type="button" id="mfanew">Replace two-step code<span class="dim">new phone or exposed key</span></button>` : ""}<button type="button" id="out1">Sign out<span class="dim">${esc(USER ? USER.email : "")}</span></button>` : ""}</div></div>
       ${DB ? "" : `<p class="note">Signed in as ${esc((ME.profile || {}).email || "")}.</p>`}
       <button class="btn warn" id="close" style="margin-top:10px">Close account</button></div>`;
@@ -1276,6 +1278,7 @@ async function admin() {
   if (AAL !== "aal2") { $("#view").innerHTML = `<h1>Admin</h1><div class="card"><p>Staff need a two-step code. Without it the database ignores admin powers, even for the owner.</p><a class="btn go" href="#code">Set up or enter my code</a></div>`; return; }
   const sm = "min-height:36px;padding:0 12px;font-size:13px";
   $("#view").innerHTML = `<h1>Admin</h1><p class="dim" style="margin-top:-6px">${esc(ROLE === "owner" ? "Owner" : "Admin")} · ${esc(USER.email)}</p>
+    <div class="card" id="needs"><h2>Needs you</h2><p class="dim">Loading…</p></div>
     <div class="card" id="sys"><h2>System</h2><p class="dim">Loading…</p></div>
     <div class="grid2" id="fleet"></div>
     <div class="card" style="margin-top:14px"><h2>Alerts <span id="anew"></span></h2><div id="alerts"><p class="dim">Loading…</p></div></div>
@@ -1336,6 +1339,31 @@ function health() {
   if (age > gap * 2 + 30) return {c: "warn", t: "Running late", d: "GitHub sometimes starts scheduled runs late when it's busy. The next run catches up."};
   return {c: "ok", t: "Healthy", d: `Runs every ${gap === 15 ? "15 minutes (weekday market hours)" : "3 hours (off-hours)"}.`};
 }
+/* Owner dashboard: everything that's waiting on a person, in one list (oldest first within each kind). */
+function renderNeeds(people, reqs, day) {
+  if (!$("#needs")) return;
+  const name = id => { const p = people.find(x => x.id === id); return p ? (p.full_name || p.email) : "a client"; };
+  const real = ADM.ports.filter(p => p.client && !p.id.startsWith("test_"));
+  const rows = [];   // [level, text, client id or null]
+  real.forEach(p => { const pl = p.snapshot && p.snapshot.plan;
+    if (pl && pl.status === "pending approval") { const old = pl.made && Date.now() - new Date(pl.made) > 864e5;
+      rows.push([old ? "warn" : "info", `${name(p.client)}: trades waiting for their OK since ${ago(pl.made)}${old ? " (nudge them?)" : ""}`, p.client]); }
+    if (!online(p)) rows.push(["warn", `${name(p.client)}: bot hasn't checked in since ${ago(p.heartbeat)}`, p.client]); });
+  people.filter(p => p.role === "client").forEach(p => { const d = ADM.cdata[p.id] || {};
+    const step = !d.plan ? "hasn't finished the questions" : !(d.agreed && d.agreed.date) ? "hasn't signed the agreements" : !d.funded ? "hasn't funded the practice account" : null;
+    if (step && Date.now() - new Date(p.created_at) > 864e5) rows.push(["info", `${p.full_name || p.email} ${step} (joined ${ago(p.created_at)})`, p.id]);
+    if (d.funded && !real.some(x => x.client === p.id)) rows.push(["warn", `${p.full_name || p.email}: funded, but no bot yet (it's made at the next run)`, p.id]); });
+  reqs.filter(r => r.status === "pending").forEach(r => rows.push(["warn", `${name(r.user_id)} asked to ${r.kind === "close" ? "close their account" : r.kind === "withdraw" ? "withdraw " + usd(+r.amount || 0) : r.kind} (${ago(r.created_at)})`, r.user_id]));
+  const bad = day.filter(r => r.ok === false);
+  if (bad.length) rows.push(["bad", `${bad.length} bot run${bad.length === 1 ? "" : "s"} failed in the last 24 h. Latest: ${(bad[0].error || bad[0].summary || "").split("\n")[0].slice(0, 140)}`, null]);
+  const h = health(); if (h.c !== "ok") rows.push([h.c, `${h.t}. ${h.d}`, null]);
+  const order = {bad: 0, warn: 1, info: 2}, col = {bad: "var(--hot)", warn: "var(--amber)", info: "var(--cy)"};
+  rows.sort((a, b) => order[a[0]] - order[b[0]]);
+  $("#needs").innerHTML = `<h2>Needs you${rows.length ? ` <span class="tag wait">${rows.length}</span>` : ""}</h2>${rows.length
+    ? rows.map(([l, t, id]) => `<div class="row" style="gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:baseline;flex-wrap:nowrap"><span aria-hidden="true" style="flex:none;width:9px;height:9px;border-radius:50%;background:${col[l]}"></span><span style="font-size:14.5px;flex:1">${esc(t)}</span>${id ? `<button type="button" class="btn alt" data-need="${esc(id)}" style="min-height:32px;padding:0 10px;font-size:12.5px;flex:none">Open</button>` : ""}</div>`).join("")
+    : `<p class="pos" style="margin:0">Nothing needs you. Every bot is running and no one is waiting.</p>`}`;
+  document.querySelectorAll("[data-need]").forEach(b => b.onclick = () => { clientDetail(b.dataset.need); const el = $("#cdetail"); if (el) el.scrollIntoView({behavior: "smooth"}); });
+}
 async function adminData(quiet) {
   const [P, C, R, A, T, Q, RU, AL, IV, ST] = await Promise.all([
     DB.from("portfolios").select("id, label, is_demo, client, snapshot, heartbeat, updated_at").order("id"),
@@ -1373,6 +1401,7 @@ async function adminData(quiet) {
     ${ADM.runs.length ? `<details style="margin-top:12px"><summary>Recent runs</summary><table><tbody>${ADM.runs.slice(0, 15).map(r => `<tr><td class="dim" style="white-space:nowrap">${esc(new Date(r.started_at).toLocaleString([], {weekday: "short", hour: "numeric", minute: "2-digit"}))}</td>
       <td>${r.ok === false ? '<span class="tag" style="color:var(--hot)">problem</span>' : r.finished_at ? '<span class="tag ok">ok</span>' : '<span class="tag wait">running</span>'}</td><td style="font-size:13px">${esc((r.summary || "").slice(0, 160))}${r.error ? `<div class="neg" style="font-size:12.5px">${esc(r.error.split("\n")[0].slice(0, 200))}</div>` : ""}</td></tr>`).join("")}</tbody></table></details>` : ""}`;
   $("#kill").onclick = () => send(stopped ? "unstop" : "stop");
+  renderNeeds(people, reqs, day);
   $("#fleet").innerHTML = k("Clients", people.filter(p => p.role === "client").length) + k("Money managed (practice)", usd(aum)) +
     k("Bots checked in", `${ADM.ports.filter(online).length}/${ADM.ports.length}`, ADM.ports.some(p => !online(p)) ? "var(--amber)" : "") + k("Open requests", reqs.filter(r => r.status === "pending").length, reqs.some(r => r.status === "pending") ? "var(--amber)" : "");
   // alerts
@@ -1627,32 +1656,45 @@ function drawReturns(g, selected) {
   x.fillStyle = tone("cy"); x.beginPath(); x.arc(px,py,5,0,2*Math.PI); x.fill();
 }
 
+/* Status: is the bot alive? Your own bot when signed in, plus the public example bot. */
+function status() {
+  const fresh = t => t && (Date.now() - new Date(t)) < freshMin() * 60000;
+  const line = (ok, title, detail) => `<div class="row" style="gap:10px;align-items:center"><span aria-hidden="true" style="width:12px;height:12px;border-radius:50%;background:${ok ? "var(--up)" : "var(--amber)"};box-shadow:0 0 10px ${ok ? "var(--up)" : "var(--amber)"}"></span><b style="font-size:17px">${title}</b></div><p class="dim" style="font-size:14.5px;margin:6px 0 0">${detail}</p>`;
+  const mine = DB && USER && LIVE && LIVE.own ? LIVE : null, d = mine && mine.d;
+  const ex = DEMO && DEMO.d && DEMO.d.system;
+  $("#view").innerHTML = `<h1>Status</h1><p class="lede">Is the bot running? It checks in every 15 minutes on weekdays during market hours, and every few hours otherwise.</p>
+    ${mine ? `<div class="card"><h2>Your bot</h2>${line(fresh(mine.heartbeat), fresh(mine.heartbeat) ? "Running normally" : "Running late", `Last checked in ${esc(ago(mine.heartbeat))}.${d && d.last_run ? ` Last daily check: ${esc(niceDate(d.last_run))}.` : ""} Next daily check: ${esc(nextAt(d))}.`)}
+      <p class="note">If it's late, GitHub (where the bot runs) is usually just busy. Nothing is lost: a late check catches up on the next run.</p></div>`
+      : DB && USER ? `<div class="card"><h2>Your bot</h2><p class="dim">Your bot is made at the next run after you fund your practice account.</p></div>` : ""}
+    <div class="card"><h2>Example practice portfolio</h2>${DEMO ? line(!!(ex ? ex.alive : true), ex && ex.alive === false ? "Not checking in" : "Running", `Last updated ${esc(DEMO.updated || "recently")}.${ex && ex.next_check ? ` Next daily check: ${esc(nextAt(DEMO.d))}.` : ""}`) : `<p class="dim">Couldn't load right now. Try again in a minute.</p>`}</div>
+    ${notice()}`;
+}
 function siteFooter() {
-  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#help">Help</a><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a><a href="view/">Live practice portfolio</a></nav>
+  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#help">Help</a><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a><a href="#status">Status</a><a href="view/">Live practice portfolio</a></nav>
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
-const ROUTES = {welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve};
+const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve};
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 function route() {
   let h = location.hash.slice(1); if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin"];
-  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan"];
+  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin", "status"];
+  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
-  else if (inApp.includes(r) && st !== "home" && r !== "help") r = st;     // clients finish onboarding first
-  $("#tabs").hidden = !inApp.includes(r);
-  if (inApp.includes(r)) tabs({billing: "settings", help: "settings", approve: "home"}[r] || r);
+  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status") r = st;     // clients finish onboarding first
+  $("#tabs").hidden = !inApp.includes(r) || (DB && !USER);
+  if (inApp.includes(r) && !(DB && !USER)) tabs({billing: "settings", help: "settings", status: "settings", approve: "home"}[r] || r);
   $("#who").textContent = ME.profile && ME.profile.name ? ME.profile.name.split(" ")[0] : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
   Promise.resolve((ROUTES[r] || welcome)(arg)).then(() => {
-    if (["welcome", "signup", "signin", "reset", "help"].includes(r) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
+    if ((["welcome", "signup", "signin", "reset", "help"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
-  document.title = ({welcome: "", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
+  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
