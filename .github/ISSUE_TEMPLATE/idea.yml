@@ -1,0 +1,9 @@
+name: Quick idea
+description: A thought for later. Discussed at the Monday meeting.
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+    validations: { required: true }

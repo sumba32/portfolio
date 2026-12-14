@@ -1,0 +1,35 @@
+# Owners only need to watch one thing: pull requests that need them. This labels any pull request whose description
+# asks an owner to do something (run SQL, add a secret, decide), and sends a phone ping (if PORTFOLIO_NTFY_TOPIC is set).
+name: Owner alerts
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, ready_for_review]
+
+permissions:
+  pull-requests: write
+  issues: write
+
+jobs:
+  label:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Does this need an owner?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BODY: ${{ github.event.pull_request.body }}
+          TITLE: ${{ github.event.pull_request.title }}
+          NUM: ${{ github.event.pull_request.number }}
+          NTFY: ${{ secrets.PORTFOLIO_NTFY_TOPIC }}
+          REPO: ${{ github.repository }}
+        run: |
+          # the "What the owners must do" part of the description, if it asks for anything real
+          ask=$(printf '%s\n' "$BODY" | grep -iA4 -E "owners? (must|need)|owner action|what you need to do" | grep -viE "nothing|none|no action|n/a|^\s*$" | grep -iE "sql|secret|paste|run |decide|approve|add |turn on|token|supabase" | head -3 || true)
+          if [ -z "$ask" ]; then echo "No owner action asked."; exit 0; fi
+          echo "Owner action needed:"; echo "$ask"
+          gh api "repos/$REPO/issues/$NUM/labels" -f "labels[]=owner-action" >/dev/null
+          [ -z "$NTFY" ] && exit 0
+          curl -s -m 10 -H "Title: Ballastline needs you (PR #$NUM)" -H "Tags: raising_hand" -H "Click: https://github.com/$REPO/pull/$NUM" \
+            -d "$TITLE" "https://ntfy.sh/$NTFY" >/dev/null || true

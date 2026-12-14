@@ -1,0 +1,25 @@
+name: Something's broken
+description: A bug, an error, or something that looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, in plain words. Paste or drag a screenshot here.
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened?
+  - type: input
+    id: where
+    attributes:
+      label: Where?
+      placeholder: "e.g. Home screen on iPhone, Admin → System, an email"
+  - type: dropdown
+    id: urgent
+    attributes:
+      label: How bad?
+      options: ["Clients are affected right now", "Annoying but works", "Tiny / cosmetic"]
+    validations: { required: true }
