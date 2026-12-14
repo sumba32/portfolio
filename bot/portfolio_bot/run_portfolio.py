@@ -271,7 +271,8 @@ def check(profile, store, dry_run=False, force_execute=False):
         plan_doc["status"] = "blocked"
         for b in p.blocked:
             store.log(f"   BLOCKED: {b}")
-        alert(f"Portfolio {name}: needs a look", "\n".join(p.blocked))
+        if not dry_run:                                  # a dry run (also the re-check before an approved plan) tells no one
+            alert(f"Portfolio {name}: needs a look", "\n".join(p.blocked))
     elif p.orders:
         for o in p.orders:
             store.log(f"   plan: {o.side.upper():4s} ${o.dollars:,.2f} {o.symbol}  -- {o.reason}")
@@ -300,8 +301,8 @@ def check(profile, store, dry_run=False, force_execute=False):
             plan_doc["drift"] = {c: (vals[c] / tot * 100 - spec["target"]) if tot else 0 for c, spec in profile["classes"].items()}
             plan_doc["holdings"] = [{"symbol": s, "shares": round(q, 6), "price": prices.get(s), "value": round(q * prices.get(s, 0), 2),
                                      "class": E.class_of(profile, s) or "not managed"} for s, q in sorted(pos.items()) if q > 1e-9]
-    json.dump(plan_doc, open(store.plan_path, "w"), indent=1, default=str)
-    if not dry_run:
+    if not dry_run:                                      # a dry run changes nothing: it must not replace an approved plan
+        json.dump(plan_doc, open(store.plan_path, "w"), indent=1, default=str)
         state["last_run"] = today.isoformat()
         week = "%d-W%02d" % today.isocalendar()[:2]
         if state.get("summary_week") != week and profile.get("weekly_summary", True):

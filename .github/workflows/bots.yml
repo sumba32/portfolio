@@ -3,9 +3,8 @@
 # the bot catches up on the next run, and Admin -> System shows when it last ran.
 name: Portfolio bots
 
+# Pull requests are tested by checks.yml only (it used to run here too, so every test ran twice).
 on:
-  pull_request:
-    branches: [main]
   schedule:
     - cron: "7,22,37,52 13-22 * * 1-5"   # every 15 min, 5-6am to 2-3pm Pacific on weekdays (morning check + market hours)
     - cron: "41 0-12/3,23 * * *"         # every ~3 hours the rest of the time (new clients, commands, health)
@@ -21,47 +20,10 @@ permissions:
   id-token: write
 
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('portfolio-checks-{0}', github.event.number) || 'portfolio-bots' }}
+  group: portfolio-bots
   cancel-in-progress: false
 
 jobs:
-  verify:
-    if: github.event_name == 'pull_request'
-    permissions:
-      contents: read
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: bot/requirements.txt
-      - run: pip install -r bot/requirements.txt pytest playwright
-      - name: Test portfolio logic
-        working-directory: bot
-        run: |
-          mkdir -p portfolio_bot/profiles
-          python -m pytest -q portfolio_bot
-      - name: Build locally and check the public files
-        working-directory: bot
-        run: |
-          mkdir -p ../sample-assets/notes
-          touch ../sample-assets/notes/internal.MD ../sample-assets/keep.css
-          python -m portfolio_bot.cloud_run --build-only
-          test -f ../_site/index.html
-          test -f ../_site/sample-assets/keep.css
-          test -z "$(find ../_site -iname '*.md' -print -quit)"
-      - run: python -m playwright install --with-deps chromium
-      - name: Test customer app with a mock database
-        shell: bash
-        run: |
-          python bot/tests_app/app_test.py | tee "$RUNNER_TEMP/app.log"
-          grep -Fx 'ERRORS: []' "$RUNNER_TEMP/app.log"
-
   run:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest

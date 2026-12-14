@@ -103,6 +103,9 @@ async def main():
         await pg.goto(B+"#approve"); await pg.wait_for_timeout(500); await pg.click("#ya"); await pg.wait_for_timeout(500)
         print("APPROVE TOAST:", await pg.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"))
         await pg.goto(B+"#settings"); await pg.wait_for_timeout(400); await pg.click("#out1"); await pg.wait_for_timeout(600)
+        # --- a client's saved plan is their own data: a booby-trapped mix must not run code on the admin screen
+        await pg.evaluate("""() => { const S = window.__mockDB(), j = S.profiles.find(p => p.email === 'jake@x.com'), r = S.client_data.find(x => x.user_id === j.id);
+            const bad = '"><img src=x onerror="window.__pwned=1">'; r.data.plan.mix.stocks = bad; r.data.plan.mix['US stocks'] = bad; localStorage.MOCKDB = JSON.stringify(S); }""")
         # --- owner again: client detail, practice cash
         await pg.goto(B+"#signin"); await pg.wait_for_timeout(400); await pg.fill("#em","owner@example.com"); await pg.fill("#pw","correcthorse1"); await pg.click("#go"); await pg.wait_for_timeout(900)
         print("owner after sign-in at:", pg.url.split("#")[-1])
@@ -111,6 +114,9 @@ async def main():
         await pg.fill("#cq","jake"); await pg.wait_for_timeout(200)
         await pg.click("[data-cl]"); await pg.wait_for_timeout(400)
         print("DETAIL:", (await pg.inner_text("#cdetail"))[:420].replace("\n"," | "))
+        assert not await pg.evaluate("window.__pwned"), "client data ran code on the admin screen"
+        assert not await pg.locator("#clients img, #cdetail img").count(), "client data added HTML to the admin screen"
+        print("ADMIN SAFE FROM CLIENT DATA: OK")
         det = await pg.inner_text("#cdetail"); print("PORTFOLIO:", det[det.find("Things to check"):][:700].replace("\n"," | "))
         assert "Things to check" in det and "Their portfolio" in det and "VTI" in det and "Bot health" in det
         await pg.evaluate("document.querySelectorAll('#cdetail details').forEach(d=>d.open=true)"); await pg.locator("#cdetail").screenshot(path=os.path.join(HERE, "admin_client.png"))

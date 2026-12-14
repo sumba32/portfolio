@@ -35,6 +35,15 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Bot tests
         run: cd bot && python -m pytest -q portfolio_bot
+      - name: Build the site locally and check the public files (no secrets, no Markdown)
+        working-directory: bot
+        run: |
+          mkdir -p ../sample-assets/notes
+          touch ../sample-assets/notes/internal.MD ../sample-assets/keep.css
+          python -m portfolio_bot.cloud_run --build-only
+          test -f ../_site/index.html
+          test -f ../_site/sample-assets/keep.css
+          test -z "$(find ../_site -iname '*.md' -print -quit)"
       - name: App test (whole app in a browser, fake database)
         run: |
           python bot/tests_app/app_test.py | tee app_test.log
