@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-          ref: 4ed8500ca966c7fbbd406c054fd511529c6de2c2
+          ref: b68eb39906bd6bb41c25e6f49031aba391b38960
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -29,13 +29,13 @@ jobs:
                               theme=await pg.evaluate("document.documentElement.dataset.theme")
                               print("LAYOUT",selector,width,theme,await pg.evaluate("""() => [...document.querySelectorAll('.top,.tabs:not([hidden]) a,.mixList>div,.balance,.intro,.performance,.card,.sample')].filter(e=>e.scrollWidth>e.clientWidth+2 || e.getBoundingClientRect().right>innerWidth+1).map(e=>e.className || e.tagName)"""))
                               await pg.screenshot(path=f"preview-{selector[1:]}-{width}-{theme}.png",animations="disabled",mask=[pg.locator('#who')])
-                              if width in (1440,390) and theme=="dark":
+                              if width in (1440,390) and theme in ("dark","light"):
                                   from PIL import Image
                                   import io,base64
                                   im=Image.open(f"preview-{selector[1:]}-{width}-{theme}.png").convert("RGB")
                                   im.thumbnail((680,540)); out=io.BytesIO(); im.save(out,"JPEG",quality=62)
                                   data=base64.b64encode(out.getvalue()).decode()
-                                  for j in range(0,len(data),4000): print("FRAME",selector,width,j,data[j:j+4000])
+                                  for j in range(0,len(data),4000): print("FRAME",selector,width,theme,j,data[j:j+4000])
           '''+s[pos:]
           p.write_text(s)
           PY
