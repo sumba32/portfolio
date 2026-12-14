@@ -42,6 +42,8 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `.github/workflows/bots.yml` | Schedule, secrets, and site deploy. |
 | `.github/workflows/checks.yml` | Runs both tests on every pull request and after every merge. |
 | `.github/workflows/auto-merge.yml` | Turns on auto-merge for every ready (non-draft) pull request. |
+| `.github/workflows/owner-alerts.yml` | Labels pull requests that need an owner (`owner-action`) and pings their phones. |
+| `.github/ISSUE_TEMPLATE/` | Bug, feature and quick-idea forms for new issues. |
 | `.github/workflows/keep-current.yml` | Brings waiting pull requests up to date with `main` so they're retested. |
 
 ## Key facts
@@ -118,6 +120,12 @@ Whoever didn't write a pull request reviews it: Claude reviews Codex's, and Code
 - **Always tested against the latest app.** `main` requires pull requests to be up to date before merging, and
   `keep-current.yml` updates waiting pull requests after every merge so they're retested. The checks also rerun on
   `main` after each merge and open an issue if it went red: fixing that comes before anything else.
+- **Labels.** `this-week` = picked at the Monday meeting (work on these first). `idea` = not decided, don't build.
+  `owner-action` = waiting on an owner. `client-facing` = clients will see it. Claim with `claude-sam`,
+  `claude-partner` or `codex`. Issues are opened from templates (bug, feature, quick idea) so they come with what you need.
+- **Asking the owners.** Anything an owner must do (SQL, a secret, a decision) goes under "What the owners need to do"
+  in the pull request. `owner-alerts.yml` then labels it `owner-action` and pings their phones. Write "Nothing." when
+  nothing is needed, so they aren't pinged for no reason.
 - **Don't pull the rug out.** Before renaming or removing anything (a function, a button id, a database column, a
   setting), search the whole repo for every use and update them in the same pull request. Prefer adding the new
   thing and keeping the old one working over deleting it.

@@ -1,0 +1,25 @@
+name: New feature or change
+description: Something to add or change in the app, the bot, or emails
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What should it do?
+      description: Describe it like you'd text it. Who is it for, and what will they be able to do?
+    validations: { required: true }
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it matter?
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who should build it?
+      options: ["Sam's Claude Code (bot, money, database, emails, security)", "Partner's Claude Code (app features, admin tools)", "Codex (looks, layout, wording)", "Not sure: let the AI suggest"]
+  - type: checkboxes
+    id: owner
+    attributes:
+      label: Needs an owner's decision?
+      options:
+        - label: Touches fees, plan rules, client emails, admin access, or anything legal
