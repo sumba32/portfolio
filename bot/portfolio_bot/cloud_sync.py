@@ -277,10 +277,14 @@ def client_profile_from(user_id, data, existing=None):
         p = json.load(open(os.path.join(PD.HERE, "profiles", TEMPLATE + ".json")))
         for k in ("glide", "_help_glide", "accounts", "_tuned", "_help"):
             p.pop(k, None)
-        try:
-            amount = float(funded.get("amount") or 0)
-        except (TypeError, ValueError):
-            amount = 0
+        amount = 0
+        for v in (funded.get("amount"), quiz.get("amount")):   # what they funded, else the amount from their answers
+            try:
+                amount = float(v or 0)
+            except (TypeError, ValueError):
+                amount = 0
+            if amount >= 100:
+                break
         p["sim_start_cash"] = round(min(10_000_000, amount if amount >= 100 else 10_000), 2)
         p["client_user"] = str(user_id)
         p["client_label"] = "Practice account"

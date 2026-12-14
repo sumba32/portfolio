@@ -799,12 +799,16 @@ function fund() {
   document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
     document.querySelectorAll("[data-m]").forEach(x => x.setAttribute("aria-pressed", x === b));
     const m = b.dataset.m;
-    $("#fx").innerHTML = m === "demo" ? `<button class="btn go full" id="done">Start the demo</button>`
+    const qa = +(ME.quiz || {}).amount >= 100 ? +(ME.quiz || {}).amount : 10000;
+    $("#fx").innerHTML = m === "demo" ? `<div class="card"><p>Your practice account starts with <b>${usd(qa)}</b> of practice money${+(ME.quiz || {}).amount >= 100 ? ", the amount from your answers" : ""}.</p><button class="btn go full" id="done">Start the demo</button></div>`
       : `<div class="card"><label class="f" for="amt">${m === "transfer" ? "About how much is in that account?" : "Amount"}</label><input id="amt" type="number" inputmode="decimal" min="0" value="${(ME.quiz || {}).amount || ""}">
          ${m === "transfer" ? `<label class="f" for="frm">From which firm?</label><input id="frm" type="text"><label class="check"><input type="checkbox" id="ss"> It holds individual stocks</label>` : `<label class="check"><input type="checkbox" id="mo"> Repeat every month</label>`}
          <p class="note">${CFG.mode === "live" ? "This connects your bank securely and starts the transfer at the brokerage." : "Practice only: nothing connects to your bank or another firm, and no money moves."}</p>
          <button class="btn go full" id="done" style="margin-top:12px">Continue</button></div>`;
-    $("#done").onclick = () => { ME.funded = {method: m, amount: $("#amt") ? +$("#amt").value || 0 : 0, from: $("#frm") ? $("#frm").value : "", singles: $("#ss") ? $("#ss").checked : false, monthly: $("#mo") ? $("#mo").checked : false, date: today()};
+    $("#done").onclick = () => {
+      const typed = $("#amt") ? +String($("#amt").value).replace(/[$,\s]/g, "") || 0 : qa;
+      if ($("#amt") && typed < 100) { toast("Enter at least $100 of practice money."); $("#amt").focus(); return; }
+      ME.funded = {method: m, amount: Math.min(typed, 1e7), from: $("#frm") ? $("#frm").value : "", singles: $("#ss") ? $("#ss").checked : false, monthly: $("#mo") ? $("#mo").checked : false, date: today()};
       ME.settings = ME.settings || {control: "approve", paused: false, weekly: true, tradeAlerts: true, taxCap: 0, keep: [], paycheck: {on: false, amount: 0, start: ""}};
       logChange(`Funding: ${m}${ME.funded.amount ? " " + usd(ME.funded.amount) : ""}`); save(); location.hash = "#home"; };
   });
@@ -821,7 +825,7 @@ function tabs(on) {
 const P = () => LIVE && LIVE.d;
 function settingUp() {
   const f = ME.funded || {}, mix = (ME.plan || {}).mix || {};
-  const amt = f.amount >= 100 ? f.amount : 10000;
+  const amt = f.amount >= 100 ? f.amount : +(ME.quiz || {}).amount >= 100 ? +ME.quiz.amount : 10000;
   $("#view").innerHTML = `<p class="dim" style="margin:0">Hi ${esc(((ME.profile || {}).name || "").split(" ")[0])}</p>
     <h1>Your account is being set up</h1>${notice()}
     <div class="card"><h2>${usd(Math.min(amt, 1e7))} practice money</h2>${mix.stocks ? stripHtml(mix) : ""}

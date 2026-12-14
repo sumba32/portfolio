@@ -310,6 +310,17 @@ class ClientPracticeAccounts(unittest.TestCase):
         self.assertEqual(p["account_type"], "taxable")
         self.assertEqual(p["control"], "approve")
 
+    def test_practice_amount_comes_from_their_answers(self):
+        """Picking the demo (no amount typed) must start with the amount they gave in the questions, not $10,000."""
+        from portfolio_bot import cloud_sync as CS
+        uid = "abcdef12-3456-7890-abcd-ef1234567890"
+        p = CS.client_profile_from(uid, self.data(funded={"method": "demo", "amount": 0}, quiz={"amount": 1000}))
+        self.assertEqual(p["sim_start_cash"], 1000)
+        p = CS.client_profile_from(uid, self.data(funded={"method": "bank", "amount": 2500}, quiz={"amount": 1000}))
+        self.assertEqual(p["sim_start_cash"], 2500)                     # what they typed when funding wins
+        p = CS.client_profile_from(uid, self.data(funded={"method": "demo", "amount": 0}, quiz={}))
+        self.assertEqual(p["sim_start_cash"], 10_000)                   # no amount anywhere: the stated default
+
     def test_sync_creates_and_updates(self):
         from portfolio_bot import cloud_sync as CS
         rows = [{"user_id": "abcdef12-3456-7890-abcd-ef1234567890", "data": self.data()},
