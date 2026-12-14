@@ -82,6 +82,7 @@ async def main():
         await pg.wait_for_timeout(300); await pg.click("#ok"); await pg.wait_for_timeout(300)
         for cb in await pg.query_selector_all("[data-k]"): await cb.check()
         await pg.fill("#sig","Jake Client"); await pg.click("#sign"); await pg.wait_for_timeout(300)
+        assert "required for every client" not in await pg.content()
         fund_text = await pg.inner_text("main"); print("FUND:", fund_text[:120].replace("\n"," | ")); assert "no real account is opened" in fund_text and "opened in your name" not in fund_text
         await pg.click('[data-m="bank"]'); await pg.wait_for_timeout(200); await pg.fill("#amt","20000"); await pg.click("#done"); await pg.wait_for_timeout(900)
         print("SETTING UP:", (await pg.inner_text("main"))[:330].replace("\n"," | "))
