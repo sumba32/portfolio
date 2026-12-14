@@ -79,3 +79,12 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Tell the owners an update is live (phone notification, if set up)
+        if: github.event_name == 'push'
+        env:
+          NTFY: ${{ secrets.PORTFOLIO_NTFY_TOPIC }}
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          [ -z "$NTFY" ] && exit 0
+          title=$(printf '%s\n' "$MSG" | sed -n '3p'); [ -z "$title" ] && title=$(printf '%s\n' "$MSG" | head -1)
+          curl -s -m 10 -H "Title: Ballastline update is live" -H "Tags: rocket" -d "$title" "https://ntfy.sh/$NTFY" >/dev/null || true
