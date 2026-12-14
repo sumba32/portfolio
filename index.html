@@ -1069,8 +1069,14 @@ function settings() {
     <div class="card"><h2>How much it does on its own</h2><div class="opts">${CT.map(([k, t, s]) => `<button class="opt" type="button" data-c="${k}" aria-pressed="${S.control === k}" ${k === "auto" && !autoOk ? "disabled" : ""}><span><b>${t}</b><small>${s}</small></span></button>`).join("")}</div>
       <button class="btn ${S.paused ? "go" : "alt"}" id="pz">${S.paused ? "Resume" : "Pause trading"}</button></div>
     <div class="card"><h2>Taxes</h2>
-      <label class="f" for="cap">Most taxable gain per year (0 = no limit)</label><input id="cap" type="number" inputmode="decimal" min="0" value="${S.taxCap || 0}">
-      <label class="f" for="keep">Stocks never to sell (comma-separated)</label><input id="keep" type="text" autocapitalize="characters" value="${esc((S.keep || []).join(", "))}">
+      ${((ME.quiz || {}).account || "taxable") !== "taxable" ? `<p class="note">Your account is a retirement account (IRA or Roth), so selling doesn't create a tax bill. You can skip this.</p>` : ""}
+      <label class="f" for="cap">Yearly limit on taxable profit</label>
+      <p class="dim" style="font-size:14px;margin:2px 0 8px">To keep your mix on track, the bot sometimes sells something that has gone up. That profit is taxed. Set a limit and, once the bot has sold that much profit in a calendar year, it stops selling at a profit until January. New deposits fix the mix in the meantime. Leave it at <b>0</b> for no limit. Either way, the bot sells things that are down first and avoids the higher short-term tax.</p>
+      <input id="cap" type="number" inputmode="decimal" min="0" step="100" value="${S.taxCap || 0}" aria-describedby="capx">
+      <p class="note" id="capx"></p>
+      <label class="f" for="keep">Investments never to sell</label>
+      <p class="dim" style="font-size:14px;margin:2px 0 8px">Ticker symbols, separated by commas (for example AAPL, MSFT). Only matters if you move in an account that already holds them: the bot leaves these alone.</p>
+      <input id="keep" type="text" autocapitalize="characters" value="${esc((S.keep || []).join(", "))}">
       <button class="btn alt" id="tsave" style="margin-top:12px">Save</button></div>
     <div class="card"><h2>Notifications</h2>
       <label class="check"><input type="checkbox" id="ta" ${S.tradeAlerts !== false ? "checked" : ""}> Email me when trades need my OK or are made</label>
@@ -1087,7 +1093,10 @@ function settings() {
       <button class="btn warn" id="close" style="margin-top:10px">Close account</button></div>`;
   document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { S.control = b.dataset.c; logChange("Control: " + b.textContent.trim().split("\n")[0]); settings(); toast("Saved. Takes effect at the next check."); });
   $("#pz").onclick = () => { if (!S.paused && !confirmBox("Pause all trading? Your money stays invested; the bot just stops rebalancing.")) return; S.paused = !S.paused; logChange(S.paused ? "Paused" : "Resumed"); settings(); };
-  $("#tsave").onclick = () => { S.taxCap = Math.max(0, +$("#cap").value || 0); S.keep = $("#keep").value.split(",").map(x => x.trim().toUpperCase()).filter(x => /^[A-Z.]{1,6}$/.test(x)); logChange(`Tax cap ${S.taxCap ? usd(S.taxCap) : "none"}; keep ${S.keep.join(", ") || "none"}`); settings(); toast("Saved."); };
+  const capx = () => { const v = Math.max(0, +String($("#cap").value).replace(/[$,\s]/g, "") || 0);
+    $("#capx").textContent = v ? `With ${usd(v)}: the bot takes at most ${usd(v)} of profit a year. At a typical 15% long-term rate that's about ${usd(v * 0.15)} of tax.` : "No limit: the bot rebalances whenever your mix drifts too far, keeping taxes as low as it can."; };
+  $("#cap").oninput = capx; capx();
+  $("#tsave").onclick = () => { S.taxCap = Math.max(0, +String($("#cap").value).replace(/[$,\s]/g, "") || 0); S.keep = $("#keep").value.split(",").map(x => x.trim().toUpperCase()).filter(x => /^[A-Z.]{1,6}$/.test(x)); logChange(`Yearly profit limit ${S.taxCap ? usd(S.taxCap) : "none"}; never sell ${S.keep.join(", ") || "none"}`); settings(); toast("Saved."); };
   $("#we").onchange = e => { S.weeklyEmail = e.target.checked; logChange("Weekly summary email " + (S.weeklyEmail ? "on" : "off")); };
   $("#ta").onchange = e => { S.tradeAlerts = e.target.checked; logChange("Trade emails " + (S.tradeAlerts ? "on" : "off")); };
   $("#hh").onclick = () => toast("When it's live: invite a spouse or family member by email to view (not change) the account.");

@@ -302,6 +302,18 @@ def client_profile_from(user_id, data, existing=None):
     p["control"] = ctl if ctl in ("suggest", "approve", "auto") else "approve"
     p["approval"] = p["control"] == "approve"
     p["paused"] = bool(s.get("paused"))
+    # a small cash cushion: 1% of the practice amount, at most $1,000 (a flat $1,000 left small accounts uninvested)
+    p["rules"]["cash_reserve"] = round(min(1000.0, 0.01 * float(p.get("sim_start_cash") or 0)), 2)
+    p["rules"]["min_trade"] = round(min(50.0, max(5.0, 0.02 * float(p.get("sim_start_cash") or 0))), 2)
+    # Settings -> Taxes: most taxable gain the bot may take per year (0 = no limit), and stocks never to sell
+    try:
+        cap = float(s.get("taxCap") or 0)
+    except (TypeError, ValueError):
+        cap = 0.0
+    p["rules"]["max_gain_per_year"] = round(min(max(cap, 0.0), 10_000_000.0), 2)
+    keep = [str(k).strip().upper() for k in (s.get("keep") or []) if isinstance(k, str)]
+    p["transition"] = dict(p.get("transition") or {}, keep=[k for k in keep if re.fullmatch(r"[A-Z.]{1,6}", k)][:50],
+                           max_gain_per_year=p["rules"]["max_gain_per_year"])
     return p
 
 

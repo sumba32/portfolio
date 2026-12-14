@@ -250,6 +250,10 @@ def check(profile, store, dry_run=False, force_execute=False):
             store.append_csv("twin.csv", [today.isoformat(), round(tv, 2), round(state["twin"]["deposits"], 2)],
                              ["date", "twin", "deposits"])
 
+    if (profile.get("rules") or {}).get("max_gain_per_year"):   # taxable gains already taken this year
+        ytd = sum(float(r.get("gain") or 0) for r in X.read_csv(store.p("realized.csv"))
+                  if str(r.get("sold", "")).startswith(str(today.year)))
+        profile = dict(profile, rules=dict(profile["rules"], gain_so_far=round(ytd, 2)))
     p = E.plan(profile, pos, cash, prices, lots, hist_from(state), today, prev or state.get("prev_prices"),
                state.get("transition"))
     if p.transition_state is not None and not dry_run:

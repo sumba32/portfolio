@@ -271,3 +271,37 @@ class TakingMoneyOut(unittest.TestCase):
         p = E.raise_cash(PROFILE, pos, 0, PRICES, lots, 1000, TODAY)
         self.assertEqual(p.orders[0].symbol, "ITOT")
         self.assertEqual(p.est_tax, 0)
+
+
+class YearlyGainLimit(unittest.TestCase):
+    """Settings -> Taxes -> "most taxable gain per year": sales past the limit wait; losses and IRAs are never limited."""
+    # stocks have doubled since bought, so selling them is a taxable gain; bonds are way underweight
+    POS = {"VTI": 90, "VXUS": 20, "BND": 5}                  # 9000 / 1000 / 400 -> US stocks far over target
+    LOTS = [E.Lot("VTI", 90, 50.0, date(2024, 1, 2)), E.Lot("VXUS", 20, 25.0, date(2024, 1, 2)), E.Lot("BND", 5, 80.0, date(2024, 1, 2))]
+
+    def plan_with(self, cap, so_far=0.0, account="taxable"):
+        prof = copy.deepcopy(PROFILE)
+        prof["account_type"] = account
+        prof["rules"].update(max_gain_per_year=cap, gain_so_far=so_far)
+        return run(self.POS, 0, lots=[E.Lot(l.symbol, l.qty, l.cost, l.bought) for l in self.LOTS], profile=prof)
+
+    def gain_sold(self, p):
+        return sum(o.dollars * 0.5 for o in p.orders if o.side == "sell" and o.symbol == "VTI")   # half of each VTI sale is gain
+
+    def test_no_limit_rebalances_fully(self):
+        p = self.plan_with(0)
+        self.assertGreater(total_by_side(p, "sell"), 2500)
+
+    def test_limit_caps_the_gain_taken(self):
+        p = self.plan_with(500)
+        self.assertLessEqual(self.gain_sold(p), 500 + 1)
+        self.assertGreater(self.gain_sold(p), 400)
+        self.assertTrue(any("yearly limit" in n for n in p.notes))
+
+    def test_limit_already_used_this_year_sells_nothing_at_a_gain(self):
+        p = self.plan_with(500, so_far=500)
+        self.assertEqual(self.gain_sold(p), 0)
+
+    def test_ira_ignores_the_limit(self):
+        p = self.plan_with(500, account="roth")
+        self.assertGreater(total_by_side(p, "sell"), 2500)
