@@ -30,6 +30,7 @@ from portfolio_bot import run_portfolio as RP  # noqa: E402
 from portfolio_bot import build_site as BS  # noqa: E402
 from portfolio_bot import extras as X  # noqa: E402
 from portfolio_bot import mailer as M  # noqa: E402
+from portfolio_bot import brokers as B  # noqa: E402
 
 STOP = os.path.join(HERE, "STOP")
 META = "logs/portfolio/cloud_meta.json"
@@ -181,7 +182,9 @@ def run_once(cloud, log=print, now=None, force=False):
             mailer.close()
 
     hours_since_push = (now - datetime.fromisoformat(meta["pushed"])).total_seconds() / 3600 if meta.get("pushed") else 99
-    if ran_any or made or hours_since_push >= 3 or lines:
+    # while the market is open, refresh what clients see every run (about every 15 min) so values track live prices
+    push_every = 0.2 if B.nyse_open() else 3
+    if ran_any or made or hours_since_push >= push_every or lines:
         try:
             lines.append(cloud.push_snapshot())
             meta["pushed"] = now.isoformat(timespec="seconds")
