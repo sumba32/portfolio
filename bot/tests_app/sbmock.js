@@ -17,7 +17,7 @@ window.__mockDB = () => S;
 const audit = (action, target, detail) => S.audit.push({id: S.seq++, at: new Date().toISOString(), actor_email: me() && me().email, action, target, detail});
 function Q(t) { this.t = t; this.f = []; this.op = "select"; this.single = false; this.lim = 1e9; this.ord = null; }
 Q.prototype.select = function(){ return this; };
-window.__mockAddClientPortfolio = (email) => { const u = S.users.find(x => x.email === email); const snap = JSON.parse(JSON.stringify(window.__SNAP)); snap.plan.status = "pending approval"; snap.plan.orders = [{side: "buy", symbol: "VTI", dollars: 8800, reason: "Invest cash: US stocks is underweight"}]; snap.plan.equity = 20000; snap.last = {deposits: 20000, equity: 20000}; snap.growth = []; snap.trades = [];
+window.__mockAddClientPortfolio = (email) => { const u = S.users.find(x => x.email === email); const snap = JSON.parse(JSON.stringify(window.__SNAP)); snap.plan.status = "pending approval"; snap.plan.made = new Date().toISOString().slice(0, 19); snap.plan.orders = [{side: "buy", symbol: "VTI", dollars: 8800, reason: "Invest cash: US stocks is underweight"}]; snap.plan.equity = 20000; snap.last = {deposits: 20000, equity: 20000}; snap.growth = []; snap.trades = [];
   S.portfolios.push({id: "client_x", label: "Practice account", is_demo: false, client: u.id, snapshot: snap, heartbeat: new Date().toISOString(), updated_at: new Date().toISOString()}); persist(); };
 Q.prototype.eq = function(k, v){ this.f.push(r => r[k] === v); return this; };
 Q.prototype.order = function(k, o){ this.ord = [k, !o || o.ascending !== false]; return this; };

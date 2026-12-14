@@ -102,6 +102,13 @@ async def main():
         await pg.goto(B+"#activity"); await pg.wait_for_timeout(500); print("ACTIVITY:", (await pg.inner_text("main"))[:160].replace("\n"," | "))
         await pg.goto(B+"#approve"); await pg.wait_for_timeout(500); await pg.click("#ya"); await pg.wait_for_timeout(500)
         print("APPROVE TOAST:", await pg.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"))
+        await pg.goto(B+"#home"); await pg.wait_for_timeout(700)
+        assert await pg.locator('a[href="#approve"]').count() == 0, "Review trades button should go away after approving"
+        print("AFTER APPROVE:", (await pg.inner_text("main"))[:220].replace("\n"," | "))
+        await pg.set_viewport_size({"width": 390, "height": 844})
+        for shot in ("home", "activity", "goals", "settings", "documents"):
+            await pg.goto(B+"#"+shot); await pg.wait_for_timeout(600)
+            await pg.screenshot(path=os.path.join(HERE, f"phone_{shot}.png"), full_page=True)
         await pg.goto(B+"#settings"); await pg.wait_for_timeout(400); await pg.click("#out1"); await pg.wait_for_timeout(600)
         # --- a client's saved plan is their own data: a booby-trapped mix must not run code on the admin screen
         await pg.evaluate("""() => { const S = window.__mockDB(), j = S.profiles.find(p => p.email === 'jake@x.com'), r = S.client_data.find(x => x.user_id === j.id);
