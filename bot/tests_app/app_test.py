@@ -161,6 +161,8 @@ async def main():
         assert not await pg.locator(".admin").count()
         await pg.click('#tabs a[href="#profile"]')
         await pg.wait_for_selector(".profilePage")
+        assert await pg.evaluate("""() => [...document.querySelectorAll('#tabs a')].every(a =>
+            a.offsetHeight >= 24 && a.offsetWidth >= 24)""")
         await check_appearance(".profilePage")
         await pg.click("#profileTheme")
         await pg.click("#profileTheme")
