@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Portfolio">
+<meta name="apple-mobile-web-app-title" content="Ballastline">
 <meta name="theme-color" content="#05090E">
 <script>
 (() => {
@@ -296,7 +296,7 @@ body{font-family:var(--head);background:radial-gradient(ellipse 38% 470px at 95%
 .demo,[data-theme=light] .demo{color:var(--dim);background:var(--panel);border-bottom:1px solid var(--line);font-size:13px;font-weight:600}
 .brand{font:850 23px var(--head);letter-spacing:-.045em}
 .brand svg{display:none}
-.brand::before{content:"";width:48px;height:46px;background:var(--guide) center/contain no-repeat}
+.brand::before{content:"";width:44px;height:44px;border-radius:24%;flex:none;background:url("view/icon-192.png") center/contain no-repeat}
 #appearance,.btn.alt{background:var(--panel);border:1.5px solid var(--line2);box-shadow:0 3px var(--line);font-weight:700}
 .btn,.opt,#appearance,.sample>a{transition:transform .14s ease,box-shadow .14s ease}
 .btn{font-weight:750;border-radius:16px}
@@ -375,7 +375,7 @@ nav.tabs a[aria-current=page]{color:var(--cy);background:var(--wash)}
   body:has(#tabs:not([hidden])){--rail:clamp(202px,18vw,246px);--edge:24px;padding-left:calc(var(--rail) + 36px)}
   body:has(#tabs:not([hidden])) .demo{margin-left:calc(-1 * (var(--rail) + 36px));z-index:10}
   nav.tabs{inset:0 auto 0 0;max-height:none;border:0;border-radius:0;padding:58px 14px 16px;gap:9px;background:var(--shore);box-shadow:inset -4px 0 #0001}
-  nav.tabs::before{content:"Ballastline";display:flex;align-items:center;background:var(--guide) 4px center/44px no-repeat;min-height:58px;padding-left:54px;color:white;font:800 21px var(--head);letter-spacing:-.04em;margin-bottom:15px}
+  nav.tabs::before{content:"Ballastline";display:flex;align-items:center;background:url("view/icon-192.png") left center/44px no-repeat;min-height:44px;padding-left:54px;border-radius:11px;color:white;font:800 21px var(--head);letter-spacing:-.04em;margin-bottom:15px}
   nav.tabs::after{content:"";display:block;min-height:114px;margin:auto -14px -16px;background:var(--harbor) 75% bottom/cover no-repeat}
   nav.tabs a,nav.tabs a:hover{color:white;padding:8px 10px;gap:14px;min-height:56px}
   nav.tabs a:hover{background:#ffffff18}
@@ -400,7 +400,7 @@ nav.tabs a[aria-current=page]{color:var(--cy);background:var(--wash)}
   .intro .row{grid-template-columns:1.35fr 1fr}
   .intro .sample{padding:18px}
   .brand{font-size:18px;gap:5px}
-  .brand::before{width:37px;height:36px}
+  .brand::before{width:36px;height:36px}
   #view:has(>.intro) .k:not(:last-child)::after{left:42px;width:0;top:100%;height:28px;border:0;border-left:4px dotted var(--line2)}
   .balance{padding-bottom:86px}
   .balance::after{height:80px;max-width:216px}
