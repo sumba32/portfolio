@@ -3,7 +3,7 @@
 const S = JSON.parse(localStorage.getItem("MOCKDB") || "null") || {users: [], profiles: [], client_data: [], portfolios: [], commands: [], requests: [], audit: [], session: null, factors: {}, seq: 1,
   app_settings: [{key: "runner", value: "cloud"}, {key: "trading_paused", value: false}, {key: "announcement", value: {text: "", active: false}}, {key: "signup_mode", value: "open"}],
   alerts: [], bot_runs: [{id: 1, started_at: new Date(Date.now() - 6e5).toISOString(), finished_at: new Date().toISOString(), runner: "cloud", ok: true, checks: 1, trades: 0, summary: "1 check(s), 0 trade(s)"}], invites: []};
-["reviews", "complaints", "email_log", "waitlist"].forEach(t => { S[t] = S[t] || []; });
+["reviews", "complaints", "email_log", "waitlist", "client_notes"].forEach(t => { S[t] = S[t] || []; });
 const persist = () => localStorage.setItem("MOCKDB", JSON.stringify(S));
 if (!S.portfolios.length && window.__SNAP) { S.portfolios.push({id: "dad_practice", label: "Practice portfolio", is_demo: true, snapshot: window.__SNAP, heartbeat: new Date().toISOString(), updated_at: new Date().toISOString()}); persist(); }
 const me = () => S.session && S.users.find(u => u.id === S.session.uid);
@@ -12,7 +12,7 @@ const admin = () => prof() && ["admin","owner"].includes(prof().role) && S.sessi
 const canSee = (t, r) => { const u = me(); if (!u) return false;
   if (t === "profiles") return r.id === u.id || admin(); if (t === "client_data") return r.user_id === u.id || admin();
   if (t === "portfolios") return r.is_demo || r.client === u.id || admin(); if (t === "commands") return admin() || r.requested_by === u.id; if (t === "audit") return admin(); if (t === "requests") return r.user_id === u.id || admin();
-  if (t === "app_settings") return true; if (t === "alerts") return r.client === u.id || admin(); if (t === "bot_runs" || t === "invites" || t === "reviews" || t === "complaints" || t === "waitlist") return admin(); if (t === "email_log") return admin() || r.client === u.id; return false; };
+  if (t === "app_settings") return true; if (t === "alerts") return r.client === u.id || admin(); if (t === "bot_runs" || t === "invites" || t === "reviews" || t === "complaints" || t === "waitlist" || t === "client_notes") return admin(); if (t === "email_log") return admin() || r.client === u.id; return false; };
 window.__mockAlert = (email, title, level) => { const u = S.users.find(x => x.email === email); S.alerts.push({id: S.seq++, created_at: new Date().toISOString(), portfolio_id: "client_x", client: u ? u.id : null, level: level || "info", title, body: "test body", seen: false}); persist(); };
 window.__mockDB = () => S;
 const audit = (action, target, detail) => S.audit.push({id: S.seq++, at: new Date().toISOString(), actor_email: me() && me().email, action, target, detail});
@@ -44,9 +44,12 @@ Q.prototype.run = function(){
     else if (this.t === "reviews" || this.t === "complaints") { if (!admin()) return {error: {message: "new row violates row-level security policy"}};
       if (this.t === "reviews" && T.some(r => r.kind === this.row.kind && r.day === this.row.day)) return {error: {message: "duplicate key value violates unique constraint"}};
       T.push(Object.assign({id: S.seq++, reviewer_email: u.email, reviewed_at: new Date().toISOString(), created_at: new Date().toISOString(), received_on: new Date().toISOString().slice(0, 10), status: "open"}, this.row)); audit(this.t, "", ""); }
+    else if (this.t === "client_notes") { if (!admin()) return {error: {message: "new row violates row-level security policy"}};   // bot/supabase_notes.sql
+      T.push({id: S.seq++, client: this.row.client, note: this.row.note, author_email: u.email, at: new Date().toISOString()}); audit("note added", this.row.client, this.row.note.slice(0, 200)); }
     else if (this.t === "requests") T.push(Object.assign({id: S.seq++, user_id: u.id, status: "pending", created_at: new Date().toISOString()}, this.row));
     else if (this.t === "invites") { if (!admin()) return {error: {message: "new row violates row-level security policy for table \"invites\""}}; T.push(Object.assign({created_at: new Date().toISOString(), created_by: u.email}, this.row)); audit("invite insert", this.row.code, this.row.note || ""); }
     persist(); return {data: null, error: null}; }
+  if ((this.op === "delete" || this.op === "update") && this.t === "client_notes") return {error: {message: "permission denied for table client_notes"}};
   if (this.op === "delete") { if (!admin()) return {error: {message: "rls"}}; S[this.t] = T.filter(r => !this.f.every(f => f(r))); persist(); return {data: null, error: null}; }
   if (this.op === "update" && this.t === "alerts" && !admin()) { T.filter(r => r.client === u.id && this.f.every(f => f(r))).forEach(r => Object.assign(r, {seen: !!this.row.seen})); persist(); return {data: null, error: null}; }
   if (this.op === "update" && this.t === "app_settings" && admin()) { T.filter(r => this.f.every(f => f(r))).forEach(r => { r.value = this.row.value; audit("setting", r.key, JSON.stringify(r.value)); }); persist(); return {data: null, error: null}; }

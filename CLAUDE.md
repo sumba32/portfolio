@@ -36,7 +36,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `bot/portfolio_bot/cloud_sync.py` | Talks to Supabase: commands, snapshots, clients, test clients, saved files. |
 | `bot/portfolio_bot/mailer.py` | Client emails (trade alerts, opt-in weekly summary, monthly statements) via Gmail. |
 | `bot/portfolio_bot/brokers.py` | Practice broker + prices (Yahoo, with Alpaca as backup). |
-| `bot/*.sql` | Database setup. `supabase_cloud_upgrade.sql`, then `supabase_instant.sql`, then `supabase_schedule.sql` (the database's alarm clock for the bots), then `supabase_oversight.sql` (Admin → Oversight: trade reviews, complaints, email log, access review), then `supabase_waitlist.sql` (the `#waitlist` page and Admin → Waitlist). |
+| `bot/*.sql` | Database setup. `supabase_cloud_upgrade.sql`, then `supabase_instant.sql`, then `supabase_schedule.sql` (the database's alarm clock for the bots), then `supabase_oversight.sql` (Admin → Oversight: trade reviews, complaints, email log, access review), then `supabase_waitlist.sql` (the `#waitlist` page and Admin → Waitlist), then `supabase_notes.sql` (private staff notes on each client). |
 | `bot/research/plan_rules_test.py` | The backtest that chose the plan rules. |
 | `bot/tests_app/app_test.py` | Browser test of the whole app against a fake database. |
 | `.github/workflows/bots.yml` | Schedule, secrets, and site deploy. |
@@ -66,7 +66,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
   (snapshot per bot), `commands` (app → bot), `alerts`, `requests`, `bot_runs`, `app_settings`, `invites`, `audit`.
   Row-level security everywhere: clients see only their own rows. Admin powers need a two-step code (aal2).
 - **Client bots:** made automatically when a client funds their practice account (`client_<id>` profiles, max 30).
-  Admin → More tools → Test clients makes/removes 10 pretend clients (`test_*`, no logins, no emails).
+  Admin → Bots → Test clients makes/removes 10 pretend clients (`test_*`, no logins, no emails).
 - **Plan rules** (in `mixFor` in `index.html`): need from the timeline (90% stocks until 20 years out, 60% at
   retirement, rising to 80% over the first 10 retired years), lowered by capacity caps (money needed soon, no
   emergency fund, unsteady income, "keep what I have") and comfort caps (crash answers). The lowest wins. A third of
@@ -193,7 +193,7 @@ The workflow, every time:
 - **Before real money:** merge pull request #4 (Owner check), so changes to trades, fees, emails, sign-in and the
   database wait for an owner's OK instead of merging by themselves.
 - Phone notifications (web push, #53) are built end to end: app side (Settings → Notifications, `#install`, `sw.js`),
-  bot side (`bot/portfolio_bot/push.py`), keys (public in `CFG.pushKey`, private in the GitHub secret). Test: Admin → More tools.
+  bot side (`bot/portfolio_bot/push.py`), keys (public in `CFG.pushKey`, private in the GitHub secret). Test: Admin → Bots → Test clients.
 - App Store / Google Play versions (wrap with Capacitor; needs a company developer account and a D-U-N-S number).
 - Move bots to an always-on server before real money (seconds instead of a minute or two).
 - Before public marketing: keep backtests/returns behind sign-in, and have a compliance consultant review the site.

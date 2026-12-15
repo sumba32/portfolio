@@ -55,6 +55,6 @@ posts (CLAUDE.md, "What's next").
 ## The waitlist
 - The page is `#waitlist`, linked from the site footer. People leave an email (and an optional first name) to hear
   once when real accounts open.
-- Admin → More tools → **Waitlist** lists everyone, with Download CSV and Remove (for removal requests).
+- Admin → Tools → **Waitlist** lists everyone, with Download CSV and Remove (for removal requests).
 - It needs `bot/supabase_waitlist.sql` to be run once (owners). Until then, the page asks people to email us instead.
 - Nobody is emailed automatically. Emailing the list is an owners' decision.
