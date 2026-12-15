@@ -56,7 +56,9 @@ def send_one(dev, msg):
 
 def message(kind, **fill):
     _, title, body, url, tag = kind
-    return {"title": title.format(**fill), "body": body.format(**fill), "url": url, "tag": tag}
+    if fill:                                   # only our own templates have blanks; owners' words are sent as written
+        title, body = title.format(**fill), body.format(**fill)
+    return {"title": title, "body": body, "url": url, "tag": tag}
 
 
 def to_client(cloud, uid, settings, kind, meta=None, today=None, sender=send_one, **fill):
@@ -142,3 +144,32 @@ def send_test(cloud, uid):
         return False, "no phone connected: turn on notifications in Settings on your phone first"
     n = to_client(cloud, uid, who["settings"], TEST)
     return (True, f"test sent to {n} of {len(devs)} device(s)") if n else (False, "no device accepted it (try turning notifications off and on in Settings)")
+
+
+def check_news(title, body):
+    """Owners' message to every client: short, and nothing that would read as money or advice on a lock screen."""
+    import re
+    title, body = (title or "").strip(), (body or "").strip()
+    if not title or not body:
+        return "a title and a message are both needed"
+    if len(title) > 40 or len(body) > 140:
+        return "too long (title up to 40 characters, message up to 140)"
+    if re.search(r"[$€£]|\d\s*%", title + body):
+        return "no dollar amounts or percentages: notifications show on lock screens"
+    return ""
+
+
+def send_news(cloud, title, body, sender=send_one):
+    """Admin -> Message every client. Only clients who have notifications on and haven't switched news off."""
+    if not key() or not _lib():
+        return False, "phone notifications aren't set up (sending key missing)"
+    bad = check_news(title, body)
+    if bad:
+        return False, bad
+    kind = ("pushNews", title.strip(), body.strip(), "#home", "news")
+    people, reached, clients = cloud.contacts(), 0, 0
+    for uid, who in people.items():
+        n = to_client(cloud, uid, who.get("settings") or {}, kind, sender=sender)
+        reached += n
+        clients += 1 if n else 0
+    return True, f"sent to {clients} client(s) on {reached} device(s)"

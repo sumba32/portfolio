@@ -162,7 +162,7 @@ async def main():
         await pg.goto(B+"#settings"); await pg.wait_for_timeout(500)
         assert "Phone notifications" in await pg.inner_text("main")
         await pg.click("#pn"); await pg.wait_for_timeout(700)
-        assert await pg.locator("[data-pk]").count() == 4, "switching notifications on should show the 4 kinds"
+        assert await pg.locator("[data-pk]").count() == 5, "switching notifications on should show the 5 kinds"
         assert "test-phone" in await pg.evaluate("JSON.stringify(window.__mockDB().client_data)"), "the phone's address should be saved for the bot"
         assert "Almost ready" not in await pg.inner_text("#pushbox"), "with the sending key set, it shouldn't say it's still being set up"
         await pg.click('[data-pk="pushTraded"]'); await pg.wait_for_timeout(700)
@@ -317,8 +317,12 @@ async def main():
         rec = json.load(open(await (await dl.value).path())); assert rec["clients"] and rec["complaints"] and "audit" in rec
         print("EXPORT:", {k: len(v) for k, v in rec.items() if isinstance(v, list)})
         await pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
-        await pg.click("#ptest"); await pg.wait_for_timeout(500)
+        await pg.click("#apush"); await pg.wait_for_timeout(500)
         assert "_push_test" in await pg.evaluate("JSON.stringify(window.__mockDB().commands)"), "test notification button should ask the bot"
+        await pg.fill("#bt", "Up 5% today"); await pg.fill("#bb", "Nice"); await pg.click("#bsend"); await pg.wait_for_timeout(300)
+        assert "_push_all" not in await pg.evaluate("JSON.stringify(window.__mockDB().commands)"), "money talk must be refused before sending"
+        await pg.fill("#bt", "Everything's working again"); await pg.fill("#bb", "This morning's delay is fixed."); await pg.click("#bsend"); await pg.wait_for_timeout(500)
+        assert "_push_all" in await pg.evaluate("JSON.stringify(window.__mockDB().commands)"), "message to all clients should go to the bot"
         for sel in ("#ove", "#ovs", "#ovm", "#ovg", "#ovk"): assert "Loading" not in await pg.inner_text(sel), sel + " should load"
         # --- profits for every client, and every move one client's bot made, starting portfolio first
         await pg.evaluate("""() => { const S = window.__mockDB(), port = S.portfolios.find(x => x.id === 'client_x'), sn = port.snapshot;
