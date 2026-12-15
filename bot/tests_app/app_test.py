@@ -314,6 +314,12 @@ async def main():
         print("PAYCHECK CARD:", await pg.locator("#pamt").count())
         if await pg.locator("#pamt").count():
             assert await pg.is_checked("#pflex"), "flexible should be the default for a new paycheck"
+            await pg.fill("#pamt", "1500")
+            preview = await pg.inner_text("#payRange")
+            assert all(amount in preview for amount in ("$1,200", "$1,350", "$1,500", "$1,650")), preview
+            await pg.uncheck("#pflex")
+            assert not await pg.is_visible("#payRange")
+            await pg.check("#pflex")
             await pg.fill("#pamt", "100000"); await pg.dispatch_event("#pamt", "input")
             assert "That's high" in await pg.inner_text("#prate"), "a very high paycheck should be flagged: " + await pg.inner_text("#prate")
             await pg.check("#pon"); await pg.fill("#pamt", "60"); await pg.fill("#pst", "2027-01"); await pg.click("#psave"); await pg.wait_for_timeout(400)
