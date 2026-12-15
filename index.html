@@ -1087,7 +1087,13 @@ function clearSession(target) {
   clearTimeout(saveTimer);
   clearInterval(ADM.timer);
   USER = null; ME = {}; LIVE = null; ALERTS = []; ROLE = "client"; AAL = "aal1";
-  document.body.replaceChildren();
+  // Keep the empty shell mounted for pending animation callbacks until navigation.
+  sessionBlocked = true;
+  document.body.hidden = true;
+  document.querySelectorAll(".viewas,dialog,.toast").forEach(el => el.remove());
+  $("#view").replaceChildren();
+  $("#tabs").replaceChildren();
+  $("#who").textContent = "";
   history.replaceState(null, "", location.pathname + target);
   location.reload();
 }
