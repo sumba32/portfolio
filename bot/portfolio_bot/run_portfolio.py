@@ -148,6 +148,7 @@ def check(profile, store, dry_run=False, force_execute=False):
             store.log(f"   (couldn't check dividends: {e})")
     cash, pos = broker.account()
     bench_sym = (profile.get("benchmark") or {}).get("symbol")
+    B.QUOTE_INFO.clear()                                 # only judge the prices fetched for this check
     prices, prev = broker.prices(funds + list(pos) + [BENCH] + list(state.get("twin", {}).get("units", {}))
                                  + ([bench_sym] if bench_sym else []))
 
@@ -267,6 +268,11 @@ def check(profile, store, dry_run=False, force_execute=False):
         profile = dict(profile, rules=dict(profile["rules"], gain_so_far=round(ytd, 2)))
     p = E.plan(profile, pos, cash, prices, lots, hist_from(state), today, prev or state.get("prev_prices"),
                state.get("transition"))
+    # don't trade on a price that's stale or that the exchange's own feed disagrees with (brokers.QUOTE_INFO)
+    bad = B.price_problems(set(funds) | {s for s, q in pos.items() if q > 1e-9}) if broker.kind == "sim" else []
+    if bad:
+        p.blocked.append("Prices didn't pass the accuracy check, so no trades today: " + "; ".join(bad))
+        p.orders = []
     if p.transition_state is not None and not dry_run:
         state["transition"] = p.transition_state
     state["prev_prices"] = {s: prices[s] for s in prices}
@@ -274,6 +280,8 @@ def check(profile, store, dry_run=False, force_execute=False):
                 "equity": equity, "cash": cash, "drift": p.drift, "notes": p.notes, "blocked": p.blocked,
                 "orders": [asdict(o) for o in p.orders], "est_tax": p.est_tax,
                 "harvested_loss": p.harvested_loss, "mode": broker.kind, "status": "nothing to do",
+                "priced_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+                "price_info": {s: B.QUOTE_INFO[s] for s in pos if s in B.QUOTE_INFO},
                 "holdings": [{"symbol": s, "shares": round(q, 6), "price": prices.get(s),
                               "value": round(q * prices.get(s, 0), 2), "class": E.class_of(profile, s) or "not managed"}
                              for s, q in sorted(pos.items()) if q > 1e-9]}

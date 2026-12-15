@@ -19,7 +19,7 @@ import os
 import shutil
 import sys
 import traceback
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -132,6 +132,66 @@ def monthly_security(cloud, meta, now, ping=ping_owners):
     return title
 
 
+def reprice_plans(now=None, prices_fn=None):
+    """Keep what clients see on today's prices: re-value every account's holdings with fresh prices (every run while
+    the market is open, then once after the close, and once more in the evening for mutual funds' daily price).
+    Only values change; plans, orders and trades don't. Returns how many accounts were updated."""
+    from zoneinfo import ZoneInfo
+    now = (now or datetime.now(ZoneInfo("America/Los_Angeles"))).astimezone(ZoneInfo("America/New_York"))
+    plans = {}
+    for name in names():
+        path = os.path.join(ROOT, "logs", "portfolio", name, "plan.json")
+        try:
+            plan = json.load(open(path))
+        except Exception:
+            continue
+        if plan.get("holdings"):
+            plans[name] = (path, plan)
+    if not plans:
+        return 0
+    open_now = B.nyse_open(now)
+    close_hm = 13 * 60 if now.date().isoformat() in B.NYSE_EARLY_CLOSE else 16 * 60
+
+    def due(plan):
+        at = plan.get("priced_at") or plan.get("made")
+        try:
+            last = datetime.fromisoformat(str(at))
+            last = last.astimezone(ZoneInfo("America/New_York")) if last.tzinfo else last.replace(tzinfo=ZoneInfo("America/Los_Angeles")).astimezone(ZoneInfo("America/New_York"))
+        except (TypeError, ValueError):
+            return True
+        if open_now:
+            return (now - last).total_seconds() >= 10 * 60
+        sess = B.last_session(now)
+        close_at = datetime.combine(sess, datetime.min.time(), ZoneInfo("America/New_York")).replace(hour=close_hm // 60, minute=close_hm % 60)
+        funds_at = close_at.replace(hour=20, minute=30)            # mutual funds have posted their daily price by now
+        has_fund = any(B.is_mutual_fund(h["symbol"]) for h in plan["holdings"])
+        return last < close_at + timedelta(minutes=15) <= now or (has_fund and last < funds_at <= now)
+
+    todo = {n: v for n, v in plans.items() if due(v[1])}
+    if not todo:
+        return 0
+    syms = sorted({h["symbol"] for _, plan in todo.values() for h in plan["holdings"]})
+    prices, _ = (prices_fn or B.live_prices)(syms)
+    info = dict(B.QUOTE_INFO)
+    stamp = now.isoformat(timespec="seconds")
+    done = 0
+    for name, (path, plan) in todo.items():
+        changed = False
+        for h in plan["holdings"]:
+            px = prices.get(h["symbol"])
+            if px and not (info.get(h["symbol"]) or {}).get("problem"):
+                h["price"], h["value"] = px, round(float(h.get("shares") or 0) * px, 2)
+                changed = True
+        if not changed:
+            continue
+        plan["equity"] = round(float(plan.get("cash") or 0) + sum(float(h.get("value") or 0) for h in plan["holdings"]), 2)
+        plan["priced_at"] = stamp
+        plan["price_info"] = {h["symbol"]: info[h["symbol"]] for h in plan["holdings"] if h["symbol"] in info}
+        json.dump(plan, open(path, "w"), indent=1, default=str)
+        done += 1
+    return done
+
+
 def trades_count(store):
     p = store.p("trades.csv")
     if not os.path.exists(p):
@@ -233,6 +293,12 @@ def run_once(cloud, log=print, now=None, force=False):
         except Exception as e:
             errors.append(f"notifications: {e}")
 
+    try:
+        n = reprice_plans()
+        if n:
+            lines.append(f"fresh prices for {n} account(s)")
+    except Exception as e:
+        errors.append(f"prices: {e}")
     try:
         note = monthly_security(cloud, meta, now)
         if note:

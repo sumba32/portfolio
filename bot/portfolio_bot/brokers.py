@@ -11,7 +11,7 @@ import csv
 import json
 import os
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import requests
 
@@ -19,26 +19,116 @@ PAPER_URL = "https://paper-api.alpaca.markets"
 DATA_URL = "https://data.alpaca.markets"
 
 
+# Where each price came from and how fresh it is, from the latest closing_prices / live_prices call:
+# {symbol: {"at": ISO time of the trade or close, "src": "yahoo 1-min" | "yahoo close" | "IEX" ..., "problem": text or None}}
+QUOTE_INFO = {}
+AGREE_PCT = 1.0          # Yahoo and the exchange feed must agree within this much, or the bot doesn't trade on it
+STALE_MIN = 20           # during market hours, a price older than this many minutes is "stale"
+
+
+def is_mutual_fund(s):
+    return len(s) == 5 and s.endswith("X")
+
+
+def last_session(now=None):
+    """The most recent trading day whose closing price should exist by now (New York time)."""
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+    ny = (now or datetime.now(ZoneInfo("America/New_York"))).astimezone(ZoneInfo("America/New_York"))
+    d = ny.date()
+    close = 13 * 60 if d.isoformat() in NYSE_EARLY_CLOSE else 16 * 60
+    if ny.hour * 60 + ny.minute < close + 15:            # today's close isn't in yet
+        d -= timedelta(days=1)
+    while d.weekday() >= 5 or d.isoformat() in NYSE_HOLIDAYS:
+        d -= timedelta(days=1)
+    return d
+
+
+def prior_session(d):
+    """The trading day before d."""
+    from datetime import timedelta
+    d -= timedelta(days=1)
+    while d.weekday() >= 5 or d.isoformat() in NYSE_HOLIDAYS:
+        d -= timedelta(days=1)
+    return d
+
+
+def price_problems(symbols):
+    """Plain-words reasons not to trade on the latest prices (stale, or the two sources disagree)."""
+    return [f"{s}: {QUOTE_INFO[s]['problem']}" for s in sorted(set(symbols))
+            if (QUOTE_INFO.get(s) or {}).get("problem")]
+
+
+def _iex_snapshots(syms):
+    """Alpaca's free exchange feed (IEX): {sym: snapshot}. Empty without PORTFOLIO_ALPACA_KEY_ID/SECRET_KEY."""
+    kid, sec = os.environ.get("PORTFOLIO_ALPACA_KEY_ID"), os.environ.get("PORTFOLIO_ALPACA_SECRET_KEY")
+    syms = [s for s in syms if not is_mutual_fund(s)]
+    if not (kid and sec and syms):
+        return {}
+    try:
+        r = requests.get(DATA_URL + "/v2/stocks/snapshots", params={"symbols": ",".join(syms), "feed": "iex"},
+                         headers={"APCA-API-KEY-ID": kid, "APCA-API-SECRET-KEY": sec}, timeout=20)
+        r.raise_for_status()
+        return r.json() or {}
+    except Exception:
+        return {}
+
+
+def _iex_reference(snap, now_utc):
+    """A fair live price from IEX: the middle of a tight bid/ask, else a recent last trade. None if neither."""
+    q, t = snap.get("latestQuote") or {}, snap.get("latestTrade") or {}
+    bp, ap = float(q.get("bp") or 0), float(q.get("ap") or 0)
+    if bp > 0 and ap >= bp and (ap - bp) / ap < 0.005:
+        return (bp + ap) / 2, q.get("t")
+    when = _ts(t.get("t"))
+    if t.get("p") and when and (now_utc - when).total_seconds() <= 15 * 60:
+        return float(t["p"]), t["t"]
+    return None, None
+
+
+def _ts(text):
+    """Alpaca time stamps ('2026-12-15T19:59:59.123456789Z') as a datetime, or None."""
+    import re
+    from datetime import timezone
+    m = re.match(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d+)?", str(text or ""))
+    if not m:
+        return None
+    return datetime.fromisoformat(m.group(1) + (m.group(2) or "")[:7]).replace(tzinfo=timezone.utc)
+
+
 def closing_prices(symbols):
     """Latest daily closes from Yahoo (sim + shadow modes). Returns ({sym: price}, {sym: previous close}).
     If Yahoo misses some (it sometimes blocks cloud servers), it tries once more, then Alpaca's free data feed
     when Alpaca keys are available. Anything still missing is left out, and the bot won't trade that day."""
     syms = sorted(set(symbols))
-    out, prev = {}, {}
+    out, prev, days = {}, {}, {}
+    QUOTE_INFO.clear()
     for attempt in range(2):
         try:
-            _yahoo_closes([s for s in syms if s not in out], out, prev)
+            _yahoo_closes([s for s in syms if s not in out], out, prev, days)
         except Exception:
             pass
         if all(s in out for s in syms):
-            return out, prev
+            break
         time.sleep(3)
-    _alpaca_fill([s for s in syms if s not in out], out, prev, live=False)
+    missing = [s for s in syms if s not in out]
+    _alpaca_fill(missing, out, prev, live=False)
+    want = last_session()
+    for s in syms:
+        if s not in out:
+            continue
+        day = days.get(s)
+        info = {"at": day.isoformat() if day else None, "src": "yahoo close" if s not in missing else "IEX close", "problem": None}
+        # mutual funds post their price in the evening, so the trading day before is still the latest until then
+        ok_from = prior_session(want) if is_mutual_fund(s) else want
+        if day and day < ok_from:
+            info["problem"] = f"the latest closing price is from {day.isoformat()}, older than expected ({want.isoformat()})"
+        QUOTE_INFO[s] = info
     return out, prev
 
 
 # threads=False: with threads on, yfinance's little price cache sometimes says "database is locked" and drops a symbol.
-def _yahoo_closes(syms, out, prev):
+def _yahoo_closes(syms, out, prev, days=None):
     if not syms:
         return
     import yfinance as yf
@@ -52,6 +142,8 @@ def _yahoo_closes(syms, out, prev):
             continue
         if len(col):
             out[s] = float(col.iloc[-1])
+            if days is not None:
+                days[s] = col.index[-1].date()
         if len(col) > 1:
             prev[s] = float(col.iloc[-2])
 
@@ -122,18 +214,46 @@ def live_prices(symbols):
                 prev[s] = out[s] = float(col.iloc[-1])
     except Exception:
         pass
-    intraday = [s for s in syms if not (len(s) == 5 and s.endswith("X"))]   # mutual funds price once a day only
+    QUOTE_INFO.clear()
+    from datetime import timezone
+    now_utc = datetime.now(timezone.utc)
+    intraday = [s for s in syms if not is_mutual_fund(s)]   # mutual funds price once a day only
+    for s in syms:
+        if s in out:
+            QUOTE_INFO[s] = {"at": None, "src": "yesterday's close", "problem": None if is_mutual_fund(s) else "no price from today yet"}
     try:
         d = yf.download(intraday, period="1d", interval="1m", auto_adjust=False, progress=False, threads=False)["Close"] if intraday else None
         for s in (intraday if d is not None else []):
             col = (d[s] if len(intraday) > 1 else d).dropna()
             if len(col):
                 out[s] = float(col.iloc[-1])
+                ts = col.index[-1].to_pydatetime()
+                age = (now_utc - ts.astimezone(timezone.utc)).total_seconds() / 60 - 1   # a 1-minute bar ends a minute after it starts
+                QUOTE_INFO[s] = {"at": (ts + timedelta(minutes=1)).isoformat(timespec="seconds"), "src": "yahoo 1-min",
+                                 "problem": f"the latest trade is {age:.0f} minutes old" if age > STALE_MIN else None}
     except Exception:
-        pass                                    # fall back to yesterday's close; the price-jump check still guards
+        pass                                    # fall back to yesterday's close; the checks below still guard
     missing = [s for s in syms if s not in out]
     if missing:
         _alpaca_fill(missing, out, prev, live=True)
+        for s in missing:
+            if s in out:
+                QUOTE_INFO[s] = {"at": now_utc.isoformat(timespec="seconds"), "src": "IEX", "problem": None}
+    # a second opinion: the exchange's own feed. If both have a live price and they disagree, don't trade on it.
+    snaps = _iex_snapshots(intraday)
+    for s, snap in snaps.items():
+        ref, at = _iex_reference(snap, now_utc)
+        info = QUOTE_INFO.get(s)
+        if not ref or s not in out or not info:
+            continue
+        if info["src"] == "yahoo 1-min" and not info["problem"]:
+            gap = abs(out[s] / ref - 1) * 100
+            info["check"] = round(gap, 3)
+            if gap > AGREE_PCT:
+                info["problem"] = f"Yahoo says ${out[s]:,.2f} but the exchange says ${ref:,.2f} ({gap:.1f}% apart)"
+        elif info["problem"]:                    # Yahoo's price is old: use the exchange's fresh one instead
+            out[s] = float(ref)
+            QUOTE_INFO[s] = {"at": str(at), "src": "IEX", "problem": None}
     return out, prev
 
 
