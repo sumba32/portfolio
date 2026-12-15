@@ -383,6 +383,7 @@ async def main():
         assert await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.learn && r.data.learn.read && r.data.learn.read['stocks-bonds'])"), "a finished lesson should be remembered"
         await pg.goto(B+"#learn"); await pg.wait_for_timeout(500)
         assert "1 of 4 read" in await pg.inner_text("main")
+        assert await pg.locator("a.card.lesson.done").count() == 1 and await pg.locator('a.card.lesson.done[href="#learn/stocks-bonds"]').count() == 1, "the lesson route should mark the read lesson as done"
         await pg.goto(B+"#settings"); await pg.wait_for_timeout(400)
         async with pg.expect_download() as dl: await pg.click("#exp")
         mine = json.load(open(await (await dl.value).path())); assert mine.get("agreed", {}).get("docs"), "Download my data should be a real file with what they signed"
