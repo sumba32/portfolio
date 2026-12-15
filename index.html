@@ -1069,7 +1069,24 @@ function agree() {
   $("#sign").onclick = () => {
     const all = [...document.querySelectorAll("[data-k]")]; if (!all.every(x => x.checked)) { toast("Check every box first."); return; }
     const sig = $("#sig").value.trim(); if (sig.toLowerCase() !== ((ME.profile || {}).name || "").toLowerCase()) { toast("Type your name exactly as on your account."); return; }
-    all.forEach(x => ME.agreed[x.dataset.k] = today()); ME.agreed.signature = sig; ME.agreed.date = today(); logChange("Signed agreements"); save(); location.hash = "#fund"; };
+    $("#sign").disabled = true;
+    all.forEach(x => ME.agreed[x.dataset.k] = today()); ME.agreed.signature = sig; ME.agreed.date = today(); ME.agreed.at = new Date().toISOString();
+    docPrints().then(async prints => {
+      ME.agreed.docs = prints;   // which version of each document, and a fingerprint of its exact text
+      if (DB) { const {error} = await DB.from("signatures").insert(DOCS.map(([k]) => Object.assign({doc: k, typed_name: sig, user_agent: navigator.userAgent.slice(0, 400)}, prints[k] ? {version: prints[k].v, sha256: prints[k].sha} : {})));
+        if (error) ME.agreed.log = "not saved: " + error.message.slice(0, 120); }   // the signing still counts; staff see the gap in Admin
+      logChange("Signed agreements"); save(); location.hash = "#fund"; }); };
+}
+/* Proof of what was signed: for each document, its version (the doc-version tag in the page) and a SHA-256
+   fingerprint of the page's exact text. Anyone can re-check a fingerprint later against the saved page (git history). */
+async function docPrints() {
+  const out = {};
+  await Promise.all(DOCS.map(async ([k, , , f]) => { try {
+    const t = await (await fetch(`legal/${f}.html`, {cache: "no-store"})).text(), m = t.match(/name="doc-version" content="([^"]+)"/);
+    const h = crypto.subtle ? [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, "0")).join("") : null;
+    out[k] = {v: m ? m[1] : null, sha: h};
+  } catch (e) {} }));
+  return out;
 }
 function fund() {
   $("#view").innerHTML = `<ol class="journey" aria-label="Plan setup"><li class="past"><span aria-hidden="true">✓</span>Questions</li><li class="past"><span aria-hidden="true">✓</span>Plan</li><li class="past"><span aria-hidden="true">✓</span>Agreements</li><li aria-current="step"><span aria-hidden="true">4</span>Funding</li><li><span aria-hidden="true">5</span>First check</li></ol>
@@ -1355,7 +1372,7 @@ function documents() {
       <p class="note">The brokerage also sends official statements. Those are the legal record.</p></div>
     <div class="card"><h2>Tax reports</h2><div class="list">${years.map(y => `<a href="view/tax/${encodeURIComponent(d.name)}-${y}.csv">${esc(y)} gains, losses and dividends<span class="dim">CSV</span></a>`).join("") || `<p class="dim">None yet.</p>`}</div>
       <p class="note">For your tax preparer. Your official 1099 comes from the brokerage each February.</p></div>
-    <div class="card"><h2>Agreements</h2><div class="list">${DOCS.map(([k, t, , f]) => `<a href="legal/${f}.html" target="_blank" rel="noopener">${esc(t)}<span class="dim">${A[k] ? "agreed " + esc(niceDate(A[k])) : "not yet"}</span></a>`).join("")}</div>
+    <div class="card"><h2>Agreements</h2><div class="list">${DOCS.map(([k, t, , f]) => `<a href="legal/${f}.html" target="_blank" rel="noopener">${esc(t)}<span class="dim">${A[k] ? "agreed " + esc(niceDate(A[k])) + (A.docs && A.docs[k] && A.docs[k].v ? ", version " + esc(A.docs[k].v) : "") : "not yet"}</span></a>`).join("")}</div>
       <p class="note">Drafts for the test version. The final documents are written with a securities lawyer before any real money.</p></div>
     <div class="card"><h2>Invoices</h2><p class="dim" style="font-size:14px">In <a href="#billing">Billing</a>.</p></div>`;
 }
@@ -1416,7 +1433,9 @@ function settings() {
   $("#ta").onchange = e => { S.tradeAlerts = e.target.checked; logChange("Trade emails " + (S.tradeAlerts ? "on" : "off")); };
   if ($("#pushbox")) wirePush();
   $("#hh").onclick = () => toast("When it's live: invite a spouse or family member by email to view (not change) the account.");
-  $("#exp").onclick = () => { const blob = JSON.stringify(ME, null, 1); try { navigator.clipboard.writeText(blob).then(() => toast("Copied your data.")); } catch (e) { toast("Couldn't copy."); } };
+  $("#exp").onclick = () => { const data = Object.assign({downloaded_at: new Date().toISOString(), email: USER ? USER.email : null, note: "Everything this app stores for you. For staff notes and records too, email ballastline.app@gmail.com."}, ME);
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], {type: "application/json"})), a = document.createElement("a");
+    a.href = url; a.download = `ballastline-my-data-${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); toast("Your data is downloading."); };
   if ($("#mfanew")) $("#mfanew").onclick = async () => {
     if (!confirmBox("Replace your two-step code? Your old code stops working, and you'll scan a new one now.")) return;
     const {data: f} = await DB.auth.mfa.listFactors();
@@ -2023,6 +2042,8 @@ function renderNeeds(people, reqs, day) {
     const step = !d.plan ? "hasn't finished the questions" : !(d.agreed && d.agreed.date) ? "hasn't signed the agreements" : !d.funded ? "hasn't funded the practice account" : null;
     if (step && Date.now() - new Date(p.created_at) > 864e5) rows.push(["info", `${p.full_name || p.email} ${step} (joined ${ago(p.created_at)})`, p.id]);
     if (d.funded && !real.some(x => x.client === p.id)) rows.push(["warn", `${p.full_name || p.email}: funded, but no bot yet (it's made at the next run)`, p.id]); });
+  const held = id => (ADM.holds || []).some(h => h.client === id);
+  reqs.filter(r => r.status === "pending" && r.kind === "close" && held(r.user_id)).forEach(r => rows.push(["bad", `${name(r.user_id)} asked to close their account, but they're on a legal hold: don't delete anything`, r.user_id]));
   reqs.filter(r => r.status === "pending").forEach(r => rows.push(["warn", `${name(r.user_id)} asked to ${r.kind === "close" ? "close their account" : r.kind === "withdraw" ? "withdraw " + usd(+r.amount || 0) : r.kind} (${ago(r.created_at)})`, r.user_id]));
   const bad = day.filter(r => r.ok === false);
   if (bad.length) rows.push(["bad", `${bad.length} bot run${bad.length === 1 ? "" : "s"} failed in the last 24 h. Latest: ${(bad[0].error || bad[0].summary || "").split("\n")[0].slice(0, 140)}`, null, "today:sys"]);
@@ -2114,7 +2135,7 @@ async function adminData(quiet) {
   renderClients();
   if (ADM.client) clientDetail(ADM.client);
   // requests
-  $("#reqs").innerHTML = reqs.length ? reqs.map(r => `<div style="padding:11px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>${esc(r.kind)} ${r.amount ? usd(r.amount) : ""}</b>${r.status === "pending" ? "" : `<span class="tag">${esc(r.status)}</span>`}</div>
+  $("#reqs").innerHTML = reqs.length ? reqs.map(r => `<div style="padding:11px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>${esc(r.kind)} ${r.amount ? usd(r.amount) : ""}</b>${(ADM.holds || []).some(h => h.client === r.user_id) ? ' <span class="tag" style="color:var(--hot)">legal hold: keep everything</span>' : ""}${r.status === "pending" ? "" : `<span class="tag">${esc(r.status)}</span>`}</div>
       <div class="dim" style="font-size:13px">${esc(who[r.user_id] || "client")} · ${esc(new Date(r.created_at).toLocaleDateString())}${r.note ? " · " + esc(r.note) : ""}</div>
       ${r.status === "pending" ? `<div class="row" style="margin-top:6px"><button class="btn alt" data-r="${r.id}" data-s="done" style="${sm}">Done</button><button class="btn alt" data-r="${r.id}" data-s="declined" style="${sm}">Decline</button></div>` : ""}</div>`).join("") : `<p class="dim">None.</p>`;
   document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { const {error} = await DB.from("requests").update({status: b.dataset.s}).eq("id", +b.dataset.r); toast(error ? error.message : "Updated."); adminData(true); });
@@ -2155,11 +2176,12 @@ async function adminData(quiet) {
 }
 /* ======================================================= Oversight: what a real advisory firm checks every day */
 async function oversightData() {
-  const [RV, CP, EM, AC] = await Promise.all([
+  const [RV, CP, EM, AC, HD] = await Promise.all([
     DB.from("reviews").select("id, kind, day, note, reviewer_email, reviewed_at").order("day", {ascending: false}).limit(120),
     DB.from("complaints").select("id, received_on, client, from_text, summary, action, status, closed_on, created_at").order("id", {ascending: false}).limit(300),
     DB.from("email_log").select("id, sent_at, client, to_email, kind, subject, ok, error").order("id", {ascending: false}).limit(80),
-    DB.rpc("access_review")]);
+    DB.rpc("access_review"), DB.from("legal_holds").select("id, client, reason, placed_at, released_at").order("id", {ascending: false}).limit(500)]);
+  ADM.holds = HD && !HD.error ? (HD.data || []).filter(h => !h.released_at) : [];
   ADM.ov = {missing: !!(RV.error || CP.error || EM.error), why: [RV, CP, EM, AC].map(r => r && r.error && r.error.message).filter(Boolean)[0] || "", reviews: RV.data || [], complaints: CP.data || [], emails: EM.data || [], access: AC && !AC.error ? (AC.data || []) : null};
 }
 const ovNeedsSql = () => `<p class="msg warn">Run <b>bot/supabase_oversight.sql</b> in Supabase (SQL Editor) to turn this on.${ADM.ov && ADM.ov.why ? `<br><span class="dim" style="font-size:12.5px">Database said: ${esc(ADM.ov.why)}</span>` : ""}</p>`;
@@ -2269,10 +2291,12 @@ function renderOversight() {
   set("ova", A === null ? "needs setup" : `${A.length} staff${A.some(a => !a.two_step) ? ", some without two-step" : ""}`, A === null ? ovNeedsSql() : `<table><thead><tr><th>Who</th><th>Role</th><th>Two-step</th><th>Last sign-in</th></tr></thead><tbody>${A.map(a => `<tr><td style="font-size:13.5px;overflow-wrap:anywhere">${esc(a.email)}</td><td>${esc(a.role)}</td><td>${a.two_step ? '<span class="pos">on</span>' : '<b class="neg">off</b>'}</td><td class="dim" style="font-size:13px">${esc(ago(a.last_sign_in))}</td></tr>`).join("")}</tbody></table>
     <p class="note">Check this monthly. Remove anyone who no longer needs staff access (Tools tab, Team). Everyone on staff must use two-step sign-in.</p>`);
   // records export
-  if (!$("#xgo")) set("ovx", "download", `<p class="dim" style="font-size:14px">Everything a regulator could ask for, for a date range: clients and their signed agreements, plans, changes, trades, invoices, requests, complaints, reviews, emails and the audit log. Keep the file somewhere safe: it has personal information.</p>
+  if (!$("#xgo")) set("ovx", "download", `<p class="dim" style="font-size:14px">Everything a regulator could ask for, for a date range: clients and their signed agreements (with the signature log), plans, changes, trades, invoices, requests, complaints, reviews, staff notes, legal holds, emails and the audit log. For one person's complete file, open them in Clients and use <b>Download their complete file</b>. Keep these files somewhere safe: they have personal information.</p>
+    <p class="dim" style="font-size:14px" id="xholds"></p>
     <div class="grid2"><div><label class="f" for="xfrom">From</label><input id="xfrom" type="date" value="${new Date().getFullYear()}-01-01"></div><div><label class="f" for="xto">To</label><input id="xto" type="date" value="${today()}"></div></div>
     <button class="btn go" id="xgo" style="${sm};margin-top:10px">Download records</button>`);
   if ($("#xgo")) $("#xgo").onclick = exportRecords;
+  if ($("#xholds")) $("#xholds").innerHTML = (ADM.holds || []).length ? `<b>On legal hold now:</b> ${ADM.holds.map(h => esc(personName(h.client) || "a client") + " (since " + esc(niceDate(String(h.placed_at).slice(0, 10))) + ")").join(", ")}. Keep everything about them.` : "No one is on a legal hold.";
   // compliance calendar
   const nextDow = dow => { const d = new Date(); d.setDate(d.getDate() + ((dow - d.getDay() + 7) % 7)); return d; };
   const qEnd = (() => { const d = new Date(), q = Math.floor(d.getMonth() / 3); return new Date(d.getFullYear(), q * 3 + 3, 0); })();
@@ -2289,11 +2313,13 @@ async function exportRecords() {
   // the database dates things in UTC, a few hours ahead of California, so the last day runs one day long to catch evening records
   const toUtc = new Date(new Date(to + "T12:00Z").getTime() + 864e5).toISOString().slice(0, 10), inR = t => { const d = String(t || "").slice(0, 10); return d >= from && d <= toUtc; };
   $("#xgo").disabled = true;
-  const [AU, RQ, EM, CM, NT] = await Promise.all([DB.from("audit").select("at, actor_email, action, target, detail").order("id", {ascending: false}).limit(10000),
+  const [AU, RQ, EM, CM, NT, SG, HD] = await Promise.all([DB.from("audit").select("at, actor_email, action, target, detail").order("id", {ascending: false}).limit(10000),
     DB.from("requests").select("id, user_id, kind, amount, note, status, created_at").order("id", {ascending: false}).limit(5000),
     DB.from("email_log").select("sent_at, client, to_email, kind, subject, ok, error").order("id", {ascending: false}).limit(10000),
     DB.from("commands").select("id, portfolio_id, action, value, status, result, requested_email, requested_at").order("id", {ascending: false}).limit(5000),
-    DB.from("client_notes").select("at, client, author_email, note").order("id", {ascending: false}).limit(10000)]);
+    DB.from("client_notes").select("at, client, author_email, note").order("id", {ascending: false}).limit(10000),
+    DB.from("signatures").select("client, doc, version, sha256, typed_name, signed_at").order("id", {ascending: false}).limit(20000),
+    DB.from("legal_holds").select("client, reason, placed_by_email, placed_at, released_at, release_note").order("id", {ascending: false}).limit(1000)]);
   $("#xgo").disabled = false;
   const clients = (ADM.people || []).filter(p => p.role === "client").map(p => { const d = ADM.cdata[p.id] || {};
     return {email: p.email, name: p.full_name, joined: p.created_at, state: (d.profile || {}).state, agreements: d.agreed || null, plan: d.plan || null, settings: d.settings || null,
@@ -2304,6 +2330,8 @@ async function exportRecords() {
     requests: (RQ.data || []).filter(r => inR(r.created_at)), commands: (CM.data || []).filter(c => inR(c.requested_at)),
     complaints: (ADM.ov.complaints || []).filter(c => inR(c.received_on) || inR(c.closed_on)), reviews: (ADM.ov.reviews || []).filter(r => inR(r.day)),
     emails: (EM.data || []).filter(m => inR(m.sent_at)), audit: (AU.data || []).filter(a => inR(a.at)),
+    signatures: SG && !SG.error ? (SG.data || []).filter(r => inR(r.signed_at)).map(r => Object.assign({}, r, {client: personName(r.client) || r.client})) : "not turned on (bot/supabase_records.sql)",
+    legal_holds: HD && !HD.error ? (HD.data || []).map(h => Object.assign({}, h, {client: personName(h.client) || h.client})) : "not turned on (bot/supabase_records.sql)",
     notes: NT && !NT.error ? (NT.data || []).filter(n => inR(n.at)).map(n => Object.assign({}, n, {client: personName(n.client) || n.client})) : "not turned on (bot/supabase_records.sql)"};
   const url = URL.createObjectURL(new Blob([JSON.stringify(rec, null, 1)], {type: "application/json"})), a = document.createElement("a");
   a.href = url; a.download = `ballastline-records-${from}-to-${to}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
@@ -2390,13 +2418,14 @@ function clientDetail(uid) {
     <div class="grid2">${[["Practice value", pl.equity ? usd(pl.equity) : "–"], ["Plan", m ? `${pctNum(m.stocks)}% stocks` : "–"], ["Control", esc(S.control || "approve") + (S.paused ? " (paused)" : "")], ["Today", esc(pl.status || (pt ? "clear" : "being set up"))]].map(([a, b]) => `<div class="k"><span>${a}</span><b style="font-size:16px">${b}</b></div>`).join("")}</div>
     ${(() => { const iss = clientIssues(d, pt); return `<h3>Things to check</h3>${iss.length ? `<div class="list">${iss.map(([lv, t, x]) => `<div style="padding:6px 0;border-top:1px solid var(--line)"><span class="tag ${lv === "bad" ? "" : lv === "info" ? "ok" : "wait"}" style="${lv === "bad" ? "color:var(--hot)" : ""}">${lv === "bad" ? "problem" : lv === "info" ? "note" : "check"}</span> <b>${esc(t)}</b><div class="dim" style="font-size:13px">${esc(x)}</div></div>`).join("")}</div>` : `<p class="dim">Nothing looks wrong.</p>`}`; })()}
     <h3>Private notes</h3><div id="cnotes"><p class="dim">Loading…</p></div>
+    <h3>Legal and records</h3><div id="clegal"><p class="dim">Loading…</p></div>
     ${m ? `<div style="margin-top:10px">${stripHtml(m)}</div>${d.plan.limiter ? `<p class="note">Why: ${esc(d.plan.limiter)}</p>` : ""}` : ""}
     ${pt ? portfolioDetail(s) : ""}
     ${Object.keys(q).length ? `<details><summary>Their answers</summary><table><tbody>${Object.keys(ANS).filter(k => q[k] != null && q[k] !== "").map(k => `<tr><td class="dim">${ANS[k]}</td><td>${money(k)}</td></tr>`).join("")}</tbody></table></details>` : ""}
     ${al.length ? `<h3>Their recent updates</h3>${alertRows(al, 5)}` : ""}
     ${(d.history || []).length ? `<details><summary>Their changes (${d.history.length})</summary><table><tbody>${d.history.slice(0, 15).map(h => `<tr><td class="dim" style="white-space:nowrap">${esc(new Date(h.at).toLocaleDateString())}</td><td>${esc(h.what)}</td></tr>`).join("")}</tbody></table></details>` : ""}
     ${pt ? `<div class="row" style="margin-top:12px"><button class="btn go" id="chistb" style="${sm}">Every move</button><button class="btn alt" id="cgo" style="${sm}">Open in controls</button></div><div id="chist"></div>` : ""}`;
-  clientNotes(uid);
+  clientNotes(uid); clientLegal(uid);
   if ($("#chistb")) $("#chistb").onclick = () => clientHistory(uid);
   $("#cclose").onclick = () => { ADM.client = null; renderClients(); clientDetail(null); };
   if ($("#cgo")) $("#cgo").onclick = () => { ADM.sel = pt.id; atab("bots"); adminData(true); $("#ctl").scrollIntoView({behavior: "smooth"}); };
@@ -2415,6 +2444,55 @@ async function clientNotes(uid) {
   $("#cnadd").onclick = async () => { const note = $("#cnt").value.trim(); if (!note) { toast("Write the note first."); return; }
     const {error} = await DB.from("client_notes").insert({client: uid, note}); if (error) { toast(error.message); return; }
     toast("Note saved."); clientNotes(uid); };
+}
+/* What we can prove for one client: what they signed (version, fingerprint, when), any legal hold, and their whole file.
+   Signatures come from the signature log the database stamps (bot/supabase_records.sql); before it's set up, from their saved data. */
+async function clientLegal(uid) {
+  const box = $("#clegal"); if (!box) return;
+  const d = ADM.cdata[uid] || {}, A = d.agreed || {}, sm = "min-height:34px;padding:0 12px;font-size:13px";
+  const [SG, HD, now] = await Promise.all([DB.from("signatures").select("doc, version, sha256, typed_name, signed_at").eq("client", uid).order("id", {ascending: false}).limit(200),
+    DB.from("legal_holds").select("id, client, reason, placed_by_email, placed_at, released_at, release_note").eq("client", uid).order("id", {ascending: false}), docPrints()]);
+  if (ADM.client !== uid || !$("#clegal")) return;
+  const setup = SG.error || HD.error, hold = (HD.data || []).find(h => !h.released_at);
+  const latest = {}; (SG.data || []).forEach(r => { if (!latest[r.doc]) latest[r.doc] = r; });
+  const rows = DOCS.map(([k, t]) => { const r = latest[k], p = (A.docs || {})[k], v = r ? r.version : p && p.v, sha = r ? r.sha256 : p && p.sha, when = r ? r.signed_at : A.at || A[k];
+    const cur = now[k], changed = sha && cur && cur.sha && sha !== cur.sha;
+    return `<tr><td style="font-size:13.5px">${esc(t)}</td><td class="dim" style="font-size:12.5px;white-space:nowrap">${when ? esc(new Date(when).toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"})) : "not signed"}</td>
+      <td class="mono" style="font-size:12px">${v ? esc(v) : "–"}${sha ? ` <span class="dim" title="${esc(sha)}">${esc(sha.slice(0, 10))}…</span>` : ""}<div style="font-size:12.5px;font-family:inherit">${!when ? "" : !sha ? '<span class="dim">no fingerprint (signed before it was recorded)</span>' : changed ? '<span style="color:var(--amber)">changed since; ask them to sign the new version</span>' : '<span class="pos">matches today\'s text</span>'}</div></td></tr>`; }).join("");
+  box.innerHTML = `${hold ? `<p class="msg warn" style="font-size:14px"><b>On legal hold</b> since ${esc(niceDate(hold.placed_at.slice(0, 10)))} (${esc(hold.placed_by_email || "staff")}): ${esc(hold.reason)}<br>Keep everything. The database won't delete this client's account or data until the hold is released.</p>` : ""}
+    <div style="overflow-x:auto"><table><thead><tr><th>Document</th><th>Signed</th><th>Version and check</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${A.signature ? `<p class="dim" style="font-size:13px">Typed name: ${esc(A.signature)}${A.log ? ` · signature log ${esc(A.log)}` : ""}</p>` : ""}
+    ${setup ? `<p class="msg warn" style="font-size:13px">Run <b>bot/supabase_records.sql</b> in Supabase to turn on the signature log and legal holds. Until then, signatures shown come from the client's own saved data.</p>` : ""}
+    <div class="row" style="margin-top:8px"><button class="btn alt" id="cfile" style="${sm}">Download their complete file</button>
+      ${setup ? "" : hold ? `<button class="btn alt" id="hrel" style="${sm}">Release legal hold</button>` : `<button class="btn warn" id="hput" style="${sm}">Put on legal hold</button>`}</div>
+    <p class="note">Put a client on hold as soon as a lawsuit, complaint to a regulator, or investigation seems likely, even before anything is filed. Courts expect records to be kept from that moment.</p>`;
+  $("#cfile").onclick = () => clientFile(uid);
+  if ($("#hput")) $("#hput").onclick = async () => { const why = ((window.prompt && window.prompt("Why? (e.g. 'Says he'll sue over the March trades')")) || "").trim(); if (!why) { toast("Write the reason first."); return; }
+    const {error} = await DB.from("legal_holds").insert({client: uid, reason: why.slice(0, 1000)}); toast(error ? error.message : "Legal hold placed."); await oversightData(); clientLegal(uid); renderNeeds(ADM.people, ADM.reqs || [], ADM.runs.filter(r => Date.now() - new Date(r.started_at) < 864e5)); };
+  if ($("#hrel")) $("#hrel").onclick = async () => { const why = ((window.prompt && window.prompt("Why is the hold over? (e.g. 'Settled, no claim')")) || "").trim(); if (!why) { toast("Write why it's over first."); return; }
+    if (!confirmBox("Release the legal hold? Their data can then be deleted if they asked.")) return;
+    const {error} = await DB.from("legal_holds").update({release_note: why.slice(0, 1000)}).eq("id", hold.id); toast(error ? error.message : "Hold released."); await oversightData(); clientLegal(uid); };
+}
+/* Everything we hold on one client, in one file: for a lawsuit, a regulator, or their own request for a copy. */
+async function clientFile(uid) {
+  const p = ADM.people.find(x => x.id === uid) || {}, pt = portOf(uid), em = (p.email || "").toLowerCase();
+  toast("Gathering their file…");
+  const q = (t, cols, col, val, ord) => DB.from(t).select(cols).eq(col, val).order(ord || "id", {ascending: true}).limit(5000);
+  const [SG, NT, HD, CP, EM, RQ, AL, CM, AU] = await Promise.all([q("signatures", "doc, version, sha256, typed_name, user_agent, signed_at", "client", uid), q("client_notes", "at, author_email, note", "client", uid),
+    q("legal_holds", "reason, placed_by_email, placed_at, released_at, release_note", "client", uid), q("complaints", "received_on, from_text, summary, action, status, closed_on", "client", uid),
+    q("email_log", "sent_at, to_email, kind, subject, ok, error", "client", uid), q("requests", "kind, amount, note, status, created_at", "user_id", uid),
+    q("alerts", "created_at, level, title, body, seen", "client", uid), pt ? q("commands", "action, value, status, result, requested_email, requested_at", "portfolio_id", pt.id) : Promise.resolve({data: []}),
+    DB.from("audit").select("at, actor_email, action, target, detail").order("id", {ascending: true}).limit(20000)]);
+  const pick = r => r && !r.error ? r.data || [] : "not available (" + ((r && r.error && r.error.message) || "not set up") + ")";
+  const s = pt && pt.snapshot || {};
+  const file = {made_at: new Date().toISOString(), made_by: USER.email, note: "Test version: practice money only. Everything Ballastline holds about this client.",
+    person: {id: uid, email: p.email, name: p.full_name, role: p.role, joined: p.created_at}, their_data: ADM.cdata[uid] || null,
+    account: pt ? {portfolio: pt.id, start: s.start || null, deposits: s.deposits ?? null, plan: s.plan || null, trades: s.trades || [], paychecks: s.paychecks || [], billing: s.billing || null} : null,
+    signatures: pick(SG), staff_notes: pick(NT), legal_holds: pick(HD), complaints: pick(CP), emails_sent: pick(EM), requests: pick(RQ), updates_shown: pick(AL), commands: pick(CM),
+    audit: AU.error ? "not available" : (AU.data || []).filter(a => a.target === uid || (pt && a.target === pt.id) || (em && String(a.detail || "").toLowerCase().includes(em)) || (em && String(a.target || "").toLowerCase() === em))};
+  const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 1)], {type: "application/json"})), a = document.createElement("a");
+  a.href = url; a.download = `client-file-${(p.email || uid).replace(/[^a-z0-9]+/gi, "-")}-${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast("Their complete file is downloading. It has personal information: keep it somewhere safe.");
 }
 /* Every move for one client: their starting portfolio, then every trade, deposit, withdrawal, approval and change, oldest first */
 async function clientHistory(uid) {
