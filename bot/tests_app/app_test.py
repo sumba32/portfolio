@@ -269,6 +269,17 @@ async def main():
         await pg.goto(B+"#settings"); await pg.wait_for_timeout(400); await pg.click("#out1"); await pg.wait_for_timeout(600)
         await pg.goto(B+"#learn/taxes"); await pg.wait_for_timeout(600)
         assert "The one-year line" in await pg.inner_text("main"), "lessons should open without signing in"
+        # --- waitlist (#49): signed out, a bad email is refused, a good one is saved once, a second try still says thanks
+        await pg.goto(B+"#waitlist"); await pg.wait_for_timeout(500)
+        await pg.fill("#wle", "not-an-email"); await pg.check("#wlok"); await pg.click("#wlf button[type=submit]"); await pg.wait_for_timeout(300)
+        assert await pg.locator("#wlf").count() == 1, "a bad email shouldn't be accepted"
+        await pg.fill("#wle", "Future.Client@Example.com"); await pg.fill("#wln", "Pat"); await pg.click("#wlf button[type=submit]"); await pg.wait_for_timeout(500)
+        assert "You're on the list" in await pg.inner_text("#wlbox"), "joining should say thanks"
+        await pg.screenshot(path=os.path.join(HERE, "phone_waitlist.png"), full_page=True)
+        await pg.evaluate("localStorage.removeItem('bl_waitlist')"); await pg.goto(B+"#home"); await pg.goto(B+"#waitlist"); await pg.wait_for_timeout(400)
+        await pg.fill("#wle", "future.client@example.com"); await pg.check("#wlok"); await pg.click("#wlf button[type=submit]"); await pg.wait_for_timeout(500)
+        assert "You're on the list" in await pg.inner_text("#wlbox"), "joining twice should still say thanks"
+        assert await pg.evaluate("window.__mockDB().waitlist.length") == 1, "an email should only be on the list once"
         # --- a client's saved plan is their own data: a booby-trapped mix must not run code on the admin screen
         await pg.evaluate("""() => { const S = window.__mockDB(), j = S.profiles.find(p => p.email === 'jake@x.com'), r = S.client_data.find(x => x.user_id === j.id);
             const bad = '"><img src=x onerror="window.__pwned=1">'; r.data.plan.mix.stocks = bad; r.data.plan.mix['US stocks'] = bad; localStorage.MOCKDB = JSON.stringify(S); }""")
@@ -286,6 +297,7 @@ async def main():
         fb = await pg.inner_text("#betabox"); print("TESTER FEEDBACK:", fb[:240].replace("\n"," | "))
         assert "The chart labels were small" in fb and "4/5" in fb, "Admin should list tester feedback"
         assert not await pg.evaluate("window.__pwned2") and not await pg.locator("#betabox img").count(), "tester feedback ran code on the admin screen"
+        wl = await pg.inner_text("#wla"); assert "future.client@example.com" in wl and "1 person" in wl, "Admin should list the waitlist"
         await pg.locator("#ovb").screenshot(path=os.path.join(HERE, "admin_feedback.png"))
         det = await pg.inner_text("#cdetail"); print("PORTFOLIO:", det[det.find("Things to check"):][:700].replace("\n"," | "))
         assert "Things to check" in det and "Their portfolio" in det and "VTI" in det and "Bot health" in det
