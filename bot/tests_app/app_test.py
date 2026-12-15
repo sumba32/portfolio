@@ -323,6 +323,23 @@ async def main():
         await pg.click("#rsign"); await pg.wait_for_timeout(1500)
         assert await pg.evaluate("window.__mockDB().signatures.length") == sigs + 1, "signing should add one signature for the changed document"
         assert await pg.locator("#docupd .card").count() == 0, "after signing, the card should go away"
+        # --- motion layer: the big value ends on the real number, taps ripple and clean up, nothing stays hidden,
+        #     and "reduce motion" turns it all off
+        await pg.goto(B+"#home"); await pg.wait_for_timeout(1800)
+        amt = await pg.inner_text("#amt"); cents = await pg.locator("#amt .cents").count()
+        import re as _re
+        assert cents == 1 and _re.fullmatch(r"\$[\d,]+\.\d\d", amt.strip()), f"the portfolio value should show dollars and smaller cents, got {amt}"
+        await pg.dispatch_event("#tabs a[href='#goals']", "pointerdown", {"clientX": 30, "clientY": 820, "button": 0})
+        assert await pg.locator("#tabs .rip-box").count() == 1, "tapping should start a ripple"
+        await pg.wait_for_timeout(1000)
+        assert await pg.locator(".rip-box").count() == 0, "ripples should clean up after themselves"
+        await pg.goto(B+"#learn"); await pg.wait_for_timeout(300)
+        await pg.evaluate("async () => { for (let y = 0; y <= document.body.scrollHeight; y += 250) { scrollTo(0, y); await new Promise(r => setTimeout(r, 80)); } }")
+        await pg.wait_for_timeout(1600)
+        assert await pg.locator("#view .rv").count() == 0, "after scrolling, nothing should still be hidden by the reveal animation"
+        await pg.emulate_media(reduced_motion="reduce"); await pg.goto(B+"#goals"); await pg.wait_for_timeout(500)
+        assert await pg.locator("#view .rv").count() == 0, "with reduce motion on, nothing should animate in"
+        await pg.emulate_media(reduced_motion="no-preference"); await pg.evaluate("scrollTo(0, 0)")
         # --- Learn (#48): the lesson list, a lesson with its quick check, and "read" remembered
         await pg.goto(B+"#learn"); await pg.wait_for_timeout(600)
         assert await pg.locator("a.card.lesson").count() == 4, "Learn should list the 4 lessons"
