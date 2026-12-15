@@ -1471,15 +1471,22 @@ function goals() {
       <label class="check"><input type="checkbox" id="pon" ${pc.on ? "checked" : ""}> Turn on the paycheck</label>
       <div class="grid2"><div><label class="f" for="pamt">Monthly amount</label><input id="pamt" type="number" inputmode="decimal" min="0" value="${pc.amount || ""}"></div>
       <div><label class="f" for="pst">Starting month</label><input id="pst" type="text" placeholder="2040-07" value="${esc(pc.start || "")}"></div></div>
+      <p class="note" id="prate" aria-live="polite"></p>
+      <label class="check"><input type="checkbox" id="pflex" ${pc.flex || (pc.flex === undefined && !pc.on) ? "checked" : ""}> Flexible paycheck (recommended): once a year it can go up 10% after good years or down 10% after bad ones, never below 80% of what you start with</label>
+      <p class="dim" style="font-size:13px;margin-top:4px">Why: in every 30-year stretch of US history since 1871, a flexible paycheck starting at 4.5% a year never ran out, and typically paid about 25% more than a fixed 4% one. Past results don't guarantee future ones.</p>
       <button class="btn go" id="psave" style="margin-top:12px">Save paycheck</button></div>
     <div class="card"><h2>Take money out</h2><p class="dim" style="font-size:14px">The bot sells what costs you the least tax and keeps your mix on target. With real accounts, money arrives in 2 to 3 business days. In the test version this is practice money: nothing is sent.</p>
       <label class="f" for="wamt">Amount</label><input id="wamt" type="number" inputmode="decimal" min="0">
       <button class="btn alt" id="wgo" style="margin-top:12px">Request withdrawal</button>
       ${(ME.requests || []).length ? `<h3>Requests</h3><table><tbody>${ME.requests.map(r => `<tr><td class="dim">${esc(r.date)}</td><td class="r">${usd(r.amount)}</td><td><span class="tag wait">${esc(r.status)}</span></td></tr>`).join("")}</tbody></table>` : ""}</div>`;
   whatIfWire();
-  $("#psave").onclick = () => { const s = ME.settings = ME.settings || {}; s.paycheck = {on: $("#pon").checked, amount: +$("#pamt").value || 0, start: $("#pst").value.trim()};
+  const acctValue = (d && d.plan && +d.plan.equity) || +((ME.funded || {}).amount || 0);
+  const rateNote = () => { const a = +$("#pamt").value || 0, r = acctValue > 0 ? a * 12 / acctValue * 100 : 0;
+    $("#prate").textContent = !a || !acctValue ? "" : `That's ${r.toFixed(1)}% of your account a year. ${r > 5.5 ? "That's high: research suggests starting around 4% (or 4.5% with a flexible paycheck) so the money lasts 30 years." : r > 4.6 && !$("#pflex").checked ? "A fixed paycheck this size may not last 30 years; a flexible one, or about 4%, is safer." : "That's in the range research considers sustainable for a 30-year retirement."}`; };
+  $("#pamt").oninput = rateNote; $("#pflex").onchange = rateNote; rateNote();
+  $("#psave").onclick = () => { const s = ME.settings = ME.settings || {}; s.paycheck = {on: $("#pon").checked, amount: +$("#pamt").value || 0, start: $("#pst").value.trim(), flex: $("#pflex").checked};
     if (s.paycheck.on && !(s.paycheck.amount > 0 && /^\d{4}-\d{2}$/.test(s.paycheck.start))) { toast("Enter an amount and a month like 2040-07."); return; }
-    logChange(s.paycheck.on ? `Paycheck on: ${usd(s.paycheck.amount)}/month from ${s.paycheck.start}` : "Paycheck off"); toast("Saved. Takes effect at the next check."); };
+    logChange(s.paycheck.on ? `Paycheck on: ${usd(s.paycheck.amount)}/month from ${s.paycheck.start}${s.paycheck.flex ? " (flexible)" : ""}` : "Paycheck off"); toast("Saved. Takes effect at the next check."); };
   $("#wgo").onclick = () => { const a = +$("#wamt").value; if (!(a > 0)) { toast("Enter an amount."); return; } stayCourse(`take out ${usd(a)}`, async () => {
     if (DB) { const {error} = await DB.from("requests").insert({kind: "withdraw", amount: a}); if (error) { toast(error.message); return; } }
     (ME.requests = ME.requests || []).unshift({date: today(), amount: a, status: DB ? "sent to us" : "demo only"}); logChange(`Requested withdrawal of ${usd(a)}`); goals(); toast(DB ? "Request sent. Practice money: nothing is actually paid out." : "Requested (demo only)."); }); };
