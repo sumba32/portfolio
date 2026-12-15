@@ -36,7 +36,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `bot/portfolio_bot/cloud_sync.py` | Talks to Supabase: commands, snapshots, clients, test clients, saved files. |
 | `bot/portfolio_bot/mailer.py` | Client emails (trade alerts, opt-in weekly summary, monthly statements) via Gmail. |
 | `bot/portfolio_bot/brokers.py` | Practice broker + prices (Yahoo, with Alpaca as backup). |
-| `bot/*.sql` | Database setup. `supabase_cloud_upgrade.sql`, then `supabase_instant.sql`, then `supabase_schedule.sql` (the database's alarm clock for the bots), then `supabase_oversight.sql` (Admin → Oversight: trade reviews, complaints, email log, access review). |
+| `bot/*.sql` | Database setup. `supabase_cloud_upgrade.sql`, then `supabase_instant.sql`, then `supabase_schedule.sql` (the database's alarm clock for the bots), then `supabase_oversight.sql` (Admin → Oversight: trade reviews, complaints, email log, access review), then `supabase_waitlist.sql` (the `#waitlist` page and Admin → Waitlist). |
 | `bot/research/plan_rules_test.py` | The backtest that chose the plan rules. |
 | `bot/tests_app/app_test.py` | Browser test of the whole app against a fake database. |
 | `.github/workflows/bots.yml` | Schedule, secrets, and site deploy. |
@@ -47,6 +47,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `.github/workflows/owner-alerts.yml` | Labels pull requests that need an owner (`owner-action`) and pings their phones. |
 | `.github/ISSUE_TEMPLATE/` | Bug, feature, quick-idea and incident-report forms for new issues. |
 | `.github/release.yml`, `.github/dependabot.yml` | How weekly release notes are grouped; weekly updates of building blocks. |
+| `docs/BRAND.md` | Brand and launch kit (#49): bios, colors, social account setup, what we post and never post, the waitlist. |
 | `learn.json` | The Learn tab's lessons (#48), in plain words: Ethan picks topics and tone. Education only, no promises about returns. Each lesson: `id`, `title`, `minutes`, `summary`, `parts` (heading + paragraphs; `**bold**`, lines starting `- ` become a list) and an optional one-question `check`. |
 | `beta.json`, `docs/TESTERS.md` | Tester program (#51): the welcome card, feedback questions and monthly "what we changed because of you" note (words only, Ethan owns them), and how to run the test group. |
 | `docs/NOTIFICATIONS.md` | Phone notifications (web push): what gets one, the wording, where devices are saved, what the bot sends. |
