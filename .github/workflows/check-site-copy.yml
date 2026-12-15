@@ -6,13 +6,17 @@ permissions:
   contents: read
 jobs:
   previews:
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [0,1,2,3,4,5]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-          ref: 6a582204d36b4553db08e5d9d0e252403c60c67b
+          ref: ${{ fromJSON('["5ee8550bac30a2b88bd41b23b9bb3f77ad50c3bd","cf653aaa71af686942a9211957376b96aab867e9","a46e13067b86b7e43b26c781601306f3b339bd6f","d61fe924881435c1a2435abf608c2a9cdf1256e2","4d6cd4a66bf006fe7e3507af126fae8188463b2c","1c8c0e8cd22da2d80922ad290e33d8b78e04f9a6"]')[matrix.stage] }}
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -22,37 +26,58 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           p=Path('bot/tests_app/app_test.py')
-          s=p.read_text().replace('(1280, 390, 320)', '(1440, 1024, 820, 390, 320)')
-          pos=s.index('                    assert await pg.evaluate("""old')
-          s=s[:pos]+'''                    await pg.evaluate("window.scrollTo(0,0)")
-                              await pg.wait_for_timeout(220)
-                              theme=await pg.evaluate("document.documentElement.dataset.theme")
-                              print("LAYOUT",selector,width,theme,await pg.evaluate("""() => [...document.querySelectorAll('.top,.tabs:not([hidden]) a,.mixList>div,.balance,.intro,.performance,.card,.sample')].filter(e=>e.scrollWidth>e.clientWidth+2 || e.getBoundingClientRect().right>innerWidth+1).map(e=>e.className || e.tagName)"""))
-                              await pg.screenshot(path=f"preview-{selector[1:5]}-{width}-{theme}.png",animations="disabled",mask=[pg.locator('#who')],mask_color='#7184a0')
-                              if width in (1440,390) and theme in ("dark","light"):
-                                  from PIL import Image
-                                  import io,base64
-                                  im=Image.open(f"preview-{selector[1:5]}-{width}-{theme}.png").convert("RGB")
-                                  im.thumbnail((780,600)); out=io.BytesIO(); im.save(out,"JPEG",quality=62)
+          s=p.read_text()
+          v=Path('view/index.html')
+          dash=Path('bot/portfolio_bot/dashboard.html').read_text().replace('<script>\nconst COLORS','<script>window.STATIC_DATA='+Path('view/data.json').read_text()+'</script>\n<script>\nconst COLORS')
+          v.write_text(dash.replace('id="opslink"', 'id="opslink" hidden'))
+          helper='''        async def snap(name):
+                      from PIL import Image
+                      import io,base64
+                      await pg.wait_for_timeout(500)
+                      for w in (390,1440):
+                          await pg.set_viewport_size({"width":w,"height":844 if w==390 else 960})
+                          for mode in ("light","dark"):
+                              if await pg.evaluate("document.documentElement.dataset.theme")!=mode:
+                                  await pg.click("#themeSwitch" if name=="dashboard" else "#appearance")
+                              await pg.evaluate("window.scrollTo(0,0)")
+                              await pg.evaluate("document.fonts.ready")
+                              await pg.wait_for_timeout(200)
+                              print("LAYOUT",name,w,mode,await pg.evaluate("""() => [document.documentElement.scrollWidth-innerWidth,...[...document.querySelectorAll('.intro,.sample,.card,.balance,.summary,.accessIntro,.journey,.facts')].filter(e=>e.scrollWidth>e.clientWidth+2 || e.getBoundingClientRect().right>innerWidth+1).map(e=>e.className)]"""))
+                              path=f"preview-{name}-{w}-{mode}.png"
+                              await pg.screenshot(path=path,full_page=True,animations="disabled",mask=[pg.locator('#who')] if name=="home" else [])
+                              if (w,mode) in [(390,"dark"),(1440,"light")]:
+                                  im=Image.open(path).convert("RGB")
+                                  im=im.crop((0,0,w,min(im.height,1060)))
+                                  im.thumbnail((690,620)); out=io.BytesIO(); im.save(out,"JPEG",quality=65)
                                   data=base64.b64encode(out.getvalue()).decode()
-                                  for j in range(0,len(data),4000): print("FRAME",selector,width,theme,j,data[j:j+4000])
-          '''+s[pos:]
-          s=s.replace('        await check_appearance(".intro")','''        await check_appearance(".intro")
-                  await pg.goto(B+"#help")
-                  await pg.wait_for_selector(".faq")
-                  await pg.click(".faq summary >> nth=0")
-                  await check_appearance(".faq")
+                                  for j in range(0,len(data),4000): print("FRAME",name,w,mode,j,data[j:j+4000])
+                      await pg.set_viewport_size({"width":390,"height":844})
+          '''
+          s=s.replace('        await check_appearance(".intro")',helper+'''        await snap("welcome")
+                  await pg.goto(B+"#signin")
+                  await snap("signin")
+                  await pg.goto(B+"#signup")
+                  await snap("signup")
                   await pg.goto(B+"#welcome")
                   await pg.wait_for_selector(".intro")''')
-          s=s.replace('        await pg.goto(B+"#quiz/0"); await pg.wait_for_timeout(400)','''        await pg.goto(B+"#quiz/0"); await pg.wait_for_timeout(400)
-                  await check_appearance(".prog")''')
-          s=s.replace('await check_appearance(".prog")','await check_appearance("#view:has(.prog)")')
+          s=s.replace('        await pg.goto(B+"#quiz/0"); await pg.wait_for_timeout(400)','        await pg.goto(B+"#quiz/0"); await pg.wait_for_timeout(400); await snap("quiz")')
+          s=s[:s.index('        await check_appearance(".balance")')]+'''        await pg.wait_for_selector(".balance")
+                  await snap("home")
+                  await pg.goto(B+"view/")
+                  await pg.wait_for_selector(".summary")
+                  await snap("dashboard")
+                  await b.close()
+          try:
+              asyncio.run(main())
+          finally:
+              SERVER.terminate()
+          '''
           p.write_text(s)
           PY
           python bot/tests_app/app_test.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: customer-layouts
+          name: design-stage-${{ matrix.stage }}
           path: preview-*.png
           retention-days: 14
