@@ -20,14 +20,32 @@ from portfolio_bot import portfolio_dashboard as PD  # noqa: E402
 NAME = "Ballastline"
 BG = "#05090E"
 
-SW = """// Network first, so the app always shows the newest numbers; the saved copy is only for when offline.
-const C = "pf-v1";
-self.addEventListener("install", e => { self.skipWaiting(); });
-self.addEventListener("activate", e => { e.waitUntil(self.clients.claim()); });
+SW = r"""const C = self.registration.scope + "static-pf-v2";
+const scope = self.registration.scope;
+self.addEventListener("install", e => e.waitUntil(self.skipWaiting()));
+self.addEventListener("activate", e => e.waitUntil((async () => {
+  const keys = await caches.keys();
+  await Promise.all(keys.filter(k => k !== C && (k.startsWith(scope + "static-") || /^pf-v\d+$/.test(k))).map(k => caches.delete(k)));
+  await self.clients.claim();
+})()));
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET") return;
-  e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(C).then(x => x.put(e.request, c)); return r; })
-    .catch(() => caches.match(e.request)));
+  const req = e.request, u = new URL(req.url);
+  if (req.method !== "GET" || !u.href.startsWith(scope) || req.headers.has("authorization") ||
+      (u.search && !/^\?v=\d+$/.test(u.search)) || req.cache === "no-store") return;
+  e.respondWith((async () => {
+    let response;
+    try { response = await fetch(req); }
+    catch (error) {
+      const stored = await caches.match(req, {cacheName: C});
+      if (stored) return stored;
+      throw error;
+    }
+    if (response.status === 200 && !response.redirected && response.type === "basic" &&
+        !/private|no-store/i.test(response.headers.get("cache-control") || "")) {
+      try { await (await caches.open(C)).put(req, response.clone()); } catch {}
+    }
+    return response;
+  })());
 });
 """
 

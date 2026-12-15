@@ -121,7 +121,19 @@ async def main():
         await at("bots"); await pg.fill("#cmd","health"); await pg.press("#cmd","Enter"); await pg.wait_for_timeout(300)
         print("TERM:", (await pg.inner_text("#out"))[-260:].replace("\n"," | "))
         await at("today"); await pg.screenshot(path=os.path.join(HERE, "admin1.png"), full_page=True)
-        await pg.evaluate("const S=window.__mockDB(); S.session=null; localStorage.MOCKDB=JSON.stringify(S)"); await pg.goto(B+"#welcome"); await pg.reload(); await pg.wait_for_timeout(800)
+        # A fresh deployment must restore an active session but respect a real idle timeout.
+        await pg.reload(wait_until="networkidle")
+        await pg.wait_for_selector(".admin")
+        await pg.evaluate("""() => {
+            const key = "ballastline.activity.v1", t = JSON.parse(localStorage.getItem(key));
+            t.at = Date.now() - 31*60000;
+            localStorage.setItem(key, JSON.stringify(t));
+        }""")
+        await pg.reload(wait_until="commit")
+        await pg.wait_for_url("**/#signin")
+        await pg.wait_for_selector("#pw")
+        assert await pg.evaluate("window.__mockDB().lastScope === 'local' && !window.__mockDB().session")
+        await pg.goto(B+"#welcome"); await pg.wait_for_timeout(800)
         await pg.goto(B+"#status"); await pg.wait_for_timeout(500)
         assert "Example practice portfolio" in await pg.inner_text("main"), "status page should work signed out"
         # --- plan preview: answer the questions and see the plan with no account
@@ -441,7 +453,9 @@ async def main():
         await pg.goto(B+"#settings"); await pg.wait_for_timeout(400)
         async with pg.expect_download() as dl: await pg.click("#exp")
         mine = json.load(open(await (await dl.value).path())); assert mine.get("agreed", {}).get("docs"), "Download my data should be a real file with what they signed"
-        await pg.click("#out1"); await pg.wait_for_timeout(600)
+        await pg.click("#out1"); await pg.wait_for_url("**/#welcome")
+        await pg.wait_for_selector(".intro")
+        assert await pg.evaluate("window.__mockDB().lastScope === 'local' && !window.__mockDB().session")
         await pg.goto(B+"#learn/taxes"); await pg.wait_for_timeout(600)
         assert "The one-year line" in await pg.inner_text("main"), "lessons should open without signing in"
         # --- invite link: the friend sees who pays whom, signs up, and the invite is recorded once
@@ -455,11 +469,17 @@ async def main():
         assert len(refs) == 1, f"joining with an invite should be recorded once, got {refs}"
         assert await pg.evaluate("localStorage.getItem('pf_ref')") is None, "the code should be cleared once used"
         await pg.evaluate("""() => { const S = window.__mockDB(), u = S.users.find(x => x.email === 'lee@x.com'), r = S.client_data.find(x => x.user_id === u.id);
-          r.data = Object.assign({}, r.data, {agreed: {date: '2026-12-15'}, funded: {amount: 1000}}); localStorage.setItem('MOCKDB', JSON.stringify(S)); }""")
+          // Give this test client a plan too, so they have finished onboarding and can open Settings.
+          const plan = S.client_data.find(row => row.data && row.data.plan).data.plan;
+          r.data = Object.assign({}, r.data, {plan, agreed: {date: '2026-12-15'}, funded: {amount: 1000}}); localStorage.setItem('MOCKDB', JSON.stringify(S)); }""")
         await pg.goto(B+"#rewards"); await pg.reload(); await pg.wait_for_timeout(900)
         fr = await pg.inner_text("main"); print("FRIEND REWARDS:", fr.replace("\n", " | ")[:200])
         assert "Jake's invite: 6" in fr, "the friend should get their 6 months once set up"
-        await pg.evaluate("() => { const S = window.__mockDB(); S.session = null; localStorage.setItem('MOCKDB', JSON.stringify(S)); }"); await pg.reload(); await pg.wait_for_timeout(500)
+        await pg.goto(B+"#settings")
+        await pg.click("#outall")
+        await pg.wait_for_url("**/#signin")
+        await pg.wait_for_selector("#pw")
+        assert await pg.evaluate("window.__mockDB().lastScope === 'global' && !window.__mockDB().session")
         # --- waitlist (#49): signed out, a bad email is refused, a good one is saved once, a second try still says thanks
         await pg.goto(B+"#waitlist"); await pg.wait_for_timeout(500)
         await pg.fill("#wle", "not-an-email"); await pg.check("#wlok"); await pg.click("#wlf button[type=submit]"); await pg.wait_for_timeout(300)

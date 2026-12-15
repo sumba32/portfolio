@@ -1051,7 +1051,7 @@ function adoptPreview() {
   try { localStorage.removeItem(PREV_KEY); } catch (e) {}
 }
 function save() {
-  if (VIEW_AS) return;   // staff previewing a client's screen: never save anything
+  if (sessionBlocked || ending || VIEW_AS) return;   // staff previewing a client's screen: never save anything
   if (DB && !USER) { try { localStorage.setItem(PREV_KEY, JSON.stringify({quiz: ME.quiz, planAdjust: ME.planAdjust, plan: ME.plan})); } catch (e) {} return; }
   if (!DB) { try { localStorage.setItem(KEY, JSON.stringify(ME)); } catch (e) {} return; }
   if (!USER) return;
@@ -1071,31 +1071,108 @@ function weakPassword(pw, email, name) {
   if ((local.length >= 4 && p.includes(local)) || (first.length >= 4 && p.includes(first))) return "Don't use your name or email in your password.";
   return "";
 }
-// idle sign-out: staff after 30 minutes without activity, clients after 2 hours (a shared or lost phone stays safe)
-let LAST_ACT = Date.now();
-["pointerdown", "keydown", "scroll", "touchstart"].forEach(ev => addEventListener(ev, () => { LAST_ACT = Date.now(); }, {passive: true}));
-setInterval(async () => {
-  if (!DB || !USER) return;
-  const limit = (isAdmin() ? 30 : 120) * 60000;
-  if (Date.now() - LAST_ACT > limit) { await DB.auth.signOut(); USER = null; ME = {}; ROLE = "client"; location.hash = "#signin"; route(); toast("Signed out after inactivity. Sign in again to continue."); }
-}, 60000);
+// Share only the activity time across tabs. A page refresh is not activity.
+const IDLE_KEY = "ballastline.activity.v1";
+let lastActivity = 0, ending = false, sessionBlocked = false, needsCode = false;
+function sharedTime() {
+  try {
+    const entry = JSON.parse(localStorage.getItem(IDLE_KEY));
+    if (entry && entry.uid === USER.id && Number.isFinite(entry.at) && entry.at <= Date.now()) return entry.at;
+  } catch {}
+  return 0;
+}
+function recordActivity() {
+  lastActivity = Date.now();
+  try { localStorage.setItem(IDLE_KEY, JSON.stringify({uid: USER.id, at: lastActivity})); } catch {}
+}
+function lockScreen(message) {
+  sessionBlocked = true;
+  clearTimeout(saveTimer);
+  clearInterval(ADM.timer);
+  document.querySelectorAll(".viewas,dialog,.toast,#splash").forEach(el => el.remove());
+  $("#tabs").hidden = true;
+  $("#tabs").replaceChildren();
+  $("#who").textContent = "";
+  $("#view").innerHTML = `<div class="card"><p role="alert">${esc(message)}</p><button id="retrySession" class="btn go">Try again</button></div>`;
+  $("#retrySession").onclick = () => location.reload();
+}
+function clearSession(target) {
+  clearTimeout(saveTimer);
+  clearInterval(ADM.timer);
+  USER = null; ME = {}; LIVE = null; ALERTS = []; ROLE = "client"; AAL = "aal1";
+  // Keep the empty shell mounted for pending animation callbacks until navigation.
+  sessionBlocked = true;
+  document.body.hidden = true;
+  document.querySelectorAll(".viewas,dialog,.toast").forEach(el => el.remove());
+  $("#view").replaceChildren();
+  $("#tabs").replaceChildren();
+  $("#who").textContent = "";
+  history.replaceState(null, "", location.pathname + target);
+  location.reload();
+}
+async function endSession(scope, idle = false) {
+  if (ending || !USER) return;
+  ending = true;
+  if (idle) lockScreen("Session locked after inactivity. Signing out…");
+  try {
+    if (!idle) await pushForget(scope === "global");
+    const {error} = await DB.auth.signOut({scope});
+    if (error) throw error;
+    try { localStorage.removeItem(IDLE_KEY); } catch {}
+    clearSession(scope === "global" || idle ? "#signin" : "#welcome");
+  } catch {
+    ending = false;
+    if (idle) {
+      lockScreen("Your session is locked. Reconnect and try signing out again.");
+      $("#retrySession").onclick = () => endSession("local", true);
+    } else toast("Sign-out couldn’t be confirmed. Reconnect and try again.");
+  }
+}
+function checkIdle(active = false) {
+  if (!DB || !USER || !lastActivity || ending || sessionBlocked) return;
+  const now = Date.now();
+  if (active && now - lastActivity < 1000) return;
+  lastActivity = Math.max(lastActivity, sharedTime());
+  if (now - lastActivity >= (isAdmin() ? 30 : 120) * 60000) {
+    endSession("local", true);
+    return true;
+  }
+  if (active) recordActivity();
+}
+["pointerdown","keydown","touchstart","wheel"].forEach(ev => addEventListener(ev, e => {
+  if (e.isTrusted && checkIdle(true)) e.stopImmediatePropagation();
+}, {capture:true, passive:true}));
+setInterval(() => checkIdle(), 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkIdle(); });
+addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 
-async function loadSession() {
-  if (!DB) return;
-  const {data: {session}} = await DB.auth.getSession();
-  USER = session ? session.user : null;
-  if (!USER) { ME = readPreview(); ROLE = "client"; return; }
-  const [{data: prof}, {data: cd}, aal, st] = await Promise.all([
-    DB.from("profiles").select("email, full_name, role").eq("id", USER.id).maybeSingle(),
-    DB.from("client_data").select("data").eq("user_id", USER.id).maybeSingle(),
-    DB.auth.mfa.getAuthenticatorAssuranceLevel(),
-    DB.from("app_settings").select("key, value")]);
-  APPSET = Object.fromEntries(((st && st.data) || []).map(r => [r.key, r.value]));
-  ROLE = prof ? prof.role : "client";
-  AAL = aal && aal.data ? aal.data.currentLevel : "aal1";
-  ME = cd && cd.data ? cd.data : {};
-  ME.profile = Object.assign({name: (prof && prof.full_name) || (USER.user_metadata || {}).full_name || "", email: USER.email, state: (USER.user_metadata || {}).state || ""}, ME.profile || {});
-  claimInvite();
+async function loadSession(fresh = false) {
+  try {
+    if (!DB) return;
+    const {data: {session}, error} = await DB.auth.getSession();
+    if (error) throw error;
+    USER = session ? session.user : null;
+    if (!USER) { ME = readPreview(); ROLE = "client"; return; }
+    const [{data: prof, error: pe}, {data: cd, error: ce}, aal, st] = await Promise.all([
+      DB.from("profiles").select("email, full_name, role").eq("id", USER.id).maybeSingle(),
+      DB.from("client_data").select("data").eq("user_id", USER.id).maybeSingle(),
+      DB.auth.mfa.getAuthenticatorAssuranceLevel(),
+      DB.from("app_settings").select("key, value")]);
+    if (pe || ce || aal?.error || !aal?.data || !prof) throw new Error("Session unavailable");
+    APPSET = Object.fromEntries(((st && st.data) || []).map(r => [r.key, r.value]));
+    ROLE = prof ? prof.role : "client";
+    AAL = aal && aal.data ? aal.data.currentLevel : "aal1";
+    ME = cd && cd.data ? cd.data : {};
+    ME.profile = Object.assign({name: (prof && prof.full_name) || (USER.user_metadata || {}).full_name || "", email: USER.email, state: (USER.user_metadata || {}).state || ""}, ME.profile || {});
+    needsCode = aal.data.nextLevel === "aal2" && AAL !== "aal2";
+    lastActivity = fresh ? 0 : sharedTime();
+    if (!lastActivity) recordActivity();
+    if (checkIdle()) return;
+    claimInvite();
+  } catch (error) {
+    lockScreen("We couldn’t load your account. Check your connection and try again.");
+    throw error;
+  }
 }
 
 let LIVE = null;   // THIS client's own portfolio (test/live), or the practice example in demo mode
@@ -1283,7 +1360,7 @@ function signup() {
     $("#go").disabled = false;
     if (error) { toast(/database error saving new user/i.test(error.message) ? (inv ? "That invite code didn't work. Check it, or ask for a new one." : "Sign-ups need an invite code right now. Enter the code you were given.") : problem(error,"Sign-up didn’t finish. Check your details or try signing in.")); return; }
     if (!data.session) { $("#view").innerHTML = `<h1>Check your email</h1><p class="lede">We sent a confirmation link to <b>${esc(em)}</b>. Open it on this device to finish signing up.</p><a class="btn alt" href="#signin">Back to sign in</a>`; return; }
-    await afterSignIn(); ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); location.hash = "#" + stage(); };
+    await afterSignIn(); if (sessionBlocked || !USER) return; ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); location.hash = "#" + stage(); };
 }
 function signin() {
   if (!DB) { if (ME.profile) location.hash = "#home"; else $("#view").innerHTML = `<h1>Sign in</h1><p class="lede">In the demo there are no passwords: your account lives in this browser.</p><a class="btn go" href="#signup">Create account</a>`; return; }
@@ -1302,7 +1379,7 @@ function signin() {
 let SIGNING = false;
 async function afterSignIn() {
   SIGNING = true;
-  try { await loadSession(); } finally { SIGNING = false; } adoptPreview(); await loadLive();
+  try { await loadSession(true); } catch { return; } finally { SIGNING = false; } adoptPreview(); await loadLive();
   const {data} = await DB.auth.mfa.getAuthenticatorAssuranceLevel();
   if (data && data.nextLevel === "aal2" && data.currentLevel !== "aal2") { location.hash = "#code"; route(); return; }
   location.hash = "#" + stage(); route();
@@ -1884,7 +1961,7 @@ function billing() {
       <p class="note">${CFG.mode === "demo" ? "Demo: no payment is taken." : ""}</p></div>`;
   document.querySelectorAll("[data-pay]").forEach(b => b.onclick = () => { (ME.settings = ME.settings || {}).pay = b.dataset.pay; logChange("Payment method: " + (b.dataset.pay === "card" ? "card or bank" : "from the account")); billing(); toast("Payment preference saved."); });
 }
-async function signOutHere() { await pushForget(); await DB.auth.signOut(); USER = null; ME = {}; ROLE = "client"; location.hash = "#welcome"; }
+function signOutHere() { return endSession("local"); }
 function profile() {
   const info = ME.profile || {}, name = String(info.name || "").trim();
   const initials = name.split(/\s+/).slice(0,2).map(w => Array.from(w)[0]).join("").toUpperCase();
@@ -1975,7 +2052,7 @@ function settings() {
     logChange("Replaced two-step code"); await DB.auth.refreshSession(); await loadSession(); location.hash = "#code"; };
   if ($("#out1")) $("#out1").onclick = signOutHere;
   if ($("#outall")) $("#outall").onclick = async () => { if (!confirmBox("Sign out on every phone and computer, including this one?")) return;
-    await pushForget(true); await DB.auth.signOut({scope: "global"}); USER = null; ME = {}; ROLE = "client"; location.hash = "#signin"; toast("Signed out everywhere."); };
+    await endSession("global"); };
   $("#close").onclick = () => stayCourse("close your account", async () => {
     if (DB) { if (!confirmBox("Ask us to close your account? We'll confirm by email, then delete your data.")) return;
       const {error} = await DB.from("requests").insert({kind: "close"}); toast(error ? problem(error) : "Request sent."); return; }
@@ -3419,12 +3496,15 @@ const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, qu
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 let ROUTED = null;                                   // the hash the page on screen was drawn for (page-change animation)
 function route() {
+  if (sessionBlocked || ending) return;
   ROUTED = location.hash;
   let h = location.hash.slice(1); if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
   const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards"];
   const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk", "rewards"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
+  if (USER && (name === "signin" || name === "signup")) r = st;
+  if (USER && needsCode && name !== "newpass") r = "code";
   if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
@@ -3451,15 +3531,20 @@ function route() {
 }
 window.addEventListener("hashchange", () => fxGo());
 (async () => {
-  try { await loadSession(); } catch (e) {}
+  if (!DB && CFG.mode !== "demo") return lockScreen("Sign-in couldn’t load. Reconnect and try again.");
+  try { await loadSession(); } catch { return; }
+  if (sessionBlocked || ending) return;
   try { if (!DB || USER) ageCheck(); } catch (e) {}
   await loadLive(); route();
   pushSync();                                    // keeps this device's notification address current (does nothing unless switched on here)
   const sp = $("#splash"), wait = Math.max(0, 650 - performance.now());
   setTimeout(() => { sp.classList.add("done"); setTimeout(() => sp.remove(), 400); }, wait);
-  if (DB) DB.auth.onAuthStateChange((ev) => {
+  if (DB) DB.auth.onAuthStateChange((ev, session) => {
+    if (ending || sessionBlocked) return;
+    if (ev === "SIGNED_OUT" && USER) return clearSession("#signin");
+    if (ev === "SIGNED_IN" && USER && session?.user && USER.id !== session.user.id) return clearSession("#home");
     if (ev === "PASSWORD_RECOVERY") { location.hash = "#newpass"; }
-    if (ev === "SIGNED_IN" && !USER && !SIGNING) { afterSignIn(); }
+    if (ev === "SIGNED_IN" && !USER && !SIGNING) setTimeout(() => { if (!USER && !SIGNING && !ending) afterSignIn(); }, 0);
   });
 })();
 /* ======================================================= motion: scroll reveals, page changes, counting numbers, tap ripples
