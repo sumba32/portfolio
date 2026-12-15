@@ -155,11 +155,16 @@ async def main():
         # (test browsers always report notifications as blocked, so this page acts like a phone that said yes)
         await pg.goto(B+"#home"); await pg.wait_for_timeout(300)
         await pg.evaluate("Object.defineProperty(Notification, 'permission', {get: () => 'granted'}); Notification.requestPermission = async () => 'granted'")
+        # the sending key is set now, so the page also acts like a phone whose push service accepts the subscription
+        await pg.evaluate("""() => { let sub = null; const fake = {endpoint: 'https://push.example/test-phone', options: {}, toJSON() { return {endpoint: this.endpoint, keys: {p256dh: 'p256', auth: 'auth'}}; }, unsubscribe: async () => { sub = null; return true; }};
+            const reg = {pushManager: {getSubscription: async () => sub, subscribe: async () => (sub = fake)}};
+            Object.defineProperty(navigator, 'serviceWorker', {get: () => ({ready: Promise.resolve(reg), getRegistration: async () => reg})}); }""")
         await pg.goto(B+"#settings"); await pg.wait_for_timeout(500)
         assert "Phone notifications" in await pg.inner_text("main")
         await pg.click("#pn"); await pg.wait_for_timeout(700)
         assert await pg.locator("[data-pk]").count() == 4, "switching notifications on should show the 4 kinds"
-        assert "Almost ready" in await pg.inner_text("#pushbox"), "without the sending key, it should say it's almost ready"
+        assert "test-phone" in await pg.evaluate("JSON.stringify(window.__mockDB().client_data)"), "the phone's address should be saved for the bot"
+        assert "Almost ready" not in await pg.inner_text("#pushbox"), "with the sending key set, it shouldn't say it's still being set up"
         await pg.click('[data-pk="pushTraded"]'); await pg.wait_for_timeout(700)
         assert await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.settings && r.data.settings.pushTraded === false)"), "turning a kind off should be saved"
         await pg.screenshot(path=os.path.join(HERE, "phone_settings_push.png"), full_page=True)
@@ -323,6 +328,9 @@ async def main():
         async with pg.expect_download() as dl: await pg.click("#xgo")
         rec = json.load(open(await (await dl.value).path())); assert rec["clients"] and rec["complaints"] and "audit" in rec
         print("EXPORT:", {k: len(v) for k, v in rec.items() if isinstance(v, list)})
+        await pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
+        await pg.click("#ptest"); await pg.wait_for_timeout(500)
+        assert "_push_test" in await pg.evaluate("JSON.stringify(window.__mockDB().commands)"), "test notification button should ask the bot"
         for sel in ("#ove", "#ovs", "#ovm", "#ovg", "#ovk"): assert "Loading" not in await pg.inner_text(sel), sel + " should load"
         # --- profits for every client, and every move one client's bot made, starting portfolio first
         await pg.evaluate("""() => { const S = window.__mockDB(), port = S.portfolios.find(x => x.id === 'client_x'), sn = port.snapshot;
