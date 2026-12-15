@@ -36,7 +36,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `bot/portfolio_bot/cloud_sync.py` | Talks to Supabase: commands, snapshots, clients, test clients, saved files. |
 | `bot/portfolio_bot/mailer.py` | Client emails (trade alerts, opt-in weekly summary, monthly statements) via Gmail. |
 | `bot/portfolio_bot/brokers.py` | Practice broker + prices (Yahoo, with Alpaca as backup). |
-| `bot/*.sql` | Database setup. `supabase_cloud_upgrade.sql`, then `supabase_instant.sql`, then `supabase_schedule.sql` (the database's alarm clock for the bots), then `supabase_oversight.sql` (Admin → Oversight: trade reviews, complaints, email log, access review), then `supabase_notes.sql` (private staff notes on each client). |
+| `bot/*.sql` | Database setup. `supabase_cloud_upgrade.sql`, then `supabase_instant.sql`, then `supabase_schedule.sql` (the database's alarm clock for the bots), then `supabase_oversight.sql` (Admin → Oversight: trade reviews, complaints, email log, access review), then `supabase_records.sql` (records we must keep: private staff notes on each client). |
 | `bot/research/plan_rules_test.py` | The backtest that chose the plan rules. |
 | `bot/tests_app/app_test.py` | Browser test of the whole app against a fake database. |
 | `.github/workflows/bots.yml` | Schedule, secrets, and site deploy. |

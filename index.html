@@ -2304,7 +2304,7 @@ async function exportRecords() {
     requests: (RQ.data || []).filter(r => inR(r.created_at)), commands: (CM.data || []).filter(c => inR(c.requested_at)),
     complaints: (ADM.ov.complaints || []).filter(c => inR(c.received_on) || inR(c.closed_on)), reviews: (ADM.ov.reviews || []).filter(r => inR(r.day)),
     emails: (EM.data || []).filter(m => inR(m.sent_at)), audit: (AU.data || []).filter(a => inR(a.at)),
-    notes: NT && !NT.error ? (NT.data || []).filter(n => inR(n.at)).map(n => Object.assign({}, n, {client: personName(n.client) || n.client})) : "not turned on (bot/supabase_notes.sql)"};
+    notes: NT && !NT.error ? (NT.data || []).filter(n => inR(n.at)).map(n => Object.assign({}, n, {client: personName(n.client) || n.client})) : "not turned on (bot/supabase_records.sql)"};
   const url = URL.createObjectURL(new Blob([JSON.stringify(rec, null, 1)], {type: "application/json"})), a = document.createElement("a");
   a.href = url; a.download = `ballastline-records-${from}-to-${to}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   toast(`Downloaded: ${clients.length} clients, ${rec.trades.length} trades, ${rec.audit.length} audit entries.`);
@@ -2406,7 +2406,7 @@ async function clientNotes(uid) {
   const box = $("#cnotes"); if (!box) return;
   const {data, error} = await DB.from("client_notes").select("id, at, author_email, note").eq("client", uid).order("id", {ascending: false}).limit(200);
   if (ADM.client !== uid || !$("#cnotes")) return;
-  if (error) { box.innerHTML = `<p class="msg warn" style="font-size:13.5px">Run <b>bot/supabase_notes.sql</b> in Supabase (SQL Editor) to turn on notes.<br><span class="dim" style="font-size:12.5px">Database said: ${esc(error.message)}</span></p>`; return; }
+  if (error) { box.innerHTML = `<p class="msg warn" style="font-size:13.5px">Run <b>bot/supabase_records.sql</b> in Supabase (SQL Editor) to turn on notes.<br><span class="dim" style="font-size:12.5px">Database said: ${esc(error.message)}</span></p>`; return; }
   const sm = "min-height:36px;padding:0 12px;font-size:13px";
   box.innerHTML = `${(data || []).length ? data.map(n => `<div style="padding:8px 0;border-top:1px solid var(--line)"><div style="font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.note)}</div>
       <div class="dim" style="font-size:12.5px">${esc(n.author_email || "staff")} · ${esc(new Date(n.at).toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"}))}</div></div>`).join("") : `<p class="dim" style="font-size:14px">No notes yet. Write down calls, emails and anything you told them.</p>`}

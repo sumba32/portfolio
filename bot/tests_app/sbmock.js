@@ -44,7 +44,7 @@ Q.prototype.run = function(){
     else if (this.t === "reviews" || this.t === "complaints") { if (!admin()) return {error: {message: "new row violates row-level security policy"}};
       if (this.t === "reviews" && T.some(r => r.kind === this.row.kind && r.day === this.row.day)) return {error: {message: "duplicate key value violates unique constraint"}};
       T.push(Object.assign({id: S.seq++, reviewer_email: u.email, reviewed_at: new Date().toISOString(), created_at: new Date().toISOString(), received_on: new Date().toISOString().slice(0, 10), status: "open"}, this.row)); audit(this.t, "", ""); }
-    else if (this.t === "client_notes") { if (!admin()) return {error: {message: "new row violates row-level security policy"}};   // bot/supabase_notes.sql
+    else if (this.t === "client_notes") { if (!admin()) return {error: {message: "new row violates row-level security policy"}};   // bot/supabase_records.sql
       T.push({id: S.seq++, client: this.row.client, note: this.row.note, author_email: u.email, at: new Date().toISOString()}); audit("note added", this.row.client, this.row.note.slice(0, 200)); }
     else if (this.t === "requests") T.push(Object.assign({id: S.seq++, user_id: u.id, status: "pending", created_at: new Date().toISOString()}, this.row));
     else if (this.t === "invites") { if (!admin()) return {error: {message: "new row violates row-level security policy for table \"invites\""}}; T.push(Object.assign({created_at: new Date().toISOString(), created_by: u.email}, this.row)); audit("invite insert", this.row.code, this.row.note || ""); }

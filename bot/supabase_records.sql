@@ -1,4 +1,4 @@
--- Ballastline: private staff notes on each client (Admin -> Clients -> a client -> Private notes).
+-- Ballastline: records the firm must keep (Admin). Part 1: private staff notes on each client (Admin -> Clients -> a client -> Private notes).
 -- Paste ALL of this into Supabase -> SQL Editor -> New query -> Run. Safe to run again.
 -- Run AFTER supabase_cloud_upgrade.sql (it uses public.is_admin() and public.audit from there).
 -- Notes are kept like the complaints log: staff can add and read them, nobody can edit or delete them,
