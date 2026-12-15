@@ -47,6 +47,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `.github/workflows/owner-alerts.yml` | Labels pull requests that need an owner (`owner-action`) and pings their phones. |
 | `.github/ISSUE_TEMPLATE/` | Bug, feature, quick-idea and incident-report forms for new issues. |
 | `.github/release.yml`, `.github/dependabot.yml` | How weekly release notes are grouped; weekly updates of building blocks. |
+| `docs/NOTIFICATIONS.md` | Phone notifications (web push): what gets one, the wording, where devices are saved, what the bot sends. |
 | `docs/PLAYBOOK.md`, `docs/ETHAN_SETUP.md` | The owners' plain-words team playbook and Ethan's setup guide. Keep them true when the process changes. |
 | `DECISIONS.md`, `SECURITY.md` | Owners' decisions (don't undo without asking); how to report a security problem. |
 | `.github/workflows/keep-current.yml` | Brings waiting pull requests up to date with `main` so they're retested. |
@@ -183,7 +184,8 @@ The workflow, every time:
 ## What's next (ideas, not commitments)
 - **Before real money:** merge pull request #4 (Owner check), so changes to trades, fees, emails, sign-in and the
   database wait for an owner's OK instead of merging by themselves.
-- Phone notifications when the app is closed (web push).
+- Phone notifications when the app is closed (web push, #53): the app side is done (Settings → Notifications, `#install`
+  guide, `sw.js`). Still to do: the bot sending them and the owners' key pair (`docs/NOTIFICATIONS.md`).
 - App Store / Google Play versions (wrap with Capacitor; needs a company developer account and a D-U-N-S number).
 - Move bots to an always-on server before real money (seconds instead of a minute or two).
 - Before public marketing: keep backtests/returns behind sign-in, and have a compliance consultant review the site.

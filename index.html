@@ -75,6 +75,7 @@ details summary{cursor:pointer;font-weight:600;min-height:28px} details p,detail
 table{width:100%;border-collapse:collapse;font-size:14px} td,th{padding:9px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
 th{font:500 11px var(--mono);color:var(--faint);border-top:0} .r{text-align:right;font-family:var(--mono);white-space:nowrap}
 .note{font-size:13px;color:var(--faint);margin-top:10px}
+.steps{margin:6px 0 4px;padding-left:22px;font-size:15px;line-height:1.5} .steps li{margin:6px 0}
 .msg{padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:rgba(59,227,212,.06);font-size:14px;margin:10px 0}
 .msg.warn{border-color:rgba(242,184,75,.45);background:rgba(242,184,75,.08)} .msg.bad{border-color:rgba(255,92,122,.45);background:rgba(255,92,122,.08)}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;justify-content:space-around;background:rgba(5,9,14,.96);border-top:1px solid var(--line);backdrop-filter:blur(8px);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
@@ -507,6 +508,7 @@ const CFG = {
   support: "ballastline.app@gmail.com",          // your real support address
   states: "Not yet registered in any state",     // where you're registered to advise
   fees: null,                                    // filled from the bot's billing settings (view/data.json)
+  pushKey: "",                                   // phone notifications: the PUBLIC half of the sending key (public by design; docs/NOTIFICATIONS.md)
 };
 const DEFAULT_FEES = {model: "aum", annual_pct: 0.25, cap_annual: 1400, min_annual: 0, flat_monthly: 10, schedule: "quarterly", timing: "arrears", method: "deduct"};
 
@@ -1229,6 +1231,7 @@ function settings() {
     <div class="card"><h2>Notifications</h2>
       <label class="check"><input type="checkbox" id="ta" ${S.tradeAlerts !== false ? "checked" : ""}> Email me when trades need my OK or are made</label>
       <label class="check"><input type="checkbox" id="we" ${S.weeklyEmail === true ? "checked" : ""}> Also email the weekly summary (it's always here in the app)</label>
+      ${DB ? `<h3>Phone notifications</h3><div id="pushbox">${pushHtml()}</div>` : ""}
       <p class="note">Monthly statements are always emailed: they're your account record.</p></div>
     <div class="card"><h2>Account</h2><div class="list">
       <a href="#billing">Billing and invoices<span class="dim">${esc(CFG.fees.model === "flat" ? usd(CFG.fees.flat_monthly) + "/mo" : CFG.fees.annual_pct + "%/yr")}</span></a>
@@ -1248,6 +1251,7 @@ function settings() {
   $("#tsave").onclick = () => { S.taxCap = Math.max(0, +String($("#cap").value).replace(/[$,\s]/g, "") || 0); S.keep = $("#keep").value.split(",").map(x => x.trim().toUpperCase()).filter(x => /^[A-Z.]{1,6}$/.test(x)); logChange(`Yearly profit limit ${S.taxCap ? usd(S.taxCap) : "none"}; never sell ${S.keep.join(", ") || "none"}`); settings(); toast("Saved."); };
   $("#we").onchange = e => { S.weeklyEmail = e.target.checked; logChange("Weekly summary email " + (S.weeklyEmail ? "on" : "off")); };
   $("#ta").onchange = e => { S.tradeAlerts = e.target.checked; logChange("Trade emails " + (S.tradeAlerts ? "on" : "off")); };
+  if ($("#pushbox")) wirePush();
   $("#hh").onclick = () => toast("When it's live: invite a spouse or family member by email to view (not change) the account.");
   $("#exp").onclick = () => { const blob = JSON.stringify(ME, null, 1); try { navigator.clipboard.writeText(blob).then(() => toast("Copied your data.")); } catch (e) { toast("Couldn't copy."); } };
   if ($("#mfanew")) $("#mfanew").onclick = async () => {
@@ -1255,15 +1259,157 @@ function settings() {
     const {data: f} = await DB.auth.mfa.listFactors();
     for (const x of (f && f.all || [])) { const {error} = await DB.auth.mfa.unenroll({factorId: x.id}); if (error) { toast(error.message); return; } }
     logChange("Replaced two-step code"); await DB.auth.refreshSession(); await loadSession(); location.hash = "#code"; };
-  if ($("#out1")) $("#out1").onclick = async () => { await DB.auth.signOut(); USER = null; ME = {}; ROLE = "client"; location.hash = "#welcome"; };
+  if ($("#out1")) $("#out1").onclick = async () => { await pushForget(); await DB.auth.signOut(); USER = null; ME = {}; ROLE = "client"; location.hash = "#welcome"; };
   if ($("#outall")) $("#outall").onclick = async () => { if (!confirmBox("Sign out on every phone and computer, including this one?")) return;
-    await DB.auth.signOut({scope: "global"}); USER = null; ME = {}; ROLE = "client"; location.hash = "#signin"; toast("Signed out everywhere."); };
+    await pushForget(true); await DB.auth.signOut({scope: "global"}); USER = null; ME = {}; ROLE = "client"; location.hash = "#signin"; toast("Signed out everywhere."); };
   $("#close").onclick = async () => {
     if (DB) { if (!confirmBox("Ask us to close your account? We'll confirm by email, then delete your data.")) return;
       const {error} = await DB.from("requests").insert({kind: "close"}); toast(error ? error.message : "Request sent."); return; }
     if (!confirmBox("Close your account? In the demo this erases everything saved in this browser.")) return; try { localStorage.removeItem(KEY); } catch (e) {} ME = {}; location.hash = "#welcome"; };
 }
 function confirmBox(t) { return window.confirm ? window.confirm(t) : true; }
+/* ======================================================= phone notifications (web push, issue #53)
+   Only saving and plan news ever buzzes a phone: never "the market moved" or "trade now", and never dollar amounts
+   (they show on the lock screen). This part asks the phone's permission, saves where to send them in the client's own
+   settings (settings.pushDevices) and which kinds they want. The bot sends them: see docs/NOTIFICATIONS.md. */
+const PUSH_KINDS = [   // [setting (on unless set to false), name, when]
+  ["pushApprove", "Trades waiting for your OK", "When your bot has a plan and needs your approval."],
+  ["pushTraded", "Trades made", "When your bot buys or sells for you."],
+  ["pushStatement", "Monthly statement ready", "Once a month, when your account record is in Documents."],
+  ["pushMilestones", "Plan milestones", "When your account is first invested, and when your yearly check-in is due."],
+];
+const PUSH_FLAG = "bl_push";   // this device wants notifications for whoever is signed in here (cleared on sign-out)
+let INSTALL_EVT = null;        // Chrome, Edge, Android: the browser's own "install this app" prompt, kept for our button
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); INSTALL_EVT = e; });
+addEventListener("appinstalled", () => { INSTALL_EVT = null; });
+const PUSH = {
+  can: () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window,
+  ios: () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
+  android: () => /Android/.test(navigator.userAgent),
+  installed: () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true,
+  key: () => String(CFG.pushKey || ""),
+  wanted: () => { try { return localStorage.getItem(PUSH_FLAG) === "1"; } catch (e) { return false; } },
+  want: on => { try { if (on) localStorage.setItem(PUSH_FLAG, "1"); else localStorage.removeItem(PUSH_FLAG); } catch (e) {} },
+};
+function deviceName() {
+  const u = navigator.userAgent;
+  if (/iPad/.test(u) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "iPad";
+  if (/iPhone|iPod/.test(u)) return "iPhone";
+  if (/Android/.test(u)) return /Mobile/.test(u) ? "Android phone" : "Android tablet";
+  return /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows computer" : "Computer";
+}
+function keyBytes(b64) { const s = (b64 + "=".repeat((4 - b64.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/"); return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+async function pushSub() { try { const reg = await navigator.serviceWorker.getRegistration(); return reg ? await reg.pushManager.getSubscription() : null; } catch (e) { return null; } }
+// keeps this device's address in the client's settings while it wants notifications (at start-up and when switched on)
+async function pushSync() {
+  if (!DB || !USER || !PUSH.can() || !PUSH.wanted() || Notification.permission !== "granted" || !PUSH.key()) return false;
+  try {
+    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 8000))]);
+    const want = keyBytes(PUSH.key());
+    let sub = await reg.pushManager.getSubscription();
+    const old = sub && sub.options && sub.options.applicationServerKey;
+    if (old && new Uint8Array(old).join() !== want.join()) { await sub.unsubscribe(); sub = null; }   // the sending key changed
+    if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: want});
+    const j = sub.toJSON(), S = ME.settings = ME.settings || {}, list = S.pushDevices || [];
+    if (!list.some(d => d.endpoint === j.endpoint && d.p256dh === j.keys.p256dh)) {
+      S.pushDevices = [{endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, device: deviceName(), added: new Date().toISOString().slice(0, 10)}]
+        .concat(list.filter(d => d.endpoint !== j.endpoint)).slice(0, 5);
+      save();
+    }
+    return true;
+  } catch (e) { return false; }
+}
+// signing out: this device stops getting this account's notifications ("everywhere" stops every device's)
+async function pushForget(all) {
+  PUSH.want(false);
+  if (!DB || !USER) return;
+  try {
+    const S = ME.settings || {}, sub = PUSH.can() ? await pushSub() : null, before = (S.pushDevices || []).length;
+    S.pushDevices = all ? [] : (S.pushDevices || []).filter(d => !sub || d.endpoint !== sub.endpoint);
+    if (sub) await sub.unsubscribe();
+    if (S.pushDevices.length !== before) { clearTimeout(saveTimer); await DB.from("client_data").upsert({user_id: USER.id, data: ME, updated_at: new Date().toISOString()}); }
+  } catch (e) {}
+}
+function pushHtml() {
+  const S = ME.settings || {}, devs = S.pushDevices || [], guide = `<a class="btn alt" href="#install" style="margin-top:4px">Show me how</a>`;
+  if (!PUSH.can()) return PUSH.ios() && !PUSH.installed()
+    ? `<p class="dim" style="font-size:14px">On iPhone and iPad, notifications work once Ballastline is on your home screen (iOS 16.4 or newer). It takes about 20 seconds.</p>${guide}`
+    : `<p class="dim" style="font-size:14px">This browser can't show notifications. Add Ballastline to your home screen, or use a recent Chrome, Edge, Firefox or Safari.</p>${guide}`;
+  if (Notification.permission === "denied") return `<p class="dim" style="font-size:14px">Notifications are blocked for Ballastline on this device. To allow them, ${PUSH.ios()
+    ? "open your iPhone's Settings, tap Notifications, then Ballastline, and turn on Allow Notifications"
+    : PUSH.android() && PUSH.installed() ? "touch and hold the Ballastline icon, tap App info, then Notifications, and turn them on"
+    : "tap or click the icon at the left end of the address bar and turn on Notifications"}. Then come back here.</p>`;
+  const on = PUSH.wanted() && Notification.permission === "granted";
+  let h = `<label class="check"><input type="checkbox" id="pn" ${on ? "checked" : ""}> Send notifications to this ${esc(deviceName())}</label>`;
+  if (on || devs.length) {
+    h += PUSH_KINDS.map(([k, t, s]) => `<label class="check" style="margin-left:30px"><input type="checkbox" data-pk="${k}" ${S[k] !== false ? "checked" : ""}> <span>${t}<br><span class="dim" style="font-size:13px">${s}</span></span></label>`).join("");
+    if (on) h += `<button class="btn alt" id="ptest" type="button" style="margin-top:4px">Send a test notification</button>`;
+    if (on && !PUSH.key()) h += `<p class="note">Almost ready: Ballastline is finishing the sending side. Your choices are saved, and notifications start on their own once it's done.</p>`;
+    if (devs.length) h += `<p class="note">Sending to: ${devs.map(d => esc(d.device || "a device")).join(", ")}. Lost a phone? "Sign out everywhere" below also stops its notifications.</p>`;
+  }
+  h += `<p class="note">Only news about your savings and plan. Never "the market moved" or "trade now", and no dollar amounts on your lock screen.</p>`;
+  if (!PUSH.installed()) h += `<p class="note"><a href="#install">Add Ballastline to your home screen</a> so it opens like an app.</p>`;
+  return h;
+}
+function wirePush() {
+  const box = $("#pushbox"), redraw = () => { box.innerHTML = pushHtml(); wirePush(); };
+  if ($("#pn")) $("#pn").onchange = async e => {
+    const S = ME.settings = ME.settings || {};
+    e.target.disabled = true;
+    if (e.target.checked) {
+      const p = await Notification.requestPermission();
+      if (p !== "granted") { toast(p === "denied" ? "Notifications are blocked on this device." : "No problem. You can turn them on any time."); redraw(); return; }
+      PUSH.want(true); logChange("Phone notifications on: " + deviceName());
+      const ok = await pushSync();
+      if (!ok && PUSH.key()) PUSH.want(false);
+      toast(ok ? "Notifications are on for this " + deviceName() + "." : PUSH.key() ? "Couldn't connect this device. Try again in a minute." : "Saved. Notifications start once Ballastline finishes setting them up.");
+    } else {
+      PUSH.want(false);
+      const sub = await pushSub();
+      if (sub) { S.pushDevices = (S.pushDevices || []).filter(d => d.endpoint !== sub.endpoint); try { await sub.unsubscribe(); } catch (err) {} }
+      logChange("Phone notifications off: " + deviceName()); toast("Notifications are off for this " + deviceName() + ".");
+    }
+    redraw(); };
+  box.querySelectorAll("[data-pk]").forEach(c => c.onchange = () => {
+    ME.settings[c.dataset.pk] = c.checked;
+    logChange(`Phone notifications for "${PUSH_KINDS.find(k => k[0] === c.dataset.pk)[1]}" ${c.checked ? "on" : "off"}`); });
+  if ($("#ptest")) $("#ptest").onclick = async () => {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      await reg.showNotification("Notifications are on", {body: "This is how Ballastline will let you know about your savings and plan.", icon: "view/icon-192.png", badge: "view/icon-192.png", tag: "test"});
+      toast("Sent. Check your notifications.");
+    } catch (e) { toast("Couldn't show it. Check that notifications are allowed for Ballastline."); } };
+}
+// the friendly "Add to your home screen" guide (no app store needed); the client's own kind of device comes first
+function install() {
+  const cards = {
+    ios: `<div class="card"><h2>iPhone or iPad</h2><ol class="steps">
+      <li>Open this page in <b>Safari</b>.</li>
+      <li>Tap the <b>Share</b> button: a square with an arrow pointing up. On newer iPhones it can be inside the <b>•••</b> menu.</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+      <li>From now on, open Ballastline from its icon on your home screen.</li></ol>
+      <p class="note">Notifications need iOS 16.4 or newer. To check, open Settings, then General, then About.</p></div>`,
+    and: `<div class="card"><h2>Android</h2><ol class="steps">
+      <li>Open this page in <b>Chrome</b>.</li>
+      <li>Tap the menu (<b>⋮</b>) at the top right.</li>
+      <li>Tap <b>Add to Home screen</b> or <b>Install app</b>, then <b>Install</b>.</li>
+      <li>From now on, open Ballastline from its icon.</li></ol></div>`,
+    pc: `<div class="card"><h2>Computer</h2><ol class="steps">
+      <li><b>Chrome or Edge:</b> click the install icon at the right end of the address bar. If you don't see it, open the browser's menu and look for <b>Install</b>.</li>
+      <li><b>Safari on a Mac:</b> choose <b>File</b>, then <b>Add to Dock</b>.</li></ol></div>`};
+  const order = PUSH.ios() ? ["ios", "and", "pc"] : PUSH.android() ? ["and", "ios", "pc"] : ["pc", "ios", "and"], done = PUSH.installed();
+  $("#view").innerHTML = `<h1>Add Ballastline to your home screen</h1>
+    <p class="lede">It opens like an app, full screen, and can send you notifications. No app store needed, and it takes about 20 seconds.</p>
+    ${done ? `<div class="card"><h2>You're all set</h2><p style="margin:0">Ballastline is on your home screen.</p></div>` : ""}
+    ${INSTALL_EVT && !done ? `<div class="card"><p>Your browser can add it for you.</p><button class="btn go" id="inst" type="button">Add to home screen</button></div>` : ""}
+    ${done ? "" : order.map(k => cards[k]).join("")}
+    <div class="card"><h2>Then turn on notifications</h2><p>${done ? "" : "Open Ballastline from your home screen and sign in. "}Go to <b>Settings</b>, then <b>Notifications</b>. You'll only hear about your savings and plan, like trades waiting for your OK or a new monthly statement.</p>${USER ? `<a class="btn alt" href="#settings">Go to Settings</a>` : ""}</div>`;
+  if ($("#inst")) $("#inst").onclick = async () => {
+    const ev = INSTALL_EVT; INSTALL_EVT = null; ev.prompt();
+    const c = await ev.userChoice.catch(() => null);
+    toast(c && c.outcome === "accepted" ? "Added. Open Ballastline from your home screen." : "No problem. The steps below work any time.");
+    install(); };
+}
 function help() {
   const QA = [
     ["What happens if the market crashes?", "Nothing is sold in a panic. The bot keeps your mix on target, which means buying a little of what fell. Every past crash recovered; selling at the bottom is what locks in losses."],
@@ -1276,6 +1422,7 @@ function help() {
   ];
   $("#view").innerHTML = `<h1>Help</h1><div class="card">${QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
     <div class="card"><h2>Contact</h2><p class="dim">${esc(CFG.support)}</p></div>
+    <div class="card"><div class="list"><a href="#install">Add Ballastline to your home screen<span class="dim">›</span></a></div></div>
     <div class="card"><h2>Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p><div class="list"><a href="legal/" target="_blank" rel="noopener">Agreements and disclosures (drafts)<span class="dim">›</span></a></div></div>`;
 }
 function approve() {
@@ -1851,27 +1998,27 @@ function siteFooter() {
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
-const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve};
+const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve, install};
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 function route() {
   let h = location.hash.slice(1); if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin", "status"];
-  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status"];
+  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin", "status", "install"];
+  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
-  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status") r = st;     // clients finish onboarding first
+  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install") r = st;     // clients finish onboarding first
   $("#tabs").hidden = !inApp.includes(r) || (DB && !USER);
-  if (inApp.includes(r) && !(DB && !USER)) tabs({billing: "settings", help: "settings", status: "settings", approve: "home"}[r] || r);
+  if (inApp.includes(r) && !(DB && !USER)) tabs({billing: "settings", help: "settings", status: "settings", install: "settings", approve: "home"}[r] || r);
   $("#who").textContent = ME.profile && ME.profile.name ? ME.profile.name.split(" ")[0] : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
   Promise.resolve((ROUTES[r] || welcome)(arg)).then(() => {
-    if ((["welcome", "signup", "signin", "reset", "help"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
+    if ((["welcome", "signup", "signin", "reset", "help", "install"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
-  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
+  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
@@ -1879,6 +2026,7 @@ window.addEventListener("hashchange", route);
   try { await loadSession(); } catch (e) {}
   try { if (!DB || USER) ageCheck(); } catch (e) {}
   await loadLive(); route();
+  pushSync();                                    // keeps this device's notification address current (does nothing unless switched on here)
   const sp = $("#splash"), wait = Math.max(0, 650 - performance.now());
   setTimeout(() => { sp.classList.add("done"); setTimeout(() => sp.remove(), 400); }, wait);
   if (DB) DB.auth.onAuthStateChange((ev) => {

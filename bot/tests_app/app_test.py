@@ -122,6 +122,23 @@ async def main():
         for shot in ("home", "activity", "goals", "settings", "documents"):
             await pg.goto(B+"#"+shot); await pg.wait_for_timeout(600)
             await pg.screenshot(path=os.path.join(HERE, f"phone_{shot}.png"), full_page=True)
+        # phone notifications (#53): switching on saves the choice and shows the kinds; the home-screen guide opens
+        # (test browsers always report notifications as blocked, so this page acts like a phone that said yes)
+        await pg.goto(B+"#home"); await pg.wait_for_timeout(300)
+        await pg.evaluate("Object.defineProperty(Notification, 'permission', {get: () => 'granted'}); Notification.requestPermission = async () => 'granted'")
+        await pg.goto(B+"#settings"); await pg.wait_for_timeout(500)
+        assert "Phone notifications" in await pg.inner_text("main")
+        await pg.click("#pn"); await pg.wait_for_timeout(700)
+        assert await pg.locator("[data-pk]").count() == 4, "switching notifications on should show the 4 kinds"
+        assert "Almost ready" in await pg.inner_text("#pushbox"), "without the sending key, it should say it's almost ready"
+        await pg.click('[data-pk="pushTraded"]'); await pg.wait_for_timeout(700)
+        assert await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.settings && r.data.settings.pushTraded === false)"), "turning a kind off should be saved"
+        await pg.screenshot(path=os.path.join(HERE, "phone_settings_push.png"), full_page=True)
+        await pg.goto(B+"#install"); await pg.wait_for_timeout(400)
+        t = await pg.inner_text("main")
+        assert "Add Ballastline to your home screen" in t and "Add to Home Screen" in t and "Install app" in t, "the guide should have iPhone and Android steps"
+        await pg.screenshot(path=os.path.join(HERE, "phone_install.png"), full_page=True)
+        await pg.goto(B+"#documents"); await pg.wait_for_timeout(500)
         # every agreement in Documents opens its draft page, and every page loads
         links = await pg.eval_on_selector_all('main a[href^="legal/"]', "els => els.map(e => e.getAttribute('href'))")
         assert len(links) == 6, f"Documents should link all 6 agreement drafts, found {links}"
