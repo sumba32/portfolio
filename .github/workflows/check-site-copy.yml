@@ -28,11 +28,11 @@ jobs:
                               await pg.wait_for_timeout(220)
                               theme=await pg.evaluate("document.documentElement.dataset.theme")
                               print("LAYOUT",selector,width,theme,await pg.evaluate("""() => [...document.querySelectorAll('.top,.tabs:not([hidden]) a,.mixList>div,.balance,.intro,.performance,.card,.sample')].filter(e=>e.scrollWidth>e.clientWidth+2 || e.getBoundingClientRect().right>innerWidth+1).map(e=>e.className || e.tagName)"""))
-                              await pg.screenshot(path=f"preview-{selector[1:]}-{width}-{theme}.png",animations="disabled",mask=[pg.locator('#who')],mask_color='#7184a0')
+                              await pg.screenshot(path=f"preview-{selector[1:5]}-{width}-{theme}.png",animations="disabled",mask=[pg.locator('#who')],mask_color='#7184a0')
                               if width in (1440,390) and theme in ("dark","light"):
                                   from PIL import Image
                                   import io,base64
-                                  im=Image.open(f"preview-{selector[1:]}-{width}-{theme}.png").convert("RGB")
+                                  im=Image.open(f"preview-{selector[1:5]}-{width}-{theme}.png").convert("RGB")
                                   im.thumbnail((780,600)); out=io.BytesIO(); im.save(out,"JPEG",quality=62)
                                   data=base64.b64encode(out.getvalue()).decode()
                                   for j in range(0,len(data),4000): print("FRAME",selector,width,theme,j,data[j:j+4000])
