@@ -731,6 +731,21 @@ canvas.chart{animation:wipe 1.3s var(--spring) .15s both}
   :is(a.card,.lessons>a):hover{transform:none}
 }
 @media print{.rv{opacity:1;transform:none}}
+/* signature details: sea-chart lines behind the page, a waterline under page titles, ledger-style trades */
+body{background:url("sea-chart-dark.svg") right -140px top -90px/1400px auto no-repeat fixed,var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+:root[data-theme=light] body{background:url("sea-chart-light.svg") right -140px top -90px/1400px auto no-repeat fixed,var(--bg)}
+::selection{background:color-mix(in srgb,var(--cy) 26%,transparent)}
+td,.r,.mixList b,.facts b,.k b{font-variant-numeric:tabular-nums}
+:is(#view>h1,#view>.profilePage>h1)::after{content:"";display:block;width:64px;height:12px;margin-top:12px;background:var(--cy);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2012%22%3E%3Cpath%20d%3D%22M2%206c5-5%209-5%2014%200s9%205%2014%200%209-5%2014%200%209%205%2014%200%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") left center/64px 12px no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2012%22%3E%3Cpath%20d%3D%22M2%206c5-5%209-5%2014%200s9%205%2014%200%209-5%2014%200%209%205%2014%200%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") left center/64px 12px no-repeat;animation:wavein 1s var(--spring) .2s both}
+#view:has(>.faq)>h1::after{content:none}
+@keyframes wavein{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.balance .amt+p>b{display:inline-block;padding:1px 10px;border-radius:99px;background:color-mix(in srgb,currentColor 13%,transparent);font-family:var(--display);font-weight:750}
+details.trade summary{align-items:center;gap:10px;font-variant-numeric:tabular-nums}
+details.trade summary>.pos,details.trade summary>.neg{font:700 12px var(--display);letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,currentColor 13%,transparent)}
+details.trade summary>.mono:not([style]){font:750 13px var(--display);letter-spacing:.05em;padding:3px 8px;border-radius:8px;background:var(--soft);border:1px solid var(--line);color:var(--ink)}
+details.trade summary>.mono[style]{font:750 16px var(--display);letter-spacing:-.01em}
+details.trade summary>.dim:first-child{min-width:52px;font-size:13.5px}
+@media(prefers-reduced-motion:reduce){:is(#view>h1,#view>.profilePage>h1)::after{animation:none}}
 </style>
 </head>
 <body>
@@ -2955,7 +2970,7 @@ function route() {
   if ($("#tabs").hidden) $("#tabs").replaceChildren();
   else tabs(["billing","documents","settings","help","status","install","feedback","talk"].includes(r) ? "profile" :
     ({recap:"goals",waitlist:"home",resign:"home",approve:"home"}[r] || r));
-  $("#who").textContent = ME.profile && ME.profile.name ? ME.profile.name.split(" ")[0] : "";
+  $("#who").textContent = ME.profile && ME.profile.name ? `${["Good morning", "Good afternoon", "Good evening"][new Date().getHours() < 12 ? 0 : new Date().getHours() < 18 ? 1 : 2]}, ${ME.profile.name.split(" ")[0]}` : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
   Promise.resolve((ROUTES[r] || welcome)(arg)).then(() => {
