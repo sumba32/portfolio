@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-          ref: ${{ fromJSON('["5ee8550bac30a2b88bd41b23b9bb3f77ad50c3bd","cf653aaa71af686942a9211957376b96aab867e9","a46e13067b86b7e43b26c781601306f3b339bd6f","d61fe924881435c1a2435abf608c2a9cdf1256e2","4d6cd4a66bf006fe7e3507af126fae8188463b2c","1c8c0e8cd22da2d80922ad290e33d8b78e04f9a6"]')[matrix.stage] }}
+          ref: ${{ fromJSON('["ec90a5207ff8f6b2438b698c2f244022bbf77c34","c6542a7114b8b1c9f1570ba3e6f0163dba666439","da8dc40538b85315f9026a156957f5e28bfb6255","f3a84a5b5055ec0585646bf464c552c7c3a1775c","4f20efbac713b3a04c54a1b84041eb75cdc55626","cb3b6be55b22e9663ac0c189d2865dbae63f392c"]')[matrix.stage] }}
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -44,7 +44,7 @@ jobs:
                               await pg.wait_for_timeout(200)
                               print("LAYOUT",name,w,mode,await pg.evaluate("""() => [document.documentElement.scrollWidth-innerWidth,...[...document.querySelectorAll('.intro,.sample,.card,.balance,.summary,.accessIntro,.journey,.facts')].filter(e=>e.scrollWidth>e.clientWidth+2 || e.getBoundingClientRect().right>innerWidth+1).map(e=>e.className)]"""))
                               path=f"preview-{name}-{w}-{mode}.png"
-                              await pg.screenshot(path=path,full_page=True,animations="disabled",mask=[pg.locator('#who')] if name=="home" else [])
+                              await pg.screenshot(path=path,full_page=True,animations="disabled",mask=[pg.locator('#who')] if name=="home" else [],mask_color="#708379")
                               if (w,mode) in [(390,"dark"),(1440,"light")]:
                                   im=Image.open(path).convert("RGB")
                                   im=im.crop((0,0,w,min(im.height,1060)))
