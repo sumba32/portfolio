@@ -10,8 +10,8 @@
 <title>Ballastline</title>
 <meta name="description" content="Automated long-term investing: an age-based plan, low-cost index funds, tax-aware rebalancing.">
 <link rel="manifest" href="app.webmanifest">
-<link rel="icon" href="view/icon-192.png">
-<link rel="apple-touch-icon" href="view/apple-touch-icon.png">
+<link rel="icon" href="view/icon-192.png?v=1">
+<link rel="apple-touch-icon" href="view/apple-touch-icon.png?v=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1037,7 +1037,7 @@ function home() {
   const d = P(), p = d && d.plan, g = d ? d.growth || [] : [], a = g.length ? g[g.length - 1] : null, S = ME.settings || {};
   const value = p ? p.equity : 0, gain = d && d.last ? value - +d.last.deposits : 0;
   const waiting = p && p.status === "pending approval" && CFG.mode !== "demo" && !decidedNow(p), unseen = ALERTS.filter(x => !x.seen).length;
-  const showChart = g.length >= 2, crash = crashInfo(d), checkin = CFG.mode !== "demo" && checkinDue();
+  const showChart = g.length >= 2, crash = crashInfo(d), checkin = CFG.mode !== "demo" && checkinDue(), newIcon = iconOld();
   $("#view").innerHTML = `
     <section class="balance">
       <div>
@@ -1050,6 +1050,7 @@ function home() {
       ${targetMix(d?.targets || (CFG.mode !== "demo" && ME.plan?.mix))}
     </section>
     ${notice()}
+    ${newIcon ? iconCard() : ""}
     ${betaCards()}
     ${crash ? crashCard(crash) : ""}
     ${checkin ? checkinCard() : ""}
@@ -1064,6 +1065,7 @@ function home() {
     ${moneyCard(d)}
     ${DB ? `<div class="card"><h2>Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${tradeList(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
   if (showChart) chart(g);
+  if ($("#iconok")) $("#iconok").onclick = () => { try { localStorage.setItem(ICON_KEY, String(ICON_V)); } catch (e) {} $("#iconcard").remove(); };
   if ($("#ck0")) $("#ck0").onclick = () => { ME.checkin = today(); logChange("Yearly check-in: nothing changed"); save(); toast("Thanks. We'll check in again next year."); home(); };
   wireBeta(home);
   setTimeout(markSeen, 4000);
@@ -1219,6 +1221,24 @@ const PUSH_KINDS = [   // [setting (on unless set to false), name, when]
   ["pushMilestones", "Plan milestones", "When your account is first invested, and when your yearly check-in is due."],
 ];
 const PUSH_FLAG = "bl_push";   // this device wants notifications for whoever is signed in here (cleared on sign-out)
+/* App icon version. When the logo changes: replace bot/portfolio_bot/icon.png, then raise ICON_V here AND the ?v= on the
+   icon links (index.html head) and in app.webmanifest. Android picks up the new icon by itself within a day or two;
+   iPhones never update a home-screen icon, so phones installed with an older icon get a "re-add the app" card. */
+const ICON_V = 1, ICON_KEY = "ballastline.iconv";
+function iconOld() {
+  if (!PUSH.installed()) return false;
+  let had; try { had = +localStorage.getItem(ICON_KEY) || 0; } catch (e) { return false; }
+  if (!had) { try { localStorage.setItem(ICON_KEY, String(ICON_V)); } catch (e) {} return false; }   // first open of this install: it has today's icon
+  if (had >= ICON_V) return false;
+  if (!PUSH.ios()) { try { localStorage.setItem(ICON_KEY, String(ICON_V)); } catch (e) {} return false; }  // Android updates on its own
+  return true;
+}
+function iconCard() {
+  return `<div class="card" id="iconcard"><h2>New app icon</h2><p style="font-size:15px">Ballastline has a new look, but iPhones keep the old icon until the app is added again. Your account is safe online.</p>
+    <ol style="font-size:14.5px;padding-left:20px;margin:0 0 12px"><li>Press and hold the Ballastline icon, tap <b>Remove App</b>, then <b>Delete from Home Screen</b>.</li>
+    <li>Open <b>${esc(location.host + location.pathname)}</b> in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</li><li>Open it and sign in again.</li></ol>
+    <div class="row"><a class="btn alt" href="#install">Show me how</a><button class="btn alt" id="iconok" type="button">Hide</button></div></div>`;
+}
 let INSTALL_EVT = null;        // Chrome, Edge, Android: the browser's own "install this app" prompt, kept for our button
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); INSTALL_EVT = e; });
 addEventListener("appinstalled", () => { INSTALL_EVT = null; });

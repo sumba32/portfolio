@@ -182,7 +182,7 @@ The workflow, every time:
   own token doesn't deploy, which is why the workflow uploads the site itself.
 - `README.md` mentions secret names, so it is deliberately not published with the site.
 - Supabase free plan: built-in email allows 2/hour; that's why custom Gmail SMTP is set up.
-- iPhone home-screen icons don't update after a rename; people re-add the app. Everything inside the app updates.
+- **Changing the logo:** replace `bot/portfolio_bot/icon.png`, then raise `ICON_V` in `index.html` and the `?v=` on the icon links (`index.html` head, `app.webmanifest`). Android updates the home-screen icon by itself within a day or two; iPhones never do, so the app shows iPhone users installed with an older icon a "re-add the app" card. Everything inside the app updates on its own.
 - Yahoo prices can fail from cloud servers; the bot retries, then uses Alpaca if those secrets exist, else waits a run.
 
 ## What's next (ideas, not commitments)
