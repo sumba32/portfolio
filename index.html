@@ -454,7 +454,7 @@ const CFG = {
   support: "ballastline.app@gmail.com",          // your real support address
   states: "Not yet registered in any state",     // where you're registered to advise
   fees: null,                                    // filled from the bot's billing settings (view/data.json)
-  pushKey: "",                                   // phone notifications: the PUBLIC half of the sending key (public by design; docs/NOTIFICATIONS.md)
+  pushKey: "BCT6gvlC2kqtf_vNTIUtRRr20kg_gNZKNUMXtN222dEwbzY482H1pYNGovcwpx8XNA-KJBxSuqQuo2_-AD4rhsA",                                   // phone notifications: the PUBLIC half of the sending key (public by design; docs/NOTIFICATIONS.md)
 };
 const DEFAULT_FEES = {model: "aum", annual_pct: 0.25, cap_annual: 1400, min_annual: 0, flat_monthly: 10, schedule: "quarterly", timing: "arrears", method: "deduct"};
 
@@ -1669,7 +1669,7 @@ async function admin() {
     <details class="card" id="ovb"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Tester feedback</h2> <span class="dim" style="font-size:13px" id="ovb-s">what testers told us</span></summary><div id="betabox" style="margin-top:12px"><p class="dim">Loading…</p></div></details>
     <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Sign-ups and invite codes</h2> <span class="dim" style="font-size:13px">who can create an account</span></summary><div id="signups" style="margin-top:12px"><p class="dim">Loading…</p></div></details>
     <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Test clients</h2> <span class="dim" style="font-size:13px">10 pretend clients</span></summary><p class="dim" style="font-size:14px;margin-top:12px">10 pretend clients with different situations (young saver, nervous beginner, retiree with a paycheck…), each with its own practice bot, so you can watch plans, approvals and trades across every type. They have no logins, get no emails, and real clients never see them.</p>
-      <p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="min-height:36px;padding:0 12px;font-size:13px">Create 10 test clients</button><button class="btn warn" id="tdel" style="min-height:36px;padding:0 12px;font-size:13px">Remove all test clients</button></div></details>
+      <p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="min-height:36px;padding:0 12px;font-size:13px">Create 10 test clients</button><button class="btn warn" id="tdel" style="min-height:36px;padding:0 12px;font-size:13px">Remove all test clients</button><button class="btn alt" id="ptest" style="min-height:36px;padding:0 12px;font-size:13px">Send a test notification to my phone</button></div></details>
     <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Notice to clients</h2> <span class="dim" style="font-size:13px">banner on everyone's Home</span></summary><p class="dim" style="font-size:14px;margin-top:12px">Shows at the top of every client's Home screen, e.g. planned maintenance or a market note.</p>
       <label class="f" for="nt">Message</label><textarea id="nt" rows="2" maxlength="300" style="width:100%"></textarea>
       <div class="row" style="margin-top:8px"><select id="nl" aria-label="Notice style" style="width:auto"><option value="info">Normal</option><option value="warn">Important</option></select>
@@ -1690,6 +1690,8 @@ async function admin() {
     const {error} = await DB.from("commands").insert({portfolio_id: "_test_clients", action: "mode", value: v});
     toast(error ? error.message : "Sent. The bots do it " + PICKUP() + "."); adminData(true); };
   $("#tmake").onclick = () => testCmd("tests:create", "Create 10 test clients with practice money? They trade at the next weekday check.");
+  $("#ptest").onclick = async () => { const {error} = await DB.from("commands").insert({portfolio_id: "_push_test", action: "mode", value: "push:test"});
+    toast(error ? error.message : "Sent to the bot. Your phone buzzes " + PICKUP() + " if notifications are on in Settings."); adminData(true); };
   $("#tdel").onclick = () => testCmd("tests:remove", "Remove every test client and all their records? Real clients aren't touched.");
   $("#csv").onclick = exportClients;
   out("Portfolio Ops. Changes ask first and are written to the audit log.", "d");
