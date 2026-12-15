@@ -54,6 +54,10 @@ jobs:
         run: |
           python bot/tests_app/app_test.py | tee app_test.log
           grep -q "^ERRORS: \[\]" app_test.log
+      - name: App test again on the built site (strict script rule, so a blocked script fails here, not on clients' phones)
+        run: |
+          APP_ROOT=$PWD/_site python bot/tests_app/app_test.py | tee app_test_built.log
+          grep -q "^ERRORS: \[\]" app_test_built.log
       - name: No secrets in the site files
         run: |
           # real secret keys look like sb_secret_ followed by a long code; the Supabase library only mentions the prefix

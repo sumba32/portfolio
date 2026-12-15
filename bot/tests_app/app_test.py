@@ -6,7 +6,7 @@ terminal), a client blocked without an invite then signing up with one, the 17 q
 approving trades, and the admin client view + practice cash. It prints ERRORS: [] when the page threw nothing."""
 import asyncio, json, os, subprocess, sys, time
 from playwright.async_api import async_playwright
-HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HERE))
+HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.environ.get("APP_ROOT") or os.path.dirname(os.path.dirname(HERE))   # APP_ROOT: test the built, hardened site
 B = "http://localhost:8811/"
 SNAP = "window.__SNAP=" + json.dumps(json.load(open(os.path.join(REPO, "view", "data.json")))["data"][0]) + ";\n"
 MOCK = SNAP + open(os.path.join(HERE, "sbmock.js")).read()

@@ -116,6 +116,52 @@ TOKEN_VAR = "PORTFOLIO_GITHUB_TOKEN"
 FORBIDDEN = ['href="/admin"', "C:\\\\", "samlh", "ntfy", "PORTFOLIO_ALPACA", "dashboard_key"]
 
 
+# ---------------------------------------------------------------- publish-time hardening (#security)
+# GitHub Pages can't send security headers, so the pages carry their rules in a <meta> tag. In the repo the app's
+# rule allows inline scripts ('unsafe-inline') so people can edit it freely; when the site is built we swap that
+# for the exact fingerprints (SHA-256) of the app's own inline scripts. A script injected by an attacker has a
+# different fingerprint, so the browser refuses to run it.
+import base64 as _b64
+import hashlib as _hl
+import re as _re
+
+FRAME_GUARD = ("<script>if(window.top!==window.self){document.documentElement.style.display='none';"
+               "try{window.top.location=window.location.href}catch(e){}}</script>")
+VIEW_CSP = ("default-src 'self'; script-src 'self' {hashes}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+            "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; "
+            "worker-src 'self'; manifest-src 'self'")
+
+
+def _script_hashes(html):
+    out = []
+    for body in _re.findall(r"<script>(.*?)</script>", html, flags=_re.S):
+        out.append("'sha256-" + _b64.b64encode(_hl.sha256(body.encode("utf-8")).digest()).decode() + "'")
+    return out
+
+
+def harden(folder):
+    """Lock scripts to our own on the built site. Returns a short note per page changed."""
+    notes = []
+    app = os.path.join(folder, "index.html")
+    if os.path.exists(app):
+        html = open(app, encoding="utf-8").read()
+        m = _re.search(r"script-src 'self' 'unsafe-inline'", html)
+        if m:
+            html = html.replace("script-src 'self' 'unsafe-inline'", "script-src 'self' " + " ".join(_script_hashes(html)), 1)
+            open(app, "w", encoding="utf-8").write(html)
+            notes.append("index.html: inline scripts pinned by fingerprint")
+    view = os.path.join(folder, "view", "index.html")
+    if os.path.exists(view):
+        html = open(view, encoding="utf-8").read()
+        if "Content-Security-Policy" not in html:
+            html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + FRAME_GUARD, 1)
+            meta = '<meta http-equiv="Content-Security-Policy" content="' + VIEW_CSP.format(hashes=" ".join(_script_hashes(html))) + '">'
+            html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + meta, 1)
+            open(view, "w", encoding="utf-8").write(html)
+            notes.append("view/index.html: content security policy added")
+    return notes
+
+
 def safe_to_publish(folder):
     """Refuse to publish if anything private slipped into the built files."""
     for r, _, fs in os.walk(folder):
