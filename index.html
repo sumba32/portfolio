@@ -908,6 +908,19 @@ body footer.site a{display:inline-flex;align-items:center;min-height:36px}
 .lowPoint .lossTrack{background:repeating-linear-gradient(115deg,var(--amber) 0 3px,transparent 3px 6px);border-radius:8px;margin:8px 0;overflow:hidden}
 .lowPoint i{display:block;height:12px;background:var(--up)}
 .lowPoint small{font-size:14px;color:var(--dim)}
+/* save a little more each year: the raises drawn as rising steps */
+.smsteps{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:4px}
+#smcard .smsteps button{font-size:16px;min-height:46px}
+.smOn{margin:0 0 6px;padding:10px 14px;border-radius:14px;background:var(--wash);font-size:15px}
+.smPath{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:10px;align-items:end;margin-top:16px}
+.smPath>div{display:grid;justify-items:center;gap:5px;text-align:center}
+.smPath i{display:block;width:100%;height:var(--h);border-radius:12px 12px 4px 4px;background:color-mix(in srgb,var(--cy) 20%,transparent);border-top:3px solid var(--cy);transform-origin:bottom}
+.smPath b{font:800 17px/1.1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.smPath span{font-size:12.5px;color:var(--dim)}
+.smPath.anim i{animation:smrise .7s var(--spring) both}
+.smPath.anim>div:nth-child(2) i{animation-delay:.07s}.smPath.anim>div:nth-child(3) i{animation-delay:.14s}.smPath.anim>div:nth-child(4) i{animation-delay:.21s}
+@keyframes smrise{from{transform:scaleY(0)}}
+@media(prefers-reduced-motion:reduce){.smPath.anim i{animation:none}}
 </style>
 </head>
 <body>
@@ -1644,6 +1657,69 @@ function checkinCard() {
   return `<div class="card" style="border-color:var(--cy)"><h2>Yearly check-in</h2><p style="font-size:15px">It's been a year since you set your plan. Has anything changed: a new job, a move, a new retirement date, a big expense coming up?</p>
     <div class="row"><button class="btn go" id="ck0" type="button">Nothing changed</button><a class="btn alt" href="#quiz/0">Something changed</a></div></div>`;
 }
+/* ======================================================= save a little more each year (#136)
+   Opt-in. The client picks a small raise ($25, $50 or $100 a month). Once a year Home asks whether to add it to what
+   they put in each month: they decide each time, can skip a year, and can turn it off. In the test version this only
+   changes the plan's monthly amount (the goal estimates use it); no money moves. Automatic deposits come with real
+   accounts (Sam's Claude, bot side). Raises are in dollars, not percent, because the estimates are in today's dollars.
+   Research: Thaler and Benartzi, "Save More Tomorrow", Journal of Political Economy (2004): people who chose raises
+   ahead of time went from saving 3.5% to 13.6% of pay in 40 months. Checked Dec 15, 2026. */
+const SM_STEPS = [25, 50, 100];
+function addYear(iso) { const [y, m, d] = String(iso).slice(0, 10).split("-").map(Number), x = new Date(y + 1, m - 1, d);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; }
+function saveMoreDue() { const s = (ME.settings || {}).saveMore; return !!(s && s.on && s.next && today() >= s.next && SM_STEPS.includes(s.step)); }
+function saveMoreCard() {
+  const s = ME.settings.saveMore, now = +(ME.quiz || {}).monthly || 0, to = now + s.step;
+  return `<div class="card saveMore" id="smdue"><div class="kicker">Save a little more</div><h2>Time for this year's raise?</h2>
+    <p style="font-size:15px">You chose to add ${usd(s.step)} more each month, once a year. That takes you from ${usd(now)} to <b>${usd(to)}</b> a month.</p>
+    <div class="row"><button class="btn go" id="smup" type="button">Raise to ${usd(to)}</button><button class="btn alt" id="smskip" type="button">Not this year</button></div>
+    <p class="note" style="margin-bottom:0">${CFG.mode === "live" ? "" : "Practice money: this changes your plan's monthly amount, and no money moves. "}<a href="#goals">Change or turn off</a></p></div>`;
+}
+function saveMoreAct(raise) {
+  const s = ME.settings.saveMore, q = ME.quiz = ME.quiz || {}, from = +q.monthly || 0;
+  s.next = addYear(today());
+  if (raise) { q.monthly = from + s.step; logChange(`Raised monthly saving from ${usd(from)} to ${usd(q.monthly)} (save a little more each year)`); toast(`Done: ${usd(q.monthly)} a month. Home will ask again next year.`); }
+  else { logChange("Skipped this year's saving raise"); toast("Skipped. Home will ask again next year."); }
+  home();
+}
+// the Plan page card: pick the raise, see it as rising steps, turn it on or off
+function saveMoreSetup() {
+  const q = ME.quiz || {}; if (!(q.born > 0) || !(q.retire > 0)) return "";
+  const m = mixFor(q); if (m.toRetire <= 0) return "";
+  const s = (ME.settings || {}).saveMore || {}, step = SM_STEPS.includes(s.step) ? s.step : 25;
+  return `<div class="card saveMore" id="smcard"><h2>Save a little more each year</h2>
+    <p class="dim" style="font-size:15px;margin-top:0">Pick a small raise now. Once a year, Home asks if you want to add it to what you put in each month. You decide each time, can skip a year, and can turn this off whenever you like.</p>
+    ${s.on ? `<p class="smOn"><b>On:</b> ${usd(s.step)} more a month, once a year. Home asks next on ${esc(niceDate(s.next))}.</p>` : ""}
+    <label class="f" for="smnow">You add each month now</label><input id="smnow" type="number" inputmode="decimal" min="0" max="1000000" step="1" value="${+q.monthly || 0}">
+    <p class="f" id="smlab">Once a year, add this much more a month</p><div class="scale smsteps" role="group" aria-labelledby="smlab">${SM_STEPS.map(v => `<button type="button" data-step="${v}" aria-pressed="${v === step}">+${usd(v)}</button>`).join("")}</div>
+    <div id="smout" aria-live="polite"></div>
+    <div class="row" style="margin-top:14px"><button class="btn go" id="smsave" type="button">${s.on ? "Save changes" : "Turn on"}</button>${s.on ? `<button class="btn alt" id="smoff" type="button">Turn off</button>` : ""}</div>
+    <p class="note">Why it works: deciding now, for later, is easier than deciding each time. In the "Save More Tomorrow" study (Thaler and Benartzi, 2004), people who chose raises ahead of time went from saving 3.5% of their pay to 13.6% in 40 months. Estimates are in today's dollars at your plan's mix; real results vary a lot.${CFG.mode === "live" ? "" : " Practice money: nothing moves."}</p></div>`;
+}
+function saveMoreWire() {
+  if (!$("#smcard")) return;
+  const q = ME.quiz, m = mixFor(q), d = P(), start = (d && d.plan && +d.plan.equity) || +(ME.funded || {}).amount || +q.amount || 0, r = realReturn(m.stocks);
+  let step = +(($("#smcard [aria-pressed=true]") || {}).dataset || {}).step || 25;
+  const draw = first => {
+    const now = Math.max(0, +$("#smnow").value || 0), yrs = m.toRetire;
+    let v = start; for (let i = 0; i < yrs * 12; i++) v = v * (1 + r / 12) + now + step * Math.floor(i / 12);
+    const more = v - grow(start, now, yrs, r), pts = [[0, "Now"], [1, "Next year"], [5, "In 5 years"], [10, "In 10 years"]].filter(([k]) => k === 0 || k < yrs), top = now + step * pts[pts.length - 1][0];
+    $("#smout").innerHTML = `<div class="smPath${first ? " anim" : ""}">${pts.map(([k, t]) => `<div><i style="--h:${Math.round(8 + 64 * (now + step * k) / (top || 1))}px" aria-hidden="true"></i><b>${usd(now + step * k)}</b><span>${t}</span></div>`).join("")}</div>
+      <p style="margin:12px 0 0;font-size:15px">If you take every raise until ${esc(q.retire)}, you could have about <b class="pos">${usd(more)}</b> more than if you stay at ${usd(now)} a month.</p>`;
+  };
+  $("#smcard").querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
+    step = +b.dataset.step; $("#smcard").querySelectorAll("[data-step]").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(true); });
+  $("#smnow").oninput = () => draw(false); draw(true);
+  $("#smsave").onclick = () => {
+    const now = Math.round((+$("#smnow").value || 0) * 100) / 100, S = ME.settings = ME.settings || {}, was = S.saveMore || {}, q0 = +q.monthly || 0;
+    if (!(now >= 0) || now > 1e6) { toast("Enter a monthly amount from $0 to $1,000,000."); return; }
+    if (now !== q0) { q.monthly = now; logChange(`Changed monthly saving from ${usd(q0)} to ${usd(now)}`); }
+    S.saveMore = {on: true, step, since: was.on && was.since ? was.since : today(), next: was.on && was.next ? was.next : addYear(today())};
+    logChange(was.on ? `Save a little more each year: raise is now ${usd(step)} a month` : `Turned on save a little more each year: ${usd(step)} more a month, asked once a year`);
+    toast(was.on ? "Saved." : `On. Home will ask on ${niceDate(S.saveMore.next)}.`); goals(); $("#smcard").scrollIntoView({block: "center"});
+  };
+  if ($("#smoff")) $("#smoff").onclick = () => { ME.settings.saveMore.on = false; logChange("Turned off save a little more each year"); toast("Off. What you add each month stays as it is."); goals(); $("#smcard").scrollIntoView({block: "center"}); };
+}
 function home() {
   if (DB && (!LIVE || !LIVE.d)) return settingUp();
   const d = P(), p = d && d.plan, g = d ? d.growth || [] : [], a = g.length ? g[g.length - 1] : null, S = ME.settings || {};
@@ -1672,6 +1748,7 @@ function home() {
     ${betaCards()}
     ${crash ? crashCard(crash) : ""}
     ${checkin ? checkinCard() : ""}
+    ${CFG.mode !== "demo" && saveMoreDue() ? saveMoreCard() : ""}
     ${S.paused ? `<div class="msg warn">Paused. Nothing trades until you resume it in Settings.</div>` : ""}
     ${p && CFG.mode !== "demo" ? todayStory(d) : ""}
     ${ME.plan && CFG.mode === "demo" ? `<div class="card"><h2>Your plan</h2>${stripHtml(ME.plan.mix)}<p class="note">${pctNum(ME.plan.mix.stocks)}% stocks, ${pctNum(ME.plan.mix.Bonds)}% bonds. The example portfolio may have a different mix.</p></div>` : ""}
@@ -1682,6 +1759,7 @@ function home() {
   if (showChart) chart(g);
   if ($("#iconok")) $("#iconok").onclick = () => { try { localStorage.setItem(ICON_KEY, String(ICON_V)); } catch (e) {} $("#iconcard").remove(); };
   if ($("#ck0")) $("#ck0").onclick = () => { ME.checkin = today(); logChange("Yearly check-in: nothing changed"); save(); toast("Thanks. We'll check in again next year."); home(); };
+  if ($("#smup")) { $("#smup").onclick = () => saveMoreAct(true); $("#smskip").onclick = () => saveMoreAct(false); }
   wireBeta(home); wireMilestones(home);
   docChanges().then(l => { if ($("#docupd")) $("#docupd").innerHTML = docChangeCard(l); }).catch(() => {});
   setTimeout(markSeen, 4000);
@@ -1722,6 +1800,7 @@ function goals() {
     ${d && d.plan ? `<div class="card"><h2>Right now</h2>${stripHtml(Object.fromEntries(Object.keys(d.targets).map(c => [c, d.targets[c] + ((d.plan.drift || {})[c] || 0)])))}
       <p class="note">Markets move the mix a little every day. When any part drifts ${d.band} points from the plan, your bot rebalances it.</p>${pointsHelp(d.band)}</div>` : ""}
     ${whatIfCard()}
+    ${saveMoreSetup()}
     ${ME.quiz && ME.quiz.target > 0 ? `<p class="note" style="margin:0 2px 12px">Goal estimates use long-run returns after inflation (stocks about 5% a year, bonds about 1.5%). Markets don't move in straight lines.</p>` : ""}
     <div class="card"><h2>Will the money last?</h2>${L ? `<div class="row" style="gap:18px"><div class="ring" style="--p:${succ};--rc:${succ >= 85 ? "var(--cy)" : succ >= 70 ? "var(--amber)" : "var(--hot)"}"><div><b>${succ}%</b><span>of futures<br>never ran out</span></div></div>
       <p class="dim" style="flex:1;min-width:200px;font-size:15px">Taking ${usd(L.spend || 0)}/month for ${L.years} years, tested against every year of the US market since 1871. Middle outcome: <b class="mono">${usd(L.p50[L.p50.length - 1])}</b> left. ${L.safe_spend ? `Up to <b class="mono">${usd(L.safe_spend)}/month</b> lasted in 9 of 10 futures.` : ""}</p></div>` : `<p class="dim">Shows after the first check.</p>`}</div>
@@ -1738,7 +1817,7 @@ function goals() {
       <label class="f" for="wamt">Amount</label><input id="wamt" type="number" inputmode="decimal" min="0">
       <button class="btn alt" id="wgo" style="margin-top:12px">Request withdrawal</button>
       ${(ME.requests || []).length ? `<h3>Requests</h3><table><tbody>${ME.requests.map(r => `<tr><td class="dim">${esc(r.date)}</td><td class="r">${usd(r.amount)}</td><td><span class="tag wait">${esc(r.status)}</span></td></tr>`).join("")}</tbody></table>` : ""}</div>`;
-  whatIfWire();
+  whatIfWire(); saveMoreWire();
   const acctValue = (d && d.plan && +d.plan.equity) || +((ME.funded || {}).amount || 0);
   const rateNote = () => { const a = +$("#pamt").value || 0, r = acctValue > 0 ? a * 12 / acctValue * 100 : 0;
     const range = $("#payRange"), sample = a > 0 && Number.isFinite(a) ? a : 1000;

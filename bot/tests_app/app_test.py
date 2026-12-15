@@ -277,6 +277,30 @@ async def main():
         assert "Your bot" in await pg.inner_text("main"); await pg.screenshot(path=os.path.join(HERE, "phone_status.png"), full_page=True)
         await pg.goto(B+"#goals"); await pg.wait_for_timeout(500); await pg.fill("#wim", "500"); await pg.dispatch_event("#wim", "input")
         assert "At retirement you'd have about" in await pg.inner_text("#wiout")
+        # --- save a little more each year (#136): pick a raise, see the steps, turn it on; a year later Home asks
+        mo0 = float(await pg.input_value("#smnow"))
+        await pg.click('#smcard [data-step="50"]'); await pg.wait_for_timeout(150)
+        smtxt = await pg.inner_text("#smout")
+        assert f"${int(mo0) + 50:,}" in smtxt and "Next year" in smtxt and "If you take every raise" in smtxt, "the card should show next year's amount and what it could add: " + smtxt[:200]
+        await pg.click("#smsave"); await pg.wait_for_timeout(400)
+        sm = await pg.evaluate("(window.__mockDB().client_data.find(r => r.data && r.data.settings && r.data.settings.saveMore) || {data: {settings: {}}}).data.settings.saveMore")
+        assert sm and sm["on"] and sm["step"] == 50 and sm["next"] > sm["since"], f"turning it on should save the raise and next year's date: {sm}"
+        assert "On:" in await pg.inner_text("#smcard"), "the card should say it's on"
+        await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
+        assert await pg.locator("#smdue").count() == 0, "Home shouldn't ask before a year has passed"
+        await pg.evaluate("""() => { const S = window.__mockDB(), r = S.client_data.find(r => r.data && r.data.settings && r.data.settings.saveMore);
+            r.data.settings.saveMore.next = '2020-01-01'; localStorage.MOCKDB = JSON.stringify(S); }""")
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        assert await pg.locator("#smdue").count() == 1 and f"${int(mo0) + 50:,}" in await pg.inner_text("#smdue"), "a year later Home should offer the raise"
+        await pg.click("#smup"); await pg.wait_for_timeout(500)
+        row = await pg.evaluate("window.__mockDB().client_data.find(r => r.data && r.data.settings && r.data.settings.saveMore).data")
+        assert float(row["quiz"]["monthly"]) == mo0 + 50 and row["settings"]["saveMore"]["next"] > "2026-01-01", f"raising should update the monthly amount and push the next ask a year out: {row['quiz'].get('monthly')} {row['settings']['saveMore']}"
+        assert any("Raised monthly saving" in h["what"] for h in row["history"]), "the raise should be in their history"
+        assert await pg.locator("#smdue").count() == 0, "the card should go away after answering"
+        await pg.goto(B+"#goals"); await pg.wait_for_timeout(500); await pg.click("#smoff"); await pg.wait_for_timeout(400)
+        assert not await pg.evaluate("window.__mockDB().client_data.find(r => r.data && r.data.settings && r.data.settings.saveMore).data.settings.saveMore.on"), "Turn off should switch it off"
+        await pg.evaluate("""() => { const S = window.__mockDB(), r = S.client_data.find(r => r.data && r.data.settings && r.data.settings.saveMore); r.data.quiz.monthly = %d; localStorage.MOCKDB = JSON.stringify(S); }""" % int(mo0))
+        await pg.reload(); await pg.wait_for_timeout(1500)
         await pg.screenshot(path=os.path.join(HERE, "phone_goals_busy.png"), full_page=True)
         # --- "stay the course" (#107): markets are down, so a withdrawal pauses first; "Keep my plan" sends nothing
         before = await pg.evaluate("window.__mockDB().requests.length")
