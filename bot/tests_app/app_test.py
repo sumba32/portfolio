@@ -152,6 +152,9 @@ async def main():
         await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1500)
         await check_tabs()
         assert await pg.locator("#tabs a").all_inner_texts() == ["Home","Plan","Learn","Activity","Profile"]
+        own = await pg.inner_text("#owncard"); print("WHAT YOU OWN:", own[:160].replace("\n", " | "))
+        assert "What you own" in own and "VTI" in own and "Vanguard Total Stock Market ETF" in own and "BND" in own and "of your account" in own and "target" in own, "Home should list the funds they own"
+        await pg.locator("#owncard").screenshot(path=os.path.join(HERE, "phone_what_you_own.png"))
         assert not await pg.locator("#workspaceLink").count()
         await pg.goto(B+"#admin")
         await pg.wait_for_url("**/#home")
