@@ -283,6 +283,19 @@ async def main():
         await pg.fill("#tph", "(555) 123-4567"); await pg.fill("#tabout", "How does rebalancing work?"); await pg.click("#tf2 button[type=submit]"); await pg.wait_for_timeout(600)
         assert "You asked" in await pg.inner_text("main") and await pg.evaluate("window.__mockDB().client_data.some(r => r.data && (r.data.talk || []).some(t => t.phone === '(555) 123-4567'))"), "the call request should be saved"
         await pg.screenshot(path=os.path.join(HERE, "phone_talk.png"), full_page=True)
+        # --- sign again when a document changes (#114): an old fingerprint shows the card, signing clears it
+        await pg.evaluate("""() => { const S = window.__mockDB(), r = S.client_data.find(x => x.data && x.data.agreed && x.data.agreed.docs && x.data.agreed.docs.agreement);
+            r.data.agreed.docs.agreement = Object.assign({}, r.data.agreed.docs.agreement, {sha: '0000old'}); localStorage.MOCKDB = JSON.stringify(S); }""")
+        await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1500)
+        upd = await pg.inner_text("#docupd"); print("DOC UPDATE:", upd[:200].replace("\n"," | "))
+        assert "A document was updated" in upd and "Client agreement" in upd and "Takes effect on" in upd, "Home should ask to sign the changed agreement, with 30 days' notice"
+        await pg.locator("#docupd").screenshot(path=os.path.join(HERE, "doc_update.png"))
+        await pg.click('#docupd a[href="#resign"]'); await pg.wait_for_timeout(800)
+        sigs = await pg.evaluate("window.__mockDB().signatures.length")
+        await pg.check('[data-rs="agreement"]'); await pg.fill("#rsig", await pg.evaluate("window.__mockDB().client_data.find(x => x.data && x.data.agreed && x.data.agreed.docs).data.profile.name"))
+        await pg.click("#rsign"); await pg.wait_for_timeout(1500)
+        assert await pg.evaluate("window.__mockDB().signatures.length") == sigs + 1, "signing should add one signature for the changed document"
+        assert await pg.locator("#docupd .card").count() == 0, "after signing, the card should go away"
         # --- Learn (#48): the lesson list, a lesson with its quick check, and "read" remembered
         await pg.goto(B+"#learn"); await pg.wait_for_timeout(600)
         assert await pg.locator("a.card.lesson").count() == 4, "Learn should list the 4 lessons"
@@ -354,7 +367,7 @@ async def main():
         assert "On legal hold" in await pg.inner_text("#clegal"), "placing a hold should show on the client"
         async with pg.expect_download() as dl: await pg.click("#cfile")
         cf = json.load(open(await (await dl.value).path()))
-        assert cf["person"]["email"] == "jake@x.com" and len(cf["signatures"]) == 6 and cf["staff_notes"] and cf["legal_holds"], "the client file should hold everything about them"
+        assert cf["person"]["email"] == "jake@x.com" and len(cf["signatures"]) >= 6 and cf["staff_notes"] and cf["legal_holds"], "the client file should hold everything about them"
         print("CLIENT FILE:", {k: (len(v) if isinstance(v, list) else type(v).__name__) for k, v in cf.items()})
         det = await pg.inner_text("#cdetail"); print("PORTFOLIO:", det[det.find("Things to check"):][:700].replace("\n"," | "))
         assert "Things to check" in det and "Their portfolio" in det and "VTI" in det and "Bot health" in det

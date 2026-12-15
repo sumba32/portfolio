@@ -1,0 +1,4 @@
+{
+  "_how": "When a document in legal/ changes, add an entry here (newest first) so clients see what changed when they're asked to sign again. doc is one of: agreement, crs, adv, privacy, fee, edelivery. version is the new doc-version tag. effective (YYYY-MM-DD) is when it applies; the client agreement needs at least 30 days' notice in the app and by email (agreement section 12). Only real changes.",
+  "updates": []
+}

@@ -1295,6 +1295,7 @@ function home() {
       <p style="font-size:15px;margin:0">${CFG.mode === "demo" ? (p ? esc(p.status) : "") : nextStep(d)}</p>
       ${waiting ? `<a class="btn go" href="#approve" style="margin-top:12px">Review trades</a>` : ""}</div>` : ""}
     ${newIcon ? iconCard() : ""}
+    <div id="docupd"></div>
     ${CFG.mode !== "demo" ? milestoneCard(trackMilestones(d)) + recapCard(d) : ""}
     ${betaCards()}
     ${crash ? crashCard(crash) : ""}
@@ -1310,6 +1311,7 @@ function home() {
   if ($("#iconok")) $("#iconok").onclick = () => { try { localStorage.setItem(ICON_KEY, String(ICON_V)); } catch (e) {} $("#iconcard").remove(); };
   if ($("#ck0")) $("#ck0").onclick = () => { ME.checkin = today(); logChange("Yearly check-in: nothing changed"); save(); toast("Thanks. We'll check in again next year."); home(); };
   wireBeta(home); wireMilestones(home);
+  docChanges().then(l => { if ($("#docupd")) $("#docupd").innerHTML = docChangeCard(l); }).catch(() => {});
   setTimeout(markSeen, 4000);
 }
 function activity() {
@@ -1948,6 +1950,56 @@ function stayCourse(what, go) {
   $("#sc-go").onclick = () => { logChange(`Paused before choosing to ${what}: continued`); done(); go(); };
   $("#sc-learn").onclick = () => done();
   dlg.showModal(); $("#sc-keep").focus();
+}
+/* ======================================================= sign again when an agreement changes (#114)
+   Each signature saved a fingerprint of the document's exact text (docPrints). When a document has changed since the
+   client signed it (or a new document was added), Home shows what changed and asks them to sign the new version.
+   The client agreement promises 30 days' notice (section 12): its new version takes effect on the date given in
+   legal/changes.json, or 30 days after the client first saw the notice. */
+let DOCNOW = null, DOCCHG = null;
+async function docChanges() {
+  const A = ME.agreed || {}; if (!A.docs || !A.date || CFG.mode === "demo" || (DB && !USER)) return [];
+  if (!DOCNOW) DOCNOW = docPrints();
+  if (!DOCCHG) DOCCHG = fetch("legal/changes.json", {cache: "no-store"}).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  const [now, chg] = await Promise.all([DOCNOW, DOCCHG]), ups = (chg && chg.updates) || [];
+  const seen = A.noticeSeen = A.noticeSeen || {}; let fresh = false;
+  const out = DOCS.filter(([k]) => now[k] && now[k].sha && (!A.docs[k] || (A.docs[k].sha && A.docs[k].sha !== now[k].sha))).map(([k, t, , f]) => {
+    const u = ups.find(x => x && x.doc === k && x.version === now[k].v) || {};
+    if (!seen[k] || seen[k].sha !== now[k].sha) { seen[k] = {sha: now[k].sha, at: today()}; fresh = true; }
+    const eff = /^\d{4}-\d{2}-\d{2}$/.test(u.effective || "") ? u.effective : k === "agreement" ? (() => { const d = new Date(seen[k].at + "T12:00"); d.setDate(d.getDate() + 30); return d.toISOString().slice(0, 10); })() : "";
+    return {k, t, f, v: now[k].v, sha: now[k].sha, isNew: !A.docs[k], summary: String(u.summary || ""), eff};
+  });
+  if (fresh) save();
+  return out;
+}
+function docChangeCard(list) {
+  if (!list.length) return "";
+  return `<div class="card" style="border-color:var(--amber)"><h2>${list.length === 1 ? "A document was updated" : "Some documents were updated"}</h2>
+    <p style="font-size:15px;margin-top:0">Please read ${list.length === 1 ? "it" : "them"} and sign the new version${list.length === 1 ? "" : "s"}.</p>
+    <ul class="mslist">${list.map(d => `<li><span aria-hidden="true">!</span><div><b>${esc(d.t)}</b>${d.v ? ` <span class="dim" style="font-size:13px">(version ${esc(d.v)})</span>` : ""}
+      <div class="dim" style="font-size:13.5px">${esc(d.isNew ? "New document." : d.summary || "We updated this document.")}${d.eff ? ` Takes effect on ${esc(niceDate(d.eff))}.` : ""} <a href="legal/${esc(d.f)}.html" target="_blank" rel="noopener">Read it</a></div></div></li>`).join("")}</ul>
+    <a class="btn go" href="#resign" style="margin-top:12px">Review and sign</a></div>`;
+}
+async function resign() {
+  const list = await docChanges(), A = ME.agreed || {};
+  if (!list.length) { $("#view").innerHTML = `<h1>Agreements</h1><div class="card"><p style="margin:0">You've signed the latest version of every document. <a href="#documents">See your documents</a>.</p></div>`; return; }
+  $("#view").innerHTML = `<h1>Sign the updated documents</h1><p class="lede">Read each one, check the box, and sign. These are drafts until the business is registered and a lawyer has reviewed them.</p>
+    <div class="card">${list.map(d => `<div style="padding:10px 0;border-top:1px solid var(--line)"><b>${esc(d.t)}</b>${d.v ? ` <span class="dim" style="font-size:13px">(version ${esc(d.v)})</span>` : ""}
+      <p class="dim" style="font-size:14px;margin:4px 0">${esc(d.isNew ? "New document." : d.summary || "We updated this document.")}${d.eff ? ` Takes effect on ${esc(niceDate(d.eff))}.` : ""} <a href="legal/${esc(d.f)}.html" target="_blank" rel="noopener">Read the full document</a></p>
+      <label class="check"><input type="checkbox" data-rs="${esc(d.k)}"> I've read and agree to the updated ${esc(d.t.toLowerCase())}</label></div>`).join("")}
+      <label class="f" for="rsig">Type your full name to sign</label><input id="rsig" type="text" autocomplete="name">
+      <div style="margin-top:14px"><button class="btn go full" id="rsign">Sign</button></div>
+      <p class="note">If you don't agree, you can close your account in Settings. A change the law says needs your consent won't apply to you until you give it.</p></div>`;
+  $("#rsign").onclick = async () => {
+    const boxes = [...document.querySelectorAll("[data-rs]")]; if (!boxes.every(x => x.checked)) { toast("Check every box first."); return; }
+    const sig = $("#rsig").value.trim(); if (sig.toLowerCase() !== ((ME.profile || {}).name || "").toLowerCase()) { toast("Type your name exactly as on your account."); return; }
+    $("#rsign").disabled = true;
+    const now = await DOCNOW;
+    if (DB) { const {error} = await DB.from("signatures").insert(list.map(d => ({doc: d.k, typed_name: sig, user_agent: navigator.userAgent.slice(0, 400), version: now[d.k].v, sha256: now[d.k].sha})));
+      if (error) A.log = "not saved: " + error.message.slice(0, 120); }
+    A.docs = Object.assign({}, A.docs); list.forEach(d => { A.docs[d.k] = now[d.k]; A[d.k] = today(); if (A.noticeSeen) delete A.noticeSeen[d.k]; });
+    A.signature = sig; ME.agreed = A;
+    logChange("Signed updated documents: " + list.map(d => `${d.t}${d.v ? " (" + d.v + ")" : ""}`).join(", ")); save(); toast("Signed. Thank you."); location.hash = "#home"; };
 }
 function help() {
   const QA = [
@@ -2730,12 +2782,12 @@ function siteFooter() {
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
-const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id), recap: y => recap(y), waitlist, talk};
+const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id), recap: y => recap(y), waitlist, talk, resign};
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 function route() {
   let h = location.hash.slice(1); if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk"];
+  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign"];
   const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
@@ -2743,14 +2795,14 @@ function route() {
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
   else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "talk") r = st;     // clients finish onboarding first
   $("#tabs").hidden = !inApp.includes(r) || (DB && !USER);
-  if (inApp.includes(r) && !(DB && !USER)) tabs({billing: "settings", help: "settings", status: "settings", install: "settings", feedback: "settings", recap: "goals", waitlist: "home", talk: "settings", approve: "home"}[r] || r);
+  if (inApp.includes(r) && !(DB && !USER)) tabs({billing: "settings", help: "settings", status: "settings", install: "settings", feedback: "settings", recap: "goals", waitlist: "home", talk: "settings", resign: "home", approve: "home"}[r] || r);
   $("#who").textContent = ME.profile && ME.profile.name ? ME.profile.name.split(" ")[0] : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
   Promise.resolve((ROUTES[r] || welcome)(arg)).then(() => {
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
-  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
+  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
