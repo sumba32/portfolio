@@ -1,0 +1,29 @@
+# Warns the owners before a token that keeps Ballastline running expires (issue #62): a phone ping and one GitHub
+# issue 14 days before, 3 days before, and every day from 1 day before. See .github/scripts/token_check.py.
+# PORTFOLIO_GH_TOKEN's date comes from GitHub itself. For the github_wake_token (Supabase Vault) and the Claude key,
+# the owners set repository VARIABLES (not secrets) WAKE_TOKEN_EXPIRES and CLAUDE_TOKEN_EXPIRES, like 2027-03-01.
+name: Token check
+
+on:
+  schedule:
+    - cron: "17 15 * * *"            # once a day, about 8am Pacific
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write                      # to open (or update) the warning issue
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check token expiry dates
+        env:
+          GH_TOKEN_TO_CHECK: ${{ secrets.PORTFOLIO_GH_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          WAKE_TOKEN_EXPIRES: ${{ vars.WAKE_TOKEN_EXPIRES }}
+          CLAUDE_TOKEN_EXPIRES: ${{ vars.CLAUDE_TOKEN_EXPIRES }}
+          NTFY: ${{ secrets.PORTFOLIO_NTFY_TOPIC }}
+        run: python3 .github/scripts/token_check.py
