@@ -75,6 +75,9 @@ async def main():
         await pg.wait_for_selector('main h1:has-text("How we keep your account safe")')
         assert "Authorized staff" in await pg.inner_text("main")
         await pg.goto(B + "#welcome")
+        assert await pg.evaluate("""() => problem({message: 'invalid login credentials'}).includes('reset')
+            && problem({message:'failed to fetch'}).includes('Reconnect')
+            && !problem({message:'raw backend message'}).includes('raw backend message')""")
         await check_appearance(".intro")
         await pg.click("#appearance")
         saved = await pg.evaluate("document.documentElement.dataset.theme")
@@ -311,6 +314,8 @@ async def main():
         ms = await pg.inner_text("main"); assert "Milestones" in ms and "You started" in ms and "Next" in ms, "Plan should list milestones, done and next"
         await pg.screenshot(path=os.path.join(HERE, "phone_milestones.png"), full_page=True)
         # --- flexible retirement paycheck: guidance on the amount, saved with the flexible choice
+        assert await pg.locator(".historyMix .lowPoint").count() == 3
+        assert "$100" in await pg.inner_text(".historyMix")
         print("PAYCHECK CARD:", await pg.locator("#pamt").count())
         if await pg.locator("#pamt").count():
             assert await pg.is_checked("#pflex"), "flexible should be the default for a new paycheck"
