@@ -48,6 +48,9 @@ async def main():
                 }"""), ("tabs", width)
             await pg.set_viewport_size({"width": 390, "height": 844})
 
+        async def at(tab):   # Admin is split into tabs; switch the way a person would, by tapping the tab
+            await pg.click(f'[data-atab="{tab}"]'); await pg.wait_for_timeout(150)
+
         async def check_appearance(selector):
             await pg.wait_for_selector(selector)
             for width in (1440, 1280, 1024, 430, 390, 375, 320):
@@ -82,20 +85,24 @@ async def main():
         await pg.goto(B+"#code"); await pg.wait_for_timeout(700); await pg.fill("#c","123456"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(1000)
         await pg.goto(B+"#admin"); await pg.wait_for_timeout(1200); await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
         await check_tabs()
+        # Admin tabs: five tabs, one showing at a time, remembered in the address
+        assert await pg.locator("[data-atab]").count() == 5 and await pg.locator(".apane:not([hidden])").count() == 1, "Admin should show one tab at a time"
         print("SYSTEM:", (await pg.inner_text("#sys"))[:260].replace("\n"," | "))
+        await at("tools"); assert pg.url.endswith("#admin/tools"), "the address should keep the tab"
         await pg.fill("#nt","Markets closed Thursday for the holiday."); await pg.check("#na"); await pg.select_option("#nl","warn"); await pg.click("#ns"); await pg.wait_for_timeout(500)
         await pg.select_option("#smode","invite"); await pg.click("#ssave"); await pg.wait_for_timeout(500)
         await pg.fill("#inote","Jake"); await pg.fill("#iuses","1"); await pg.click("#imake"); await pg.wait_for_timeout(600)
         code = await pg.evaluate("window.__mockDB().invites[0].code"); print("INVITE:", code)
         print("SIGNUPS:", (await pg.inner_text("#signups"))[:200].replace("\n"," | "))
+        await at("clients")
         async with pg.expect_download() as dl: await pg.click("#csv")
         d = await dl.value; path = await d.path(); print("CSV:", open(path).read().splitlines()[:2])
-        await pg.click("#tmake"); await pg.wait_for_timeout(500)
+        await at("bots"); await pg.click("#tmake"); await pg.wait_for_timeout(500)
         print("TESTCMD:", await pg.evaluate("window.__mockDB().commands.map(c=>c.portfolio_id+' '+c.action+' '+(c.value||'')).join(', ')"))
-        await pg.click("#kill"); await pg.wait_for_timeout(500)
-        await pg.fill("#cmd","health"); await pg.press("#cmd","Enter"); await pg.wait_for_timeout(300)
+        await at("today"); await pg.click("#kill"); await pg.wait_for_timeout(500)
+        await at("bots"); await pg.fill("#cmd","health"); await pg.press("#cmd","Enter"); await pg.wait_for_timeout(300)
         print("TERM:", (await pg.inner_text("#out"))[-260:].replace("\n"," | "))
-        await pg.screenshot(path=os.path.join(HERE, "admin1.png"), full_page=True)
+        await at("today"); await pg.screenshot(path=os.path.join(HERE, "admin1.png"), full_page=True)
         await pg.evaluate("const S=window.__mockDB(); S.session=null; localStorage.MOCKDB=JSON.stringify(S)"); await pg.goto(B+"#welcome"); await pg.reload(); await pg.wait_for_timeout(800)
         await pg.goto(B+"#status"); await pg.wait_for_timeout(500)
         assert "Example practice portfolio" in await pg.inner_text("main"), "status page should work signed out"
@@ -302,32 +309,46 @@ async def main():
         await pg.goto(B+"#signin"); await pg.wait_for_timeout(400); await pg.fill("#em","owner@example.com"); await pg.fill("#pw","correcthorse1"); await pg.click("#go"); await pg.wait_for_timeout(900)
         print("owner after sign-in at:", pg.url.split("#")[-1])
         if "code" in pg.url: await pg.fill("#c","123456"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(1000)
-        await pg.goto(B+"#admin"); await pg.wait_for_timeout(1300); await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+        await pg.goto(B+"#admin/clients"); await pg.wait_for_timeout(1300); await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+        assert await pg.locator('[data-pane="clients"]').is_visible(), "#admin/clients should open the Clients tab"
+        assert await pg.locator('[data-cfk="active"]').count() == 1, "Clients should have filter chips"
         await pg.fill("#cq","jake"); await pg.wait_for_timeout(200)
         await pg.click("[data-cl]"); await pg.wait_for_timeout(400)
         print("DETAIL:", (await pg.inner_text("#cdetail"))[:420].replace("\n"," | "))
         assert not await pg.evaluate("window.__pwned"), "client data ran code on the admin screen"
         assert not await pg.locator("#clients img, #cdetail img").count(), "client data added HTML to the admin screen"
         print("ADMIN SAFE FROM CLIENT DATA: OK")
+        # private staff notes: saved with who wrote them, and can't be changed afterwards
+        await pg.fill("#cnt", "Called Jake: he asked about bonds. <b>not html</b>"); await pg.click("#cnadd"); await pg.wait_for_timeout(600)
+        assert "Called Jake" in await pg.inner_text("#cnotes") and "owner@example.com" in await pg.inner_text("#cnotes"), "a note should show with who wrote it"
+        assert not await pg.locator("#cnotes b").count(), "notes are plain text"
+        assert "permission denied" in await pg.evaluate("(async () => { const {error} = await supabase.createClient().from('client_notes').update({note: 'x'}).eq('client', 'u1'); return error && error.message; })()"), "notes can't be edited"
+        await at("tools")
         fb = await pg.inner_text("#betabox"); print("TESTER FEEDBACK:", fb[:240].replace("\n"," | "))
         assert "The chart labels were small" in fb and "4/5" in fb, "Admin should list tester feedback"
         assert not await pg.evaluate("window.__pwned2") and not await pg.locator("#betabox img").count(), "tester feedback ran code on the admin screen"
         wl = await pg.inner_text("#wla"); assert "future.client@example.com" in wl and "1 person" in wl, "Admin should list the waitlist"
         await pg.locator("#ovb").screenshot(path=os.path.join(HERE, "admin_feedback.png"))
+        await at("clients")
         det = await pg.inner_text("#cdetail"); print("PORTFOLIO:", det[det.find("Things to check"):][:700].replace("\n"," | "))
         assert "Things to check" in det and "Their portfolio" in det and "VTI" in det and "Bot health" in det
         await pg.evaluate("document.querySelectorAll('#cdetail details').forEach(d=>d.open=true)"); await pg.locator("#cdetail").screenshot(path=os.path.join(HERE, "admin_client.png"))
         await pg.click("#cgo"); await pg.wait_for_timeout(600)
+        assert await pg.locator('[data-pane="bots"]').is_visible(), "Open in controls should switch to the Bots tab"
         await pg.fill("#cash","2500"); await pg.click('#ctl [data-a="add_cash"]'); await pg.wait_for_timeout(600)
         print("CMDS:", await pg.evaluate("window.__mockDB().commands.map(c=>c.portfolio_id+' '+c.action+' '+(c.value||'')).join(', ')"))
         print("ALERTS CARD:", (await pg.inner_text("#alerts"))[:200].replace("\n"," | "))
         await pg.screenshot(path=os.path.join(HERE, "admin2.png"), full_page=True)
         await pg.evaluate("""async () => { const S = window.__mockDB(), port = S.portfolios.find(x => x.id === 'client_x'); port.snapshot.plan.status = 'pending approval'; port.snapshot.plan.made = '2026-01-01T07:16:00'; localStorage.MOCKDB = JSON.stringify(S); }""")
         await pg.reload(); await pg.wait_for_timeout(1500)
-        needs = await pg.inner_text("#needs")
+        await at("today"); needs = await pg.inner_text("#needs")
         assert "waiting for their OK" in needs, "a client waiting on approval should show under Needs you"; print("NEEDS:", needs[:300].replace("\n"," | "))
         assert "Needs you" in needs
         await pg.locator("#needs").screenshot(path=os.path.join(HERE, "admin_needs.png"))
+        if await pg.locator("#needs [data-go]").count():
+            await pg.locator("#needs [data-go]").first.click(); await pg.wait_for_timeout(300)
+            assert await pg.locator(".apane:not([hidden]) details[open]").count() or await pg.locator('[data-pane="today"]').is_visible(), "Go there should open the right box"
+        await at("oversight")
         # --- oversight: review a day of trades, log and close a complaint, access review, export
         await pg.evaluate("document.querySelectorAll('details[id^=ov]').forEach(d=>d.open=true)")
         ovt = await pg.inner_text("#ovt"); print("TRADE REVIEW:", ovt[:200].replace("\n"," | "))
@@ -344,25 +365,27 @@ async def main():
         rec = json.load(open(await (await dl.value).path())); assert rec["clients"] and rec["complaints"] and "audit" in rec
         print("EXPORT:", {k: len(v) for k, v in rec.items() if isinstance(v, list)})
         await pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
-        await pg.click("#apush"); await pg.wait_for_timeout(500)
+        await at("bots"); await pg.click("#apush"); await pg.wait_for_timeout(500)
         assert "_push_test" in await pg.evaluate("JSON.stringify(window.__mockDB().commands)"), "test notification button should ask the bot"
-        await pg.fill("#bt", "Up 5% today"); await pg.fill("#bb", "Nice"); await pg.click("#bsend"); await pg.wait_for_timeout(300)
+        await at("tools"); await pg.fill("#bt", "Up 5% today"); await pg.fill("#bb", "Nice"); await pg.click("#bsend"); await pg.wait_for_timeout(300)
         assert "_push_all" not in await pg.evaluate("JSON.stringify(window.__mockDB().commands)"), "money talk must be refused before sending"
         await pg.fill("#bt", "Everything's working again"); await pg.fill("#bb", "This morning's delay is fixed."); await pg.click("#bsend"); await pg.wait_for_timeout(500)
         assert "_push_all" in await pg.evaluate("JSON.stringify(window.__mockDB().commands)"), "message to all clients should go to the bot"
+        await at("oversight")
         for sel in ("#ove", "#ovs", "#ovm", "#ovg", "#ovk"): assert "Loading" not in await pg.inner_text(sel), sel + " should load"
         # --- profits for every client, and every move one client's bot made, starting portfolio first
         await pg.evaluate("""() => { const S = window.__mockDB(), port = S.portfolios.find(x => x.id === 'client_x'), sn = port.snapshot;
             sn.deposits = 20000; sn.plan.equity = 21500; sn.start = {date: '2026-11-02', equity: 20000, cash: 20000, positions: {}};
             localStorage.MOCKDB = JSON.stringify(S); }""")
         await pg.reload(); await pg.wait_for_timeout(1500)
-        await pg.evaluate("document.querySelector('#ovp').open = true")
+        await at("oversight"); await pg.evaluate("document.querySelector('#ovp').open = true")
         ovp = await pg.inner_text("#ovp"); assert "+$1,500 (+7.5%)" in ovp, "Profits should show worth-now minus put-in: " + ovp[:200]
         await pg.click("[data-hist]"); await pg.wait_for_timeout(1200)
         hist = await pg.inner_text("#chist"); print("HISTORY:", hist[:240].replace("\n", " | "))
         assert "Starting portfolio" in hist and "Started all in cash" in hist and "Every move" in hist and "Bought" in hist
         await pg.click('[data-hf="money"]'); await pg.wait_for_timeout(300)
         assert "Bought" not in await pg.inner_text("#chist"), "the Money filter should hide trades"
+        assert await pg.locator('[data-pane="clients"]').is_visible(), "Every move from Profits should open the client on the Clients tab"
         await pg.locator("#cdetail").screenshot(path=os.path.join(HERE, "admin_every_move.png"))
         await pg.screenshot(path=os.path.join(HERE, "admin_oversight.png"), full_page=True)
         print("ERRORS:", errs)
