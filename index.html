@@ -1380,6 +1380,34 @@ function tradeList(n) {
 }
 // taxes and costs, in dollars (fund costs: Vanguard's published expense ratios for the main funds)
 const FUND_COST = {"US stocks": 0.03, "World stocks": 0.05, "Bonds": 0.03};
+/* Plain-words names for every fund the bot may hold (bot profile "funds"), for the "What you own" card. */
+const _US = "Thousands of US companies, big and small, in one fund.", _SP = "The 500 biggest US companies in one fund.",
+  _WORLD = "Thousands of companies in dozens of countries outside the US.", _DEV = "Big companies in developed countries outside the US (Europe, Japan, Canada and more).",
+  _BOND = "Thousands of US government and company bonds. Steadier than stocks, and pays interest.";
+const FUND_INFO = {VTI: ["Vanguard Total Stock Market ETF", _US], ITOT: ["iShares Core S&P Total U.S. Stock Market ETF", _US], SCHB: ["Schwab U.S. Broad Market ETF", _US],
+  FSKAX: ["Fidelity Total Market Index Fund", _US], FZROX: ["Fidelity ZERO Total Market Index Fund", _US], VOO: ["Vanguard S&P 500 ETF", _SP], IVV: ["iShares Core S&P 500 ETF", _SP],
+  SPYM: ["SPDR Portfolio S&P 500 ETF", _SP], FXAIX: ["Fidelity 500 Index Fund", _SP], VXUS: ["Vanguard Total International Stock ETF", _WORLD],
+  IXUS: ["iShares Core MSCI Total International Stock ETF", _WORLD], FTIHX: ["Fidelity Total International Index Fund", _WORLD], FZILX: ["Fidelity ZERO International Index Fund", _WORLD],
+  FSPSX: ["Fidelity International Index Fund", _DEV], VEA: ["Vanguard FTSE Developed Markets ETF", _DEV], IEFA: ["iShares Core MSCI EAFE ETF", _DEV],
+  BND: ["Vanguard Total Bond Market ETF", _BOND], AGG: ["iShares Core U.S. Aggregate Bond ETF", _BOND], FXNAX: ["Fidelity U.S. Bond Index Fund", _BOND], SCHZ: ["Schwab U.S. Aggregate Bond ETF", _BOND]};
+/* "What you own": each fund the client actually holds right now, in plain words, next to their target. */
+function ownCard(d) {
+  const pl = d && d.plan, h = ((pl && pl.holdings) || []).filter(x => +x.value > 0).slice().sort((a, b) => +b.value - +a.value);
+  if (!h.length) return "";
+  const cash = +pl.cash || 0, tot = h.reduce((a, x) => a + +x.value, 0) + cash, t = d.targets || {}, nf = new Intl.NumberFormat(undefined, {maximumFractionDigits: 3});
+  const row = x => { const info = FUND_INFO[x.symbol] || [x.class || x.symbol, ""], now = tot ? +x.value / tot * 100 : 0, cost = +x.value * (FUND_COST[x.class] || 0.04) / 100;
+    return `<div class="ownRow" style="padding:12px 0;border-top:1px solid var(--line)">
+      <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><i aria-hidden="true" style="width:10px;height:10px;border-radius:50%;background:${COLORS[x.class] || "var(--dim)"};display:inline-block;flex:none;transform:translateY(-1px)"></i>
+        <b>${esc(x.symbol)}</b><span style="flex:1;min-width:160px">${esc(info[0])}</span><b class="mono">${usd(+x.value, 2)}</b></div>
+      ${info[1] ? `<div class="dim" style="font-size:14px;margin:2px 0 0 20px">${esc(info[1])}</div>` : ""}
+      <div class="dim" style="font-size:13px;margin:4px 0 0 20px">${nf.format(+x.shares)} shares at ${usd(+x.price, 2)} · <b style="color:var(--ink)">${now.toFixed(1)}%</b> of your account${t[x.class] != null ? ` (target ${esc(String(t[x.class]))}% for ${esc(x.class)})` : ""} · fund cost about ${usd(cost, 2)} a year</div></div>`; };
+  return `<div class="card" id="owncard"><h2>What you own</h2>
+    <p class="dim" style="font-size:14px;margin-top:0">Your money is in ${h.length} low-cost fund${h.length === 1 ? "" : "s"}. Each share holds a small slice of everything in that fund.</p>
+    ${h.map(row).join("")}
+    ${cash > 0.5 ? `<div style="padding:12px 0;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap"><b style="flex:1">Cash</b><b class="mono">${usd(cash, 2)}</b>
+      <div class="dim" style="font-size:13px;width:100%;margin-left:0">${(tot ? cash / tot * 100 : 0).toFixed(1)}% of your account, kept for trades (a small cushion, never more than $1,000)</div></div>` : ""}
+    <p class="note" style="margin-bottom:0">Values as of the last check${pl.date ? ` (${esc(niceDate(String(pl.date).slice(0, 10)))})` : ""}. The bot trades back toward your targets when a group drifts too far.</p></div>`;
+}
 function moneyCard(d) {
   const p = d && d.plan; if (!p) return "";
   const taxable = (d.account_type || "taxable") === "taxable", h = +d.harvested_total || 0, made = +d.est_tax_total || 0;
@@ -1438,6 +1466,7 @@ function home() {
       <p style="font-size:15px;margin:0">${CFG.mode === "demo" ? (p ? esc(p.status) : "") : nextStep(d)}</p>
       ${waiting ? `<a class="btn go" href="#approve" style="margin-top:12px">Review trades</a>` : ""}</div>` : ""}
     ${newIcon ? iconCard() : ""}
+    ${ownCard(d)}
     <div id="docupd"></div>
     ${CFG.mode !== "demo" ? milestoneCard(trackMilestones(d)) + recapCard(d) : ""}
     ${betaCards()}
