@@ -192,6 +192,24 @@ def reprice_plans(now=None, prices_fn=None):
     return done
 
 
+def push_failures(meta, now, pushed, ping=None):
+    """Phone notifications that failed for a reason on our side (wrong or expired sending key, an outage) used to
+    vanish. Now they're in the run log, and the owners get one ping a day while it keeps happening."""
+    fails = list(PUSH.FAILS)
+    if not fails:
+        return None
+    common = max(set(fails), key=fails.count)
+    note = f"{len(fails)} phone notification(s) failed ({common})"
+    day = now.strftime("%Y-%m-%d")
+    if meta.get("push_fail_day") != day:
+        meta["push_fail_day"] = day
+        hint = (" The sending key may not match the app's public key: check the PORTFOLIO_PUSH_PRIVATE_KEY secret."
+                if any(c in common for c in ("401", "403")) else "")
+        (ping or ping_owners)("Phone notifications are failing",
+                              f"{note}. {pushed} went through this run.{hint} See docs/NOTIFICATIONS.md.")
+    return note
+
+
 def trades_count(store):
     p = store.p("trades.csv")
     if not os.path.exists(p):
@@ -287,9 +305,13 @@ def run_once(cloud, log=print, now=None, force=False):
             mailer.close()
     if PUSH.ready():
         try:
+            PUSH.FAILS.clear()
             pushed = PUSH.send_all(cloud, hook.sent, meta, now)
             if pushed:
                 lines.append(f"{pushed} phone notification(s) sent")
+            bad = push_failures(meta, now, pushed)
+            if bad:
+                lines.append(bad)
         except Exception as e:
             errors.append(f"notifications: {e}")
 

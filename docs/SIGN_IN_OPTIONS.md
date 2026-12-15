@@ -11,7 +11,7 @@ in Supabase**: the app reads Supabase's public settings, so nothing half-set-up 
    - **App name:** `Ballastline`. **Support email:** the Ballastline Gmail.
    - **Audience:** External.
    - **Contact email:** the Ballastline Gmail → Create.
-3. **Branding:** add the logo (`view/icon-512.png`), home page `https://sumba32.github.io/portfolio/`, privacy policy
+3. **Branding:** add the logo (`view/icon.png`, 512×512), home page `https://sumba32.github.io/portfolio/`, privacy policy
    `https://sumba32.github.io/portfolio/legal/privacy.html`, terms `https://sumba32.github.io/portfolio/legal/agreement.html` → Save.
 4. **Data Access** → Add or remove scopes → tick `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile` → Update → Save.
    These are basic scopes, so Google doesn't need to review the app.
