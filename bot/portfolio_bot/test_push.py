@@ -1,0 +1,111 @@
+"""Phone notifications (docs/NOTIFICATIONS.md): who gets one, how often, and that a real encrypted message can be built."""
+import base64
+import json
+import os
+import unittest
+from datetime import datetime
+from unittest import mock
+
+from portfolio_bot import push as P
+
+DEV = {"endpoint": "https://push.example/abc", "p256dh": "x", "auth": "y", "device": "iPhone"}
+
+
+class Cloud:
+    def __init__(self, people):
+        self.people, self.dropped = people, []
+
+    def contacts(self):
+        return self.people
+
+    def drop_push_devices(self, uid, endpoints):
+        self.dropped.append((uid, endpoints))
+
+
+class Who(unittest.TestCase):
+    def setUp(self):
+        self.sent = []
+        self.sender = lambda d, m: (self.sent.append((d["endpoint"], m)), "ok")[1]
+        self.now = datetime(2026, 12, 15, 8, 0)
+
+    def test_trades_waiting_goes_to_the_client_with_no_dollar_amounts(self):
+        cloud = Cloud({"u1": {"settings": {"pushDevices": [DEV]}}})
+        n = P.send_all(cloud, [("client_u1", "info", "Plan ready", "Buy $8,800 VTI", "u1")], {}, self.now, self.sender)
+        self.assertEqual(n, 1)
+        msg = self.sent[0][1]
+        self.assertEqual((msg["url"], msg["tag"]), ("#approve", "approve"))
+        self.assertNotIn("$", json.dumps(msg))
+
+    def test_setting_off_means_nothing_sent(self):
+        cloud = Cloud({"u1": {"settings": {"pushDevices": [DEV], "pushApprove": False}}})
+        self.assertEqual(P.send_all(cloud, [("c", "info", "Plan ready", "", "u1")], {}, self.now, self.sender), 0)
+
+    def test_no_devices_means_nothing_sent(self):
+        cloud = Cloud({"u1": {"settings": {}}})
+        self.assertEqual(P.send_all(cloud, [("c", "info", "Plan ready", "", "u1")], {}, self.now, self.sender), 0)
+
+    def test_at_most_one_per_kind_per_day(self):
+        cloud, meta = Cloud({"u1": {"settings": {"pushDevices": [DEV]}}}), {}
+        a = [("c", "info", "Plan ready", "", "u1")]
+        self.assertEqual(P.send_all(cloud, a, meta, self.now, self.sender), 1)
+        self.assertEqual(P.send_all(cloud, a, meta, self.now, self.sender), 0)
+        self.assertEqual(P.send_all(cloud, a, meta, datetime(2026, 12, 16, 8), self.sender), 1)
+
+    def test_first_trades_get_the_milestone_once_then_normal_trade_notices(self):
+        cloud, meta = Cloud({"u1": {"settings": {"pushDevices": [DEV]}}}), {}
+        t = [("c", "info", "Traded", "", "u1")]
+        P.send_all(cloud, t, meta, self.now, self.sender)
+        P.send_all(cloud, t, meta, datetime(2026, 12, 16, 8), self.sender)
+        self.assertEqual([m["title"] for _, m in self.sent], ["Your practice account is invested", "Your bot made trades"])
+
+    def test_unsubscribed_phone_is_removed(self):
+        cloud = Cloud({"u1": {"settings": {"pushDevices": [DEV]}}})
+        P.send_all(cloud, [("c", "info", "Plan ready", "", "u1")], {}, self.now, lambda d, m: "gone")
+        self.assertEqual(cloud.dropped, [("u1", [DEV["endpoint"]])])
+
+    def test_yearly_check_in_once(self):
+        cloud, meta = Cloud({"u1": {"settings": {"pushDevices": [DEV]}, "plan_made": "2025-12-01"}}), {}
+        P.send_all(cloud, [], meta, self.now, self.sender)
+        P.send_all(cloud, [], meta, datetime(2026, 12, 20, 8), self.sender)
+        self.assertEqual([m["title"] for _, m in self.sent], ["Time for your yearly check-in"])
+
+    def test_statement_after_it_was_emailed(self):
+        cloud = Cloud({"u1": {"settings": {"pushDevices": [DEV]}}})
+        meta = {"statements": {"client_u1": "2026-11"}, "statement_users": {"client_u1": "u1"}}
+        P.send_all(cloud, [], meta, self.now, self.sender)
+        P.send_all(cloud, [], meta, self.now, self.sender)
+        self.assertEqual([m["title"] for _, m in self.sent], ["Your November statement is ready"])
+
+    def test_test_button_explains_whats_missing(self):
+        with mock.patch.dict(os.environ, {"PORTFOLIO_PUSH_PRIVATE_KEY": ""}):
+            ok, msg = P.send_test(Cloud({}), "u1")
+        self.assertFalse(ok)
+        self.assertIn("PORTFOLIO_PUSH_PRIVATE_KEY", msg)
+
+
+class RealMessage(unittest.TestCase):
+    """A real VAPID-signed, encrypted message is built from a key in the same format the owners made (raw, base64url)."""
+    def test_encrypts_and_signs(self):
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from cryptography.hazmat.primitives import serialization as s
+        b = lambda x: base64.urlsafe_b64encode(x).rstrip(b"=").decode()
+        server = ec.generate_private_key(ec.SECP256R1())
+        phone = ec.generate_private_key(ec.SECP256R1())
+        dev = {"endpoint": "https://fcm.googleapis.com/fcm/send/test",
+               "p256dh": b(phone.public_key().public_bytes(s.Encoding.X962, s.PublicFormat.UncompressedPoint)),
+               "auth": b(os.urandom(16))}
+        seen = {}
+
+        def post(url, data=None, headers=None, timeout=None, **kw):
+            seen.update(url=url, headers=headers, body=data)
+            return mock.Mock(status_code=201, text="")
+        with mock.patch.dict(os.environ, {"PORTFOLIO_PUSH_PRIVATE_KEY": b(server.private_numbers().private_value.to_bytes(32, "big"))}), \
+                mock.patch("requests.post", post):
+            self.assertEqual(P.send_one(dev, P.message(P.TEST)), "ok")
+        self.assertTrue(seen["headers"]["Authorization"].startswith("vapid "))
+        self.assertEqual(seen["headers"]["content-encoding"], "aes128gcm")
+        self.assertNotIn(b"Ballastline test", seen["body"])          # encrypted, not plain text
+
+
+if __name__ == "__main__":
+    unittest.main()
