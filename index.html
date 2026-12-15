@@ -302,7 +302,7 @@ nav.tabs a{min-height:50px}
   #ch{height:clamp(175px,26vh,230px)}
   nav.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:1px}
   nav.tabs a{font-size:clamp(10px,2.85vw,13px);line-height:1.25;padding-inline:0;max-width:none;white-space:nowrap}
-  nav.tabs:has(a:nth-child(7)) a{font-size:clamp(10px,2.65vw,13px)}
+
   footer.site nav{gap:4px 16px}
   footer.site a{display:inline-flex;align-items:center;min-height:40px}
   .card:has(table),#view>.card:has(table){overflow-x:auto}
@@ -614,6 +614,46 @@ nav.tabs a:focus-visible{outline-offset:-3px}
  #view:has(>.accessIntro){margin-block:0}
  nav.tabs a{min-height:44px}
 }
+/* Client navigation and staff switch */
+#workspaceLink,.profileLinks :is(a,button){display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;font:700 16px var(--head)}
+#workspaceLink{min-height:46px;min-width:46px;padding:0 14px;gap:7px;border-radius:14px;background:var(--action);color:var(--on-action);justify-content:center;font-size:14px}
+#workspaceLink svg,.profileLinks svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.profilePage{max-width:680px;margin:auto}
+.identity{display:flex;align-items:center;gap:16px;overflow-wrap:anywhere}
+.identity>b{display:grid;place-items:center;flex:none;width:58px;height:58px;border-radius:50%;font-size:20px;background:var(--wash);color:var(--cy)}
+.identity h2{margin:0 0 4px;font-size:22px}
+.identity .dim{font-size:15px}
+.profilePage .kicker{margin:26px 0 10px}
+.profileLinks.card{padding:0 16px}
+.profileLinks :is(a,button){width:100%;min-height:56px;padding:10px 0;background:none;border:none;cursor:pointer;text-align:left}
+.profileLinks :is(a,button)+:is(a,button){border-top:1px solid var(--line)}
+.profileLinks svg,.profileLinks :is(a,button):hover{color:var(--cy)}
+.profileLinks span{margin-left:auto;color:var(--dim);font-size:22px}
+#profileTheme span{font-size:14px}
+#notificationPrefs{scroll-margin-top:72px}
+.wrap:has(.admin){max-width:1240px}
+body:has(.admin) .demo{position:static}
+.admin .atabs{top:max(6px,env(safe-area-inset-top))}
+.admin .atabs button{min-height:46px}
+.admin .abadge{background:#ffdc70;color:#25362e}
+.admin>p{overflow-wrap:anywhere}
+@media(max-width:760px){
+ .top:has(#workspaceLink) .who{display:none}
+ .top:has(#workspaceLink) #appearance{margin-left:auto;width:44px;justify-content:center;padding:0}
+ .top:has(#workspaceLink) #themeText{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #workspaceLink span{display:none}
+ #workspaceLink{padding:0 10px}
+ .admin .atabs{display:grid;grid-template-columns:1fr 1.05fr .85fr 1.35fr .85fr;gap:2px;padding:3px}
+ .admin .atabs button{min-width:0;flex-direction:column;padding:4px 0;gap:2px;font-size:clamp(12px,3.35vw,15px);letter-spacing:-.02em}
+ .admin .abadge{height:16px;font:700 11px/16px var(--head);padding:0 4px}
+}
+@media(max-width:680px){
+ nav.tabs#tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+ nav.tabs#tabs a{font-size:clamp(11px,3.1vw,13px)}
+ .profilePage h1{font-size:30px;margin:0 0 18px}
+ .profileLinks.card{padding:0 14px}
+}
+@media(max-width:365px){.top:has(#workspaceLink) .brand img{width:30px;height:30px}#workspaceLink{font-size:13px;padding-inline:7px}}
 </style>
 </head>
 <body>
@@ -668,6 +708,10 @@ function targetMix(m) {
 let repaintChart;
 function updateAppearance() {
   const light = document.documentElement.dataset.theme === "light";
+  if ($("#profileTheme")) {
+    $("#profileTheme span").textContent = light ? "Light" : "Dark";
+    $("#profileTheme").setAttribute("aria-label",light ? "Switch to dark mode" : "Switch to light mode");
+  }
   $("#themeText").textContent = light ? "Dark mode" : "Light mode";
   document.querySelector('meta[name="theme-color"]').content = light ? "#f2f6fb" : "#070f1b";
   if ($("#ch")) repaintChart?.();
@@ -1121,11 +1165,10 @@ function fund() {
 
 /* ======================================================= the everyday app */
 const TABS = [["home", "Home", '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'], ["goals", "Plan", '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'], ["learn", "Learn", '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>'],
-  ["activity", "Activity", '<path d="M3 12h4l3 8 4-16 3 8h4"/>'], ["documents", "Docs", '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>'], ["settings", "Settings", '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0 0 19 12z"/>']];
+  ["activity", "Activity", '<path d="M3 12h4l3 8 4-16 3 8h4"/>'], ["profile", "Profile", '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>']];
 function tabs(on) {
   const t = $("#tabs"); t.hidden = false;
-  const list = isAdmin() ? TABS.concat([["admin", "Admin", '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>']]) : TABS;
-  t.innerHTML = list.map(([k, n, ic]) => `<a href="#${k}" ${k === on ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${n}</a>`).join("");
+  t.innerHTML = TABS.map(([k, n, ic]) => `<a href="#${k}" ${k === on ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${n}</a>`).join("");
 }
 const P = () => LIVE && LIVE.d;
 function settingUp() {
@@ -1397,6 +1440,41 @@ function billing() {
       <p class="note">${CFG.mode === "demo" ? "Demo: no payment is taken." : ""}</p></div>`;
   document.querySelectorAll("[data-pay]").forEach(b => b.onclick = () => { (ME.settings = ME.settings || {}).pay = b.dataset.pay; logChange("Payment method: " + (b.dataset.pay === "card" ? "card or bank" : "from the account")); billing(); toast("Saved."); });
 }
+async function signOutHere() { await pushForget(); await DB.auth.signOut(); USER = null; ME = {}; ROLE = "client"; location.hash = "#welcome"; }
+function profile() {
+  const info = ME.profile || {}, name = String(info.name || "").trim();
+  const initials = name.split(/\s+/).slice(0,2).map(w => Array.from(w)[0]).join("").toUpperCase();
+  const item = (href,label,path) => `<a href="#${href}"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>${label}<span aria-hidden="true">›</span></a>`;
+  $("#view").innerHTML = `<section class="profilePage"><h1>Profile</h1>
+    <div class="identity"><b aria-hidden="true">${esc(initials || "•")}</b><div><h2>${esc(name || "Your account")}</h2>
+      <div class="dim">${esc(USER?.email || info.email || "")}</div></div></div>
+    <h2 class="kicker">Account</h2><div class="profileLinks card">
+      ${item("documents","Documents",'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h5"/>')}
+      ${item("billing","Billing and invoices",'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h3"/>')}
+      ${item("settings","Settings",'<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>')}
+    </div>
+    <h2 class="kicker">Preferences and help</h2><div class="profileLinks card">
+      ${item("settings/notifications","Notifications",'<path d="M5 10a7 7 0 1 1 14 0v4l2 3H3l2-3zM10 20q2 3 4 0"/>')}
+      <button type="button" id="profileTheme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg>Appearance<span></span></button>
+      ${item("help","Help and disclosures",'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3v.2"/>')}
+      ${item("talk","Talk to a person",'<path d="M4 17V6q0-2 2-2h12q2 0 2 2v10q0 2-2 2H9l-5 3z"/>')}
+    </div>
+    ${DB ? '<button class="btn alt full" id="profileOut" type="button">Sign out</button>' : ""}
+  </section>`;
+  $("#profileTheme").onclick = () => $("#appearance").click();
+  updateAppearance();
+  if ($("#profileOut")) $("#profileOut").onclick = signOutHere;
+}
+function workspaceLink(r) {
+  $("#workspaceLink")?.remove();
+  if (!USER || !isAdmin() || ["code","newpass","signin"].includes(r)) return;
+  const staff = r === "admin", link = document.createElement("a");
+  link.id = "workspaceLink";
+  link.href = staff ? "#home" : "#admin";
+  link.setAttribute("aria-label", staff ? "Back to client app" : "Open admin workspace");
+  link.innerHTML = staff ? "← Client app" : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg><span>Admin</span>';
+  $("#appearance").after(link);
+}
 function settings() {
   const S = ME.settings = ME.settings || {control: "approve", paused: false, weekly: true, tradeAlerts: true, taxCap: 0, keep: []};
   const trust = P() && P().trust, autoOk = trust && trust.auto_ready;
@@ -1414,7 +1492,7 @@ function settings() {
       <p class="dim" style="font-size:14px;margin:2px 0 8px">Ticker symbols, separated by commas (for example AAPL, MSFT). Only matters if you move in an account that already holds them: the bot leaves these alone.</p>
       <input id="keep" type="text" autocapitalize="characters" value="${esc((S.keep || []).join(", "))}">
       <button class="btn alt" id="tsave" style="margin-top:12px">Save</button></div>
-    <div class="card"><h2>Notifications</h2>
+    <div class="card" id="notificationPrefs" tabindex="-1"><h2>Notifications</h2>
       <label class="check"><input type="checkbox" id="ta" ${S.tradeAlerts !== false ? "checked" : ""}> Email me when trades need my OK or are made</label>
       <label class="check"><input type="checkbox" id="we" ${S.weeklyEmail === true ? "checked" : ""}> Also email the weekly summary (it's always here in the app)</label>
       ${DB ? `<h3>Phone notifications</h3><div id="pushbox">${pushHtml()}</div>` : ""}
@@ -1449,7 +1527,7 @@ function settings() {
     const {data: f} = await DB.auth.mfa.listFactors();
     for (const x of (f && f.all || [])) { const {error} = await DB.auth.mfa.unenroll({factorId: x.id}); if (error) { toast(error.message); return; } }
     logChange("Replaced two-step code"); await DB.auth.refreshSession(); await loadSession(); location.hash = "#code"; };
-  if ($("#out1")) $("#out1").onclick = async () => { await pushForget(); await DB.auth.signOut(); USER = null; ME = {}; ROLE = "client"; location.hash = "#welcome"; };
+  if ($("#out1")) $("#out1").onclick = signOutHere;
   if ($("#outall")) $("#outall").onclick = async () => { if (!confirmBox("Sign out on every phone and computer, including this one?")) return;
     await pushForget(true); await DB.auth.signOut({scope: "global"}); USER = null; ME = {}; ROLE = "client"; location.hash = "#signin"; toast("Signed out everywhere."); };
   $("#close").onclick = () => stayCourse("close your account", async () => {
@@ -2052,7 +2130,7 @@ async function admin(tab) {
   if (AAL !== "aal2") { $("#view").innerHTML = `<h1>Admin</h1><div class="card"><p>Staff need a two-step code. Without it the database ignores admin powers, even for the owner.</p><a class="btn go" href="#code">Set up or enter my code</a></div>`; return; }
   const sm = "min-height:36px;padding:0 12px;font-size:13px", fold = (id, t, h, body, hid) => `<details class="card"${id ? ` id="${id}"` : ""}><summary><h2>${t}</h2> <span class="dim"${hid ? ` id="${hid}"` : ""}>${h}</span></summary>${body}</details>`;
   const pane = (k, html) => `<section class="apane" data-pane="${k}" role="tabpanel" aria-labelledby="at-${k}" hidden>${html}</section>`;
-  $("#view").innerHTML = `<div class="admin"><h1>Admin</h1><p class="dim" style="margin-top:-6px">${esc(ROLE === "owner" ? "Owner" : "Admin")} · ${esc(USER.email)}</p>
+  $("#view").innerHTML = `<div class="admin"><div class="kicker">Staff workspace</div><h1>Admin</h1><p class="dim" style="margin-top:-6px">${esc(ROLE === "owner" ? "Owner" : "Admin")} · ${esc(USER.email)}</p>
     <nav class="atabs" id="atabs" role="tablist" aria-label="Admin sections">${ATABS.map(([k, t]) => `<button type="button" role="tab" id="at-${k}" data-atab="${k}" aria-selected="false">${t}<span class="abadge" id="ab-${k}"></span></button>`).join("")}</nav>
     ${pane("today", `<div class="card" id="needs"><h2>Needs you</h2><p class="dim">Loading…</p></div>
       <div class="grid2" id="fleet"></div>
@@ -2782,28 +2860,36 @@ function siteFooter() {
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
-const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id), recap: y => recap(y), waitlist, talk, resign};
+const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, profile, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id), recap: y => recap(y), waitlist, talk, resign};
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 function route() {
   let h = location.hash.slice(1); if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign"];
+  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign"];
   const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
   else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "talk") r = st;     // clients finish onboarding first
-  $("#tabs").hidden = !inApp.includes(r) || (DB && !USER);
-  if (inApp.includes(r) && !(DB && !USER)) tabs({billing: "settings", help: "settings", status: "settings", install: "settings", feedback: "settings", recap: "goals", waitlist: "home", talk: "settings", resign: "home", approve: "home"}[r] || r);
+  if (r === "admin" && !(USER && isAdmin())) { location.hash = "#home"; return; }
+  workspaceLink(r);
+  $("#tabs").hidden = r === "admin" || !inApp.includes(r) || (DB && !USER);
+  if ($("#tabs").hidden) $("#tabs").replaceChildren();
+  else tabs(["billing","documents","settings","help","status","install","feedback","talk"].includes(r) ? "profile" :
+    ({recap:"goals",waitlist:"home",resign:"home",approve:"home"}[r] || r));
   $("#who").textContent = ME.profile && ME.profile.name ? ME.profile.name.split(" ")[0] : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
   Promise.resolve((ROUTES[r] || welcome)(arg)).then(() => {
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
-  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
+  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
   window.scrollTo(0, 0);
+  if (r === "settings" && arg === "notifications") {
+    $("#notificationPrefs").focus({preventScroll:true});
+    $("#notificationPrefs").scrollIntoView({block:"start"});
+  }
 }
 window.addEventListener("hashchange", route);
 (async () => {
