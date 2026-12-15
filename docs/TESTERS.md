@@ -4,7 +4,7 @@ While Ballastline is a test version (practice money), every signed-in client is 
 what we ask them. This is how it works.
 
 ## 1. Who gets in: invite codes
-Admin → More tools → **Sign-ups and invite codes**:
+Admin → Tools → **Sign-ups and invite codes**:
 - Set "Who can create an account" to **Invite code only**.
 - Create a code for each person or group. Put who it's for in the note (for example "Mr. Lee's class"), how many
   people can use it, and when it expires.
@@ -35,7 +35,7 @@ the app picks them up; no code changes.
   **Only list real changes that actually shipped.**
 
 ## 3. Reading feedback
-Admin → More tools → **Tester feedback** shows:
+Admin → Tools → **Tester feedback** shows:
 - every message, newest first, with the tester's name
 - how many messages came in this month, and the average "how easy" rating
 - **Download CSV**, to sort the messages or share them at the Monday meeting

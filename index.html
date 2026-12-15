@@ -103,6 +103,35 @@ nav.tabs a{flex:1;max-width:120px;display:flex;flex-direction:column;align-items
 nav.tabs a[aria-current=page]{color:var(--cy);background:rgba(59,227,212,.08)}
 nav.tabs svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .list a,.list button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px 4px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;text-decoration:none;cursor:pointer;text-align:left;min-height:50px}
+/* Admin layout (claude-sam, #105): tabs, master-detail on wide screens, tidy fold-out cards. Scoped to .admin so client screens are untouched. */
+.admin .atabs{position:sticky;top:6px;z-index:6;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:6px 0 16px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.admin .atabs::-webkit-scrollbar{display:none}
+.admin .atabs button{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--dim);font:600 14.5px var(--head);cursor:pointer;white-space:nowrap}
+.admin .atabs button:hover{color:var(--ink);background:var(--soft,rgba(59,227,212,.06))}
+.admin .atabs button[aria-selected=true]{background:var(--cy);color:var(--bg)}
+.admin .atabs button:focus-visible,.admin .chips button:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.abadge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--amber);color:#fff;font:700 11.5px/20px var(--mono);text-align:center}
+.abadge:empty{display:none}
+.admin details.card{padding:0;margin-bottom:10px}
+.admin details.card>summary{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;list-style:none;cursor:pointer;padding:15px 44px 15px 18px;position:relative;border-radius:inherit}
+.admin details.card>summary::-webkit-details-marker{display:none}
+.admin details.card>summary h2{margin:0;font-size:17px}
+.admin details.card>summary .dim{font-size:13px}
+.admin details.card>summary::after{content:"";position:absolute;right:20px;top:50%;width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:translateY(-70%) rotate(45deg);transition:transform .15s}
+.admin details.card[open]>summary::after{transform:translateY(-30%) rotate(-135deg)}
+.admin details.card>summary:hover{background:var(--soft,rgba(59,227,212,.04))}
+.admin details.card>:not(summary){margin-left:18px;margin-right:18px}
+.admin details.card[open]{padding-bottom:16px}
+.admin .chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+.admin .chips button{min-height:32px;padding:0 11px;border-radius:16px;border:1px solid var(--line2);background:transparent;color:var(--ink);font:600 13px var(--head);cursor:pointer}
+.admin .chips button span{color:var(--dim);font-weight:500;margin-left:2px}
+.admin .chips button[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:var(--bg)}
+.admin .chips button[aria-pressed=true] span{color:inherit}
+@media(min-width:1100px){.admin .asplit{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:16px;align-items:start}.admin .asplit>*{min-width:0}
+  .admin [data-pane=clients] .asplit>.card:first-child{position:sticky;top:76px;max-height:calc(100dvh - 96px);overflow:auto}}
+@media(min-width:1000px){body:has(#tabs:not([hidden])) .wrap:has(.admin){max-width:1240px}}
+@media(prefers-reduced-motion:reduce){.admin details.card>summary::after{transition:none}}
+@media(max-width:520px){.admin .atabs button{padding:0 9px;font-size:13.5px;gap:5px;min-height:40px}.admin .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}.admin .grid2 .k{padding:11px 12px;min-width:0}.admin .grid2 .k b{font-size:16px;overflow-wrap:anywhere}}
 .list a:first-child,.list button:first-child{border-top:0} .list span.dim{font-size:14px}
 .ring{--p:0;width:130px;height:130px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--rc,var(--cy)) calc(var(--p)*1%),#14232C 0)}
 .ring>div{width:104px;height:104px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;text-align:center}
@@ -1873,47 +1902,66 @@ function approve() {
 
 /* ======================================================= admin (staff only; the database enforces it, this screen just shows it) */
 let ADM = {sel: null, ports: [], hist: [], client: null, runs: [], alerts: [], invites: [], people: [], cdata: {}};
-async function admin() {
+const ATABS = [["today", "Today"], ["clients", "Clients"], ["bots", "Bots"], ["oversight", "Oversight"], ["tools", "Tools"]];
+/* Admin is split into tabs so each job is one short screen. The address keeps the tab (#admin/clients) without reloading. */
+function atab(t) {
+  if (!ATABS.some(x => x[0] === t)) t = "today"; ADM.tab = t;
+  try { sessionStorage.setItem("ballastline.atab", t); } catch (e) {}
+  document.querySelectorAll(".apane").forEach(p => p.hidden = p.dataset.pane !== t);
+  document.querySelectorAll("[data-atab]").forEach(b => { b.setAttribute("aria-selected", String(b.dataset.atab === t)); b.tabIndex = b.dataset.atab === t ? 0 : -1; });
+  const want = "#admin" + (t === "today" ? "" : "/" + t); if (location.hash !== want && history.replaceState) history.replaceState(null, "", want);
+}
+/* jump to a tab and one box on it (opening it if it folds) */
+function ajump(t, id) { atab(t); const el = id && $("#" + id); if (!el) return; if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({behavior: "smooth", block: "start"}); }
+function openClient(uid) { ADM.client = uid; atab("clients"); renderClients(); clientDetail(uid); const el = $("#cdetail"); if (el && innerWidth < 1100) el.scrollIntoView({behavior: "smooth", block: "start"}); }
+document.addEventListener("keydown", e => { if (e.key !== "/" || !location.hash.startsWith("#admin") || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "")) return;
+  if (!$("#cq")) return; e.preventDefault(); atab("clients"); $("#cq").focus(); });
+async function admin(tab) {
   if (!isAdmin()) { location.hash = "#home"; return; }
   if (AAL !== "aal2") { $("#view").innerHTML = `<h1>Admin</h1><div class="card"><p>Staff need a two-step code. Without it the database ignores admin powers, even for the owner.</p><a class="btn go" href="#code">Set up or enter my code</a></div>`; return; }
-  const sm = "min-height:36px;padding:0 12px;font-size:13px";
-  $("#view").innerHTML = `<h1>Admin</h1><p class="dim" style="margin-top:-6px">${esc(ROLE === "owner" ? "Owner" : "Admin")} · ${esc(USER.email)}</p>
-    <div class="card" id="needs"><h2>Needs you</h2><p class="dim">Loading…</p></div>
-    <div class="card" id="sys"><h2>System</h2><p class="dim">Loading…</p></div>
-    <div class="grid2" id="fleet"></div>
-    <div class="card" style="margin-top:14px"><h2>Alerts <span id="anew"></span></h2><div id="alerts"><p class="dim">Loading…</p></div></div>
-    <div class="card"><h2>Portfolios</h2><div id="ports"><p class="dim">Loading…</p></div></div>
-    <div class="card" id="ctl" style="overflow-x:auto"></div>
-    <details class="card" id="termbox"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Terminal</h2> <span class="dim" style="font-size:13px">type commands · tap to open</span></summary><div style="margin:12px -20px -18px;overflow:hidden;border-top:1px solid var(--line)">
+  const sm = "min-height:36px;padding:0 12px;font-size:13px", fold = (id, t, h, body, hid) => `<details class="card"${id ? ` id="${id}"` : ""}><summary><h2>${t}</h2> <span class="dim"${hid ? ` id="${hid}"` : ""}>${h}</span></summary>${body}</details>`;
+  const pane = (k, html) => `<section class="apane" data-pane="${k}" role="tabpanel" aria-labelledby="at-${k}" hidden>${html}</section>`;
+  $("#view").innerHTML = `<div class="admin"><h1>Admin</h1><p class="dim" style="margin-top:-6px">${esc(ROLE === "owner" ? "Owner" : "Admin")} · ${esc(USER.email)}</p>
+    <nav class="atabs" id="atabs" role="tablist" aria-label="Admin sections">${ATABS.map(([k, t]) => `<button type="button" role="tab" id="at-${k}" data-atab="${k}" aria-selected="false">${t}<span class="abadge" id="ab-${k}"></span></button>`).join("")}</nav>
+    ${pane("today", `<div class="card" id="needs"><h2>Needs you</h2><p class="dim">Loading…</p></div>
+      <div class="grid2" id="fleet"></div>
+      <div class="card" id="sys" style="margin-top:14px"><h2>System</h2><p class="dim">Loading…</p></div>
+      <div class="card"><h2>Alerts <span id="anew"></span></h2><div id="alerts"><p class="dim">Loading…</p></div></div>`)}
+    ${pane("clients", `<div class="asplit"><div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Clients</h2><button class="btn alt" id="csv" style="${sm}">Export CSV</button></div>
+        <input id="cq" type="search" placeholder="Search name or email (press /)" aria-label="Search clients" style="margin-top:10px"><div class="chips" id="cf" role="group" aria-label="Show"></div><div id="clients"><p class="dim">Loading…</p></div></div>
+      <div><div class="card" id="cdetail" hidden></div><div class="card" id="cpick"><p class="dim" style="margin:0">Pick a client to see their plan, portfolio, notes and every move.</p></div>
+      <div class="card"><h2>Requests</h2><div id="reqs"><p class="dim">Loading…</p></div></div></div></div>`)}
+    ${pane("bots", `<div class="asplit"><div class="card"><h2>Portfolios</h2><div id="ports"><p class="dim">Loading…</p></div></div><div class="card" id="ctl" style="overflow-x:auto"></div></div>
+      <details class="card" id="termbox"><summary><h2>Terminal</h2> <span class="dim">type commands</span></summary><div style="margin:12px -20px -18px;overflow:hidden;border-top:1px solid var(--line)">
       <div id="out" role="log" aria-live="polite" style="font:13px/1.6 var(--mono);color:#9BE7DF;background:#03070B;height:230px;overflow:auto;padding:10px 14px;white-space:pre-wrap;word-break:break-word"></div>
       <form id="tf" autocomplete="off" style="display:flex;gap:8px;align-items:center;background:#03070B;border-top:1px solid var(--line);padding:8px 14px">
         <label for="cmd" class="mono" style="color:var(--cy);font-size:13px">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off" style="flex:1;background:transparent;border:0;min-height:40px;padding:0;font:16px var(--mono);color:var(--ink)"></form></div></details>
-    <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Clients</h2><button class="btn alt" id="csv" style="${sm}">Export CSV</button></div>
-      <input id="cq" type="search" placeholder="Search name or email" aria-label="Search clients" style="margin-top:10px"><div id="clients"><p class="dim">Loading…</p></div></div>
-    <div class="card" id="cdetail" hidden></div>
-    <div class="card"><h2>Requests</h2><div id="reqs"><p class="dim">Loading…</p></div></div>
-    <h3 style="margin:22px 2px 8px;color:var(--dim)">Oversight</h3>
-    ${[["ovp", "Profits", "every client, best to worst"], ["ovt", "Trade review", "sign off on each day's trades"], ["ove", "Exceptions", "anything that looks off"], ["ovs", "Suitability", "plans that may not fit"],
-       ["ovc", "Complaints", "log and close"], ["ovm", "Emails", "what the bot sent"], ["ovg", "Growth", "sign-ups and money"],
-       ["ova", "Access review", "who has staff access"], ["ovx", "Records export", "for an exam or audit"], ["ovk", "Compliance calendar", "what's due"]]
-      .map(([id, t, h]) => `<details class="card" id="${id}"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">${t}</h2> <span class="dim" style="font-size:13px" id="${id}-s">${h}</span></summary><div id="${id}-b" style="margin-top:12px"><p class="dim">Loading…</p></div></details>`).join("")}
-    <h3 style="margin:22px 2px 8px;color:var(--dim)">More tools</h3>
-    <details class="card" id="wla"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Waitlist</h2> <span class="dim" style="font-size:13px" id="wl-s">for real accounts</span></summary><div id="wlbox-a" style="margin-top:12px"><p class="dim">Loading…</p></div></details>
-    <details class="card" id="ovb"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Tester feedback</h2> <span class="dim" style="font-size:13px" id="ovb-s">what testers told us</span></summary><div id="betabox" style="margin-top:12px"><p class="dim">Loading…</p></div></details>
-    <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Sign-ups and invite codes</h2> <span class="dim" style="font-size:13px">who can create an account</span></summary><div id="signups" style="margin-top:12px"><p class="dim">Loading…</p></div></details>
-    <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Test clients</h2> <span class="dim" style="font-size:13px">10 pretend clients</span></summary><p class="dim" style="font-size:14px;margin-top:12px">10 pretend clients with different situations (young saver, nervous beginner, retiree with a paycheck…), each with its own practice bot, so you can watch plans, approvals and trades across every type. They have no logins, get no emails, and real clients never see them.</p>
-      <p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="min-height:36px;padding:0 12px;font-size:13px">Create 10 test clients</button><button class="btn warn" id="tdel" style="min-height:36px;padding:0 12px;font-size:13px">Remove all test clients</button><button class="btn alt" id="apush" style="min-height:36px;padding:0 12px;font-size:13px">Send a test notification to my phone</button></div>
-      <h3>Message every client</h3><p class="dim" style="font-size:13.5px">A phone notification to every client who has them on (they can switch "Important news" off). Use it rarely, for things that matter to their account: an outage fixed, a change they need to know about. No ads, no market tips, no dollar amounts. One per day at most; every message is in the audit log.</p>
-      <label class="f" for="bt">Title <span class="dim" id="btn_c">0/40</span></label><input id="bt" type="text" maxlength="40" placeholder="Everything's working again">
-      <label class="f" for="bb">Message <span class="dim" id="bbn">0/140</span></label><textarea id="bb" rows="2" maxlength="140" style="width:100%" placeholder="This morning's delay is fixed. Your bot caught up and nothing was missed."></textarea>
-      <button class="btn go" id="bsend" style="min-height:36px;padding:0 12px;font-size:13px;margin-top:8px">Send to all clients</button></details>
-    <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Notice to clients</h2> <span class="dim" style="font-size:13px">banner on everyone's Home</span></summary><p class="dim" style="font-size:14px;margin-top:12px">Shows at the top of every client's Home screen, e.g. planned maintenance or a market note.</p>
+      ${fold("", "Test clients", "10 pretend clients", `<p class="dim" style="font-size:14px;margin-top:12px">10 pretend clients with different situations (young saver, nervous beginner, retiree with a paycheck…), each with its own practice bot, so you can watch plans, approvals and trades across every type. They have no logins, get no emails, and real clients never see them.</p>
+        <p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="${sm}">Create 10 test clients</button><button class="btn warn" id="tdel" style="${sm}">Remove all test clients</button><button class="btn alt" id="apush" style="${sm}">Send a test notification to my phone</button></div>`)}`)}
+    ${pane("oversight", `<p class="dim" style="font-size:14px;margin:0 2px 12px">What a registered adviser checks. The line next to each one says where it stands; tap to open.</p>
+      ${[["ovp", "Profits", "every client, best to worst"], ["ovt", "Trade review", "sign off on each day's trades"], ["ove", "Exceptions", "anything that looks off"], ["ovs", "Suitability", "plans that may not fit"],
+         ["ovc", "Complaints", "log and close"], ["ovm", "Emails", "what the bot sent"], ["ovg", "Growth", "sign-ups and money"],
+         ["ova", "Access review", "who has staff access"], ["ovx", "Records export", "for an exam or audit"], ["ovk", "Compliance calendar", "what's due"]]
+        .map(([id, t, h]) => fold(id, t, h, `<div id="${id}-b" style="margin-top:12px"><p class="dim">Loading…</p></div>`, id + "-s")).join("")}`)}
+    ${pane("tools", `<div class="card" id="talk"><h2>Talk to clients</h2>
+      <h3 style="margin-top:6px">Banner on everyone's Home</h3><p class="dim" style="font-size:13.5px">Shows at the top of every client's Home screen, e.g. planned maintenance or a market note.</p>
       <label class="f" for="nt">Message</label><textarea id="nt" rows="2" maxlength="300" style="width:100%"></textarea>
       <div class="row" style="margin-top:8px"><select id="nl" aria-label="Notice style" style="width:auto"><option value="info">Normal</option><option value="warn">Important</option></select>
-        <label class="check" style="margin:0"><input type="checkbox" id="na"> Show it</label><button class="btn go" id="ns" style="${sm}">Save notice</button></div></details>
-    ${ROLE === "owner" ? `<details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Team</h2> <span class="dim" style="font-size:13px">add or remove admins</span></summary><p class="dim" style="font-size:14px;margin-top:12px">Only you (the owner) can add or remove admins. They need an account first and must set up a two-step code before admin powers work.</p>
-      <div id="team"></div><form id="af" class="row" style="margin-top:10px"><input id="ae" type="email" placeholder="their account email" aria-label="Email of the person to make an admin" style="flex:1;min-width:200px"><button class="btn go" type="submit">Make admin</button></form></details>` : ""}
-    <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Audit log</h2> <span class="dim" style="font-size:13px">every admin action</span></summary><div id="aud" style="margin-top:12px"><p class="dim">Loading…</p></div></details>`;
+        <label class="check" style="margin:0"><input type="checkbox" id="na"> Show it</label><button class="btn go" id="ns" style="${sm}">Save notice</button></div>
+      <h3>Phone notification to every client</h3><p class="dim" style="font-size:13.5px">Goes to every client who has notifications on (they can switch "Important news" off). Use it rarely, for things that matter to their account: an outage fixed, a change they need to know about. No ads, no market tips, no dollar amounts. One per day at most; every message is in the audit log.</p>
+      <label class="f" for="bt">Title <span class="dim" id="btn_c">0/40</span></label><input id="bt" type="text" maxlength="40" placeholder="Everything's working again">
+      <label class="f" for="bb">Message <span class="dim" id="bbn">0/140</span></label><textarea id="bb" rows="2" maxlength="140" style="width:100%" placeholder="This morning's delay is fixed. Your bot caught up and nothing was missed."></textarea>
+      <button class="btn go" id="bsend" style="${sm};margin-top:8px">Send to all clients</button></div>
+      ${fold("wla", "Waitlist", "for real accounts", `<div id="wlbox-a" style="margin-top:12px"><p class="dim">Loading…</p></div>`, "wl-s")}
+      ${fold("ovb", "Tester feedback", "what testers told us", `<div id="betabox" style="margin-top:12px"><p class="dim">Loading…</p></div>`, "ovb-s")}
+      ${fold("", "Sign-ups and invite codes", "who can create an account", `<div id="signups" style="margin-top:12px"><p class="dim">Loading…</p></div>`)}
+      ${ROLE === "owner" ? fold("", "Team", "add or remove admins", `<p class="dim" style="font-size:14px;margin-top:12px">Only you (the owner) can add or remove admins. They need an account first and must set up a two-step code before admin powers work.</p>
+        <div id="team"></div><form id="af" class="row" style="margin-top:10px"><input id="ae" type="email" placeholder="their account email" aria-label="Email of the person to make an admin" style="flex:1;min-width:200px"><button class="btn go" type="submit">Make admin</button></form>`) : ""}
+      ${fold("", "Audit log", "every admin action", `<div id="aud" style="margin-top:12px"><p class="dim">Loading…</p></div>`)}`)}</div>`;
+  document.querySelectorAll("[data-atab]").forEach(b => b.onclick = () => atab(b.dataset.atab));
+  $("#atabs").onkeydown = e => { const k = ATABS.map(x => x[0]), i = k.indexOf(ADM.tab), d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (d) { e.preventDefault(); atab(k[(i + d + k.length) % k.length]); $("#at-" + ADM.tab).focus(); } };
+  atab(tab || (() => { try { return sessionStorage.getItem("ballastline.atab"); } catch (e) { return null; } })() || "today");
   $("#tf").onsubmit = e => { e.preventDefault(); const v = $("#cmd").value; $("#cmd").value = ""; term(v); };
   if ($("#af")) $("#af").onsubmit = async e => { e.preventDefault(); const em = $("#ae").value.trim(); if (!em) return;
     if (!confirmBox(`Make ${em} an admin? They'll see every client and can control the bots.`)) return;
@@ -1966,7 +2014,7 @@ function renderNeeds(people, reqs, day) {
   if (!$("#needs")) return;
   const name = id => { const p = people.find(x => x.id === id); return p ? (p.full_name || p.email) : "a client"; };
   const real = ADM.ports.filter(p => p.client && !p.id.startsWith("test_"));
-  const rows = [];   // [level, text, client id or null]
+  const rows = [];   // [level, text, client id or null, "tab:box" to jump to]
   real.forEach(p => { const pl = p.snapshot && p.snapshot.plan;
     if (pl && pl.status === "pending approval") { const old = pl.made && Date.now() - new Date(pl.made) > 864e5;
       rows.push([old ? "warn" : "info", `${name(p.client)}: trades waiting for their OK since ${ago(pl.made)}${old ? " (nudge them?)" : ""}`, p.client]); }
@@ -1977,23 +2025,28 @@ function renderNeeds(people, reqs, day) {
     if (d.funded && !real.some(x => x.client === p.id)) rows.push(["warn", `${p.full_name || p.email}: funded, but no bot yet (it's made at the next run)`, p.id]); });
   reqs.filter(r => r.status === "pending").forEach(r => rows.push(["warn", `${name(r.user_id)} asked to ${r.kind === "close" ? "close their account" : r.kind === "withdraw" ? "withdraw " + usd(+r.amount || 0) : r.kind} (${ago(r.created_at)})`, r.user_id]));
   const bad = day.filter(r => r.ok === false);
-  if (bad.length) rows.push(["bad", `${bad.length} bot run${bad.length === 1 ? "" : "s"} failed in the last 24 h. Latest: ${(bad[0].error || bad[0].summary || "").split("\n")[0].slice(0, 140)}`, null]);
-  const h = health(); if (h.c !== "ok") rows.push([h.c, `${h.t}. ${h.d}`, null]);
+  if (bad.length) rows.push(["bad", `${bad.length} bot run${bad.length === 1 ? "" : "s"} failed in the last 24 h. Latest: ${(bad[0].error || bad[0].summary || "").split("\n")[0].slice(0, 140)}`, null, "today:sys"]);
+  const h = health(); if (h.c !== "ok") rows.push([h.c, `${h.t}. ${h.d}`, null, "today:sys"]);
   const ov = ADM.ov;
   if (ov && !ov.missing) {
-    const un = tradeDays().filter(d => d < today() && Date.now() - new Date(d + "T12:00") < 8 * 864e5 && !ov.reviews.some(r => r.kind === "trades" && r.day === d));
-    if (un.length) rows.push(["info", `${un.length} day${un.length === 1 ? "" : "s"} of trades not reviewed yet (Oversight, Trade review)`, null]);
-    const open = ov.complaints.filter(c => c.status === "open"); if (open.length) rows.push(["warn", `${open.length} open complaint${open.length === 1 ? "" : "s"}`, null]);
-    const fail = ov.emails.filter(m => m.ok === false && Date.now() - new Date(m.sent_at) < 864e5); if (fail.length) rows.push(["warn", `${fail.length} email${fail.length === 1 ? "" : "s"} failed to send in the last 24 h`, null]);
-    const no2 = (ov.access || []).filter(a => !a.two_step); if (no2.length) rows.push(["bad", `Staff without two-step sign-in: ${no2.map(a => a.email).join(", ")}`, null]);
+    const un = tradeDays(true).filter(d => d < today() && Date.now() - new Date(d + "T12:00") < 8 * 864e5 && !ov.reviews.some(r => r.kind === "trades" && r.day === d));
+    if (un.length) rows.push(["info", `${un.length} day${un.length === 1 ? "" : "s"} of trades not reviewed yet`, null, "oversight:ovt"]);
+    const open = ov.complaints.filter(c => c.status === "open"); if (open.length) rows.push(["warn", `${open.length} open complaint${open.length === 1 ? "" : "s"}`, null, "oversight:ovc"]);
+    const fail = ov.emails.filter(m => m.ok === false && Date.now() - new Date(m.sent_at) < 864e5); if (fail.length) rows.push(["warn", `${fail.length} email${fail.length === 1 ? "" : "s"} failed to send in the last 24 h`, null, "oversight:ovm"]);
+    const no2 = (ov.access || []).filter(a => !a.two_step); if (no2.length) rows.push(["bad", `Staff without two-step sign-in: ${no2.map(a => a.email).join(", ")}`, null, "oversight:ova"]);
   }
-  const ex = exceptionsList().filter(x => x[0] !== "info"); if (ex.length) rows.push(["warn", `${ex.length} exception${ex.length === 1 ? "" : "s"} to look at (Oversight, Exceptions)`, null]);
+  const ex = exceptionsList().filter(x => x[0] !== "info" && !x[3]); if (ex.length) rows.push(["warn", `${ex.length} exception${ex.length === 1 ? "" : "s"} to look at`, null, "oversight:ove"]);
   const order = {bad: 0, warn: 1, info: 2}, col = {bad: "var(--hot)", warn: "var(--amber)", info: "var(--cy)"};
   rows.sort((a, b) => order[a[0]] - order[b[0]]);
   $("#needs").innerHTML = `<h2>Needs you${rows.length ? ` <span class="tag wait">${rows.length}</span>` : ""}</h2>${rows.length
-    ? rows.map(([l, t, id]) => `<div class="row" style="gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:baseline;flex-wrap:nowrap"><span aria-hidden="true" style="flex:none;width:9px;height:9px;border-radius:50%;background:${col[l]}"></span><span style="font-size:14.5px;flex:1">${esc(t)}</span>${id ? `<button type="button" class="btn alt" data-need="${esc(id)}" style="min-height:32px;padding:0 10px;font-size:12.5px;flex:none">Open</button>` : ""}</div>`).join("")
+    ? rows.map(([l, t, id, go]) => `<div class="row" style="gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:baseline;flex-wrap:nowrap"><span aria-hidden="true" style="flex:none;width:9px;height:9px;border-radius:50%;background:${col[l]}"></span><span style="font-size:14.5px;flex:1">${esc(t)}</span>${id ? `<button type="button" class="btn alt" data-need="${esc(id)}" style="min-height:32px;padding:0 10px;font-size:12.5px;flex:none">Open client</button>` : go ? `<button type="button" class="btn alt" data-go="${esc(go)}" style="min-height:32px;padding:0 10px;font-size:12.5px;flex:none">Go there</button>` : ""}</div>`).join("")
     : `<p class="pos" style="margin:0">Nothing needs you. Every bot is running and no one is waiting.</p>`}`;
-  document.querySelectorAll("[data-need]").forEach(b => b.onclick = () => { clientDetail(b.dataset.need); const el = $("#cdetail"); if (el) el.scrollIntoView({behavior: "smooth"}); });
+  document.querySelectorAll("#needs [data-need]").forEach(b => b.onclick = () => openClient(b.dataset.need));
+  document.querySelectorAll("#needs [data-go]").forEach(b => b.onclick = () => { const [t, id] = b.dataset.go.split(":"); ajump(t, id); });
+  // a count on each tab of what's waiting there
+  const badge = (k, n) => { const el = $("#ab-" + k); if (el) { el.textContent = n ? String(n) : ""; el.title = n ? n + " waiting" : ""; } };
+  badge("today", rows.filter(r => r[0] !== "info").length); badge("clients", rows.filter(r => r[2]).length);
+  badge("bots", ADM.ports.filter(p => !online(p)).length + bad.length); badge("oversight", rows.filter(r => String(r[3] || "").startsWith("oversight")).length);
 }
 async function adminData(quiet) {
   const [P, C, R, A, T, Q, RU, AL, IV, ST] = await Promise.all([
@@ -2012,7 +2065,9 @@ async function adminData(quiet) {
   const upgraded = !RU.error;
   ADM.ports = P.data || []; if (!ADM.sel && ADM.ports[0]) ADM.sel = ADM.ports[0].id;
   ADM.runs = RU.data || []; ADM.alerts = AL.data || []; ADM.invites = IV.data || [];
+  ADM.reqs = R.data || [];
   const people = ADM.people = C.data || [], cdata = ADM.cdata = Object.fromEntries((T.data || []).map(x => [x.user_id, x.data])), reqs = R.data || [];
+  ADM.cupd = Object.fromEntries((T.data || []).map(x => [x.user_id, x.updated_at]));
   const isTest = p => p.id.startsWith("test_");
   const aum = ADM.ports.filter(p => !isTest(p)).reduce((a, p) => a + ((p.snapshot && p.snapshot.plan && p.snapshot.plan.equity) || 0), 0);
   const nt = ADM.ports.filter(isTest).length;
@@ -2111,12 +2166,14 @@ const ovNeedsSql = () => `<p class="msg warn">Run <b>bot/supabase_oversight.sql<
 const personName = id => { const p = (ADM.people || []).find(x => x.id === id); return p ? (p.full_name || p.email) : null; };
 const portName = p => personName(p.client) || (p.is_demo ? "Example portfolio" : p.label || p.id);
 function allTrades() {
-  return ADM.ports.flatMap(p => ((p.snapshot && p.snapshot.trades) || []).map(t => Object.assign({}, t, {who: portName(p), test: p.id.startsWith("test_")})));
+  return ADM.ports.flatMap(p => ((p.snapshot && p.snapshot.trades) || []).map(t => Object.assign({}, t, {who: portName(p), test: p.id.startsWith("test_"), demo: !!p.is_demo})));
 }
-function tradeDays() { return [...new Set(allTrades().map(t => String(t.time).slice(0, 10)))].sort().reverse(); }
+/* days that had trades; clientOnly = only real clients' accounts (the example portfolio and test clients aren't anyone's money,
+   so they never make a day "waiting for review") */
+function tradeDays(clientOnly) { return [...new Set(allTrades().filter(t => !clientOnly || (!t.test && !t.demo)).map(t => String(t.time).slice(0, 10)))].sort().reverse(); }
 function exceptionsList() {
   const out = [];   // [level, who, what]
-  ADM.ports.forEach(p => { const s = p.snapshot || {}, pl = s.plan, nm = portName(p); if (!pl) return;
+  ADM.ports.forEach(p => { const s = p.snapshot || {}, pl = s.plan, nm = portName(p) + (p.id.startsWith("test_") ? " (test)" : ""); if (!pl) return;
     const band = s.band || 10, far = Object.entries(pl.drift || {}).filter(([, d]) => Math.abs(d) >= band);
     if (far.length && !["pending approval", "blocked", "approved", "waiting for market open"].includes(pl.status))
       out.push(["warn", nm, `${far.map(([c, d]) => `${c} ${d > 0 ? "+" : ""}${(+d).toFixed(1)} points`).join(", ")} off plan, and no trade planned`]);
@@ -2128,7 +2185,8 @@ function exceptionsList() {
     if (s.system && (s.system.missed || []).length) out.push(["warn", nm, `missed checks: ${s.system.missed.slice(0, 3).join(", ")}`]);
     (pl.notes || []).filter(n => /fail|error|rejected|could not|couldn't/i.test(n)).slice(0, 2).forEach(n => out.push(["bad", nm, n]));
   });
-  return out.sort((a, b) => ({bad: 0, warn: 1, info: 2})[a[0]] - ({bad: 0, warn: 1, info: 2})[b[0]]);
+  // [level, who, what, not a real client?]: test clients and the example portfolio still show, but don't raise "Needs you"
+  return out.map(x => x.concat([/ \(test\)$/.test(x[1]) || x[1] === "Example portfolio"])).sort((a, b) => ({bad: 0, warn: 1, info: 2})[a[0]] - ({bad: 0, warn: 1, info: 2})[b[0]]);
 }
 function suitabilityList() {
   return (ADM.people || []).filter(p => p.role === "client").flatMap(p => {
@@ -2150,16 +2208,16 @@ function renderOversight() {
   set("ovp", P.length ? `${P.length} client(s)${totG ? ", total " + (totG.gain >= 0 ? "+" : "−") + usd(Math.abs(totG.gain)) : ""}` : "no funded clients yet", P.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Client</th><th class="r">Put in</th><th class="r">Worth now</th><th class="r">Profit</th><th>Since</th><th></th></tr></thead><tbody>${P.map(([p, g]) => `<tr><td style="font-size:13.5px">${esc(p.full_name || p.email)}</td><td class="r mono">${usd(g.put)}</td><td class="r mono">${usd(g.eq)}</td><td class="r mono" style="white-space:nowrap">${gainTxt(g)}</td><td class="dim" style="font-size:12.5px;white-space:nowrap">${g.since ? esc(niceDate(g.since)) : ""}</td><td><button type="button" class="btn alt" data-hist="${esc(p.id)}" style="min-height:28px;padding:0 9px;font-size:12px">Every move</button></td></tr>`).join("")}</tbody>
     ${totG ? `<tfoot><tr><td><b>All clients</b></td><td class="r mono">${usd(tot.put)}</td><td class="r mono">${usd(tot.eq)}</td><td class="r mono">${gainTxt(totG)}</td><td></td><td></td></tr></tfoot>` : ""}</table></div>
     <p class="note">Practice money. Profit = worth now minus money put in (after withdrawals). Each started on a different day, so compare percentages with care.</p>` : `<p class="dim">No funded clients yet.</p>`);
-  document.querySelectorAll("[data-hist]").forEach(b => b.onclick = () => { ADM.client = b.dataset.hist; renderClients(); clientDetail(b.dataset.hist); clientHistory(b.dataset.hist); $("#cdetail").scrollIntoView({behavior: "smooth"}); });
+  document.querySelectorAll("[data-hist]").forEach(b => b.onclick = () => { openClient(b.dataset.hist); clientHistory(b.dataset.hist); $("#cdetail").scrollIntoView({behavior: "smooth"}); });
   // trade review
   const T = allTrades(), days = tradeDays(), done = new Set(ov.reviews.filter(r => r.kind === "trades").map(r => r.day));
-  const day = ADM.ovDay && days.includes(ADM.ovDay) ? ADM.ovDay : days.find(d => d < today() && !done.has(d)) || days[0];
+  const cdays = tradeDays(true), day = ADM.ovDay && days.includes(ADM.ovDay) ? ADM.ovDay : cdays.find(d => d < today() && !done.has(d)) || days[0];
   const dayT = T.filter(t => String(t.time).slice(0, 10) === day), rv = ov.reviews.find(r => r.kind === "trades" && r.day === day);
-  const open7 = days.filter(d => d < today() && Date.now() - new Date(d + "T12:00") < 8 * 864e5 && !done.has(d)).length;
+  const open7 = cdays.filter(d => d < today() && Date.now() - new Date(d + "T12:00") < 8 * 864e5 && !done.has(d)).length;
   set("ovt", ov.missing ? "needs setup" : open7 ? `${open7} day(s) waiting` : "all reviewed", (ov.missing ? ovNeedsSql() : "") + (days.length ? `
     <div class="row"><label class="f" for="ovday" style="margin:0">Day</label><select id="ovday" style="width:auto">${days.slice(0, 30).map(d => `<option value="${d}" ${d === day ? "selected" : ""}>${esc(niceDate(d))}${done.has(d) ? " ✓" : ""}</option>`).join("")}</select></div>
-    <div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Who</th><th>Trade</th><th class="r">Amount</th><th>Why</th></tr></thead><tbody>${dayT.map(t => `<tr><td style="font-size:13.5px">${esc(t.who)}${t.test ? ' <span class="tag">test</span>' : ""}</td><td><span class="${t.side === "buy" ? "pos" : "neg"}">${t.side === "buy" ? "Buy" : "Sell"}</span> <span class="mono">${esc(t.symbol)}</span></td><td class="r mono">${usd(+t.dollars)}</td><td class="dim" style="font-size:13px">${esc(t.reason || "")}${+t.est_tax > 0 ? ` · tax ~${usd(+t.est_tax)}` : ""}</td></tr>`).join("")}</tbody></table></div>
-    <p class="dim" style="font-size:14px">${dayT.length} trade(s), ${usd(sumD(dayT.filter(t => t.side === "buy")))} bought, ${usd(sumD(dayT.filter(t => t.side === "sell")))} sold.</p>
+    <div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Who</th><th>Trade</th><th class="r">Amount</th><th>Why</th></tr></thead><tbody>${dayT.map(t => `<tr><td style="font-size:13.5px">${esc(t.who)}${t.test ? ' <span class="tag">test</span>' : t.demo ? ' <span class="tag">example</span>' : ""}</td><td><span class="${t.side === "buy" ? "pos" : "neg"}">${t.side === "buy" ? "Buy" : "Sell"}</span> <span class="mono">${esc(t.symbol)}</span></td><td class="r mono">${usd(+t.dollars)}</td><td class="dim" style="font-size:13px">${esc(t.reason || "")}${+t.est_tax > 0 ? ` · tax ~${usd(+t.est_tax)}` : ""}</td></tr>`).join("")}</tbody></table></div>
+    <p class="dim" style="font-size:14px">${dayT.length} trade(s), ${usd(sumD(dayT.filter(t => t.side === "buy")))} bought, ${usd(sumD(dayT.filter(t => t.side === "sell")))} sold.${dayT.length && dayT.every(t => t.test || t.demo) ? " Only the example portfolio or test clients traded this day, so it doesn't need a sign-off." : ""}</p>
     ${rv ? `<p class="pos" style="font-size:14px">Reviewed by ${esc(rv.reviewer_email || "staff")} on ${esc(new Date(rv.reviewed_at).toLocaleString())}.${rv.note ? " Note: " + esc(rv.note) : ""}</p>`
       : ov.missing ? "" : `<label class="f" for="ovnote">Note (optional)</label><input id="ovnote" type="text" maxlength="300" placeholder="Anything unusual?"><button class="btn go" id="ovok" style="${sm};margin-top:8px">Mark ${esc(niceDate(day))} reviewed</button>`}` : `<p class="dim">No trades yet.</p>`));
   if ($("#ovday")) $("#ovday").onchange = e => { ADM.ovDay = e.target.value; renderOversight(); };
@@ -2172,7 +2230,7 @@ function renderOversight() {
   const su = suitabilityList();
   set("ovs", su.length ? `${su.length} flag(s)` : "none", su.length ? su.map(([id, n, t]) => `<div style="padding:7px 0;border-top:1px solid var(--line);font-size:14px"><b>${esc(n)}</b>: ${esc(t)} <button type="button" class="btn alt" data-need="${esc(id)}" style="min-height:28px;padding:0 9px;font-size:12px">Open</button></div>`).join("")
     + `<p class="note">These don't block anything. They're for a person to look at, and to reach out if the plan may not fit.</p>` : `<p class="pos" style="margin:0">Every client's plan matches their answers.</p>`);
-  document.querySelectorAll("#ovs [data-need]").forEach(b => b.onclick = () => { clientDetail(b.dataset.need); $("#cdetail").scrollIntoView({behavior: "smooth"}); });
+  document.querySelectorAll("#ovs [data-need]").forEach(b => b.onclick = () => openClient(b.dataset.need));
   // complaints
   const C = ov.complaints || [], openC = C.filter(c => c.status === "open");
   set("ovc", ov.missing ? "needs setup" : openC.length ? `${openC.length} open` : `${C.length} total, none open`, ov.missing ? ovNeedsSql() : `
@@ -2201,11 +2259,15 @@ function renderOversight() {
   const wmax = Math.max(1, ...weeks.map(w => w[1]));
   set("ovg", `${cl.length} client(s), ${usd(money)} practice`, `${steps.map(([t, n]) => `<div style="margin:6px 0"><div class="row" style="justify-content:space-between;font-size:14px"><span>${t}</span><b class="mono">${n}</b></div><div class="strip" style="height:8px"><span style="width:${cl.length ? n / cl.length * 100 : 0}%;background:var(--cy)"></span></div></div>`).join("")}
     <div class="grid2" style="margin-top:12px"><div class="k"><span>Practice money managed (real clients)</span><b>${usd(money)}</b></div><div class="k"><span>Average account</span><b>${usd(real.length ? money / real.length : 0)}</b></div></div>
+    <h3>Are clients sticking with it?</h3><div class="grid2">${[["Used the app in the last 30 days", cl.filter(p => (ADM.cupd || {})[p.id] && Date.now() - new Date(ADM.cupd[p.id]) < 30 * 864e5).length],
+      ["Paused their bot", cl.filter(p => (cd(p.id).settings || {}).paused).length], ["Trades waiting on them over a day", real.filter(p => { const pl = p.snapshot && p.snapshot.plan; return pl && pl.status === "pending approval" && pl.made && Date.now() - new Date(pl.made) > 864e5; }).length],
+      ["Asked to close or withdraw", (ADM.reqs || []).filter(r => r.status === "pending").length]].map(([t, n]) => `<div class="k"><span>${t}</span><b>${n}</b></div>`).join("")}</div>
+    <p class="note">A pause, a stalled approval or a withdrawal during a market drop is the moment to reach out. Staying invested is most of what makes this worth it for them.</p>
     <h3>Sign-ups per week</h3><div class="row" style="align-items:flex-end;gap:6px;height:70px">${weeks.map(([i, n]) => `<div title="${n} sign-up(s)" style="flex:1;background:var(--cy);opacity:${n ? 0.85 : 0.2};height:${Math.max(4, n / wmax * 64)}px;border-radius:4px 4px 0 0"></div>`).join("")}</div><p class="note">Last 8 weeks, oldest on the left.</p>`);
   // access review
   const A = ov.access;
   set("ova", A === null ? "needs setup" : `${A.length} staff${A.some(a => !a.two_step) ? ", some without two-step" : ""}`, A === null ? ovNeedsSql() : `<table><thead><tr><th>Who</th><th>Role</th><th>Two-step</th><th>Last sign-in</th></tr></thead><tbody>${A.map(a => `<tr><td style="font-size:13.5px;overflow-wrap:anywhere">${esc(a.email)}</td><td>${esc(a.role)}</td><td>${a.two_step ? '<span class="pos">on</span>' : '<b class="neg">off</b>'}</td><td class="dim" style="font-size:13px">${esc(ago(a.last_sign_in))}</td></tr>`).join("")}</tbody></table>
-    <p class="note">Check this monthly. Remove anyone who no longer needs staff access (More tools, Team). Everyone on staff must use two-step sign-in.</p>`);
+    <p class="note">Check this monthly. Remove anyone who no longer needs staff access (Tools tab, Team). Everyone on staff must use two-step sign-in.</p>`);
   // records export
   if (!$("#xgo")) set("ovx", "download", `<p class="dim" style="font-size:14px">Everything a regulator could ask for, for a date range: clients and their signed agreements, plans, changes, trades, invoices, requests, complaints, reviews, emails and the audit log. Keep the file somewhere safe: it has personal information.</p>
     <div class="grid2"><div><label class="f" for="xfrom">From</label><input id="xfrom" type="date" value="${new Date().getFullYear()}-01-01"></div><div><label class="f" for="xto">To</label><input id="xto" type="date" value="${today()}"></div></div>
@@ -2215,7 +2277,7 @@ function renderOversight() {
   const nextDow = dow => { const d = new Date(); d.setDate(d.getDate() + ((dow - d.getDay() + 7) % 7)); return d; };
   const qEnd = (() => { const d = new Date(), q = Math.floor(d.getMonth() / 3); return new Date(d.getFullYear(), q * 3 + 3, 0); })();
   const nextMonth1 = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 1); })();
-  const jan = new Date(new Date().getFullYear() + 1, 0, 15), short = d => d.toLocaleDateString([], {weekday: "short", month: "short", day: "numeric"});
+  const jan = (() => { const n = new Date(), j = new Date(n.getFullYear(), 0, 15); return n <= j ? j : new Date(n.getFullYear() + 1, 0, 15); })(), short = d => d.toLocaleDateString([], {weekday: "short", month: "short", day: "numeric"});
   const cal = [["Every weekday", "Trade review and exceptions (this page)", "Now"], ["Every Monday", "Pick the week's work together", short(nextDow(1))], ["Every Friday", "Publish the release notes", short(nextDow(5))],
     ["Monthly, the 1st", "Access review; check the GitHub tokens and the Claude key haven't expired", short(nextMonth1)],
     ["Each quarter end", "Review invoices before anything is charged (once real)", short(qEnd)],
@@ -2227,10 +2289,11 @@ async function exportRecords() {
   // the database dates things in UTC, a few hours ahead of California, so the last day runs one day long to catch evening records
   const toUtc = new Date(new Date(to + "T12:00Z").getTime() + 864e5).toISOString().slice(0, 10), inR = t => { const d = String(t || "").slice(0, 10); return d >= from && d <= toUtc; };
   $("#xgo").disabled = true;
-  const [AU, RQ, EM, CM] = await Promise.all([DB.from("audit").select("at, actor_email, action, target, detail").order("id", {ascending: false}).limit(10000),
+  const [AU, RQ, EM, CM, NT] = await Promise.all([DB.from("audit").select("at, actor_email, action, target, detail").order("id", {ascending: false}).limit(10000),
     DB.from("requests").select("id, user_id, kind, amount, note, status, created_at").order("id", {ascending: false}).limit(5000),
     DB.from("email_log").select("sent_at, client, to_email, kind, subject, ok, error").order("id", {ascending: false}).limit(10000),
-    DB.from("commands").select("id, portfolio_id, action, value, status, result, requested_email, requested_at").order("id", {ascending: false}).limit(5000)]);
+    DB.from("commands").select("id, portfolio_id, action, value, status, result, requested_email, requested_at").order("id", {ascending: false}).limit(5000),
+    DB.from("client_notes").select("at, client, author_email, note").order("id", {ascending: false}).limit(10000)]);
   $("#xgo").disabled = false;
   const clients = (ADM.people || []).filter(p => p.role === "client").map(p => { const d = ADM.cdata[p.id] || {};
     return {email: p.email, name: p.full_name, joined: p.created_at, state: (d.profile || {}).state, agreements: d.agreed || null, plan: d.plan || null, settings: d.settings || null,
@@ -2240,7 +2303,8 @@ async function exportRecords() {
     invoices: ADM.ports.flatMap(p => ((p.snapshot && p.snapshot.billing && p.snapshot.billing.invoices) || []).map(i => Object.assign({who: portName(p)}, i))).filter(i => inR(i.end || i.start)),
     requests: (RQ.data || []).filter(r => inR(r.created_at)), commands: (CM.data || []).filter(c => inR(c.requested_at)),
     complaints: (ADM.ov.complaints || []).filter(c => inR(c.received_on) || inR(c.closed_on)), reviews: (ADM.ov.reviews || []).filter(r => inR(r.day)),
-    emails: (EM.data || []).filter(m => inR(m.sent_at)), audit: (AU.data || []).filter(a => inR(a.at))};
+    emails: (EM.data || []).filter(m => inR(m.sent_at)), audit: (AU.data || []).filter(a => inR(a.at)),
+    notes: NT && !NT.error ? (NT.data || []).filter(n => inR(n.at)).map(n => Object.assign({}, n, {client: personName(n.client) || n.client})) : "not turned on (bot/supabase_records.sql)"};
   const url = URL.createObjectURL(new Blob([JSON.stringify(rec, null, 1)], {type: "application/json"})), a = document.createElement("a");
   a.href = url; a.download = `ballastline-records-${from}-to-${to}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   toast(`Downloaded: ${clients.length} clients, ${rec.trades.length} trades, ${rec.audit.length} audit entries.`);
@@ -2253,14 +2317,29 @@ function profitOf(pt) {
   return {eq, put, gain: eq - put, pct: (eq - put) / put * 100, since: (s.start || {}).date || null};
 }
 const gainTxt = g => `<span class="${g.gain >= 0 ? "pos" : "neg"}">${g.gain >= 0 ? "+" : "−"}${usd(Math.abs(g.gain))} (${g.gain >= 0 ? "+" : "−"}${Math.abs(g.pct).toFixed(1)}%)</span>`;
+/* which group a person falls in for the filter chips on Admin, Clients */
+function clientGroup(p) {
+  if (p.role !== "client") return ["staff"];
+  const d = ADM.cdata[p.id] || {}, pt = portOf(p.id), pl = pt && pt.snapshot && pt.snapshot.plan, g = [];
+  g.push(d.funded && pt ? "active" : "setup");
+  if (pl && pl.status === "pending approval") g.push("waiting");
+  if (clientIssues(d, pt).some(x => x[0] === "bad")) g.push("look");
+  return g;
+}
+const CFILTERS = [["all", "Everyone"], ["active", "Active"], ["setup", "Setting up"], ["waiting", "Waiting on them"], ["look", "Needs a look"], ["staff", "Staff"]];
 function renderClients() {
-  const q = (($("#cq") || {}).value || "").toLowerCase(), list = ADM.people.filter(p => !q || (p.email + " " + (p.full_name || "")).toLowerCase().includes(q));
+  ADM.cf = ADM.cf || "all";
+  const q = (($("#cq") || {}).value || "").toLowerCase(), base = ADM.people.filter(p => !q || (p.email + " " + (p.full_name || "")).toLowerCase().includes(q));
+  const list = base.filter(p => ADM.cf === "all" || clientGroup(p).includes(ADM.cf));
+  if ($("#cf")) { $("#cf").innerHTML = CFILTERS.map(([k, t]) => { const n = k === "all" ? base.length : base.filter(p => clientGroup(p).includes(k)).length;
+      return n || k === "all" || k === ADM.cf ? `<button type="button" data-cfk="${k}" aria-pressed="${ADM.cf === k}">${t} <span>${n}</span></button>` : ""; }).join("");
+    document.querySelectorAll("[data-cfk]").forEach(b => b.onclick = () => { ADM.cf = b.dataset.cfk; renderClients(); }); }
   $("#clients").innerHTML = list.length ? list.map(p => { const d = ADM.cdata[p.id] || {}, m = d.plan && d.plan.mix, pt = portOf(p.id), pl = pt && pt.snapshot && pt.snapshot.plan;
       return `<button type="button" data-cl="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:${ADM.client === p.id ? "rgba(59,227,212,.08)" : "transparent"};border:0;border-top:1px solid var(--line);color:inherit;padding:11px 4px;cursor:pointer;font:inherit">
         <div class="row" style="justify-content:space-between"><b>${esc(p.full_name || p.email)}</b><span>${p.role === "client" && clientIssues(d, pt).some(x => x[0] === "bad") ? '<span class="tag" style="color:var(--hot)">needs a look</span> ' : ""}<span class="tag ${p.role === "client" ? "" : "ok"}">${esc(p.role)}</span></span></div>
         <div class="dim" style="font-size:13px;overflow-wrap:anywhere">${esc(p.email)}</div>
-        <div class="dim" style="font-size:13px">${m ? pctNum(m.stocks) + "% stocks" : "no plan yet"} · ${d.funded ? "funded" : "not funded"}${pl ? " · " + usd(pl.equity || 0) : ""}${profitOf(pt) ? " · " + gainTxt(profitOf(pt)) : ""}${d.settings && d.settings.paused ? " · paused" : ""}${pl && pl.status === "pending approval" ? ' · <span style="color:var(--amber)">waiting on them</span>' : ""}</div></button>`; }).join("") : `<p class="dim">${q ? "No match." : "No one yet."}</p>`;
-  document.querySelectorAll("[data-cl]").forEach(b => b.onclick = () => { ADM.client = ADM.client === b.dataset.cl ? null : b.dataset.cl; renderClients(); clientDetail(ADM.client); });
+        <div class="dim" style="font-size:13px">${m ? pctNum(m.stocks) + "% stocks" : "no plan yet"} · ${d.funded ? "funded" : "not funded"}${pl ? " · " + usd(pl.equity || 0) : ""}${profitOf(pt) ? " · " + gainTxt(profitOf(pt)) : ""}${d.settings && d.settings.paused ? " · paused" : ""}${pl && pl.status === "pending approval" ? ' · <span style="color:var(--amber)">waiting on them</span>' : ""}</div>${(ADM.cupd || {})[p.id] ? `<div class="dim" style="font-size:12.5px">last change ${esc(ago(ADM.cupd[p.id]))}</div>` : ""}</button>`; }).join("") : `<p class="dim">${q ? "No match." : ADM.cf !== "all" ? "No one in this group." : "No one yet."}</p>`;
+  document.querySelectorAll("[data-cl]").forEach(b => b.onclick = () => { if (ADM.client === b.dataset.cl) { ADM.client = null; renderClients(); clientDetail(null); } else openClient(b.dataset.cl); });
 }
 const ANS = {born: "Born", retire: "Retire at", goal: "Goal", amount: "Starting amount", monthly: "Adds monthly", target: "Target", lump: "Big withdrawal", share: "Share of savings", pension: "Pension / Social Security", emergency: "Emergency fund", debt: "High-interest debt", income: "Income", drop: "In a 30% drop", past: "In 2020/2022", swing: "Prefers", experience: "Experience", account: "Account"};
 /* what an admin should look at for one client: each item is [level, title, detail] */
@@ -2300,8 +2379,8 @@ function portfolioDetail(s) {
       ${log.length ? `<pre class="mono" style="font-size:12px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;margin-top:8px">${log.map(esc).join("\n")}</pre>` : ""}</details>`;
 }
 function clientDetail(uid) {
-  const box = $("#cdetail"); if (!uid) { box.hidden = true; return; }
-  const p = ADM.people.find(x => x.id === uid); if (!p) { box.hidden = true; return; }
+  const box = $("#cdetail"), pick = $("#cpick"); if (pick) pick.hidden = !!uid; if (!uid) { box.hidden = true; return; }
+  const p = ADM.people.find(x => x.id === uid); if (!p) { box.hidden = true; if (pick) pick.hidden = false; return; }
   const d = ADM.cdata[uid] || {}, q = d.quiz || {}, m = d.plan && d.plan.mix, pt = portOf(uid), s = pt && pt.snapshot || {}, pl = s.plan || {}, S = d.settings || {};
   const money = k => ["amount", "monthly", "target"].includes(k) ? usd(+q[k] || 0) : esc(q[k]);
   const al = ADM.alerts.filter(a => a.client === uid).slice(0, 5), sm = "min-height:36px;padding:0 12px;font-size:13px";
@@ -2310,15 +2389,32 @@ function clientDetail(uid) {
     <p class="dim" style="font-size:13.5px;overflow-wrap:anywhere">${esc(p.email)} · ${esc((d.profile || {}).state || "")} · joined ${esc(new Date(p.created_at).toLocaleDateString())}</p>
     <div class="grid2">${[["Practice value", pl.equity ? usd(pl.equity) : "–"], ["Plan", m ? `${pctNum(m.stocks)}% stocks` : "–"], ["Control", esc(S.control || "approve") + (S.paused ? " (paused)" : "")], ["Today", esc(pl.status || (pt ? "clear" : "being set up"))]].map(([a, b]) => `<div class="k"><span>${a}</span><b style="font-size:16px">${b}</b></div>`).join("")}</div>
     ${(() => { const iss = clientIssues(d, pt); return `<h3>Things to check</h3>${iss.length ? `<div class="list">${iss.map(([lv, t, x]) => `<div style="padding:6px 0;border-top:1px solid var(--line)"><span class="tag ${lv === "bad" ? "" : lv === "info" ? "ok" : "wait"}" style="${lv === "bad" ? "color:var(--hot)" : ""}">${lv === "bad" ? "problem" : lv === "info" ? "note" : "check"}</span> <b>${esc(t)}</b><div class="dim" style="font-size:13px">${esc(x)}</div></div>`).join("")}</div>` : `<p class="dim">Nothing looks wrong.</p>`}`; })()}
+    <h3>Private notes</h3><div id="cnotes"><p class="dim">Loading…</p></div>
     ${m ? `<div style="margin-top:10px">${stripHtml(m)}</div>${d.plan.limiter ? `<p class="note">Why: ${esc(d.plan.limiter)}</p>` : ""}` : ""}
     ${pt ? portfolioDetail(s) : ""}
     ${Object.keys(q).length ? `<details><summary>Their answers</summary><table><tbody>${Object.keys(ANS).filter(k => q[k] != null && q[k] !== "").map(k => `<tr><td class="dim">${ANS[k]}</td><td>${money(k)}</td></tr>`).join("")}</tbody></table></details>` : ""}
     ${al.length ? `<h3>Their recent updates</h3>${alertRows(al, 5)}` : ""}
     ${(d.history || []).length ? `<details><summary>Their changes (${d.history.length})</summary><table><tbody>${d.history.slice(0, 15).map(h => `<tr><td class="dim" style="white-space:nowrap">${esc(new Date(h.at).toLocaleDateString())}</td><td>${esc(h.what)}</td></tr>`).join("")}</tbody></table></details>` : ""}
     ${pt ? `<div class="row" style="margin-top:12px"><button class="btn go" id="chistb" style="${sm}">Every move</button><button class="btn alt" id="cgo" style="${sm}">Open in controls</button></div><div id="chist"></div>` : ""}`;
+  clientNotes(uid);
   if ($("#chistb")) $("#chistb").onclick = () => clientHistory(uid);
   $("#cclose").onclick = () => { ADM.client = null; renderClients(); clientDetail(null); };
-  if ($("#cgo")) $("#cgo").onclick = () => { ADM.sel = pt.id; adminData(true); $("#ctl").scrollIntoView({behavior: "smooth"}); };
+  if ($("#cgo")) $("#cgo").onclick = () => { ADM.sel = pt.id; atab("bots"); adminData(true); $("#ctl").scrollIntoView({behavior: "smooth"}); };
+}
+/* Staff notes on one client (calls, emails, promises made). Only staff can see them; they can't be edited or deleted, so the record stays true. */
+async function clientNotes(uid) {
+  const box = $("#cnotes"); if (!box) return;
+  const {data, error} = await DB.from("client_notes").select("id, at, author_email, note").eq("client", uid).order("id", {ascending: false}).limit(200);
+  if (ADM.client !== uid || !$("#cnotes")) return;
+  if (error) { box.innerHTML = `<p class="msg warn" style="font-size:13.5px">Run <b>bot/supabase_records.sql</b> in Supabase (SQL Editor) to turn on notes.<br><span class="dim" style="font-size:12.5px">Database said: ${esc(error.message)}</span></p>`; return; }
+  const sm = "min-height:36px;padding:0 12px;font-size:13px";
+  box.innerHTML = `${(data || []).length ? data.map(n => `<div style="padding:8px 0;border-top:1px solid var(--line)"><div style="font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.note)}</div>
+      <div class="dim" style="font-size:12.5px">${esc(n.author_email || "staff")} · ${esc(new Date(n.at).toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"}))}</div></div>`).join("") : `<p class="dim" style="font-size:14px">No notes yet. Write down calls, emails and anything you told them.</p>`}
+    <label class="f" for="cnt">Add a note <span class="dim">(only staff see it; it can't be edited later)</span></label><textarea id="cnt" rows="2" maxlength="4000" style="width:100%"></textarea>
+    <button class="btn alt" id="cnadd" style="${sm};margin-top:6px">Save note</button>`;
+  $("#cnadd").onclick = async () => { const note = $("#cnt").value.trim(); if (!note) { toast("Write the note first."); return; }
+    const {error} = await DB.from("client_notes").insert({client: uid, note}); if (error) { toast(error.message); return; }
+    toast("Note saved."); clientNotes(uid); };
 }
 /* Every move for one client: their starting portfolio, then every trade, deposit, withdrawal, approval and change, oldest first */
 async function clientHistory(uid) {

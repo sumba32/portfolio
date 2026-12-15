@@ -8,7 +8,7 @@ browser too).
 - **App side (done, `index.html` + `sw.js`):** the on/off switch in Settings → Notifications, the choice of kinds, a
   test notification, the "Add to your home screen" guide (`#install`, linked from Settings and Help), and the code
   that shows a notification and opens the right screen when it's tapped.
-- **Bot side (done, `bot/portfolio_bot/push.py`):** sends them after each run, using the list and wording below; removes phones that unsubscribed; Admin → More tools → "Send a test notification to my phone".
+- **Bot side (done, `bot/portfolio_bot/push.py`):** sends them after each run, using the list and wording below; removes phones that unsubscribed; Admin → Bots → Test clients → "Send a test notification to my phone".
 - **Owners:** make the sending key pair (see the end). Done Dec 14, 2026: the public half is in `CFG.pushKey`.
 
 ## The rules
@@ -28,7 +28,7 @@ setting is `false`**. Send only to clients who have at least one device in `sett
 | `pushStatement` | When the monthly statement is emailed (`send_emails`) | Your {Month} statement is ready | Your account record for {Month} is in Documents. | `#documents` | `statement` |
 | `pushMilestones` | The client's first trades are placed (once) | Your practice account is invested | Your bot placed its first trades on your plan. | `#activity` | `milestone` |
 | `pushMilestones` | One year after the plan was made or last checked (`checkin`, else `plan.made`), once | Time for your yearly check-in | Has anything changed? It takes a minute. | `#home` | `milestone` |
-| `pushNews` | An owner sends it: Admin → More tools → Message every client (at most one a day; no dollar amounts or percentages) | The owner's title | The owner's message (up to 140 characters) | `#home` | `news` |
+| `pushNews` | An owner sends it: Admin → Tools → Talk to clients (at most one a day; no dollar amounts or percentages) | The owner's title | The owner's message (up to 140 characters) | `#home` | `news` |
 
 The weekly summary stays email-and-app only (no notification), to keep things quiet.
 

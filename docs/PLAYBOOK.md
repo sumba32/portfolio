@@ -51,7 +51,7 @@ You ask, the AI builds, a robot checks, it goes live. You don't click anything.
 - [ ] With Ethan: paste his `@claude` key into **Settings** → **Secrets and variables** → **Actions** as `CLAUDE_CODE_OAUTH_TOKEN`.
 - [ ] Codex: chatgpt.com/codex → **Settings** → **Code review** → on for portfolio → **Automatic reviews** on.
 - [ ] Phone: GitHub app + ntfy app. Add the ntfy topic as secret `PORTFOLIO_NTFY_TOPIC`.
-- [ ] In the Ballastline app: make Ethan an admin (**Admin** → **More tools** → **Team**).
+- [ ] In the Ballastline app: make Ethan an admin (**Admin** → **Tools** → **Team**).
 - [ ] Calendar reminders for when the 2 GitHub tokens expire.
 
 ## Ethan's projects
