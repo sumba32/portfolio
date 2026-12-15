@@ -16,7 +16,8 @@ open_policies as (     -- a rule that lets everyone through
   select 'RULE THAT ALLOWS EVERYONE' as problem, schemaname || '.' || tablename || ': "' || policyname || '"' as item,
          'Make sure this table is meant to be readable by everyone' as fix
   from pg_policies
-  where schemaname = 'public' and (qual = 'true' or with_check = 'true') and ('public' = any(roles) or 'anon' = any(roles))),
+  where schemaname = 'public' and (qual = 'true' or with_check = 'true') and ('public' = any(roles) or 'anon' = any(roles))
+    and not (tablename = 'waitlist' and cmd = 'INSERT')),  -- joining the waitlist is meant to be open to everyone
 definer_no_path as (   -- a powerful function that could be tricked into running someone else's code
   select 'POWERFUL FUNCTION WITHOUT A FIXED SEARCH PATH' as problem, n.nspname || '.' || p.proname as item,
          'Add: set search_path = public  (to the function definition)' as fix
