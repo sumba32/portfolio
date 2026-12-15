@@ -20,6 +20,7 @@ async def main():
         accept_dialog = lambda d: asyncio.ensure_future(d.accept())
         pg.on("dialog", accept_dialog)
         await pg.route("**/vendor/supabase-2.119.2.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
+        await pg.route("**/auth/v1/settings", lambda r: r.fulfill(body=json.dumps({"external": {"google": True, "apple": False, "email": True}}), content_type="application/json"))
         await pg.goto(B, wait_until="networkidle"); await pg.wait_for_timeout(900)
         assert await pg.evaluate("""async () => {
             const html = await (await fetch(location.pathname)).text();
@@ -86,6 +87,16 @@ async def main():
         await pg.click("#appearance")
         # --- owner signs up, two-step, admin
         assert await pg.locator("text=See my plan").count(), "welcome should offer the plan preview"
+        # --- sign in with Google: only switched-on providers show; coming back with an error says what to do
+        await pg.goto(B+"#signin"); await pg.wait_for_selector("[data-oauth=google]")
+        assert await pg.locator("[data-oauth]").count() == 1, "only Google is switched on, so only Google should show"
+        assert "Sign in with Google" in await pg.inner_text("#oauthbox")
+        await pg.click("[data-oauth=google]"); await pg.wait_for_timeout(200)
+        assert await pg.evaluate("window.__mockDB().lastOAuth.provider") == "google"
+        await pg.goto(B+"#error=server_error&error_description=Database+error+saving+new+user"); await pg.wait_for_timeout(900)
+        assert "invite code" in await pg.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' ')"), "a blocked Google sign-up should explain the invite code"
+        assert pg.url.endswith("#signup") and await pg.locator("[data-oauth=google]").count() == 1
+        await pg.screenshot(path=os.path.join(HERE, "phone_google_signup.png"))
         await pg.goto(B+"#signup"); await pg.wait_for_timeout(300)
         await pg.fill("#nm","Sam Owner"); await pg.fill("#em","owner@example.com"); await pg.fill("#st","California"); await pg.fill("#pw","correcthorse1")
         await pg.click("#go"); await pg.wait_for_timeout(600)
@@ -489,6 +500,18 @@ async def main():
         await pg.wait_for_url("**/#signin")
         await pg.wait_for_selector("#pw")
         assert await pg.evaluate("window.__mockDB().lastScope === 'global' && !window.__mockDB().session")
+        # --- someone who arrives through Google: no state yet, so the app asks before anything else
+        await pg.evaluate("""() => { const S = window.__mockDB(), u = {id: 'ug' + (S.seq++), email: 'gina@gmail.com', user_metadata: {full_name: 'Gina Google'}, app_metadata: {provider: 'google'}};
+          S.users.push(u); S.profiles.push({id: u.id, email: u.email, full_name: 'Gina Google', role: 'client', created_at: new Date().toISOString()});
+          S.session = {uid: u.id, aal: 'aal1'}; localStorage.setItem('MOCKDB', JSON.stringify(S)); }""")
+        await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(900)
+        assert "About you" in await pg.inner_text("main") and await pg.input_value("#nm") == "Gina Google", "a Google sign-up should be asked for their state first"
+        await pg.fill("#st", "Texas"); await pg.click("#f button[type=submit]"); await pg.wait_for_timeout(700)
+        assert "#quiz" in pg.url, "after the state they go on to the questions"
+        gd = await pg.evaluate("window.__mockDB().client_data.find(r => r.user_id.startsWith('ug')).data")
+        assert gd["profile"]["state"] == "Texas" and "google" in json.dumps(gd.get("history", [])), gd.get("history")
+        await pg.goto(B+"#settings"); await pg.wait_for_timeout(400)
+        await pg.evaluate("() => { const S = window.__mockDB(); S.session = null; localStorage.setItem('MOCKDB', JSON.stringify(S)); }"); await pg.reload(); await pg.wait_for_timeout(600)
         # --- waitlist (#49): signed out, a bad email is refused, a good one is saved once, a second try still says thanks
         await pg.goto(B+"#waitlist"); await pg.wait_for_timeout(500)
         await pg.fill("#wle", "not-an-email"); await pg.check("#wlok"); await pg.click("#wlf button[type=submit]"); await pg.wait_for_timeout(300)

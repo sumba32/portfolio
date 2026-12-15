@@ -117,6 +117,7 @@ const client = {
       const u = {id: "u" + (S.seq++), email, user_metadata: options.data}; S.users.push(u);
       S.profiles.push({id: u.id, email, full_name: options.data.full_name, role: email === "owner@example.com" ? "owner" : "client", created_at: new Date().toISOString()});
       S.session = {uid: u.id, aal: "aal1"}; persist(); return {data: {session: {user: u}, user: u}, error: null}; },
+    signInWithOAuth: async ({provider, options}) => { S.lastOAuth = {provider, redirectTo: options && options.redirectTo}; persist(); return {data: {provider, url: "about:blank"}, error: null}; },   // the real one leaves for Google
     signInWithPassword: async ({email}) => { const u = S.users.find(x => x.email === email); if (!u) return {error: {message: "Invalid login credentials"}}; S.session = {uid: u.id, aal: "aal1"}; persist(); listeners.forEach(f => f("SIGNED_IN")); return {data: {}, error: null}; },
     signOut: async options => { S.lastScope = options?.scope || "global"; S.session = null; persist(); return {error: null}; },
     resetPasswordForEmail: async () => ({error: null}), updateUser: async () => ({error: null}),
