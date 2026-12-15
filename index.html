@@ -78,7 +78,11 @@ th{font:500 11px var(--mono);color:var(--faint);border-top:0} .r{text-align:righ
 .steps{margin:6px 0 4px;padding-left:22px;font-size:15px;line-height:1.5} .steps li{margin:6px 0}
 .card.beta{border-color:var(--cy)}
 .lessons{display:grid;gap:12px;margin-top:12px} a.card.lesson{display:flex;gap:14px;align-items:flex-start;text-decoration:none;color:inherit;margin:0} .lesson .num{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--wash);color:var(--cy);font:700 15px var(--head)} .lesson b{display:block;font-size:16px} .lesson small{display:block;font-size:14px;color:var(--dim);margin-top:3px}
-.lbar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0 4px} .lbar span{display:block;height:100%;background:var(--cy)} .opt.right{border-color:var(--up)} .opt.wrong{border-color:var(--hot)} fieldset.fq{border:0;padding:0;margin:0 0 4px;min-width:0}
+.lbar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0 4px} .lbar span{display:block;height:100%;background:var(--cy)} .ring.sm{width:92px;height:92px;background:conic-gradient(var(--rc,var(--cy)) calc(var(--p)*1%),var(--line) 0)} .ring.sm>div{width:72px;height:72px} .ring.sm b{font-size:19px} .ring.sm span{font-size:10.5px;line-height:1.15}
+.card.milestone{border-color:var(--cy);animation:mspop .5s ease-out} .msbadge{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--cy);color:#fff;font:700 22px var(--head)} .mseye{margin:0;font:700 11px var(--head);letter-spacing:.12em;text-transform:uppercase;color:var(--cy)}
+@keyframes mspop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}} @media (prefers-reduced-motion:reduce){.card.milestone{animation:none}}
+.mslist{list-style:none;margin:8px 0 0;padding:0} .mslist li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);color:var(--dim);font-size:15px} .mslist li:first-child{border-top:0} .mslist li.done{color:var(--ink)} .mslist li>span{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;font-size:13px;font-weight:700} .mslist li.done>span{background:var(--cy);border-color:var(--cy);color:#fff} .mslist small{margin-left:auto;font-size:12.5px;color:var(--dim)}
+.opt.right{border-color:var(--up)} .opt.wrong{border-color:var(--hot)} fieldset.fq{border:0;padding:0;margin:0 0 4px;min-width:0}
 .scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px} .scale button{min-height:44px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);color:var(--ink);font:600 16px var(--head);cursor:pointer} .scale button[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:#fff}
 .msg{padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:rgba(59,227,212,.06);font-size:14px;margin:10px 0}
 .msg.warn{border-color:rgba(242,184,75,.45);background:rgba(242,184,75,.08)} .msg.bad{border-color:rgba(255,92,122,.45);background:rgba(255,92,122,.08)}
@@ -480,7 +484,6 @@ nav.tabs a:focus-visible{outline-offset:-3px}
 .nextAction{border-left:5px solid var(--cy)}
 .nextAction h2{margin:6px 0}
 .nextAction p{max-width:68ch;color:var(--dim)}
-.goalLabel{font-weight:750;color:var(--cy)}
 .costStat{background:var(--soft);padding:16px;min-width:0}
 .costStat b{font:780 clamp(19px,2vw,26px) var(--head);overflow-wrap:anywhere}
 .costStat span{font-weight:650;color:var(--dim)}
@@ -1024,8 +1027,8 @@ function goalCard(value) {
   const m = mixFor(q), years = m.toRetire; if (years <= 0) return "";
   const g = goalCheck(Object.assign({}, q, {amount: value}), m.stocks, years), prog = Math.max(0, Math.min(1, value / q.target));
   return `<div class="card"><h2>Your goal: ${usd(q.target)} by ${esc(q.retire)}</h2>
-    <p class="goalLabel">${Math.round(prog * 100)}% of goal</p><div class="strip" role="img" aria-label="${Math.round(prog * 100)}% of the way there"><span style="width:${prog * 100}%;background:var(--cy)"></span></div>
-    <p style="font-size:15px;margin:10px 0 0">${g.ok ? `<b class="pos">On track.</b> At this pace it grows to about ${usd(g.reach)}.` : `<b class="neg">A bit short</b> at this pace. Saving about ${usd(g.monthlyNeeded)} a month in total would get you there.`} <a href="#goals">Details</a></p></div>`;
+    <div class="row" style="gap:16px;flex-wrap:nowrap;align-items:center"><div class="ring sm" style="--p:${Math.min(100, prog * 100).toFixed(1)}" role="img" aria-label="${Math.floor(prog * 100)}% of the way to your goal"><div><b>${prog > 0 && prog < 0.01 ? "&lt;1" : Math.floor(prog * 100)}%</b><span>of your goal</span></div></div>
+    <p style="font-size:15px;margin:0">${g.ok ? `<b class="pos">On track.</b> At this pace it grows to about ${usd(g.reach)}.` : `<b class="neg">A bit short</b> at this pace. Saving about ${usd(g.monthlyNeeded)} a month in total would get you there.`} <a href="#goals">Details</a></p></div></div>`;
 }
 function alertRows(list, n) {
   const L = list.slice(0, n), col = {good: "var(--up)", warn: "var(--amber)", error: "var(--hot)", info: "var(--cy)"};
@@ -1138,6 +1141,7 @@ function home() {
       <p style="font-size:15px;margin:0">${CFG.mode === "demo" ? (p ? esc(p.status) : "") : nextStep(d)}</p>
       ${waiting ? `<a class="btn go" href="#approve" style="margin-top:12px">Review trades</a>` : ""}</div>` : ""}
     ${newIcon ? iconCard() : ""}
+    ${CFG.mode !== "demo" ? milestoneCard(trackMilestones(d)) + recapCard(d) : ""}
     ${betaCards()}
     ${crash ? crashCard(crash) : ""}
     ${checkin ? checkinCard() : ""}
@@ -1151,7 +1155,7 @@ function home() {
   if (showChart) chart(g);
   if ($("#iconok")) $("#iconok").onclick = () => { try { localStorage.setItem(ICON_KEY, String(ICON_V)); } catch (e) {} $("#iconcard").remove(); };
   if ($("#ck0")) $("#ck0").onclick = () => { ME.checkin = today(); logChange("Yearly check-in: nothing changed"); save(); toast("Thanks. We'll check in again next year."); home(); };
-  wireBeta(home);
+  wireBeta(home); wireMilestones(home);
   setTimeout(markSeen, 4000);
 }
 function activity() {
@@ -1165,6 +1169,7 @@ function goals() {
   const succ = L ? Math.round(L.success * 100) : null, mix = (ME.plan || {}).mix;
   $("#view").innerHTML = `<h1>Your plan</h1>
     ${mix ? `<div class="card"><h2>${pctNum(mix.stocks)}% stocks, ${pctNum(mix.Bonds)}% bonds</h2>${stripHtml(mix)}<p class="note">From your answers on ${esc(niceDate(ME.plan.made))}. <a href="#quiz/0">Retake the questions</a> if your life changes.</p></div>` : ""}
+    ${milestonesCard(d)}
     ${d && d.plan ? `<div class="card"><h2>Right now</h2>${stripHtml(Object.fromEntries(Object.keys(d.targets).map(c => [c, d.targets[c] + ((d.plan.drift || {})[c] || 0)])))}
       <p class="note">Markets move the mix a little every day. When any part drifts ${d.band} points from the plan, your bot rebalances it.</p>${pointsHelp(d.band)}</div>` : ""}
     ${whatIfCard()}
@@ -1592,6 +1597,93 @@ async function learn(id) {
   $("#ldone").onclick = () => {
     if (mine && !read[l.id]) { const m = ME.learn = ME.learn || {}; m.read = Object.assign({}, m.read, {[l.id]: today()}); save(); }
     location.hash = next ? "#learn/" + encodeURIComponent(next.id) : "#learn"; };
+}
+/* ======================================================= goals and milestones (issue #50)
+   Celebrate saving and sticking with the plan, never trading or short-term gains. Milestones are worked out from the
+   account each time Home or Plan opens; the first time one is reached, its date is saved in ME.milestones and Home
+   shows it once. The yearly recap leaves investment results out on purpose (statements have the numbers). */
+const MS_GOAL = [[25, "A quarter of the way to your goal"], [50, "Halfway to your goal"], [75, "Three quarters of the way to your goal"], [100, "You reached your goal"]];
+const startDay = d => String((ME.funded || {}).date || (((d && d.growth) || [])[0] || {}).date || "").slice(0, 10);
+const daysSince = s => s ? (Date.now() - new Date(s + "T12:00")) / 864e5 : 0;
+// [id, title, line, reached] in the order people usually reach them; the next unreached year is included as "next"
+function milestoneList(d) {
+  const S = ME.settings || {}, q = ME.quiz || {}, days = daysSince(startDay(d)), c = crashInfo(d);
+  const value = d && d.plan ? +d.plan.equity || 0 : d && d.last ? +d.last.equity || 0 : 0, put = d && d.last ? +d.last.deposits || 0 : 0, first = +(ME.funded || {}).amount || 0;
+  const prog = q.target > 0 ? value / q.target * 100 : 0, nread = Object.keys((ME.learn || {}).read || {}).length, nles = ((LEARN || {}).lessons || []).length || 4;
+  const L = [
+    ["funded", "You started", "Your practice account is set up. Starting is the hardest part.", !!ME.funded],
+    ["invested", "Invested on your plan", "Your bot made its first trades to match your mix.", !!(d && (d.trades || []).length)],
+    ["added", "You added more money", "Adding money regularly is the habit that matters most.", first > 0 && put > first + 1],
+    ["learned", "Finished the Learn lessons", "You know what your bot does and why.", nread >= nles],
+    ["months6", "6 months on your plan", "Half a year of letting your plan do its job.", days >= 182],
+    ["steady", "Stuck with your plan through a drop", "Markets fell 10% or more and you stayed invested. Staying put is one of the hardest things in investing.", !!(c && c.market <= -0.10 && !S.paused)],
+  ];
+  if (q.target > 0) MS_GOAL.forEach(([p, t]) => L.push(["goal" + p, t, p === 100 ? "If your goal has changed, retake the questions to set a new one." : "Keep going: steady saving does most of the work.", prog >= p]));
+  L.push(["checkin", "Checked in on your plan", "You made sure your plan still fits your life.", !!ME.checkin]);
+  for (let y = 1; y <= 40; y++) { const ok = days >= y * 365.25; L.push(["year" + y, y === 1 ? "1 year invested" : y + " years invested", y === 1 ? "A full year on your plan." : `${y} years on your plan.`, ok]); if (!ok) break; }
+  return L;
+}
+// when a milestone actually happened, where the account knows it (otherwise the day it's first seen)
+function milestoneDay(id, d) {
+  const start = startDay(d), plus = n => { const t = new Date(start + "T12:00"); t.setDate(t.getDate() + Math.ceil(n)); return t.toISOString().slice(0, 10); };
+  const tr = ((d && d.trades) || []).map(t => String(t.time || "").slice(0, 10)).filter(Boolean).sort(), reads = Object.values((ME.learn || {}).read || {}).sort();
+  const day = id === "funded" ? (ME.funded || {}).date : id === "invested" ? tr[0] : id === "checkin" ? ME.checkin : id === "learned" ? reads[reads.length - 1]
+    : id === "months6" && start ? plus(182) : /^year\d+$/.test(id) && start ? plus(+id.slice(4) * 365.25) : "";
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(day || "")) && day <= today() ? day : today();
+}
+function trackMilestones(d) {
+  if (CFG.mode === "demo" || !ME.plan || (DB && !USER)) return [];
+  const M = ME.milestones = ME.milestones || {}, list = milestoneList(d), fresh = !Object.keys(M).length;
+  const now = list.filter(([id, , , ok]) => ok && !M[id]);
+  // the very first time (an account that already had some): record them all, but only celebrate the latest one
+  now.forEach(([id], i) => { M[id] = {at: milestoneDay(id, d), seen: fresh && i < now.length - 1}; });
+  if (now.length) save();
+  return list;
+}
+function milestoneCard(list) {
+  const M = ME.milestones || {}, m = list.filter(([id, , , ok]) => ok && M[id] && !M[id].seen).pop();
+  return m ? `<div class="card milestone" id="mscard"><div class="row" style="gap:14px;flex-wrap:nowrap;align-items:center"><span class="msbadge" aria-hidden="true">✓</span>
+    <div><p class="mseye">Milestone</p><h2 style="margin:2px 0 4px">${esc(m[1])}</h2><p style="margin:0;font-size:15px">${esc(m[2])}</p></div></div>
+    <div class="row" style="margin-top:12px"><button class="btn go" id="msok" type="button">Nice</button><a class="btn alt" href="#goals">All milestones</a></div></div>` : "";
+}
+function wireMilestones(again) {
+  if ($("#msok")) $("#msok").onclick = () => { Object.values(ME.milestones || {}).forEach(v => v.seen = true); save(); again(); };
+  if ($("#rcno")) $("#rcno").onclick = () => { ME.recapSeen = recapYear(); save(); again(); };
+}
+function milestonesCard(d) {
+  const list = trackMilestones(d); if (!list.length) return "";
+  const M = ME.milestones || {}, done = list.filter(x => x[3]), next = list.filter(x => !x[3]).slice(0, 3), y = recapYear();
+  return `<div class="card"><h2>Milestones</h2><p class="dim" style="font-size:14px;margin-top:-4px">For saving and sticking with your plan.</p>
+    <ul class="mslist">${done.map(([id, t]) => `<li class="done"><span aria-hidden="true">✓</span><b>${esc(t)}</b><small>${esc(niceDate((M[id] || {}).at))}</small></li>`).join("")}${next.map(([, t]) => `<li><span aria-hidden="true"></span>${esc(t)}<small>Next</small></li>`).join("")}</ul>
+    ${y && recapData(d, y) ? `<p class="note" style="margin-bottom:0"><a href="#recap/${y}">Your ${y} with Ballastline</a></p>` : ""}</div>`;
+}
+// the recap shows from Dec 15 (this year) through January (last year)
+function recapYear() { const t = new Date(); return t.getMonth() === 11 && t.getDate() >= 15 ? t.getFullYear() : t.getMonth() === 0 ? t.getFullYear() - 1 : null; }
+function recapData(d, y) {
+  const start = startDay(d); if (!d || !start || start > `${y}-10-31`) return null;   // at least two months in that year
+  const inY = s => String(s || "").slice(0, 4) === String(y), trades = (d.trades || []).filter(t => inY(t.time));
+  const kept = new Set(trades.filter(t => /^(Rebalance|Invest cash)/.test(t.reason || "")).map(t => String(t.time).slice(0, 10))).size;
+  const from = new Date(Math.max(new Date(start + "T12:00"), new Date(`${y}-01-01T12:00`))), to = new Date(Math.min(Date.now(), new Date(`${y}-12-31T12:00`)));
+  const M = ME.milestones || {}, list = milestoneList(d);
+  return {months: Math.max(1, Math.round((to - from) / (864e5 * 30.44))), put: d.last ? +d.last.deposits || 0 : 0, kept, harvested: +d.harvested_total || 0,
+    ms: list.filter(([id]) => M[id] && inY(M[id].at)).map(x => x[1]), lessons: Object.values((ME.learn || {}).read || {}).filter(inY).length, checkin: inY(ME.checkin)};
+}
+function recapCard(d) {
+  const y = recapYear(); if (!y || ME.recapSeen === y || CFG.mode === "demo" || !recapData(d, y)) return "";
+  return `<div class="card milestone"><p class="mseye">${y} recap</p><h2 style="margin:2px 0 6px">Your ${y} with Ballastline</h2><p style="margin:0;font-size:15px">What you saved, how your plan stayed on track, and the milestones you reached.</p>
+    <div class="row" style="margin-top:12px"><a class="btn go" href="#recap/${y}">See your year</a><button class="btn alt" id="rcno" type="button">Later</button></div></div>`;
+}
+function recap(arg) {
+  const d = P(), y = +arg || recapYear() || new Date().getFullYear(), r = recapData(d, y);
+  if (!r) { $("#view").innerHTML = `<h1>Your year with Ballastline</h1><div class="card"><p style="margin:0">Your yearly recap shows up in mid-December, once your account has been open for a couple of months.</p></div>`; return; }
+  const tile = (t, v, s) => `<div class="card" style="margin:0"><p class="dim" style="font-size:13px;margin:0">${t}</p><b style="display:block;font:700 26px/1.2 var(--head);margin:4px 0">${v}</b><p class="dim" style="font-size:13px;margin:0">${s}</p></div>`;
+  $("#view").innerHTML = `<p class="dim" style="margin:0;font-size:14px"><a href="#goals">Plan</a> · Yearly recap</p><h1>Your ${y} with Ballastline</h1>
+    <p class="lede">The parts you control: saving, and sticking with your plan.</p>
+    <div class="grid2">${tile("On your plan", `${r.months} month${r.months === 1 ? "" : "s"}`, `in ${y}`)}${tile("Money you've put in", usd(r.put), "so far, in practice money")}
+      ${tile("Kept on plan", `${r.kept} time${r.kept === 1 ? "" : "s"}`, "your bot invested new cash or rebalanced")}${r.harvested > 0 ? tile("Losses used to lower taxes", usd(r.harvested), "so far, in practice money") : tile("Lessons read", String(r.lessons), `in ${y}`)}</div>
+    <div class="card" style="margin-top:14px"><h2>Milestones you reached</h2>${r.ms.length ? `<ul class="mslist">${r.ms.map(t => `<li class="done"><span aria-hidden="true">✓</span><b>${esc(t)}</b></li>`).join("")}</ul>` : `<p class="dim" style="margin:0">None this year. They're for saving and sticking with your plan.</p>`}</div>
+    <div class="card"><h2>Next year</h2><p style="margin:0">${r.checkin ? "You did your yearly check-in." : "Do your yearly check-in when Home asks, so your plan keeps fitting your life."} Keep adding money when you can, and let your plan do its job.</p></div>
+    <p class="note">This recap leaves out gains and losses on purpose: they change with the market, and what you control is saving and sticking with your plan. Your monthly statements in Documents have the numbers.</p>`;
 }
 function help() {
   const QA = [
@@ -2230,12 +2322,12 @@ function siteFooter() {
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
-const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id)};
+const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id), recap: y => recap(y)};
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 function route() {
   let h = location.hash.slice(1); if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn"];
+  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap"];
   const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
@@ -2243,14 +2335,14 @@ function route() {
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
   else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn") r = st;     // clients finish onboarding first
   $("#tabs").hidden = !inApp.includes(r) || (DB && !USER);
-  if (inApp.includes(r) && !(DB && !USER)) tabs({billing: "settings", help: "settings", status: "settings", install: "settings", feedback: "settings", approve: "home"}[r] || r);
+  if (inApp.includes(r) && !(DB && !USER)) tabs({billing: "settings", help: "settings", status: "settings", install: "settings", feedback: "settings", recap: "goals", approve: "home"}[r] || r);
   $("#who").textContent = ME.profile && ME.profile.name ? ME.profile.name.split(" ")[0] : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
   Promise.resolve((ROUTES[r] || welcome)(arg)).then(() => {
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
-  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
+  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
