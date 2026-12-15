@@ -294,6 +294,13 @@ async def main():
         await pg.click('#smcard [data-step="50"]'); await pg.wait_for_timeout(150)
         smtxt = await pg.inner_text("#smout")
         assert f"${int(mo0) + 50:,}" in smtxt and "Next year" in smtxt and "If you take every raise" in smtxt, "the card should show next year's amount and what it could add: " + smtxt[:200]
+        # buttons keep their full size (a 24px tap-target floor once shrank every button), and the picked choice is readable
+        hs = await pg.evaluate("[...document.querySelectorAll('#view .btn')].filter(b => b.offsetParent).map(b => Math.round(b.getBoundingClientRect().height))")
+        assert hs and min(hs) >= 44, f"buttons should be at least 44px tall, got {sorted(hs)[:5]}"
+        ratio = await pg.evaluate("""() => { const b = document.querySelector('#smcard [aria-pressed=true]'), cs = getComputedStyle(b);
+            const c = s => s.match(/\\d+(\\.\\d+)?/g).slice(0, 3).map(Number), L = a => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(a[0]) + .7152 * f(a[1]) + .0722 * f(a[2]); };
+            const x = L(c(cs.color)), y = L(c(cs.backgroundColor)); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }""")
+        assert ratio >= 4.5, f"the picked choice's text should be readable (4.5:1), got {ratio:.2f}"
         await pg.click("#smsave"); await pg.wait_for_timeout(400)
         sm = await pg.evaluate("(window.__mockDB().client_data.find(r => r.data && r.data.settings && r.data.settings.saveMore) || {data: {settings: {}}}).data.settings.saveMore")
         assert sm and sm["on"] and sm["step"] == 50 and sm["next"] > sm["since"], f"turning it on should save the raise and next year's date: {sm}"

@@ -890,7 +890,8 @@ body :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range]){b
 :root[data-theme=light] body :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range]){border-color:#67827d}
 body :is(input,textarea)::placeholder{color:var(--faint);opacity:1}
 body :is(input[type=checkbox],input[type=radio]){width:24px;height:24px;min-width:24px;flex-shrink:0}
-body :is(button,summary,a[href],input,textarea,select){min-width:24px;min-height:24px;scroll-margin-block:92px 112px}
+/* a floor, not a size: :where() has no specificity, so components' own larger sizes (buttons are 46px) still win */
+:where(button,summary,a[href],input,textarea,select){min-width:24px;min-height:24px;scroll-margin-block:92px 112px}
 body :is(button,summary,[tabindex],a[href],input,textarea,select):focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px var(--bg)}
 body nav.tabs a:focus-visible{outline:3px solid currentColor;outline-offset:-5px}
 body footer.site a{display:inline-flex;align-items:center;min-height:36px}
@@ -921,6 +922,9 @@ body footer.site a{display:inline-flex;align-items:center;min-height:36px}
 .smPath.anim>div:nth-child(2) i{animation-delay:.07s}.smPath.anim>div:nth-child(3) i{animation-delay:.14s}.smPath.anim>div:nth-child(4) i{animation-delay:.21s}
 @keyframes smrise{from{transform:scaleY(0)}}
 @media(prefers-reduced-motion:reduce){.smPath.anim i{animation:none}}
+/* fixes from the Dec 15 audit: the picked option in a row of choices uses the theme's paired action colors, so its
+   text stays readable in dark mode (white on mint was 1.7:1) */
+.scale button[aria-pressed=true]{background:var(--action);border-color:var(--action);color:var(--on-action)}
 </style>
 </head>
 <body>
