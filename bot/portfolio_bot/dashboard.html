@@ -14,7 +14,7 @@
 <script>
 function applyAppearance(theme) {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f3f7fb" : "#05090E";
+  document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f7f7f2" : "#0b1620";
 }
 let appearance = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
 try {
@@ -271,6 +271,24 @@ body:has(.tape[style*="none"]) .tabs{top:0}
 [data-theme=light] .term{background:var(--panel2);color:var(--ink)}
 [data-theme=light] .headline.attn{text-shadow:none}
 @media(max-width:560px){.top{gap:9px}.brand{margin-right:auto}.top #checked{order:5}.top .viewbtn{font-size:13px;min-height:42px}.top #themeSwitch{order:-1}.top .brand{order:-2}}
+@font-face{font-family:Figtree;src:url("../vendor/fonts/Figtree.ttf") format("truetype");font-style:normal;font-weight:300 900;font-display:swap}
+:root{--head:Figtree,system-ui,sans-serif;--bg:#0b1620;--panel:#142632;--panel2:#1c3643;--ink:#f2faf7;--cy:#58deb2;--dim:#c1d6df;--line:#365262;--well:#204f48;--track:#355465}
+:root[data-theme=light]{--bg:#f7f7f2;--panel:#fff;--panel2:#eff7f4;--ink:#14352e;--cy:#087453;--dim:#435e65;--line:#d5e5e1;--well:#def5e9;--track:#d8eae8}
+body,[data-theme=light] body{background:var(--bg);color:var(--ink);font-family:var(--head)}
+.brand{font:820 21px var(--head);letter-spacing:-.04em;color:var(--ink)}
+.brand .pulse{display:none}
+.brand::before{content:"";width:38px;height:38px;border-radius:10px;background:url("icon-192.png?v=1") center/cover}
+.summary,[data-theme=light] .summary{background:var(--panel);border-radius:20px}
+.summary .amt{font-weight:800;letter-spacing:-.045em}
+.summary .headline{border-color:var(--line)}
+.summary .wheel,.card,.kpi,.summary,[data-theme=light] :is(.card,.summary,.kpi,.wheel){box-shadow:none}
+.wheel span,.tabs,.tape{background:var(--panel);backdrop-filter:none}
+.tabs{border-radius:14px;padding:4px;gap:4px}
+.tabs button[aria-selected=true],.tabs button.active{background:var(--well);color:var(--cy);border-radius:10px}
+.tabs button,#themeSwitch,.top .viewbtn,.top .stop,.who button,#periods button{min-height:44px;font-family:var(--head);font-weight:700}
+body :focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+@media(max-width:560px){.summary{padding:18px}.top{align-items:center}.summary .allocation{gap:14px}.top .viewbtn{padding-inline:12px}.summary .amt{font-size:clamp(28px,8vw,40px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>

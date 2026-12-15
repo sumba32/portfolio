@@ -202,6 +202,10 @@ async def main():
         assert await pg.locator('a[href="#learn/crash"]').count() == 1, "the crash card should link to the crash lesson"
         await pg.screenshot(path=os.path.join(HERE, "phone_home_busy.png"), full_page=True)
         assert await pg.locator(".ring.sm").count() == 1, "the goal card should show a progress ring"
+        assert await pg.locator(".gmeter").count() == 1, "the goal card should show the on-track meter"
+        gtxt = await pg.inner_text(".gmeter >> xpath=ancestor::div[contains(@class,'card')][1]"); print("GOAL:", gtxt[:260].replace("\n"," | "))
+        assert ("On track." in gtxt) or ("more a month" in gtxt), "the goal card should say on track, or how much more to save"
+        await pg.locator(".gmeter >> xpath=ancestor::div[contains(@class,'card')][1]").screenshot(path=os.path.join(HERE, "goal_meter.png"))
         await pg.evaluate("""() => { const S = window.__mockDB(), port = S.portfolios.find(x => x.id === 'client_x'), r = S.client_data.find(x => x.user_id === port.client); r.data.funded.date = '2026-03-01'; localStorage.MOCKDB = JSON.stringify(S); }""")
         await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.goto(B+"#recap/2026"); await pg.wait_for_timeout(500)
