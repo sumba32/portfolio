@@ -896,6 +896,13 @@ body nav.tabs a:focus-visible{outline:3px solid currentColor;outline-offset:-5px
 body footer.site a{display:inline-flex;align-items:center;min-height:36px}
 @media(prefers-reduced-motion:reduce){html,body,body *{scroll-behavior:auto!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 @media(forced-colors:active){body :focus-visible{outline:3px solid Highlight!important}}
+.payRange{background:var(--soft);border:1px solid var(--line);border-radius:16px;margin:15px 0;padding:16px;font-variant-numeric:tabular-nums}
+.payRange .payStep{display:grid;grid-template-columns:minmax(72px,1fr) minmax(28px,1.4fr) minmax(60px,auto);gap:10px;align-items:center;margin:13px 0;font-size:14px}
+.payStep i{height:9px;border-radius:10px;background:var(--line);overflow:hidden}
+.payStep i:before{content:"";display:block;height:100%;width:var(--w);background:var(--cy);border-radius:inherit}
+.payStep:first-child i:before{background:var(--amber)}
+.payStep b{text-align:right;overflow-wrap:anywhere}
+@media(max-width:400px){.payRange .payStep{grid-template-columns:1fr 1fr;gap:4px}.payStep i{grid-area:2/1/3/3}}
 </style>
 </head>
 <body>
@@ -1680,6 +1687,7 @@ function goals() {
       <div><label class="f" for="pst">Starting month</label><input id="pst" type="text" placeholder="2040-07" value="${esc(pc.start || "")}"></div></div>
       <p class="note" id="prate" aria-live="polite"></p>
       <label class="check"><input type="checkbox" id="pflex" ${pc.flex || (pc.flex === undefined && !pc.on) ? "checked" : ""}> Flexible paycheck (recommended): once a year it can go up 10% after good years or down 10% after bad ones, never below 80% of what you start with</label>
+      <div id="payRange" class="payRange"></div>
       <p class="dim" style="font-size:13px;margin-top:4px">Why: in every 30-year stretch of US history since 1871, a flexible paycheck starting at 4.5% a year never ran out, and typically paid about 25% more than a fixed 4% one. Past results don't guarantee future ones.</p>
       <button class="btn go" id="psave" style="margin-top:12px">Save paycheck</button></div>
     <div class="card"><h2>Take money out</h2><p class="dim" style="font-size:14px">The bot sells what costs you the least tax and keeps your mix on target. With real accounts, money arrives in 2 to 3 business days. In the test version this is practice money: nothing is sent.</p>
@@ -1689,6 +1697,12 @@ function goals() {
   whatIfWire();
   const acctValue = (d && d.plan && +d.plan.equity) || +((ME.funded || {}).amount || 0);
   const rateNote = () => { const a = +$("#pamt").value || 0, r = acctValue > 0 ? a * 12 / acctValue * 100 : 0;
+    const range = $("#payRange"), sample = a > 0 && Number.isFinite(a) ? a : 1000;
+    range.hidden = !$("#pflex").checked;
+    range.innerHTML = `<strong>${sample === a ? "Your monthly example" : "Example with $1,000 a month"}</strong>
+      <div>${[["80% floor",80],["Down 10%",90],["Start",100],["Up 10%",110]].map(([label,n]) =>
+        `<div class="payStep"><span>${label}</span><i aria-hidden="true" style="--w:${100*n/110}%"></i><b>${(sample*(n/100)).toLocaleString("en-US",{style:"currency",currency:"USD",minimumFractionDigits:0,maximumFractionDigits:2})}</b></div>`).join("")}</div>
+      <p class="note">Each year the current amount can change by 10%. The floor is based on your starting amount. The highest example isn’t a cap. Practice money only.</p>`;
     $("#prate").textContent = !a || !acctValue ? "" : `That's ${r.toFixed(1)}% of your account a year. ${r > 5.5 ? "That's high: research suggests starting around 4% (or 4.5% with a flexible paycheck) so the money lasts 30 years." : r > 4.6 && !$("#pflex").checked ? "A fixed paycheck this size may not last 30 years; a flexible one, or about 4%, is safer." : "That's in the range research considers sustainable for a 30-year retirement."}`; };
   $("#pamt").oninput = rateNote; $("#pflex").onchange = rateNote; rateNote();
   $("#psave").onclick = () => { const s = ME.settings = ME.settings || {}; const ym = /^(\d{4})-(\d{2})$/.exec($("#pst").value.trim());   // only a real "YYYY-MM" is kept, rebuilt from numbers
