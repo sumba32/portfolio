@@ -835,6 +835,18 @@ dialog.stay.shut::backdrop{animation:fadeout .2s ease-in forwards}
 .ledger td button{width:100%;min-height:44px!important}
 .ledger tfoot tr{background:var(--wash);border-color:var(--cy)}
 }
+/* Keep interactive boundaries clear on pale surfaces and the dark rail. */
+:root[data-theme=light]{--violet:#285b99;--amber:#814600;--hot:#a12e2b;--cy:#066546;--up:#0a663f;--faint:#415d5e}
+body :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range]){border-color:#799ba6}
+:root[data-theme=light] body :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range]){border-color:#67827d}
+body :is(input,textarea)::placeholder{color:var(--faint);opacity:1}
+body :is(input[type=checkbox],input[type=radio]){width:24px;height:24px;min-width:24px;flex-shrink:0}
+body :is(button,summary,a[href],input,textarea,select){min-width:24px;min-height:24px;scroll-margin-block:92px 112px}
+body :is(button,summary,[tabindex],a[href],input,textarea,select):focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px var(--bg)}
+body nav.tabs a:focus-visible{outline:3px solid currentColor;outline-offset:-5px}
+body footer.site a{display:inline-flex;align-items:center;min-height:36px}
+@media(prefers-reduced-motion:reduce){html,body,body *{scroll-behavior:auto!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+@media(forced-colors:active){body :focus-visible{outline:3px solid Highlight!important}}
 </style>
 </head>
 <body>
@@ -2401,8 +2413,8 @@ function atab(t) {
   const want = "#admin" + (t === "today" ? "" : "/" + t); if (location.hash !== want && history.replaceState) history.replaceState(null, "", want);
 }
 /* jump to a tab and one box on it (opening it if it folds) */
-function ajump(t, id) { atab(t); const el = id && $("#" + id); if (!el) return; if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({behavior: "smooth", block: "start"}); }
-function openClient(uid) { ADM.client = uid; atab("clients"); renderClients(); clientDetail(uid); const el = $("#cdetail"); if (el && innerWidth < 1100) el.scrollIntoView({behavior: "smooth", block: "start"}); }
+function ajump(t, id) { atab(t); const el = id && $("#" + id); if (!el) return; if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({behavior: CALM.matches ? "instant" : "smooth", block: "start"}); }
+function openClient(uid) { ADM.client = uid; atab("clients"); renderClients(); clientDetail(uid); const el = $("#cdetail"); if (el && innerWidth < 1100) el.scrollIntoView({behavior: CALM.matches ? "instant" : "smooth", block: "start"}); }
 document.addEventListener("keydown", e => { if (e.key !== "/" || !location.hash.startsWith("#admin") || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "")) return;
   if (!$("#cq")) return; e.preventDefault(); atab("clients"); $("#cq").focus(); });
 async function admin(tab) {
@@ -2702,7 +2714,7 @@ function renderOversight() {
   set("ovp", P.length ? `${P.length} client(s)${totG ? ", total " + (totG.gain >= 0 ? "+" : "−") + usd(Math.abs(totG.gain)) : ""}` : "no funded clients yet", P.length ? `<div style="overflow-x:auto"><table class="ledger"><thead><tr><th>Client</th><th class="r">Put in</th><th class="r">Worth now</th><th class="r">Profit</th><th>Since</th><th></th></tr></thead><tbody>${P.map(([p, g]) => `<tr><td data-key="Client" style="font-size:13.5px">${esc(p.full_name || p.email)}</td><td data-key="Put in" class="r mono">${usd(g.put)}</td><td data-key="Worth now" class="r mono">${usd(g.eq)}</td><td data-key="Profit" class="r mono" style="white-space:nowrap">${gainTxt(g)}</td><td data-key="Since" class="dim" style="font-size:12.5px;white-space:nowrap">${g.since ? esc(niceDate(g.since)) : ""}</td><td data-key=""><button type="button" class="btn alt" data-hist="${esc(p.id)}" style="min-height:28px;padding:0 9px;font-size:12px">Every move</button></td></tr>`).join("")}</tbody>
     ${totG ? `<tfoot><tr><td data-key="Client"><b>All clients</b></td><td data-key="Put in" class="r mono">${usd(tot.put)}</td><td data-key="Worth now" class="r mono">${usd(tot.eq)}</td><td data-key="Profit" class="r mono">${gainTxt(totG)}</td><td data-key="Since"></td><td data-key=""></td></tr></tfoot>` : ""}</table></div>
     <p class="note">Practice money. Profit = worth now minus money put in (after withdrawals). Each started on a different day, so compare percentages with care.</p>` : `<p class="dim">No funded clients yet.</p>`);
-  document.querySelectorAll("[data-hist]").forEach(b => b.onclick = () => { openClient(b.dataset.hist); clientHistory(b.dataset.hist); $("#cdetail").scrollIntoView({behavior: "smooth"}); });
+  document.querySelectorAll("[data-hist]").forEach(b => b.onclick = () => { openClient(b.dataset.hist); clientHistory(b.dataset.hist); $("#cdetail").scrollIntoView({behavior: CALM.matches ? "instant" : "smooth"}); });
   // trade review
   const T = allTrades(), days = tradeDays(), done = new Set(ov.reviews.filter(r => r.kind === "trades").map(r => r.day));
   const cdays = tradeDays(true), day = ADM.ovDay && days.includes(ADM.ovDay) ? ADM.ovDay : cdays.find(d => d < today() && !done.has(d)) || days[0];
@@ -2902,7 +2914,7 @@ function clientDetail(uid) {
   clientNotes(uid); clientLegal(uid); clientAccount(uid); clientRewards(uid);
   if ($("#chistb")) $("#chistb").onclick = () => clientHistory(uid);
   $("#cclose").onclick = () => { ADM.client = null; renderClients(); clientDetail(null); };
-  if ($("#cgo")) $("#cgo").onclick = () => { ADM.sel = pt.id; atab("bots"); adminData(true); $("#ctl").scrollIntoView({behavior: "smooth"}); };
+  if ($("#cgo")) $("#cgo").onclick = () => { ADM.sel = pt.id; atab("bots"); adminData(true); $("#ctl").scrollIntoView({behavior: CALM.matches ? "instant" : "smooth"}); };
 }
 /* Staff notes on one client (calls, emails, promises made). Only staff can see them; they can't be edited or deleted, so the record stays true. */
 async function clientNotes(uid) {
