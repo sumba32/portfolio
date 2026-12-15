@@ -395,6 +395,16 @@ def client_profile_from(user_id, data, existing=None):
     except (TypeError, ValueError):
         cap = 0.0
     p["rules"]["max_gain_per_year"] = round(min(max(cap, 0.0), 10_000_000.0), 2)
+    # Goals -> Retirement paycheck. (Before this the app saved it but the client's bot never got it.)
+    pc = s.get("paycheck") or {}
+    try:
+        amt = float(pc.get("amount") or 0)
+    except (TypeError, ValueError):
+        amt = 0.0
+    start = str(pc.get("start") or "")
+    on = bool(pc.get("on")) and 0 < amt <= 1_000_000 and bool(re.fullmatch(r"\d{4}-\d{2}", start))
+    p["paycheck"] = dict(p.get("paycheck") or {}, enabled=on, amount=round(amt, 2) if on else 0,
+                         start=(start + "-01") if on else "2100-01-01", day=1, flexible=bool(pc.get("flex")))
     keep = [str(k).strip().upper() for k in (s.get("keep") or []) if isinstance(k, str)]
     p["transition"] = dict(p.get("transition") or {}, keep=[k for k in keep if re.fullmatch(r"[A-Z.]{1,6}", k)][:50],
                            max_gain_per_year=p["rules"]["max_gain_per_year"])

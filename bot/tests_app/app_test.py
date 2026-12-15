@@ -304,6 +304,15 @@ async def main():
         await pg.goto(B+"#goals"); await pg.wait_for_timeout(500)
         ms = await pg.inner_text("main"); assert "Milestones" in ms and "You started" in ms and "Next" in ms, "Plan should list milestones, done and next"
         await pg.screenshot(path=os.path.join(HERE, "phone_milestones.png"), full_page=True)
+        # --- flexible retirement paycheck: guidance on the amount, saved with the flexible choice
+        print("PAYCHECK CARD:", await pg.locator("#pamt").count())
+        if await pg.locator("#pamt").count():
+            assert await pg.is_checked("#pflex"), "flexible should be the default for a new paycheck"
+            await pg.fill("#pamt", "100000"); await pg.dispatch_event("#pamt", "input")
+            assert "That's high" in await pg.inner_text("#prate"), "a very high paycheck should be flagged: " + await pg.inner_text("#prate")
+            await pg.check("#pon"); await pg.fill("#pamt", "60"); await pg.fill("#pst", "2027-01"); await pg.click("#psave"); await pg.wait_for_timeout(400)
+            pc = await pg.evaluate("(window.__mockDB().client_data.find(r => r.data && r.data.settings && r.data.settings.paycheck) || {data:{settings:{}}}).data.settings.paycheck")
+            assert pc and pc.get("on") and pc.get("flex") is True and pc.get("amount") == 60, "the paycheck should save with flexible on: " + str(pc)
         # --- talk to a person (#108): phone needs a real number, the request is saved and listed
         await pg.goto(B+"#talk"); await pg.wait_for_timeout(500)
         assert "can't give personal investment, tax or legal advice" in await pg.inner_text("main")
