@@ -170,6 +170,20 @@ async def main():
         assert "At retirement you'd have about" in await pg.inner_text("#wiout")
         await pg.screenshot(path=os.path.join(HERE, "phone_goals_busy.png"), full_page=True)
         lp = await ctx.new_page(); await lp.goto(B.split("#")[0] + "legal/brochure.html"); await lp.screenshot(path=os.path.join(HERE, "phone_legal.png"), full_page=False); await lp.close()
+        # --- tester program (#51): welcome card, feedback form (an empty one is refused), saved to their own data
+        await pg.goto(B+"#home"); await pg.wait_for_timeout(600)
+        assert "Welcome to the Ballastline test group" in await pg.inner_text("main"), "testers should see the welcome card"
+        await pg.click("#bw"); await pg.wait_for_timeout(500)
+        assert "Welcome to the Ballastline test group" not in await pg.inner_text("main"), "'Got it' should hide the welcome card"
+        await pg.goto(B+"#feedback"); await pg.wait_for_timeout(500)
+        await pg.click("#ff button[type=submit]"); await pg.wait_for_timeout(300)
+        assert await pg.evaluate("window.__mockDB().client_data.every(r => !(r.data && r.data.beta && r.data.beta.feedback))"), "empty feedback shouldn't be saved"
+        await pg.click('.scale [data-v="4"]'); await pg.select_option("#fq_where", "Home")
+        await pg.fill("#fq_confusing", 'The chart labels were small <img src=x onerror="window.__pwned2=1">'); await pg.check("#fq_followup")
+        await pg.click("#ff button[type=submit]"); await pg.wait_for_timeout(800)
+        assert await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.beta && (r.data.beta.feedback || []).some(f => f.answers.ease === 4 && f.answers.where === 'Home'))"), "feedback should be saved"
+        assert "What you've sent" in await pg.inner_text("main")
+        await pg.screenshot(path=os.path.join(HERE, "phone_feedback.png"), full_page=True)
         await pg.goto(B+"#settings"); await pg.wait_for_timeout(400); await pg.click("#out1"); await pg.wait_for_timeout(600)
         # --- a client's saved plan is their own data: a booby-trapped mix must not run code on the admin screen
         await pg.evaluate("""() => { const S = window.__mockDB(), j = S.profiles.find(p => p.email === 'jake@x.com'), r = S.client_data.find(x => x.user_id === j.id);
@@ -185,6 +199,10 @@ async def main():
         assert not await pg.evaluate("window.__pwned"), "client data ran code on the admin screen"
         assert not await pg.locator("#clients img, #cdetail img").count(), "client data added HTML to the admin screen"
         print("ADMIN SAFE FROM CLIENT DATA: OK")
+        fb = await pg.inner_text("#betabox"); print("TESTER FEEDBACK:", fb[:240].replace("\n"," | "))
+        assert "The chart labels were small" in fb and "4/5" in fb, "Admin should list tester feedback"
+        assert not await pg.evaluate("window.__pwned2") and not await pg.locator("#betabox img").count(), "tester feedback ran code on the admin screen"
+        await pg.locator("#ovb").screenshot(path=os.path.join(HERE, "admin_feedback.png"))
         det = await pg.inner_text("#cdetail"); print("PORTFOLIO:", det[det.find("Things to check"):][:700].replace("\n"," | "))
         assert "Things to check" in det and "Their portfolio" in det and "VTI" in det and "Bot health" in det
         await pg.evaluate("document.querySelectorAll('#cdetail details').forEach(d=>d.open=true)"); await pg.locator("#cdetail").screenshot(path=os.path.join(HERE, "admin_client.png"))

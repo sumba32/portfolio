@@ -76,6 +76,8 @@ table{width:100%;border-collapse:collapse;font-size:14px} td,th{padding:9px 6px;
 th{font:500 11px var(--mono);color:var(--faint);border-top:0} .r{text-align:right;font-family:var(--mono);white-space:nowrap}
 .note{font-size:13px;color:var(--faint);margin-top:10px}
 .steps{margin:6px 0 4px;padding-left:22px;font-size:15px;line-height:1.5} .steps li{margin:6px 0}
+.card.beta{border-color:var(--cy)} fieldset.fq{border:0;padding:0;margin:0 0 4px;min-width:0}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px} .scale button{min-height:44px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);color:var(--ink);font:600 16px var(--head);cursor:pointer} .scale button[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:#fff}
 .msg{padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:rgba(59,227,212,.06);font-size:14px;margin:10px 0}
 .msg.warn{border-color:rgba(242,184,75,.45);background:rgba(242,184,75,.08)} .msg.bad{border-color:rgba(255,92,122,.45);background:rgba(255,92,122,.08)}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;justify-content:space-around;background:rgba(5,9,14,.96);border-top:1px solid var(--line);backdrop-filter:blur(8px);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
@@ -555,6 +557,7 @@ let ALERTS = [];   // this client's own notifications from their bot
 async function loadLive() {
   LIVE = null;
   try { const r = await fetch("view/data.json", {cache: "no-store"}); const j = await r.json(); DEMO = {updated: j.updated, d: (j.data || [])[0]}; } catch (e) { DEMO = null; }
+  try { if (!BETA) { const r = await fetch("beta.json", {cache: "no-store"}); BETA = r.ok ? await r.json() : null; } } catch (e) { BETA = null; }
   if (DB && USER) {
     const {data} = await DB.from("portfolios").select("id, label, snapshot, heartbeat, updated_at").eq("client", USER.id).limit(1);
     if (data && data[0]) LIVE = {id: data[0].id, updated: new Date(data[0].updated_at).toLocaleString(), d: data[0].snapshot, heartbeat: data[0].heartbeat, own: true};
@@ -898,11 +901,12 @@ function settingUp() {
   const f = ME.funded || {}, mix = (ME.plan || {}).mix || {};
   const amt = f.amount >= 100 ? f.amount : +(ME.quiz || {}).amount >= 100 ? +ME.quiz.amount : 10000;
   $("#view").innerHTML = `<p class="dim" style="margin:0">Hi ${esc(((ME.profile || {}).name || "").split(" ")[0])}</p>
-    <h1>Your account is being set up</h1>${notice()}
+    <h1>Your account is being set up</h1>${notice()}${betaCards()}
     <div class="card"><h2>${usd(Math.min(amt, 1e7))} practice money</h2>${mix.stocks ? stripHtml(mix) : ""}
       <p class="dim" style="font-size:15px;margin-top:12px">Your own bot is being created with your plan. It appears here ${RUNNER() !== "cloud" ? "within about 5 minutes" : APPSET.wake === true ? "within a minute or two" : "within about 15 minutes (a few hours on weekends)"}, then makes its first trades at the next weekday morning check (7:15 AM Pacific). ${((ME.settings || {}).control || "approve") === "approve" ? "You chose <b>Ask me first</b>, so you'll approve those first trades here." : ""}</p>
       <p class="note">Practice money with real prices. Nothing real is bought or sold.</p></div>
-    <div class="card"><h2>Meanwhile</h2><div class="list"><a href="#goals">Your plan<span class="dim">›</span></a><a href="#settings">Settings<span class="dim">›</span></a><a href="view/">See the example practice portfolio<span class="dim">›</span></a></div></div>`;
+    <div class="card"><h2>Meanwhile</h2><div class="list"><a href="#goals">Your plan<span class="dim">›</span></a><a href="#settings">Settings<span class="dim">›</span></a>${isTester() ? `<a href="#feedback">Send feedback<span class="dim">test group</span></a>` : ""}<a href="view/">See the example practice portfolio<span class="dim">›</span></a></div></div>`;
+  wireBeta(settingUp);
 }
 function notice() {
   const a = APPSET.announcement;
@@ -1044,6 +1048,7 @@ function home() {
       ${targetMix(d?.targets || (CFG.mode !== "demo" && ME.plan?.mix))}
     </section>
     ${notice()}
+    ${betaCards()}
     ${crash ? crashCard(crash) : ""}
     ${checkin ? checkinCard() : ""}
     ${S.paused ? `<div class="msg warn">Paused. Nothing trades until you resume it in Settings.</div>` : ""}
@@ -1058,6 +1063,7 @@ function home() {
     ${DB ? `<div class="card"><h2>Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${tradeList(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
   if (showChart) chart(g);
   if ($("#ck0")) $("#ck0").onclick = () => { ME.checkin = today(); logChange("Yearly check-in: nothing changed"); save(); toast("Thanks. We'll check in again next year."); home(); };
+  wireBeta(home);
   setTimeout(markSeen, 4000);
 }
 function activity() {
@@ -1169,6 +1175,7 @@ function settings() {
       <a href="#quiz/0">Retake the risk questions<span class="dim">›</span></a>
       <button type="button" id="hh">Add a household viewer<span class="dim">view only</span></button>
       <button type="button" id="exp">Download my data<span class="dim">JSON</span></button>
+      ${isTester() ? `<a href="#feedback">Send feedback<span class="dim">test group</span></a>` : ""}
       <a href="#help">Help and disclosures<span class="dim">›</span></a>
       <a href="#status">Bot status<span class="dim">›</span></a>
       ${DB ? `<a href="#code">Two-step sign-in<span class="dim">${AAL === "aal2" ? "on" : "set up"}</span></a>${AAL === "aal2" ? `<button type="button" id="mfanew">Replace two-step code<span class="dim">new phone or exposed key</span></button>` : ""}<button type="button" id="out1">Sign out<span class="dim">${esc(USER ? USER.email : "")}</span></button><button type="button" id="outall">Sign out everywhere<span class="dim">all devices</span></button>` : ""}</div></div>
@@ -1341,6 +1348,100 @@ function install() {
     toast(c && c.outcome === "accepted" ? "Added. Open Ballastline from your home screen." : "No problem. The steps below work any time.");
     install(); };
 }
+/* ======================================================= tester program (issue #51)
+   While the app is a test version, every signed-in client is a tester. The words (welcome, feedback questions and the
+   monthly "what we changed because of you" note) live in beta.json, so Ethan can change them without touching code
+   (docs/TESTERS.md). Feedback is saved in the tester's own data (ME.beta.feedback): only they and staff can read it. */
+let BETA = null;
+const isTester = () => CFG.mode === "test" && !!DB && !!USER && !!BETA;
+const betaNotes = () => ((BETA && BETA.notes) || []).filter(n => n && /^\d{4}-\d{2}$/.test(n.month || "") && n.title).sort((a, b) => a.month < b.month ? 1 : -1);
+const monthName = m => { const d = new Date(m + "-15T12:00"); return isNaN(d) ? m : d.toLocaleDateString([], {month: "long", year: "numeric"}); };
+const noteHtml = n => `<h2>${esc(n.title)}</h2><p class="dim" style="font-size:13px;margin-top:-4px">${esc(monthName(n.month))}</p><ul class="steps">${(n.items || []).map(i => `<li>${esc(i)}</li>`).join("")}</ul>`;
+function betaCards() {
+  if (!isTester()) return "";
+  const B = ME.beta || {}, w = BETA.welcome || {}, n = betaNotes()[0];
+  let h = "";
+  if (!B.welcomed && w.title) h += `<div class="card beta" id="bwelcome"><span class="tag">Test group</span><h2 style="margin-top:8px">${esc(w.title)}</h2><p style="font-size:15px">${esc(w.body || "")}</p>
+    ${(w.try || []).length ? `<p class="dim" style="font-size:14px;margin:0">Things to try:</p><ol class="steps">${w.try.map(t => `<li>${esc(t)}</li>`).join("")}</ol>` : ""}
+    <div class="row" style="margin-top:10px"><a class="btn go" href="#feedback">Send feedback</a><button class="btn alt" id="bw" type="button">Got it</button></div></div>`;
+  if (n && n.month !== B.noteSeen) h += `<div class="card beta" id="bnote">${noteHtml(n)}<div class="row" style="margin-top:10px"><a class="btn alt" href="#feedback">Tell us more</a><button class="btn alt" id="bn" type="button">Got it</button></div></div>`;
+  return h;
+}
+function wireBeta(again) {
+  const B = () => (ME.beta = ME.beta || {});
+  if ($("#bw")) $("#bw").onclick = () => { B().welcomed = today(); save(); again(); };
+  if ($("#bn")) $("#bn").onclick = () => { B().noteSeen = betaNotes()[0].month; save(); again(); };
+}
+const qid = q => String(q.id || "").replace(/\W/g, "");
+// one line per message: the rating, the part of the app, then what they wrote
+function feedbackText(f, sep) {
+  const Q = (BETA && BETA.questions) || [], a = f.answers || {};
+  return Q.filter(q => a[qid(q)] !== undefined && a[qid(q)] !== "" && a[qid(q)] !== false).map(q => {
+    const v = a[qid(q)];
+    return q.type === "scale" ? `${q.label} ${v}/5` : q.type === "yes" ? "OK to contact them" : q.type === "choice" ? `About: ${v}` : `${q.label} ${v}`;
+  }).join(sep || " · ");
+}
+function feedback() {
+  if (!isTester()) { $("#view").innerHTML = `<h1>Feedback</h1><div class="card"><p style="margin:0">Questions, ideas or problems? Email <a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a>.</p></div>`; return; }
+  const Q = BETA.questions || [], past = ((ME.beta || {}).feedback || []).slice(0, 10), notes = betaNotes();
+  const field = q => {
+    const k = qid(q), id = "fq_" + k, lab = esc(q.label || "");
+    if (q.type === "scale") return `<fieldset class="fq"><legend class="f">${lab}</legend><div class="scale">${[1, 2, 3, 4, 5].map(v => `<button type="button" data-q="${k}" data-v="${v}" aria-pressed="false" aria-label="${v} out of 5">${v}</button>`).join("")}</div>
+      <div class="row dim" style="justify-content:space-between;font-size:12px;margin-top:4px"><span>${esc(q.low || "")}</span><span>${esc(q.high || "")}</span></div></fieldset>`;
+    if (q.type === "choice") return `<label class="f" for="${id}">${lab}</label><select id="${id}" data-q="${k}"><option value="">Choose one</option>${(q.options || []).map(o => `<option>${esc(o)}</option>`).join("")}</select>`;
+    if (q.type === "yes") return `<label class="check"><input type="checkbox" id="${id}" data-q="${k}"> ${lab}</label>`;
+    return `<label class="f" for="${id}">${lab}</label><textarea id="${id}" data-q="${k}" rows="3" maxlength="1000" style="width:100%"></textarea>`;
+  };
+  $("#view").innerHTML = `<h1>Feedback</h1><p class="lede">You're in the Ballastline test group. Tell us what works, what's confusing and what's missing. We read every message.</p>
+    <div class="card"><form id="ff">${Q.map(field).join("")}
+      <p class="note">Only the Ballastline team sees this. Please don't include passwords or account numbers.</p>
+      <button class="btn go" type="submit" style="margin-top:6px">Send feedback</button></form></div>
+    <div class="card">${notes.length ? noteHtml(notes[0]) + (notes.length > 1 ? `<details><summary class="dim" style="cursor:pointer;font-size:14px">Earlier months</summary>${notes.slice(1).map(n => `<div style="margin-top:12px">${noteHtml(n)}</div>`).join("")}</details>` : "")
+      : `<h2>What we changed because of you</h2><p class="dim" style="margin:0">Each month, we'll post here what we changed because of what testers told us.</p>`}</div>
+    ${past.length ? `<div class="card"><h2>What you've sent</h2>${past.map(f => `<div style="padding:9px 0;border-top:1px solid var(--line)"><span class="dim" style="font-size:13px">${esc(niceDate(f.at))}</span><p style="margin:2px 0 0;font-size:14px">${esc(feedbackText(f))}</p></div>`).join("")}</div>` : ""}`;
+  document.querySelectorAll(".scale button").forEach(b => b.onclick = () => document.querySelectorAll(`.scale [data-q="${b.dataset.q}"]`).forEach(x => x.setAttribute("aria-pressed", String(x === b))));
+  $("#ff").onsubmit = e => {
+    e.preventDefault();
+    const ans = {};
+    document.querySelectorAll("#ff [data-q]").forEach(el => { const k = el.dataset.q;
+      if (el.tagName === "BUTTON") { if (el.getAttribute("aria-pressed") === "true") ans[k] = +el.dataset.v; }
+      else if (el.type === "checkbox") { if (el.checked) ans[k] = true; }
+      else if (el.value.trim()) ans[k] = el.value.trim().slice(0, 1000); });
+    const said = Q.some(q => (q.type === "scale" && typeof ans[qid(q)] === "number") || ((q.type || "text") === "text" && ans[qid(q)]));
+    if (!said) { toast("Pick a number or write a sentence first."); return; }
+    const b = ME.beta = ME.beta || {};
+    b.feedback = [{at: new Date().toISOString(), answers: ans}].concat(b.feedback || []).slice(0, 30);
+    save(); toast("Thanks! The team reads every message."); feedback(); };
+}
+// Admin: every tester's feedback in one list (newest first), with a way to log one as a complaint
+function renderBeta() {
+  const box = $("#betabox"); if (!box) return;
+  const nm = id => { const p = (ADM.people || []).find(x => x.id === id); return p ? (p.full_name || p.email) : "a tester"; };
+  const all = [];
+  Object.entries(ADM.cdata || {}).forEach(([uid, d]) => ((d && d.beta && d.beta.feedback) || []).forEach(f => { if (f && f.at) all.push(Object.assign({uid}, f)); }));
+  all.sort((a, b) => a.at < b.at ? 1 : -1); ADM.beta = all;
+  const mon = today().slice(0, 7), month = all.filter(f => String(f.at).slice(0, 7) === mon).length;
+  const ease = all.map(f => (f.answers || {}).ease).filter(v => typeof v === "number" && v >= 1 && v <= 5);
+  const testers = (ADM.people || []).filter(p => p.role === "client").length, sm = "min-height:36px;padding:0 12px;font-size:13px";
+  if ($("#ovb-s")) $("#ovb-s").textContent = all.length ? `${all.length} message${all.length === 1 ? "" : "s"}, ${month} this month` : "what testers told us";
+  box.innerHTML = `<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-bottom:12px">${[["Testers", testers], ["Messages", all.length], ["This month", month], ["Ease (avg)", ease.length ? (ease.reduce((s, v) => s + v, 0) / ease.length).toFixed(1) + " / 5" : "–"]]
+      .map(([t, v]) => `<div class="msg" style="margin:0"><div class="dim" style="font-size:12px">${t}</div><b style="font-size:20px">${v}</b></div>`).join("")}</div>
+    ${all.length ? all.slice(0, 60).map((f, i) => `<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b style="font-size:14px">${esc(nm(f.uid))}</b><span class="dim" style="font-size:12px">${esc(niceDate(f.at))}</span></div>
+      <p style="margin:4px 0 6px;font-size:14px;white-space:pre-line">${esc(feedbackText(f, "\n"))}</p><button class="btn alt" data-cpl="${i}" type="button" style="${sm}">Log as a complaint</button></div>`).join("")
+      : `<p class="dim">No feedback yet. Testers send it from Home (the welcome card) or Settings, then Send feedback.</p>`}
+    <div class="row" style="margin-top:12px">${all.length ? `<button class="btn alt" id="bcsv" type="button" style="${sm}">Download CSV</button>` : ""}</div>
+    <p class="note">Change the welcome, the questions and the monthly "what we changed because of you" note in <b>beta.json</b> (see docs/TESTERS.md). Who gets in: Sign-ups and invite codes, below. If a message is a complaint, log it so it's kept with the other complaints.</p>`;
+  box.querySelectorAll("[data-cpl]").forEach(b => b.onclick = async () => {
+    const f = ADM.beta[+b.dataset.cpl]; if (!f) return;
+    if (!confirmBox(`Log this message from ${nm(f.uid)} as a complaint? Complaint records are kept and can't be deleted.`)) return;
+    const {error} = await DB.from("complaints").insert({client: f.uid, from_text: nm(f.uid), summary: ("Tester feedback " + String(f.at).slice(0, 10) + ": " + feedbackText(f)).slice(0, 2000)});
+    toast(error ? error.message : "Logged in Oversight, Complaints."); if (!error && typeof oversightData === "function") oversightData(); });
+  if ($("#bcsv")) $("#bcsv").onclick = () => {
+    const Q = (BETA && BETA.questions) || [], cell = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+    const rows = [["date", "tester"].concat(Q.map(qid))].concat(ADM.beta.map(f => [String(f.at).slice(0, 16).replace("T", " "), nm(f.uid)].concat(Q.map(q => (f.answers || {})[qid(q)]))));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
+    a.download = `tester-feedback-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove(); toast("Feedback downloaded."); };
+}
 function help() {
   const QA = [
     ["What happens if the market crashes?", "Nothing is sold in a panic. The bot keeps your mix on target, which means buying a little of what fell. Every past crash recovered; selling at the bottom is what locks in losses."],
@@ -1398,6 +1499,7 @@ async function admin() {
        ["ova", "Access review", "who has staff access"], ["ovx", "Records export", "for an exam or audit"], ["ovk", "Compliance calendar", "what's due"]]
       .map(([id, t, h]) => `<details class="card" id="${id}"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">${t}</h2> <span class="dim" style="font-size:13px" id="${id}-s">${h}</span></summary><div id="${id}-b" style="margin-top:12px"><p class="dim">Loading…</p></div></details>`).join("")}
     <h3 style="margin:22px 2px 8px;color:var(--dim)">More tools</h3>
+    <details class="card" id="ovb"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Tester feedback</h2> <span class="dim" style="font-size:13px" id="ovb-s">what testers told us</span></summary><div id="betabox" style="margin-top:12px"><p class="dim">Loading…</p></div></details>
     <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Sign-ups and invite codes</h2> <span class="dim" style="font-size:13px">who can create an account</span></summary><div id="signups" style="margin-top:12px"><p class="dim">Loading…</p></div></details>
     <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Test clients</h2> <span class="dim" style="font-size:13px">10 pretend clients</span></summary><p class="dim" style="font-size:14px;margin-top:12px">10 pretend clients with different situations (young saver, nervous beginner, retiree with a paycheck…), each with its own practice bot, so you can watch plans, approvals and trades across every type. They have no logins, get no emails, and real clients never see them.</p>
       <p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="min-height:36px;padding:0 12px;font-size:13px">Create 10 test clients</button><button class="btn warn" id="tdel" style="min-height:36px;padding:0 12px;font-size:13px">Remove all test clients</button></div></details>
@@ -1546,6 +1648,7 @@ async function adminData(quiet) {
       <div class="dim" style="font-size:13px">${esc(who[r.user_id] || "client")} · ${esc(new Date(r.created_at).toLocaleDateString())}${r.note ? " · " + esc(r.note) : ""}</div>
       ${r.status === "pending" ? `<div class="row" style="margin-top:6px"><button class="btn alt" data-r="${r.id}" data-s="done" style="${sm}">Done</button><button class="btn alt" data-r="${r.id}" data-s="declined" style="${sm}">Decline</button></div>` : ""}</div>`).join("") : `<p class="dim">None.</p>`;
   document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { const {error} = await DB.from("requests").update({status: b.dataset.s}).eq("id", +b.dataset.r); toast(error ? error.message : "Updated."); adminData(true); });
+  renderBeta();
   // sign-ups and invite codes
   const mode = APPSET.signup_mode || "open";
   $("#signups").innerHTML = upgraded ? `<label class="f" for="smode">Who can create an account</label>
@@ -1929,27 +2032,27 @@ function siteFooter() {
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
-const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve, install};
+const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve, install, feedback};
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 function route() {
   let h = location.hash.slice(1); if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin", "status", "install"];
+  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback"];
   const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
-  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install") r = st;     // clients finish onboarding first
+  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback") r = st;     // clients finish onboarding first
   $("#tabs").hidden = !inApp.includes(r) || (DB && !USER);
-  if (inApp.includes(r) && !(DB && !USER)) tabs({billing: "settings", help: "settings", status: "settings", install: "settings", approve: "home"}[r] || r);
+  if (inApp.includes(r) && !(DB && !USER)) tabs({billing: "settings", help: "settings", status: "settings", install: "settings", feedback: "settings", approve: "home"}[r] || r);
   $("#who").textContent = ME.profile && ME.profile.name ? ME.profile.name.split(" ")[0] : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
   Promise.resolve((ROUTES[r] || welcome)(arg)).then(() => {
     if ((["welcome", "signup", "signin", "reset", "help", "install"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
-  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
+  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
