@@ -92,6 +92,8 @@ th{font:500 11px var(--mono);color:var(--faint);border-top:0} .r{text-align:righ
 .card.beta{border-color:var(--cy)}
 .lessons{display:grid;gap:12px;margin-top:12px} a.card.lesson{display:flex;gap:14px;align-items:flex-start;text-decoration:none;color:inherit;margin:0} .lesson .num{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--wash);color:var(--cy);font:700 15px var(--head)} .lesson b{display:block;font-size:16px} .lesson small{display:block;font-size:14px;color:var(--dim);margin-top:3px}
 .badges{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px} .badge{display:flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--line);border-radius:999px;font-size:13.5px;opacity:.65} .badge b{font-size:16px;line-height:1} .badge.got{opacity:1;border-color:var(--cy)} .badge.got b{color:var(--cy)} .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.oauth{display:grid;gap:10px;margin:0 0 6px} .oauthBtn{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--panel,#fff);color:var(--ink,inherit)} .oauthBtn svg{flex:none}
+.oauthOr{display:flex;align-items:center;gap:12px;color:var(--dim);font-size:14px;margin:14px 0} .oauthOr:before,.oauthOr:after{content:"";flex:1;border-top:1px solid var(--line)}
 .lbar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0 4px} .lbar span{display:block;height:100%;background:var(--cy)} .ring.sm{width:92px;height:92px;background:conic-gradient(var(--rc,var(--cy)) calc(var(--p)*1%),var(--track,var(--line)) 0)} .ring.sm>div{width:72px;height:72px} .ring.sm b{font-size:19px} .ring.sm span{font-size:10.5px;line-height:1.15}
 .card.milestone{border-color:var(--cy);animation:mspop .5s ease-out} .msbadge{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--cy);color:#fff;font:700 22px var(--head)} .mseye{margin:0;font:700 11px var(--head);letter-spacing:.12em;text-transform:uppercase;color:var(--cy)}
 @keyframes mspop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}} @media (prefers-reduced-motion:reduce){.card.milestone{animation:none}}
@@ -1341,10 +1343,64 @@ function feeText(f) {
     : `<p><b class="mono" style="font-size:22px">${esc(f.annual_pct)}%</b> a year of your balance${f.cap_annual ? `, never more than <b>${usd(f.cap_annual)}</b> a year` : ""}. On $50,000 that's ${usd(Math.min(50000 * f.annual_pct / 100, f.cap_annual || 1e9))} a year.</p>
        <p class="dim" style="font-size:14px">Charged ${esc(f.schedule)} ${f.timing === "arrears" ? "after each quarter ends" : "at the start of each quarter"}, with an itemized invoice every time. No trading fees, no fees to withdraw.</p>`;
 }
+/* ======================================================= sign in with Google (and Apple / Microsoft later)
+   A button shows only for providers switched on in Supabase -> Authentication -> Providers: the app asks Supabase's
+   public settings which are on, so nothing appears half-set-up. Google doesn't carry an invite code, so while
+   sign-ups are invite-only new people use email; staff still need their two-step code after Google. */
+const OAUTH = [["google", "Google", '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-2.9-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>'],
+  ["apple", "Apple", '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.6 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.2 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>'],
+  ["azure", "Microsoft", '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#F25022" d="M2 2h9.5v9.5H2z"/><path fill="#7FBA00" d="M12.5 2H22v9.5h-9.5z"/><path fill="#00A4EF" d="M2 12.5h9.5V22H2z"/><path fill="#FFB900" d="M12.5 12.5H22V22h-9.5z"/></svg>']];
+let OAUTH_ON = null;
+async function oauthOn() {
+  if (OAUTH_ON) return OAUTH_ON;
+  try {
+    const r = await fetch(CFG.supabase.url + "/auth/v1/settings", {headers: {apikey: CFG.supabase.key}});
+    const ext = (await r.json()).external || {};
+    OAUTH_ON = OAUTH.filter(([id]) => ext[id] === true);
+  } catch (e) { OAUTH_ON = []; }                     // offline or blocked: email sign-in still works
+  return OAUTH_ON;
+}
+async function oauthButtons(box, verb) {
+  const on = DB ? await oauthOn() : [];
+  if (!box || !box.isConnected || !on.length) return;
+  box.innerHTML = `<div class="oauth">${on.map(([id, name, icon]) => `<button type="button" class="btn alt full oauthBtn" data-oauth="${id}">${icon}<span>${verb} with ${name}</span></button>`).join("")}</div>
+    <p class="oauthOr"><span>or use your email</span></p>`;
+  box.querySelectorAll("[data-oauth]").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    const {error} = await DB.auth.signInWithOAuth({provider: b.dataset.oauth, options: {redirectTo: location.origin + location.pathname}});
+    if (error) { b.disabled = false; toast(problem(error, "That sign-in option isn't working right now. Use your email instead.")); }
+  });
+}
+// Coming back from Google with an error (for example sign-ups are invite-only): say what to do in plain words.
+function oauthError(h) {
+  const q = new URLSearchParams(h.replace(/^#/, "")), why = q.get("error_description") || "";
+  if (!q.get("error") && !why) return false;
+  history.replaceState(null, "", location.pathname + location.search + "#signup");
+  setTimeout(() => toast(/saving new user|invite/i.test(why) ? "New accounts need an invite code right now. Sign up with your email and enter the code you were given."
+    : /closed/i.test(why) ? "New accounts are paused right now. Join the waitlist and we'll let you know."
+    : "That sign-in didn't finish. Try again, or use your email instead."), 300);
+  return true;
+}
+// People who sign up with Google skip the form, so ask the one thing Google doesn't tell us.
+function about() {
+  const pr = ME.profile || {};
+  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">One more thing</div><h1>About you</h1></header>
+    <form id="f" class="card" novalidate><p class="lede" style="margin-top:0">Your account is ready. We just need this to know which rules apply to you.</p>
+      <label class="f" for="nm">Full legal name</label><input id="nm" type="text" autocomplete="name" required value="${esc(pr.name || "")}">
+      <label class="f" for="st">State you live in</label><input id="st" type="text" autocomplete="address-level1" required value="${esc(pr.state || "")}">
+      <div style="margin-top:14px"><button class="btn go full" type="submit">Continue</button></div></form>`;
+  $("#f").onsubmit = e => { e.preventDefault();
+    const nm = $("#nm").value.trim(), st = $("#st").value.trim();
+    if (!nm || !st) { toast("Fill in your name and your state."); return; }
+    const first = !pr.created;
+    ME.profile = Object.assign({}, pr, {name: nm, state: st, created: pr.created || today()});
+    if (first) logChange("Created account" + ((USER && USER.app_metadata && USER.app_metadata.provider) && USER.app_metadata.provider !== "email" ? ` (signed in with ${USER.app_metadata.provider})` : ""));
+    save(); location.hash = "#" + stage(); };
+}
 function signup() {
   const pr = ME.profile || {};
   const pv = DB && !USER ? readPreview() : {};
-  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Get started</div><h1>Create your account</h1></header>${DB ? inviteNote() : ""}<p class="lede">${pv.plan ? `Your plan (<b>${pctNum(pv.plan.mix.stocks)}% stocks, ${pctNum(pv.plan.mix.Bonds)}% bonds</b>) is saved on this device. Create your account to keep it.` : "Takes about 5 minutes. You can stop and come back."}</p>
+  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Get started</div><h1>Create your account</h1></header>${DB ? inviteNote() : ""}<div id="oauthbox"></div><p class="lede">${pv.plan ? `Your plan (<b>${pctNum(pv.plan.mix.stocks)}% stocks, ${pctNum(pv.plan.mix.Bonds)}% bonds</b>) is saved on this device. Create your account to keep it.` : "Takes about 5 minutes. You can stop and come back."}</p>
     <form id="f" class="card" novalidate>
       <label class="f" for="nm">Full legal name</label><input id="nm" type="text" autocomplete="name" required value="${esc(pr.name || "")}">
       <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required value="${esc(pr.email || "")}">
@@ -1354,6 +1410,7 @@ function signup() {
       <p class="note">${DB ? "We'll email you a link to confirm it's you. You can add a two-step sign-in code in Settings for extra safety." : "The demo keeps everything in this browser only."}</p>
       <div style="margin-top:14px"><button class="btn go full" type="submit" id="go">Continue</button></div>
       ${DB ? `<p class="note" style="text-align:center">Already have an account? <a href="#signin">Sign in</a></p>` : ""}</form>`;
+  oauthButtons($("#oauthbox"), "Sign up");
   $("#f").onsubmit = async e => { e.preventDefault();
     const nm = $("#nm").value.trim(), em = $("#em").value.trim(), st = $("#st").value.trim();
     if (!nm || !/^\S+@\S+\.\S+$/.test(em) || !st) { toast("Fill in your name, a valid email and your state."); return; }
@@ -1370,11 +1427,12 @@ function signup() {
 function signin() {
   if (!DB) { if (ME.profile) location.hash = "#home"; else $("#view").innerHTML = `<h1>Sign in</h1><p class="lede">In the demo there are no passwords: your account lives in this browser.</p><a class="btn go" href="#signup">Create account</a>`; return; }
   if (USER) { location.hash = "#home"; return; }
-  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Welcome back</div><h1>Sign in</h1></header><form id="f" class="card" novalidate>
+  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Welcome back</div><h1>Sign in</h1></header><div id="oauthbox"></div><form id="f" class="card" novalidate>
       <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required>
       <label class="f" for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
       <div style="margin-top:14px"><button class="btn go full" type="submit" id="go">Sign in</button></div>
       <p class="note" style="text-align:center"><a href="#reset">Forgot password?</a> · <a href="#signup">Create an account</a></p></form>`;
+  oauthButtons($("#oauthbox"), "Sign in");
   $("#f").onsubmit = async e => { e.preventDefault(); $("#go").disabled = true;
     SIGNING = true; const {error} = await DB.auth.signInWithPassword({email: $("#em").value.trim(), password: $("#pw").value}); SIGNING = false;
     $("#go").disabled = false;
@@ -3497,16 +3555,16 @@ function siteFooter() {
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
-const ROUTES = new Map(Object.entries({status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, profile, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id), recap: y => recap(y), waitlist, talk, resign, rewards}));
-function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
+const ROUTES = new Map(Object.entries({status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, profile, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id), recap: y => recap(y), waitlist, talk, resign, rewards, about}));
+function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (DB && USER && !isAdmin() && !(ME.profile || {}).state) return "about"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 let ROUTED = null;                                   // the hash the page on screen was drawn for (page-change animation)
 function route() {
   document.querySelectorAll(".toast").forEach(t => { if (Date.now() - (+t.dataset.at || 0) > 1500) t.remove(); });   // old messages don't follow you to the next page
   if (sessionBlocked || ending) return;
   ROUTED = location.hash;
-  let h = location.hash.slice(1); if (/access_token|error_description|type=/.test(h)) h = "";
+  let h = location.hash.slice(1); if (/error_description|[&?]?error=/.test(h) && oauthError(h)) h = "signup"; if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards"];
+  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about"];
   const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk", "rewards"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (USER && (name === "signin" || name === "signup")) r = st;
