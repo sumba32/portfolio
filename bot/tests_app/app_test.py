@@ -239,6 +239,17 @@ async def main():
         await pg.goto(B+"#goals"); await pg.wait_for_timeout(500); await pg.fill("#wim", "500"); await pg.dispatch_event("#wim", "input")
         assert "At retirement you'd have about" in await pg.inner_text("#wiout")
         await pg.screenshot(path=os.path.join(HERE, "phone_goals_busy.png"), full_page=True)
+        # --- "stay the course" (#107): markets are down, so a withdrawal pauses first; "Keep my plan" sends nothing
+        before = await pg.evaluate("window.__mockDB().requests.length")
+        await pg.fill("#wamt", "500"); await pg.click("#wgo"); await pg.wait_for_timeout(300)
+        assert await pg.locator("dialog.stay[open]").count() == 1, "a withdrawal while markets are down should pause first"
+        assert "1.2 percentage points" in await pg.inner_text("dialog.stay")
+        await pg.locator("dialog.stay").screenshot(path=os.path.join(HERE, "stay_course.png"))
+        await pg.click("#sc-keep"); await pg.wait_for_timeout(300)
+        assert await pg.evaluate("window.__mockDB().requests.length") == before, "'Keep my plan' shouldn't send the withdrawal"
+        await pg.fill("#wamt", "500"); await pg.click("#wgo"); await pg.wait_for_timeout(300); await pg.click("#sc-go"); await pg.wait_for_timeout(600)
+        assert await pg.evaluate("window.__mockDB().requests.length") == before + 1, "'Continue anyway' should send it"
+        assert await pg.evaluate("window.__mockDB().client_data.some(r => (r.data.history || []).some(h => /Paused before choosing to take out .*: kept the plan/.test(h.what)))"), "the choice should be in their history"
         lp = await ctx.new_page(); await lp.goto(B.split("#")[0] + "legal/brochure.html"); await lp.screenshot(path=os.path.join(HERE, "phone_legal.png"), full_page=False); await lp.close()
         # --- tester program (#51): welcome card, feedback form (an empty one is refused), saved to their own data
         await pg.goto(B+"#home"); await pg.wait_for_timeout(600)
