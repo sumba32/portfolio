@@ -1568,6 +1568,14 @@ const FUND_INFO = {VTI: ["Vanguard Total Stock Market ETF", _US], ITOT: ["iShare
   FSPSX: ["Fidelity International Index Fund", _DEV], VEA: ["Vanguard FTSE Developed Markets ETF", _DEV], IEFA: ["iShares Core MSCI EAFE ETF", _DEV],
   BND: ["Vanguard Total Bond Market ETF", _BOND], AGG: ["iShares Core U.S. Aggregate Bond ETF", _BOND], FXNAX: ["Fidelity U.S. Bond Index Fund", _BOND], SCHZ: ["Schwab U.S. Aggregate Bond ETF", _BOND]};
 /* "What you own": each fund the client actually holds right now, in plain words, next to their target. */
+// "Prices as of 10:42 AM today" from the bot's last price refresh (plan.priced_at, every ~15 min while the market is open)
+function priceNote(pl) {
+  const at = pl && (pl.priced_at || pl.made), t = at ? new Date(at) : null;
+  if (!t || isNaN(t)) return `Values as of the last check${pl && pl.date ? ` (${esc(niceDate(String(pl.date).slice(0, 10)))})` : ""}.`;
+  const sameDay = t.toDateString() === new Date().toDateString(), time = t.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+  const funds = Object.keys(pl.price_info || {}).some(k => /^[A-Z]{4}X$/.test(k));
+  return `Prices as of ${esc(time)}${sameDay ? " today" : ", " + esc(t.toLocaleDateString([], {month: "short", day: "numeric"}))}${funds ? " (mutual funds use their latest daily price)" : ""}. They refresh about every 15 minutes while the market is open.`;
+}
 function ownCard(d) {
   const pl = d && d.plan, h = ((pl && pl.holdings) || []).filter(x => +x.value > 0).slice().sort((a, b) => +b.value - +a.value);
   if (!h.length) return "";
@@ -1583,7 +1591,7 @@ function ownCard(d) {
     ${h.map(row).join("")}
     ${cash > 0.5 ? `<div style="padding:12px 0;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap"><b style="flex:1">Cash</b><b class="mono">${usd(cash, 2)}</b>
       <div class="dim" style="font-size:13px;width:100%;margin-left:0">${(tot ? cash / tot * 100 : 0).toFixed(1)}% of your account, kept for trades (a small cushion, never more than $1,000)</div></div>` : ""}
-    <p class="note" style="margin-bottom:0">Values as of the last check${pl.date ? ` (${esc(niceDate(String(pl.date).slice(0, 10)))})` : ""}. The bot trades back toward your targets when a group drifts too far.</p></div>`;
+    <p class="note" style="margin-bottom:0">${priceNote(pl)} The bot trades back toward your targets when a group drifts too far.</p></div>`;
 }
 function moneyCard(d) {
   const p = d && d.plan; if (!p) return "";
