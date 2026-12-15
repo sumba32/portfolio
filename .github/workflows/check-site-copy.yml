@@ -9,14 +9,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stage: [0,1,2,3,4,5]
+        stage: [0]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-          ref: ${{ fromJSON('["5503e36d15a057fba43cb76813c032053b97b837","a8b69ef4e9f25598059a0db5372ba391ea2c89a9","b70e93438a382c1736b7f8c82b94d6b5e53d81fb","ecf8e38e7186b17862e99762d2404884ccbfdeca","c8c00f7d84afb1d4730767ccde915eaa85da95d7","72fca554299c09487a1cccf450d4aaedd0c7bfd7"]')[matrix.stage] }}
+          ref: a12419e06ee1f334ff0cd63dd488584f654dba17
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -27,22 +27,10 @@ jobs:
           from pathlib import Path
           p=Path('bot/tests_app/app_test.py')
           s=p.read_text()
-          v=Path('view/index.html')
-          dash=Path('bot/portfolio_bot/dashboard.html').read_text().replace('<script>\nconst COLORS','<script>window.STATIC_DATA='+Path('view/data.json').read_text()+'</script>\n<script>\nconst COLORS')
-          v.write_text(dash.replace('id="opslink"', 'id="opslink" hidden'))
           helper='''        async def snap(name):
                       from PIL import Image
                       import io,base64
                       await pg.wait_for_timeout(500)
-                      if name in ("signup","signin"):
-                          for width,height in ((320,345),(375,380),(390,460),(430,500)):
-                              await pg.set_viewport_size({"width":width,"height":height})
-                              for field in await pg.locator('#f input').all():
-                                  await field.focus()
-                                  await field.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
-                                  assert await field.evaluate("el=>el.getBoundingClientRect().top>=0&&el.getBoundingClientRect().bottom<=innerHeight&&parseFloat(getComputedStyle(el).fontSize)>=16")
-                              await pg.evaluate("document.activeElement.blur()")
-                              print("FORM",name,width,height,"OK")
                       for w in (320,375,390,430,1440):
                           await pg.set_viewport_size({"width":w,"height":844 if w==390 else 960})
                           for mode in ("light","dark"):
@@ -51,9 +39,9 @@ jobs:
                               await pg.evaluate("window.scrollTo(0,0)")
                               await pg.evaluate("document.fonts.ready")
                               await pg.wait_for_timeout(200)
-                              print("LAYOUT",name,w,mode,await pg.evaluate("""() => [document.documentElement.scrollWidth-innerWidth,...[...document.querySelectorAll('.intro,.sample,.card,.balance,.summary,.accessIntro,.journey,.facts')].filter(e=>e.scrollWidth>e.clientWidth+2 || e.getBoundingClientRect().right>innerWidth+1).map(e=>e.className)]"""))
+                              print("LAYOUT",name,w,mode,await pg.evaluate("""() => [document.documentElement.scrollWidth-innerWidth,...[...document.querySelectorAll('.profilePage,.top,.profileLinks,#atabs,#atabs button,#tabs:not([hidden])')].filter(e=>e.scrollWidth>e.clientWidth+2 || e.getBoundingClientRect().right>innerWidth+1).map(e=>e.className)]"""))
                               path=f"preview-{name}-{w}-{mode}.png"
-                              await pg.screenshot(path=path,full_page=True,animations="disabled",mask=[pg.locator('#who')] if name=="home" else [],mask_color="#708379")
+                              await pg.screenshot(path=path,full_page=False,animations="disabled",mask=[pg.locator('#who')] if name=="home" else [],mask_color="#708379")
                               if (w,mode) in [(390,"dark"),(1440,"light"),(375,"light")]:
                                   im=Image.open(path).convert("RGB")
                                   im=im.crop((0,0,w,min(im.height,1060)))
@@ -62,19 +50,13 @@ jobs:
                                   for j in range(0,len(data),4000): print("FRAME",name,w,mode,j,data[j:j+4000])
                       await pg.set_viewport_size({"width":390,"height":844})
           '''
-          s=s.replace('        await check_appearance(".intro")',helper+'''        await snap("welcome")
-                  await pg.goto(B+"#signin")
-                  await snap("signin")
-                  await pg.goto(B+"#signup")
-                  await snap("signup")
-                  await pg.goto(B+"#welcome")
-                  await pg.wait_for_selector(".intro")''')
-          s=s.replace('        await pg.goto(B+"#quiz/0"); await pg.wait_for_timeout(400)','        await pg.goto(B+"#quiz/0"); await pg.wait_for_timeout(400); await snap("quiz")')
-          s=s[:s.index('        await check_appearance(".balance")')]+'''        await pg.wait_for_selector(".balance")
+          s=s.replace('        await check_appearance(".intro")',helper)
+          s=s.replace('        assert await pg.locator("#tabs").is_hidden()', '        await snap("admin")')
+          s=s[:s.index('        await check_tabs()')]+'''        await pg.wait_for_selector(".balance")
                   await snap("home")
-                  await pg.goto(B+"view/")
-                  await pg.wait_for_selector(".summary")
-                  await snap("dashboard")
+                  await pg.click('#tabs a[href="#profile"]')
+                  await pg.wait_for_selector(".profilePage")
+                  await snap("profile")
                   await b.close()
           try:
               asyncio.run(main())
@@ -87,6 +69,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: design-stage-${{ matrix.stage }}
+          name: mock-navigation-${{ matrix.stage }}
           path: preview-*.png
           retention-days: 14
