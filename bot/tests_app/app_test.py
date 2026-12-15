@@ -189,6 +189,15 @@ async def main():
             assert want in main, f"Home should show '{want}'"
         assert await pg.locator('a[href="#learn/crash"]').count() == 1, "the crash card should link to the crash lesson"
         await pg.screenshot(path=os.path.join(HERE, "phone_home_busy.png"), full_page=True)
+        assert await pg.locator(".ring.sm").count() == 1, "the goal card should show a progress ring"
+        await pg.evaluate("""() => { const S = window.__mockDB(), port = S.portfolios.find(x => x.id === 'client_x'), r = S.client_data.find(x => x.user_id === port.client); r.data.funded.date = '2026-03-01'; localStorage.MOCKDB = JSON.stringify(S); }""")
+        await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1200)
+        await pg.goto(B+"#recap/2026"); await pg.wait_for_timeout(500)
+        rc = await pg.inner_text("main"); print("RECAP:", rc[:300].replace("\n"," | "))
+        assert "Your 2026 with Ballastline" in rc and "Kept on plan" in rc and "Milestones you reached" in rc, "the yearly recap should show"
+        assert "%" not in rc.split("Milestones you reached")[0], "the recap shouldn't show returns"
+        await pg.screenshot(path=os.path.join(HERE, "phone_recap.png"), full_page=True)
+        await pg.goto(B+"#home"); await pg.wait_for_timeout(800)
         await pg.click("#ck0"); await pg.wait_for_timeout(500)
         # --- an iPhone app added with an older icon is told to re-add it; Android/new installs aren't
         mockdb = await pg.evaluate("localStorage.MOCKDB")
@@ -226,6 +235,15 @@ async def main():
         assert await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.beta && (r.data.beta.feedback || []).some(f => f.answers.ease === 4 && f.answers.where === 'Home'))"), "feedback should be saved"
         assert "What you've sent" in await pg.inner_text("main")
         await pg.screenshot(path=os.path.join(HERE, "phone_feedback.png"), full_page=True)
+        # --- goals and milestones (#50): a milestone shows once on Home, the Plan page lists them, the goal ring
+        await pg.goto(B+"#home"); await pg.wait_for_timeout(700)
+        assert await pg.locator("#mscard").count() == 1, "a newly reached milestone should show on Home"
+        await pg.click("#msok"); await pg.wait_for_timeout(500)
+        assert await pg.locator("#mscard").count() == 0, "'Nice' should put the milestone away"
+        assert await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.milestones && r.data.milestones.funded && r.data.milestones.funded.seen)"), "milestones should be saved"
+        await pg.goto(B+"#goals"); await pg.wait_for_timeout(500)
+        ms = await pg.inner_text("main"); assert "Milestones" in ms and "You started" in ms and "Next" in ms, "Plan should list milestones, done and next"
+        await pg.screenshot(path=os.path.join(HERE, "phone_milestones.png"), full_page=True)
         # --- Learn (#48): the lesson list, a lesson with its quick check, and "read" remembered
         await pg.goto(B+"#learn"); await pg.wait_for_timeout(600)
         assert await pg.locator("a.card.lesson").count() == 4, "Learn should list the 4 lessons"
