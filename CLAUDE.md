@@ -47,6 +47,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `.github/workflows/owner-alerts.yml` | Labels pull requests that need an owner (`owner-action`) and pings their phones. |
 | `.github/ISSUE_TEMPLATE/` | Bug, feature, quick-idea and incident-report forms for new issues. |
 | `.github/release.yml`, `.github/dependabot.yml` | How weekly release notes are grouped; weekly updates of building blocks. |
+| `legal/*.html`, `legal/changes.json` | The agreements and disclosures clients sign. **Any edit to a signed document's page changes its fingerprint, so every client who signed it is asked to sign again** (Home card + `#resign`, #114). Bump its `doc-version`, add a plain "what changed" entry to `legal/changes.json` (the client agreement needs an `effective` date at least 30 days out, and an email notice: owners), and ask the owners first. |
 | `docs/BRAND.md` | Brand and launch kit (#49): bios, colors, social account setup, what we post and never post, the waitlist. |
 | `learn.json` | The Learn tab's lessons (#48), in plain words: Ethan picks topics and tone. Education only, no promises about returns. Each lesson: `id`, `title`, `minutes`, `summary`, `parts` (heading + paragraphs; `**bold**`, lines starting `- ` become a list) and an optional one-question `check`. |
 | `beta.json`, `docs/TESTERS.md` | Tester program (#51): the welcome card, feedback questions and monthly "what we changed because of you" note (words only, Ethan owns them), and how to run the test group. |
