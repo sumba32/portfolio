@@ -71,6 +71,25 @@ const client = {
   rpc: async (fn, a) => {
     if (fn === "access_review") { if (!admin()) return {data: [], error: null};
       return {data: S.profiles.filter(p => ["admin", "owner"].includes(p.role)).map(p => ({email: p.email, role: p.role, two_step: (S.factors[p.id] || []).some(x => x.status === "verified"), last_sign_in: new Date().toISOString(), joined: p.created_at})), error: null}; }
+    if (fn === "log_view_as") { if (!admin()) return {error: {message: "Only staff"}}; audit("viewed as client", a.uid, "read-only preview of their Home screen"); persist(); return {data: null, error: null}; }
+    if (fn === "admin_account_info" || fn === "admin_account_action") {   // bot/supabase_records.sql part 4
+      const t = S.profiles.find(p => p.id === a.uid), my = prof();
+      if (!admin()) return {error: {message: "Only staff with their two-step code can do this."}};
+      if (!t) return {error: {message: "No account with that id."}};
+      if (fn === "admin_account_action" && t.id === me().id) return {error: {message: "You can't do this to your own account."}};
+      if (t.role === "owner" && t.id !== me().id) return {error: {message: "Nobody can change the owner's account from the app."}};
+      if (t.role === "admin" && my.role !== "owner") return {error: {message: "Only the owner can change another staff account."}};
+      S.acct = S.acct || {}; const st = S.acct[t.id] = S.acct[t.id] || {locked: false, sessions: [{created_at: new Date().toISOString(), user_agent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Safari", ip: "203.0.113.7", aal: "aal1"}]};
+      if (fn === "admin_account_info") return {data: {email: t.email, created_at: t.created_at, last_sign_in_at: new Date().toISOString(), email_confirmed_at: t.created_at, locked: st.locked,
+        factors: (S.factors[t.id] || []).map(x => ({type: "totp", status: x.status})), sessions: st.sessions, events: [{at: new Date().toISOString(), action: "login", ip: "203.0.113.7"}]}, error: null};
+      if (String(a.reason || "").trim().length < 5) return {error: {message: "Write the reason (at least a few words)."}};
+      let msg = "";
+      if (a.act === "signout") { msg = `Signed out of ${st.sessions.length} device(s).`; st.sessions = []; }
+      else if (a.act === "lock") { st.locked = true; msg = `Locked. Signed out of ${st.sessions.length} device(s); they can't sign in until unlocked.`; st.sessions = []; }
+      else if (a.act === "unlock") { st.locked = false; msg = "Unlocked. They can sign in again."; }
+      else if (a.act === "reset_2fa") { const n = (S.factors[t.id] || []).length; S.factors[t.id] = []; st.sessions = []; msg = `Removed ${n} two-step code(s) and signed them out.`; }
+      else return {error: {message: "Unknown action."}};
+      audit("account " + a.act, t.id, a.reason + " -> " + msg); persist(); return {data: msg, error: null}; }
     if (fn !== "set_role") return {error: {message: "no fn"}};
     if (!(prof() && prof().role === "owner" && S.session.aal === "aal2")) return {error: {message: "Only the owner, signed in with a two-step code, can change roles."}};
     const p = S.profiles.find(x => x.email.toLowerCase() === a.p_email.toLowerCase()); if (!p) return {error: {message: "No account with that email yet. They need to sign up first."}};
