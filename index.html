@@ -746,6 +746,65 @@ details.trade summary>.mono:not([style]){font:750 13px var(--display);letter-spa
 details.trade summary>.mono[style]{font:750 16px var(--display);letter-spacing:-.01em}
 details.trade summary>.dim:first-child{min-width:52px;font-size:13.5px}
 @media(prefers-reduced-motion:reduce){:is(#view>h1,#view>.profilePage>h1)::after{animation:none}}
+/* motion, round 3: pages wash in like a wave, the tab highlight slides, pop-ups rise like sheets, drop-downs open
+   smoothly. Decoration only: all of it is off when the device asks for reduced motion (and the page-change wash only
+   runs in browsers with view transitions). */
+nav.tabs{view-transition-name:tabs}
+nav.tabs a{position:relative;z-index:1}
+.tabink{position:absolute;z-index:0;pointer-events:none}
+::view-transition-group(tabs),::view-transition-new(tabs){animation:none}
+::view-transition-old(tabs){display:none}
+::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal}
+::view-transition-old(root){animation:pgout .34s cubic-bezier(.4,0,1,1) both}
+::view-transition-new(root){-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27240%27%20height%3D%27120%27%20viewBox%3D%270%200%20240%20120%27%20preserveAspectRatio%3D%27none%27%3E%3Cfilter%20id%3D%27b%27%3E%3CfeGaussianBlur%20stdDeviation%3D%271.6%27%2F%3E%3C%2Ffilter%3E%3Cpath%20filter%3D%27url%28%23b%29%27%20d%3D%27M120%20-60Q132%20-45%20120%20-30T120%200T120%2030T120%2060T120%2090T120%20120T120%20150T120%20180L320%20180L320%20-60Z%27%2F%3E%3C%2Fsvg%3E") 0 0/240% auto repeat-y;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27240%27%20height%3D%27120%27%20viewBox%3D%270%200%20240%20120%27%20preserveAspectRatio%3D%27none%27%3E%3Cfilter%20id%3D%27b%27%3E%3CfeGaussianBlur%20stdDeviation%3D%271.6%27%2F%3E%3C%2Ffilter%3E%3Cpath%20filter%3D%27url%28%23b%29%27%20d%3D%27M120%20-60Q132%20-45%20120%20-30T120%200T120%2030T120%2060T120%2090T120%20120T120%20150T120%20180L320%20180L320%20-60Z%27%2F%3E%3C%2Fsvg%3E") 0 0/240% auto repeat-y;animation:pgin .48s var(--spring) both}
+:root[data-nav=back]::view-transition-old(root){animation-name:pgoutb}
+:root[data-nav=back]::view-transition-new(root){-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27240%27%20height%3D%27120%27%20viewBox%3D%270%200%20240%20120%27%20preserveAspectRatio%3D%27none%27%3E%3Cfilter%20id%3D%27b%27%3E%3CfeGaussianBlur%20stdDeviation%3D%271.6%27%2F%3E%3C%2Ffilter%3E%3Cpath%20filter%3D%27url%28%23b%29%27%20d%3D%27M120%20-60Q132%20-45%20120%20-30T120%200T120%2030T120%2060T120%2090T120%20120T120%20150T120%20180L-80%20180L-80%20-60Z%27%2F%3E%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27240%27%20height%3D%27120%27%20viewBox%3D%270%200%20240%20120%27%20preserveAspectRatio%3D%27none%27%3E%3Cfilter%20id%3D%27b%27%3E%3CfeGaussianBlur%20stdDeviation%3D%271.6%27%2F%3E%3C%2Ffilter%3E%3Cpath%20filter%3D%27url%28%23b%29%27%20d%3D%27M120%20-60Q132%20-45%20120%20-30T120%200T120%2030T120%2060T120%2090T120%20120T120%20150T120%20180L-80%20180L-80%20-60Z%27%2F%3E%3C%2Fsvg%3E");animation-name:pginb}
+@keyframes pgin{from{-webkit-mask-position:0 0;mask-position:0 0;transform:translateX(42px)}to{-webkit-mask-position:100% 0;mask-position:100% 0;transform:none}}
+@keyframes pginb{from{-webkit-mask-position:100% 0;mask-position:100% 0;transform:translateX(-42px)}to{-webkit-mask-position:0 0;mask-position:0 0;transform:none}}
+@keyframes pgout{to{opacity:0;transform:translateX(-26px)}}
+@keyframes pgoutb{to{opacity:0;transform:translateX(26px)}}
+/* pop-up windows: rise in with a little spring; on phones they come up from the bottom like a sheet */
+dialog.stay[open]{animation:dlgin .5s var(--bounce)}
+dialog.stay[open]::backdrop{animation:fadein .3s ease both}
+dialog.stay.shut{animation:dlgout .2s ease-in forwards}
+dialog.stay.shut::backdrop{animation:fadeout .2s ease-in forwards}
+@keyframes dlgin{from{opacity:0;transform:translateY(30px) scale(.93)}}
+@keyframes dlgout{to{opacity:0;transform:translateY(16px) scale(.97)}}
+@keyframes sheetup{from{transform:translateY(100%)}}
+@keyframes sheetdown{to{transform:translateY(100%)}}
+@keyframes fadein{from{opacity:0}}
+@keyframes fadeout{to{opacity:0}}
+@media(max-width:600px){
+  dialog.stay{margin:auto 0 0;width:100%;max-width:100%;max-height:90dvh;border-width:1.5px 0 0;border-radius:28px 28px 0 0;padding:32px 20px calc(20px + env(safe-area-inset-bottom))}
+  dialog.stay::before{content:"";position:absolute;top:11px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:9px;background:var(--line2)}
+  dialog.stay[open]{animation:sheetup .55s var(--spring)}
+  dialog.stay.shut{animation:sheetdown .2s ease-in forwards}
+}
+/* drop-downs: a chevron that turns, and the answer slides open (browsers that can animate to "auto") */
+#view details:not(.trade,.card,.faq details)>summary{list-style:none}
+#view details:not(.trade,.card,.faq details)>summary::-webkit-details-marker{display:none}
+#view details:not(.trade,.card,.faq details)>summary::before{content:"";display:inline-block;vertical-align:.18em;width:7px;height:7px;margin:0 13px 0 3px;border:solid var(--cy);border-width:0 2.5px 2.5px 0;transform:rotate(-45deg);transition:transform .35s var(--bounce)}
+#view details:not(.trade,.card,.faq details)[open]>summary::before{transform:rotate(45deg)}
+.faq details[open] summary::after{animation:faqturn .4s var(--bounce)}
+@keyframes faqturn{from{transform:rotate(-180deg) scale(.6)}}
+@supports (interpolate-size:allow-keywords){@media(prefers-reduced-motion:no-preference){
+  #view details:not(.card){interpolate-size:allow-keywords}
+  #view details:not(.card)::details-content{block-size:0;overflow-y:clip;transition:block-size .42s var(--spring),content-visibility .42s allow-discrete}
+  #view details:not(.card)[open]::details-content{block-size:auto}
+}}
+/* sign-up steps: the line to the step you're on draws in, the step you just finished pops its check */
+.journey li.past:not(:has(+li.past))::before{transform-origin:left;animation:linegrow .8s var(--spring) .15s both}
+.journey li.past:not(:has(+li.past)) span{animation:badge .55s var(--bounce) both}
+.journey li[aria-current] span{animation:stepon .5s var(--bounce) .1s both}
+.journey li[aria-current] span::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px solid var(--cy);opacity:0;animation:stepring 1.5s var(--spring) .45s}
+@keyframes linegrow{from{transform:scaleX(0)}}
+@keyframes stepon{from{transform:scale(.55)}}
+@keyframes stepring{from{opacity:.75;transform:scale(.8)}to{opacity:0;transform:scale(1.55)}}
+.opt[aria-pressed=true]{animation:tick .35s var(--bounce)}
+@media(prefers-reduced-motion:reduce){
+  dialog.stay[open],dialog.stay[open]::backdrop,dialog.stay.shut,dialog.stay.shut::backdrop,.faq details[open] summary::after,.journey li::before,.journey li span,.journey li span::after,.opt{animation:none!important}
+  #view details>summary::before{transition:none}
+}
 </style>
 </head>
 <body>
@@ -2113,12 +2172,12 @@ function stayCourse(what, go) {
     <div class="row"><button class="btn go" id="sc-keep" type="button">Keep my plan</button><button class="btn alt" id="sc-go" type="button">Continue anyway</button></div>
     <p class="note" style="margin-bottom:0"><a href="#learn/crash" id="sc-learn">Read: What a crash feels like</a></p>`;
   document.body.appendChild(dlg);
-  const done = () => { dlg.close(); dlg.remove(); };
+  const done = soft => { if (soft && !CALM.matches) { dlg.classList.add("shut"); setTimeout(() => { dlg.close(); dlg.remove(); }, 190); } else { dlg.close(); dlg.remove(); } };
   dlg.addEventListener("cancel", () => logChange(`Paused before choosing to ${what}: kept the plan`));
   dlg.addEventListener("close", () => dlg.remove());
-  $("#sc-keep").onclick = () => { logChange(`Paused before choosing to ${what}: kept the plan`); done(); toast("Your plan stays as it is."); };
+  $("#sc-keep").onclick = () => { logChange(`Paused before choosing to ${what}: kept the plan`); done(true); toast("Your plan stays as it is."); };
   $("#sc-go").onclick = () => { logChange(`Paused before choosing to ${what}: continued`); done(); go(); };
-  $("#sc-learn").onclick = () => done();
+  $("#sc-learn").onclick = () => done(true);
   dlg.showModal(); $("#sc-keep").focus();
 }
 /* ======================================================= sign again when an agreement changes (#114)
@@ -2954,7 +3013,9 @@ function siteFooter() {
 /* ======================================================= router */
 const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, profile, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id), recap: y => recap(y), waitlist, talk, resign};
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
+let ROUTED = null;                                   // the hash the page on screen was drawn for (page-change animation)
 function route() {
+  ROUTED = location.hash;
   let h = location.hash.slice(1); if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
   const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign"];
@@ -2973,7 +3034,7 @@ function route() {
   $("#who").textContent = ME.profile && ME.profile.name ? `${["Good morning", "Good afternoon", "Good evening"][new Date().getHours() < 12 ? 0 : new Date().getHours() < 18 ? 1 : 2]}, ${ME.profile.name.split(" ")[0]}` : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
-  Promise.resolve((ROUTES[r] || welcome)(arg)).then(() => {
+  const shown = Promise.resolve((ROUTES[r] || welcome)(arg)).then(() => {
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
   document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
@@ -2982,8 +3043,9 @@ function route() {
     $("#notificationPrefs").focus({preventScroll:true});
     $("#notificationPrefs").scrollIntoView({block:"start"});
   }
+  return shown;
 }
-window.addEventListener("hashchange", route);
+window.addEventListener("hashchange", () => fxGo());
 (async () => {
   try { await loadSession(); } catch (e) {}
   try { if (!DB || USER) ageCheck(); } catch (e) {}
@@ -3000,7 +3062,7 @@ window.addEventListener("hashchange", route);
    Decoration only (styles in the "type and motion layer"): it never keeps content hidden, and it does nothing when
    the device asks for reduced motion. */
 const CALM = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : {matches: true};
-const FX = {hash: null, io: null, raf: 0};
+const FX = {hash: null, io: null, raf: 0, vt: null, ink: null};
 function fxReveal() {
   if (CALM.matches || !("IntersectionObserver" in window)) return;
   FX.io = FX.io || new IntersectionObserver(list => {
@@ -3011,7 +3073,8 @@ function fxReveal() {
       setTimeout(() => { el.classList.remove("rv", "rv-in"); el.style.transitionDelay = ""; }, 1300); });
   }, {rootMargin: "0px 0px -5% 0px", threshold: 0.05});
   [...$("#view").children].flatMap(el => el.matches(".grid2, .lessons, .intro, .facts") ? [...el.children] : [el])
-    .filter(el => !el.matches("script, style, dialog, [hidden]")).forEach(el => { el.classList.add("rv"); FX.io.observe(el); });
+    .filter(el => !el.matches("script, style, dialog, [hidden]") && !(FX.vt && el.getBoundingClientRect().top < innerHeight))
+    .forEach(el => { el.classList.add("rv"); FX.io.observe(el); });
 }
 // "$20,000.00" -> big dollars, smaller cents; counts up the first time a page shows it in this visit
 function fxMoney(el, v) { const [d, c] = usd(v, 2).split("."); el.innerHTML = `${esc(d)}<span class="cents">.${esc(c || "00")}</span>`; }
@@ -3021,7 +3084,7 @@ function fxNumbers() {
     let seen = false; const key = "bl_counted" + location.hash.split("/")[0];
     try { seen = sessionStorage.getItem(key) === "1"; sessionStorage.setItem(key, "1"); } catch (e) {}
     if (CALM.matches || seen || v <= 0) { fxMoney(el, v); return; }
-    const t0 = performance.now(), dur = 1100, step = t => { const k = Math.min(1, (t - t0) / dur), ease = 1 - Math.pow(1 - k, 4);
+    const t0 = performance.now(), dur = 1100, step = t => { const k = Math.max(0, Math.min(1, (t - t0) / dur)), ease = 1 - Math.pow(1 - k, 4);
       fxMoney(el, k < 1 ? v * ease : v); if (k < 1 && el.isConnected) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   });
@@ -3052,6 +3115,55 @@ addEventListener("pointerdown", e => {
   r.style.left = e.clientX + "px"; r.style.top = e.clientY + "px"; document.body.appendChild(r);
   r.addEventListener("animationend", () => r.remove()); setTimeout(() => r.remove(), 800);
 }, {passive: true});
+/* page changes: the new page washes in behind a wave edge, from the right going forward and from the left going back
+   (browsers with view transitions; others just show the new page). The tab bar stays put while its highlight slides. */
+const FXORDER = {welcome: 0, signin: 1, reset: 1, newpass: 1, code: 1, signup: 2, quiz: 3, plan: 4, agree: 5, fund: 6, home: 10, approve: 10.5, resign: 10.5, waitlist: 10.5, goals: 11, recap: 11.5, learn: 12, activity: 13, profile: 14, admin: 20};
+function fxRank(h) {
+  const [n, a] = String(h || "").replace(/^#/, "").split("/"); let r = FXORDER[n || "home"]; if (r === undefined) r = 15;   // pages under Profile
+  return a === undefined ? r : r + (n === "quiz" ? (+a || 0) / 100 : .4);
+}
+function fxGo() {
+  const to = location.hash, from = ROUTED, de = document.documentElement;
+  if (CALM.matches || !document.startViewTransition || from === null || from === to || document.hidden) return route();
+  de.dataset.nav = fxRank(to) < fxRank(from) ? "back" : "fwd";
+  let vt;
+  try {
+    vt = document.startViewTransition(() => new Promise(res => {
+      // wait for the page to be drawn, but never hold the screen for long: a slow page keeps loading after the wash
+      setTimeout(res, 260);
+      try { Promise.resolve(route()).then(res, e => { res(); setTimeout(() => { throw e; }); }); } catch (e) { res(); setTimeout(() => { throw e; }); }
+    }));
+  } catch (e) { delete de.dataset.nav; return route(); }
+  FX.vt = vt;
+  vt.ready.catch(() => {}); vt.updateCallbackDone.catch(() => {});
+  vt.finished.catch(() => {}).then(() => { if (FX.vt === vt) { FX.vt = null; delete de.dataset.nav; } });
+}
+// the tab highlight stretches toward the new tab and settles there, like a drop of water
+function fxTabInk() {
+  const nav = $("#tabs"), on = nav && !nav.hidden && nav.querySelector("a[aria-current=page]");
+  if (!on) { FX.ink = null; return; }
+  const last = FX.ink, now = {l: on.offsetLeft, t: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight};
+  FX.ink = now;
+  if (CALM.matches || !last || !on.animate || (Math.abs(last.l - now.l) < 2 && Math.abs(last.t - now.t) < 2)) return;
+  const cs = getComputedStyle(on), off = nav.querySelector("a:not([aria-current])"), dim = off ? getComputedStyle(off).color : cs.color, lit = cs.color;
+  const g = document.createElement("span"); g.className = "tabink"; g.setAttribute("aria-hidden", "true");
+  g.style.cssText = `background:${cs.backgroundColor};border-radius:${cs.borderRadius};box-shadow:${cs.boxShadow}`;
+  nav.prepend(g); on.style.transition = "none"; on.style.backgroundColor = "transparent"; on.style.boxShadow = "none";
+  // the leading edge races ahead and the trailing edge catches up
+  const mid = (a0, a1, b0, b1) => { const fwd = b0 > a0, lead = .85, trail = .3;
+    return [a0 + (b0 - a0) * (fwd ? trail : lead), a1 + (b1 - a1) * (fwd ? lead : trail)]; };
+  const [l, r] = mid(last.l, last.l + last.w, now.l, now.l + now.w), [t, b] = mid(last.t, last.t + last.h, now.t, now.t + now.h);
+  const box = (x, y, w, h) => ({left: x + "px", top: y + "px", width: w + "px", height: h + "px"});
+  const run = g.animate([box(last.l, last.t, last.w, last.h), {...box(l, t, r - l, b - t), offset: .5}, box(now.l, now.t, now.w, now.h)],
+    {duration: 500, easing: "cubic-bezier(.35,.65,.25,1)", fill: "both"});
+  // labels turn light as the highlight reaches them, and dark again as it leaves
+  on.animate([{color: dim}, {color: dim, offset: .2}, {color: lit, offset: .55}], {duration: 500});
+  const was = [...nav.querySelectorAll("a")].find(a => Math.abs(a.offsetLeft - last.l) < 2 && Math.abs(a.offsetTop - last.t) < 2);
+  if (was && was !== on) was.animate([{color: lit}, {color: lit, offset: .15}, {color: dim, offset: .5}], {duration: 500});
+  const end = () => { g.remove(); on.style.transition = ""; on.style.backgroundColor = ""; on.style.boxShadow = ""; };
+  run.onfinish = end; run.oncancel = end;
+}
+if ($("#tabs")) new MutationObserver(() => { if (!$("#tabs .tabink")) fxTabInk(); }).observe($("#tabs"), {childList: true});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 </script>

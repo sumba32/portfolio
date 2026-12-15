@@ -337,7 +337,19 @@ async def main():
         await pg.evaluate("async () => { for (let y = 0; y <= document.body.scrollHeight; y += 250) { scrollTo(0, y); await new Promise(r => setTimeout(r, 80)); } }")
         await pg.wait_for_timeout(1600)
         assert await pg.locator("#view .rv").count() == 0, "after scrolling, nothing should still be hidden by the reveal animation"
+        # page changes: the wash and the sliding tab highlight start, then leave nothing behind
+        await pg.goto(B+"#activity"); await pg.wait_for_timeout(60)
+        assert await pg.evaluate("document.documentElement.dataset.nav") == "fwd", "going to a later tab should wash in from the right"
+        assert await pg.locator("#tabs .tabink").count() == 1, "the tab highlight should slide to the new tab"
+        await pg.wait_for_timeout(900)
+        assert await pg.evaluate("document.documentElement.dataset.nav === undefined"), "the page-change marker should clear when the wash ends"
+        assert await pg.locator("#tabs .tabink").count() == 0 and await pg.evaluate("document.querySelector('#tabs a[aria-current=page]').style.backgroundColor === ''"), "the sliding highlight should clean up"
+        assert "Activity" in await pg.inner_text("main h1"), "the new page should be on screen after the wash"
+        await pg.goto(B+"#home"); await pg.wait_for_timeout(60)
+        assert await pg.evaluate("document.documentElement.dataset.nav") == "back", "going to an earlier tab should wash in from the left"
+        await pg.wait_for_timeout(900)
         await pg.emulate_media(reduced_motion="reduce"); await pg.goto(B+"#goals"); await pg.wait_for_timeout(500)
+        assert await pg.locator("#tabs .tabink").count() == 0 and await pg.evaluate("document.documentElement.dataset.nav === undefined"), "with reduce motion on, page changes shouldn't animate"
         assert await pg.locator("#view .rv").count() == 0, "with reduce motion on, nothing should animate in"
         await pg.emulate_media(reduced_motion="no-preference"); await pg.evaluate("scrollTo(0, 0)")
         # --- Learn (#48): the lesson list, a lesson with its quick check, and "read" remembered
