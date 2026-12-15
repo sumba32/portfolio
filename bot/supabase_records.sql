@@ -1,4 +1,4 @@
--- Ballastline: records the firm must keep (Admin). Part 1: private staff notes on each client (Admin -> Clients -> a client -> Private notes).
+-- Ballastline: records the firm must keep, and staff account tools (Admin). Part 1: private staff notes on each client (Admin -> Clients -> a client -> Private notes).
 -- Paste ALL of this into Supabase -> SQL Editor -> New query -> Run. Safe to run again.
 -- Run AFTER supabase_cloud_upgrade.sql (it uses public.is_admin() and public.audit from there).
 -- Notes are kept like the complaints log: staff can add and read them, nobody can edit or delete them,
@@ -141,3 +141,79 @@ revoke all on public.signatures, public.legal_holds from anon;
 revoke update, delete on public.signatures from authenticated;
 revoke delete on public.legal_holds from authenticated;
 revoke all on function public.on_hold(uuid) from public, anon, authenticated;   -- only the delete guards use it
+
+-- ================================================================ Part 4: staff account tools (#account-tools)
+-- What real support consoles have: see a person's sign-in history and devices, sign them out everywhere, lock or
+-- unlock the account, and reset their two-step code if they lost their phone. Rules, enforced here (not in the app):
+--   * only staff with their two-step code (is_admin); a written reason every time; every action in the audit log
+--   * nobody can act on the owner's account; only the owner can act on another staff account; nobody on themself
+-- Note: an already-open screen keeps working for up to an hour (until its sign-in pass expires); nothing new works.
+create or replace function public.staff_may_touch(uid uuid) returns text
+language plpgsql stable security definer set search_path = public as $$
+declare me text := (select role from public.profiles where id = auth.uid());
+        them text := (select role from public.profiles where id = uid);
+begin
+  if not public.is_admin() then return 'Only staff with their two-step code can do this.'; end if;
+  if uid = auth.uid() then return 'You can''t do this to your own account.'; end if;
+  if them = 'owner' then return 'Nobody can change the owner''s account from the app.'; end if;
+  if them = 'admin' and me <> 'owner' then return 'Only the owner can change another staff account.'; end if;
+  return null;
+end $$;
+
+create or replace function public.admin_account_info(uid uuid) returns json
+language plpgsql stable security definer set search_path = public, auth as $$
+declare why text := public.staff_may_touch(uid); u record;
+begin
+  if why is not null and not (public.is_admin() and uid = auth.uid()) then raise exception '%', why; end if;
+  select id, email, created_at, last_sign_in_at, email_confirmed_at, banned_until into u from auth.users where id = uid;
+  if u.id is null then raise exception 'No account with that id.'; end if;
+  return json_build_object(
+    'email', u.email, 'created_at', u.created_at, 'last_sign_in_at', u.last_sign_in_at, 'email_confirmed_at', u.email_confirmed_at,
+    'locked', u.banned_until is not null and u.banned_until > now(),
+    'factors', (select coalesce(json_agg(json_build_object('type', factor_type, 'status', status, 'created_at', created_at) order by created_at), '[]'::json)
+                from auth.mfa_factors where user_id = uid),
+    'sessions', (select coalesce(json_agg(json_build_object('created_at', created_at, 'updated_at', updated_at, 'user_agent', left(user_agent, 200),
+                   'ip', host(ip), 'aal', aal) order by coalesce(updated_at, created_at) desc), '[]'::json)
+                 from auth.sessions where user_id = uid),
+    'events', (select coalesce(json_agg(e order by e.at desc), '[]'::json) from (
+                 select created_at as at, payload->>'action' as action, ip_address as ip from auth.audit_log_entries
+                 where payload->>'actor_id' = uid::text order by created_at desc limit 40) e));
+end $$;
+
+create or replace function public.admin_account_action(uid uuid, act text, reason text) returns text
+language plpgsql volatile security definer set search_path = public, auth as $$
+declare why text := public.staff_may_touch(uid); who text := (select email from public.profiles where id = auth.uid()); n int := 0; msg text;
+begin
+  if why is not null then raise exception '%', why; end if;
+  if coalesce(length(trim(reason)), 0) < 5 then raise exception 'Write the reason (at least a few words).'; end if;
+  if act = 'signout' then
+    delete from auth.sessions where user_id = uid; get diagnostics n = row_count; msg := 'Signed out of ' || n || ' device(s).';
+  elsif act = 'lock' then
+    update auth.users set banned_until = 'infinity' where id = uid;
+    delete from auth.sessions where user_id = uid; get diagnostics n = row_count; msg := 'Locked. Signed out of ' || n || ' device(s); they can''t sign in until unlocked.';
+  elsif act = 'unlock' then
+    update auth.users set banned_until = null where id = uid; msg := 'Unlocked. They can sign in again.';
+  elsif act = 'reset_2fa' then
+    delete from auth.mfa_factors where user_id = uid; get diagnostics n = row_count;
+    delete from auth.sessions where user_id = uid;
+    msg := 'Removed ' || n || ' two-step code(s) and signed them out. They set up a new one next time (staff must, to use Admin).';
+  else raise exception 'Unknown action.'; end if;
+  insert into public.audit (actor, actor_email, action, target, detail) values (auth.uid(), who, 'account ' || act, uid::text, left(reason, 300) || ' -> ' || msg);
+  return msg;
+end $$;
+
+-- "See what they see" is read-only, but looking is still recorded (real firms log support views too)
+create or replace function public.log_view_as(uid uuid) returns void
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only staff with their two-step code can do this.'; end if;
+  insert into public.audit (actor, actor_email, action, target, detail)
+  values (auth.uid(), (select email from public.profiles where id = auth.uid()), 'viewed as client', uid::text, 'read-only preview of their Home screen');
+end $$;
+revoke all on function public.log_view_as(uuid) from public, anon;
+grant execute on function public.log_view_as(uuid) to authenticated;
+
+revoke all on function public.staff_may_touch(uuid) from public, anon;
+revoke all on function public.admin_account_info(uuid) from public, anon;
+revoke all on function public.admin_account_action(uuid, text, text) from public, anon;
+grant execute on function public.staff_may_touch(uuid), public.admin_account_info(uuid), public.admin_account_action(uuid, text, text) to authenticated;
