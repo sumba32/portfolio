@@ -1,13 +1,30 @@
-// Network first, so the app always shows the newest version. Only this site's own files are saved for offline use:
-// sign-in and account data from the database are never stored on the device.
-const C = "pf-v60";
-self.addEventListener("install", e => { self.skipWaiting(); });
-self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+// Cache only public app files under this service worker’s scope.
+const C = self.registration.scope + "static-pf-v61";
+const scope = self.registration.scope;
+self.addEventListener("install", e => e.waitUntil(self.skipWaiting()));
+self.addEventListener("activate", e => e.waitUntil((async () => {
+  const keys = await caches.keys();
+  await Promise.all(keys.filter(k => k !== C && (k.startsWith(scope + "static-") || /^pf-v\d+$/.test(k))).map(k => caches.delete(k)));
+  await self.clients.claim();
+})()));
 self.addEventListener("fetch", e => {
-  const u = new URL(e.request.url);
-  if (e.request.method !== "GET" || u.origin !== self.location.origin) return;
-  e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(C).then(x => x.put(e.request, c)); return r; })
-    .catch(() => caches.match(e.request)));
+  const req = e.request, u = new URL(req.url);
+  if (req.method !== "GET" || !u.href.startsWith(scope) || req.headers.has("authorization") ||
+      (u.search && !/^\?v=\d+$/.test(u.search)) || req.cache === "no-store") return;
+  e.respondWith((async () => {
+    let response;
+    try { response = await fetch(req); }
+    catch (error) {
+      const stored = await caches.match(req, {cacheName: C});
+      if (stored) return stored;
+      throw error;
+    }
+    if (response.status === 200 && !response.redirected && response.type === "basic" &&
+        !/private|no-store/i.test(response.headers.get("cache-control") || "")) {
+      try { await (await caches.open(C)).put(req, response.clone()); } catch {}
+    }
+    return response;
+  })());
 });
 
 // Phone notifications (web push, issue #53). The bot sends {title, body, url, tag}; see docs/NOTIFICATIONS.md.

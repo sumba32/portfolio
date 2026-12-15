@@ -118,7 +118,7 @@ const client = {
       S.profiles.push({id: u.id, email, full_name: options.data.full_name, role: email === "owner@example.com" ? "owner" : "client", created_at: new Date().toISOString()});
       S.session = {uid: u.id, aal: "aal1"}; persist(); return {data: {session: {user: u}, user: u}, error: null}; },
     signInWithPassword: async ({email}) => { const u = S.users.find(x => x.email === email); if (!u) return {error: {message: "Invalid login credentials"}}; S.session = {uid: u.id, aal: "aal1"}; persist(); listeners.forEach(f => f("SIGNED_IN")); return {data: {}, error: null}; },
-    signOut: async () => { S.session = null; persist(); return {error: null}; },
+    signOut: async options => { S.lastScope = options?.scope || "global"; S.session = null; persist(); return {error: null}; },
     resetPasswordForEmail: async () => ({error: null}), updateUser: async () => ({error: null}),
     onAuthStateChange: f => { listeners.push(f); return {data: {subscription: {unsubscribe(){}}}}; },
     mfa: {
