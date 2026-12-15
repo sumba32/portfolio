@@ -129,7 +129,10 @@ async def main():
         assert "#agree" in pg.url, "after signing up, the plan made before sign-up should be kept and go straight to the agreements"
         assert "before signing up" in await pg.evaluate("JSON.stringify(window.__mockDB().client_data)"), "the preview plan should be saved to the new account"
         for cb in await pg.query_selector_all("[data-k]"): await cb.check()
-        await pg.fill("#sig","Jake Client"); await pg.click("#sign"); await pg.wait_for_timeout(300)
+        await pg.fill("#sig","Jake Client"); await pg.click("#sign"); await pg.wait_for_timeout(1200)
+        # proof of signing: one log row per document, with its version and a SHA-256 fingerprint of the exact text
+        sg = await pg.evaluate("window.__mockDB().signatures")
+        assert len(sg) == 6 and all(len(r.get("sha256") or "") == 64 and r.get("version") == "2026-12-15" and r.get("typed_name") == "Jake Client" for r in sg), "each signed document should be logged with its version and fingerprint: " + str(sg[:1])
         assert "required for every client" not in await pg.content()
         fund_text = await pg.inner_text("main"); print("FUND:", fund_text[:120].replace("\n"," | ")); assert "no real account is opened" in fund_text and "opened in your name" not in fund_text
         await pg.click('[data-m="bank"]'); await pg.wait_for_timeout(200); await pg.fill("#amt","20000"); await pg.click("#done"); await pg.wait_for_timeout(900)
@@ -288,7 +291,10 @@ async def main():
         assert await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.learn && r.data.learn.read && r.data.learn.read['stocks-bonds'])"), "a finished lesson should be remembered"
         await pg.goto(B+"#learn"); await pg.wait_for_timeout(500)
         assert "1 of 4 read" in await pg.inner_text("main")
-        await pg.goto(B+"#settings"); await pg.wait_for_timeout(400); await pg.click("#out1"); await pg.wait_for_timeout(600)
+        await pg.goto(B+"#settings"); await pg.wait_for_timeout(400)
+        async with pg.expect_download() as dl: await pg.click("#exp")
+        mine = json.load(open(await (await dl.value).path())); assert mine.get("agreed", {}).get("docs"), "Download my data should be a real file with what they signed"
+        await pg.click("#out1"); await pg.wait_for_timeout(600)
         await pg.goto(B+"#learn/taxes"); await pg.wait_for_timeout(600)
         assert "The one-year line" in await pg.inner_text("main"), "lessons should open without signing in"
         # --- waitlist (#49): signed out, a bad email is refused, a good one is saved once, a second try still says thanks
@@ -330,6 +336,16 @@ async def main():
         wl = await pg.inner_text("#wla"); assert "future.client@example.com" in wl and "1 person" in wl, "Admin should list the waitlist"
         await pg.locator("#ovb").screenshot(path=os.path.join(HERE, "admin_feedback.png"))
         await at("clients")
+        # legal and records: what they signed matches today's documents; a legal hold; their complete file
+        await pg.wait_for_timeout(400); lg = await pg.inner_text("#clegal"); print("LEGAL:", lg[:200].replace("\n", " | "))
+        assert "matches today's text" in lg and "2026-12-15" in lg, "Admin should show what the client signed and that it matches"
+        pg.remove_listener("dialog", accept_dialog); pg.once("dialog", lambda d: asyncio.ensure_future(d.accept("Says he'll sue over a trade")))
+        await pg.click("#hput"); await pg.wait_for_timeout(700); pg.on("dialog", accept_dialog)
+        assert "On legal hold" in await pg.inner_text("#clegal"), "placing a hold should show on the client"
+        async with pg.expect_download() as dl: await pg.click("#cfile")
+        cf = json.load(open(await (await dl.value).path()))
+        assert cf["person"]["email"] == "jake@x.com" and len(cf["signatures"]) == 6 and cf["staff_notes"] and cf["legal_holds"], "the client file should hold everything about them"
+        print("CLIENT FILE:", {k: (len(v) if isinstance(v, list) else type(v).__name__) for k, v in cf.items()})
         det = await pg.inner_text("#cdetail"); print("PORTFOLIO:", det[det.find("Things to check"):][:700].replace("\n"," | "))
         assert "Things to check" in det and "Their portfolio" in det and "VTI" in det and "Bot health" in det
         await pg.evaluate("document.querySelectorAll('#cdetail details').forEach(d=>d.open=true)"); await pg.locator("#cdetail").screenshot(path=os.path.join(HERE, "admin_client.png"))

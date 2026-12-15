@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="doc-version" content="2026-12-15">
+<title>Data protection and security addendum (draft) | Ballastline</title>
+<link rel="icon" href="../view/icon-192.png">
+<link rel="stylesheet" href="legal.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="../">Ballastline</a><a class="back" href="./">All documents</a></header>
+<main>
+<p class="draft"><b>Draft for planning only.</b> This addendum goes with the <a href="business-terms.html">Software subscription agreement for advisory firms</a>. It has not been reviewed by a lawyer and is not an offer. Text in <span class="blank">[brackets]</span> is filled in for each customer.</p>
+<h1>Data protection and security addendum</h1>
+<p class="meta">Draft. Version 2026-12-15.</p>
+<p>This addendum explains how Ballastline handles the personal information of the Firm's clients ("client
+information"). It is written so the Firm can meet its own duties, including the SEC's Regulation S-P (safeguards,
+incident response, service provider oversight and customer notice), the Gramm-Leach-Bliley Act, state privacy and
+breach laws, and the books and records rules.</p>
+
+<h2>1. Roles</h2>
+<p>The Firm decides why and how client information is used. Ballastline is the Firm's service provider: it handles
+client information only to provide the software, only as the Firm instructs, and for no purpose of its own. Under
+California law, Ballastline acts as a "service provider" and will not sell or share client information, or combine
+it with information from other sources, except as the law allows a service provider to.</p>
+
+<h2>2. What we handle</h2>
+<table>
+<tr><th>Kind</th><th>Examples</th></tr>
+<tr><td>Identity and contact</td><td>Name, email, state, sign-in records</td></tr>
+<tr><td>Financial profile</td><td>Answers to the planning questions, goals, account type, plan and settings</td></tr>
+<tr><td>Account activity</td><td>Holdings, balances, trades, approvals, statements, invoices</td></tr>
+<tr><td>Records about the relationship</td><td>Signed agreements, staff notes, complaints, emails sent, audit log</td></tr>
+</table>
+<p>We don't need and don't ask for Social Security numbers, account numbers or ID documents. Those stay with the
+Firm's custodian.</p>
+
+<h2>3. How we protect it</h2>
+<ul>
+<li><b>A written security program</b> with a named person in charge, reviewed at least once a year.</li>
+<li><b>Access:</b> only staff who need it to run or support the service; each uses two-step sign-in; access is
+reviewed every month and removed the day someone leaves. Every staff action is logged.</li>
+<li><b>Separation:</b> database rules keep each firm's data, and each client's data, apart.</li>
+<li><b>Encryption</b> in transit (HTTPS/TLS) and at rest.</li>
+<li><b>Secrets</b> (keys, passwords) are never stored in code; they're kept in a secrets manager, and changed when someone leaves or a key may have been exposed.</li>
+<li><b>Software changes</b> are reviewed and automatically tested before they go live, and every change is
+recorded.</li>
+<li><b>Backups</b> are encrypted and tested; we keep a written plan to restore service.</li>
+<li><b>Testing:</b> an outside security test at least once a year once we have paying firms, with a summary
+available to the Firm.</li>
+<li><b>Proof:</b> we answer the Firm's reasonable security questionnaires and, once we have one, share our
+independent audit report (for example SOC 2) under confidentiality.</li>
+</ul>
+
+<h2>4. Security incidents</h2>
+<ul>
+<li>We tell the Firm <b>as soon as possible and no later than 72 hours</b> after we become aware of a breach that
+gave someone unauthorized access to a system holding client information.</li>
+<li>We tell the Firm what happened, what information and which clients are affected (as far as we know), what we've
+done to stop it, and a contact person. We update the Firm as we learn more.</li>
+<li>We help the Firm notify its clients within the time the law requires (Regulation S-P requires notice to affected
+customers within 30 days in most cases) and give it the information regulators ask for.</li>
+<li>We keep a written record of every incident and our response, and give it to the Firm on request.</li>
+</ul>
+
+<h2>5. Other service providers ("subprocessors")</h2>
+<table>
+<tr><th>Provider</th><th>What it does</th><th>Where</th></tr>
+<tr><td>Supabase</td><td>Database and sign-in</td><td>United States</td></tr>
+<tr><td>GitHub (Microsoft)</td><td>Runs the trading engine and hosts the app</td><td>United States</td></tr>
+<tr><td>Google (Gmail / Workspace)</td><td>Sends emails to clients</td><td>United States</td></tr>
+<tr><td>Market data providers</td><td>Prices only; they receive no client information</td><td>United States</td></tr>
+</table>
+<p>Each is bound by a written agreement with security duties at least as strong as these. We give the Firm 30 days'
+notice before adding or replacing one that handles client information; if the Firm reasonably objects and we can't
+solve the concern, the Firm may end the agreement and get a refund of prepaid fees. We are responsible for what our
+subprocessors do.</p>
+
+<h2>6. Records, regulators and legal holds</h2>
+<ul>
+<li>We keep the Firm's records for the whole term and give the Firm, its auditors and examiners prompt access,
+so the Firm can meet SEC Rule 204-2 and state record-keeping rules.</li>
+<li>Records that must be kept unchanged (signed agreements, complaints, staff notes, trade reviews, the audit log)
+can't be edited or deleted in the software. Corrections are added as new entries.</li>
+<li><b>Legal holds:</b> when the Firm tells us a lawsuit, investigation or regulator request is expected, we keep
+everything related to it, including data a client asked to delete, until the Firm tells us the hold is over.</li>
+<li>If a regulator, court or other third party asks us for client information, we tell the Firm first (unless the
+law forbids it) and give only what the law requires.</li>
+</ul>
+
+<h2>7. Clients' privacy requests</h2>
+<p>If a client asks us to see, correct, delete or copy their information, we pass the request to the Firm within
+5 business days and help the Firm answer it. The software lets the Firm export a client's complete file and, where
+the law allows, delete it, except records the Firm must keep.</p>
+
+<h2>8. When the agreement ends</h2>
+<p>The Firm can export everything for 90 days. After that we delete client information from our systems within
+<span class="blank">[30]</span> days and from backups as they expire (within <span class="blank">[90]</span> days),
+and confirm it in writing, except copies the law requires us to keep, which stay protected under this addendum.</p>
+
+<h2>9. Checking on us</h2>
+<p>Once a year, or after an incident, the Firm may check our compliance with this addendum by questionnaire,
+document review or a call with our security lead. A regulator examining the Firm may get the same information.
+On-site audits are by agreement and at the Firm's cost, unless they follow an incident that was our fault.</p>
+</main>
+<footer><nav aria-label="Documents"><a href="business-terms.html">Software subscription agreement</a><a href="data-protection.html">Data protection and security addendum</a><a href="./">All documents</a></nav>
+<p>Questions? Email <a href="mailto:ballastline.app@gmail.com">ballastline.app@gmail.com</a>. Draft for planning, not legal advice.</p></footer>
+</body>
+</html>
