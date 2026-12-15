@@ -903,6 +903,11 @@ body footer.site a{display:inline-flex;align-items:center;min-height:36px}
 .payStep:first-child i:before{background:var(--amber)}
 .payStep b{text-align:right;overflow-wrap:anywhere}
 @media(max-width:400px){.payRange .payStep{grid-template-columns:1fr 1fr;gap:4px}.payStep i{grid-area:2/1/3/3}}
+.historyMix .lowPoint{margin:20px 0}
+.lowPoint>div:first-child{display:flex;gap:6px 16px;justify-content:space-between;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.lowPoint .lossTrack{background:repeating-linear-gradient(115deg,var(--amber) 0 3px,transparent 3px 6px);border-radius:8px;margin:8px 0;overflow:hidden}
+.lowPoint i{display:block;height:12px;background:var(--up)}
+.lowPoint small{font-size:14px;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -1669,11 +1674,32 @@ function activity() {
     <div class="card"><h2>Your changes</h2>${H.length ? `<table><tbody>${H.slice(0, 40).map(h => `<tr><td class="dim">${esc(new Date(h.at).toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"}))}</td><td>${esc(h.what)}</td></tr>`).join("")}</tbody></table>` : `<p class="dim">None yet.</p>`}
       <p class="note">Every change you make is recorded with the time, for your protection and ours.</p></div>`;
 }
+// Annual US stock total returns and 10-year Treasury returns in percent, NYU Stern.
+// Each entry gives the start year, number of downturn years and yearly return pairs.
+function downturns(stocks) {
+  if (!Number.isFinite(stocks) || stocks < 0 || stocks > 100) return "";
+  const windows = [[1929,4,[[-8.3,4.2],[-25.12,4.54],[-43.84,-2.56],[-8.64,8.79],[49.98,1.86],[-1.19,7.96],[46.74,4.47],[31.94,5.02],[-35.34,1.38],[29.28,4.21],[-1.1,4.41],[-10.67,5.4],[-12.77,-2.02],[19.17,2.29],[25.06,2.49],[19.03,2.58]]],[2008,1,[[-36.55,20.1],[25.94,-11.12],[14.82,8.46],[2.1,16.04],[15.89,2.97]]],[2022,1,[[-18.04,-17.83],[26.06,3.88],[24.88,-1.64],[17.78,7.8]]]];
+  return `<section class="card historyMix"><h2>How long did recovery take?</h2>
+    <p>Imagine starting each period with $100 split between ${pctNum(stocks)}% US stocks and ${pctNum(100-stocks)}% bonds. Here’s how much remained at the lowest year-end.</p>
+    ${windows.map(([year,span,returns]) => {
+      let value=100, low=100, bottom=-1;
+      const values=returns.map(([s,b]) => value *= 1+(s*stocks+b*(100-stocks))/10000);
+      for (let i=0;i<span;i++) if (values[i]<low) { low=values[i]; bottom=i; }
+      const back=values.findIndex((v,i)=>i>bottom && v>=100);
+      const wait=back<0 ? "Still below $100 in "+(year+values.length-1) : "Back to $100 or more in "+(year+back)+" · "+(back-bottom)+(back-bottom===1?" year":" years")+" from the low";
+      return `<div class="lowPoint"><div><strong>${year===1929?"1929–32":year}</strong><b>${bottom<0?"No year-end loss":"$"+low.toFixed(2)+" · down "+(100-low).toFixed(1)+"%"}</b></div>
+        <div class="lossTrack" aria-hidden="true"><i style="width:${low}%"></i></div>
+        <small>${bottom<0?"Finished at or above the starting value.":wait}</small></div>`;
+    }).join("")}
+    <details><summary>How to read these numbers</summary><p class="note">The solid bar shows what remained of $100. Stripes show the loss. Each period starts the previous December. Recovery starts at the lowest year-end and ends at the first year-end back to $100 or more. Drops during a year can be much deeper.</p>
+    <p class="note">This example uses <a href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html">NYU Stern’s S&amp;P 500 and 10-year US Treasury returns</a>, reset to your mix yearly. It excludes international holdings, fees, taxes, inflation and cash flows. Your results can differ. Past recoveries don’t guarantee future ones.</p></details></section>`;
+}
 function goals() {
   const d = P(), L = d && d.insights && d.insights.last, S = ME.settings || {}, pc = S.paycheck || {};
   const succ = L ? Math.round(L.success * 100) : null, mix = (ME.plan || {}).mix;
   $("#view").innerHTML = `<h1>Your plan</h1>
     ${mix ? `<div class="card"><h2>${pctNum(mix.stocks)}% stocks, ${pctNum(mix.Bonds)}% bonds</h2>${stripHtml(mix)}<p class="note">From your answers on ${esc(niceDate(ME.plan.made))}. <a href="#quiz/0">Retake the questions</a> if your life changes.</p></div>` : ""}
+    ${mix ? downturns(mix.stocks) : ""}
     ${milestonesCard(d)}
     ${d && d.plan ? `<div class="card"><h2>Right now</h2>${stripHtml(Object.fromEntries(Object.keys(d.targets).map(c => [c, d.targets[c] + ((d.plan.drift || {})[c] || 0)])))}
       <p class="note">Markets move the mix a little every day. When any part drifts ${d.band} points from the plan, your bot rebalances it.</p>${pointsHelp(d.band)}</div>` : ""}
