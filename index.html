@@ -94,6 +94,7 @@ th{font:500 11px var(--mono);color:var(--faint);border-top:0} .r{text-align:righ
 .mslist{list-style:none;margin:8px 0 0;padding:0} .mslist li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);color:var(--dim);font-size:15px} .mslist li:first-child{border-top:0} .mslist li.done{color:var(--ink)} .mslist li>span{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;font-size:13px;font-weight:700} .mslist li.done>span{background:var(--cy);border-color:var(--cy);color:#fff} .mslist small{margin-left:auto;font-size:12.5px;color:var(--dim)}
 .gmeter{margin:14px 0 0} .gm-bar{position:relative;display:flex;height:12px} .gm-bar span{display:block;height:100%} .gm-bad{border-radius:12px 0 0 12px;width:64%;background:color-mix(in srgb,var(--hot) 32%,transparent)} .gm-mid{width:16%;background:color-mix(in srgb,var(--amber) 38%,transparent)} .gm-good{border-radius:0 12px 12px 0;width:20%;background:color-mix(in srgb,var(--up) 42%,transparent)}
 .gm-bar i{position:absolute;top:-3px;width:6px;height:18px;margin-left:-3px;border-radius:4px;background:var(--ink);box-shadow:0 0 0 2px var(--panel)} .gm-key{display:flex;font-size:12px;color:var(--dim);margin-top:6px} .gm-key span{text-align:center}
+dialog.stay{max-width:480px;width:calc(100% - 32px);border:1.5px solid var(--line2);border-radius:20px;background:var(--panel);color:var(--ink);padding:22px 22px 18px;box-shadow:0 18px 50px #0004} dialog.stay::backdrop{background:#06141c99} dialog.stay h2{margin-top:0}
 .opt.right{border-color:var(--up)} .opt.wrong{border-color:var(--hot)} fieldset.fq{border:0;padding:0;margin:0 0 4px;min-width:0}
 .scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px} .scale button{min-height:44px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);color:var(--ink);font:600 16px var(--head);cursor:pointer} .scale button[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:#fff}
 .msg{padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:rgba(59,227,212,.06);font-size:14px;margin:10px 0}
@@ -1025,9 +1026,12 @@ function planView() {
     ${DB && !USER ? `<div class="msg">Like it? Create a free account to save this plan and try it with practice money. Nothing is saved until you do, except on this device.</div>` : ""}
     <div class="row"><a class="btn alt" href="#quiz/0">Change answers</a><button class="btn go" id="ok">${DB && !USER ? "Save my plan" : "Looks good"}</button></div>`;
   $("#adj").oninput = e => { ME.planAdjust = +e.target.value; save(); planView(); };
-  $("#ok").onclick = () => { ME.plan = {mix: fin, made: today()};
-    if (DB && !USER) { save(); location.hash = "#signup"; return; }
-    logChange(`Accepted plan: ${fin.stocks}% stocks`); save(); location.hash = "#agree"; };
+  $("#ok").onclick = () => {
+    const accept = () => { ME.plan = {mix: fin, made: today()};
+      if (DB && !USER) { save(); location.hash = "#signup"; return; }
+      logChange(`Accepted plan: ${fin.stocks}% stocks`); save(); location.hash = "#agree"; };
+    const was = ME.plan && ME.plan.mix && ME.funded ? +ME.plan.mix.stocks : null;
+    if (was != null && fin.stocks < was) stayCourse(`move to fewer stocks (${pctNum(was)}% to ${pctNum(fin.stocks)}%)`, accept); else accept(); };
 }
 function agree() {
   ME.agreed = ME.agreed || {};
@@ -1292,9 +1296,9 @@ function goals() {
   $("#psave").onclick = () => { const s = ME.settings = ME.settings || {}; s.paycheck = {on: $("#pon").checked, amount: +$("#pamt").value || 0, start: $("#pst").value.trim()};
     if (s.paycheck.on && !(s.paycheck.amount > 0 && /^\d{4}-\d{2}$/.test(s.paycheck.start))) { toast("Enter an amount and a month like 2040-07."); return; }
     logChange(s.paycheck.on ? `Paycheck on: ${usd(s.paycheck.amount)}/month from ${s.paycheck.start}` : "Paycheck off"); toast("Saved. Takes effect at the next check."); };
-  $("#wgo").onclick = async () => { const a = +$("#wamt").value; if (!(a > 0)) { toast("Enter an amount."); return; }
+  $("#wgo").onclick = () => { const a = +$("#wamt").value; if (!(a > 0)) { toast("Enter an amount."); return; } stayCourse(`take out ${usd(a)}`, async () => {
     if (DB) { const {error} = await DB.from("requests").insert({kind: "withdraw", amount: a}); if (error) { toast(error.message); return; } }
-    (ME.requests = ME.requests || []).unshift({date: today(), amount: a, status: DB ? "sent to us" : "demo only"}); logChange(`Requested withdrawal of ${usd(a)}`); goals(); toast(DB ? "Request sent. Practice money: nothing is actually paid out." : "Requested (demo only)."); };
+    (ME.requests = ME.requests || []).unshift({date: today(), amount: a, status: DB ? "sent to us" : "demo only"}); logChange(`Requested withdrawal of ${usd(a)}`); goals(); toast(DB ? "Request sent. Practice money: nothing is actually paid out." : "Requested (demo only)."); }); };
 }
 // "what if" sliders: retire later, add more each month (same long-run return assumptions as the goal check)
 function whatIfCard() {
@@ -1396,10 +1400,10 @@ function settings() {
   if ($("#out1")) $("#out1").onclick = async () => { await pushForget(); await DB.auth.signOut(); USER = null; ME = {}; ROLE = "client"; location.hash = "#welcome"; };
   if ($("#outall")) $("#outall").onclick = async () => { if (!confirmBox("Sign out on every phone and computer, including this one?")) return;
     await pushForget(true); await DB.auth.signOut({scope: "global"}); USER = null; ME = {}; ROLE = "client"; location.hash = "#signin"; toast("Signed out everywhere."); };
-  $("#close").onclick = async () => {
+  $("#close").onclick = () => stayCourse("close your account", async () => {
     if (DB) { if (!confirmBox("Ask us to close your account? We'll confirm by email, then delete your data.")) return;
       const {error} = await DB.from("requests").insert({kind: "close"}); toast(error ? error.message : "Request sent."); return; }
-    if (!confirmBox("Close your account? In the demo this erases everything saved in this browser.")) return; try { localStorage.removeItem(KEY); } catch (e) {} ME = {}; location.hash = "#welcome"; };
+    if (!confirmBox("Close your account? In the demo this erases everything saved in this browser.")) return; try { localStorage.removeItem(KEY); } catch (e) {} ME = {}; location.hash = "#welcome"; });
 }
 function confirmBox(t) { return window.confirm ? window.confirm(t) : true; }
 /* ======================================================= phone notifications (web push, issue #53)
@@ -1840,6 +1844,29 @@ async function renderWaitlist() {
   if ($("#wlcsv")) $("#wlcsv").onclick = () => { const cell = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[["email", "name", "joined"]].concat(L.map(w => [w.email, w.name, String(w.created_at).slice(0, 10)])).map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
     a.download = `waitlist-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove(); toast("Waitlist downloaded."); };
+}
+/* ======================================================= "stay the course" pause (#107)
+   While the stock market is 10% or more below its high since the client started, selling (a withdrawal, a move to
+   fewer stocks, closing the account) first shows a short pause. It's their decision: both choices go ahead from here,
+   and both are written to their history. Figure checked Dec 15, 2026: Morningstar "Mind the Gap" (10 years through 2025). */
+function marketDown() { const c = crashInfo(P()); return CFG.mode !== "demo" && c && c.market <= -0.10 ? c : null; }
+function stayCourse(what, go) {
+  const c = marketDown(); if (!c || !window.HTMLDialogElement) return go();
+  const dlg = document.createElement("dialog"); dlg.className = "stay"; dlg.setAttribute("aria-labelledby", "sc-h");
+  dlg.innerHTML = `<h2 id="sc-h">Markets are down</h2>
+    <p><b>Before you ${esc(what)}:</b> the stock market is ${Math.abs(c.market * 100).toFixed(0)}% below its high since you started. Drops like this are a normal part of investing, and selling during one turns a drop on paper into a real loss.</p>
+    <p>Morningstar found that over the 10 years through 2025, the average dollar in US funds earned about 1.2 percentage points a year less than the funds themselves, mostly because of when people bought and sold.</p>
+    <p class="dim" style="font-size:14px">If you need this money soon, or your life has changed, going ahead can be the right call. It's your decision.</p>
+    <div class="row"><button class="btn go" id="sc-keep" type="button">Keep my plan</button><button class="btn alt" id="sc-go" type="button">Continue anyway</button></div>
+    <p class="note" style="margin-bottom:0"><a href="#learn/crash" id="sc-learn">Read: What a crash feels like</a></p>`;
+  document.body.appendChild(dlg);
+  const done = () => { dlg.close(); dlg.remove(); };
+  dlg.addEventListener("cancel", () => logChange(`Paused before choosing to ${what}: kept the plan`));
+  dlg.addEventListener("close", () => dlg.remove());
+  $("#sc-keep").onclick = () => { logChange(`Paused before choosing to ${what}: kept the plan`); done(); toast("Your plan stays as it is."); };
+  $("#sc-go").onclick = () => { logChange(`Paused before choosing to ${what}: continued`); done(); go(); };
+  $("#sc-learn").onclick = () => done();
+  dlg.showModal(); $("#sc-keep").focus();
 }
 function help() {
   const QA = [
