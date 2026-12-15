@@ -1812,6 +1812,7 @@ function settings() {
       <button type="button" id="exp">Download my data<span class="dim">JSON</span></button>
       ${isTester() ? `<a href="#feedback">Send feedback<span class="dim">test group</span></a>` : ""}
       <a href="#talk">Talk to a person<span class="dim">15-minute call</span></a>
+      <a href="#help/safety">How we keep your account safe<span class="dim">›</span></a>
       <a href="#help">Help and disclosures<span class="dim">›</span></a>
       <a href="#status">Bot status<span class="dim">›</span></a>
       ${DB ? `<a href="#code">Two-step sign-in<span class="dim">${AAL === "aal2" ? "on" : "set up"}</span></a>${AAL === "aal2" ? `<button type="button" id="mfanew">Replace two-step code<span class="dim">new phone or exposed key</span></button>` : ""}<button type="button" id="out1">Sign out<span class="dim">${esc(USER ? USER.email : "")}</span></button><button type="button" id="outall">Sign out everywhere<span class="dim">all devices</span></button>` : ""}</div></div>
@@ -2420,7 +2421,21 @@ async function resign() {
     A.signature = sig; ME.agreed = A;
     logChange("Signed updated documents: " + list.map(d => `${d.t}${d.v ? " (" + d.v + ")" : ""}`).join(", ")); save(); toast("Signed. Thank you."); location.hash = "#home"; };
 }
-function help() {
+function help(topic) {
+  if (topic === "safety") {
+    document.title = "Account safety · Ballastline";
+    $("#view").innerHTML = `<h1>How we keep your account safe</h1>
+      <p class="dim">These protections apply while you’re using practice money, too.</p>
+      <div class="card"><h2>Who can see your information?</h2>
+        <p>The database checks which account you’re signed in to. Other clients can’t read your records. Authorized staff can access records to support you. Staff access requires a second sign-in step.</p>
+        <h3>When you sign in</h3><p>A two-step code adds a check after your password. Keep these codes private, even if someone says they work here.</p>
+        <h3>When your data travels</h3><p>Encryption scrambles information on its way between your device and our services. Our database provider also encrypts the data it stores on disk.</p>
+        <h3>When you open the site</h3><p>The live site tells your browser which scripts it can run. This helps block code someone else tries to add.</p></div>
+      <div class="card"><h2>See something unfamiliar?</h2><p>Choose “Sign out everywhere” in Settings and contact us if you see activity you don’t recognize.</p>
+      <div class="list">${USER ? '<a href="#settings">Open Settings <span>›</span></a>' : '<a href="#signin">Sign in <span>›</span></a>'}
+      <a href="#talk">Talk to a person <span>›</span></a><a href="legal/privacy.html">Read the privacy notice <span>›</span></a></div></div>`;
+    return;
+  }
   const QA = [
     ["What happens if the market crashes?", "Nothing is sold in a panic. The bot keeps your mix on target, which means buying a little of what fell. Every past crash recovered; selling at the bottom is what locks in losses."],
     ["Can I take money out any time?", "Yes. Request it in Plan. There are no withdrawal fees; the bot sells what costs you the least tax."],
@@ -3259,7 +3274,7 @@ function status() {
     ${notice()}`;
 }
 function siteFooter() {
-  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#learn">Learn</a><a href="#waitlist">Waitlist</a><a href="#help">Help</a><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a><a href="#status">Status</a><a href="view/">Live practice portfolio</a></nav>
+  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#learn">Learn</a><a href="#waitlist">Waitlist</a><a href="#help">Help</a><a href="#help/safety">Account safety</a><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a><a href="#status">Status</a><a href="view/">Live practice portfolio</a></nav>
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */

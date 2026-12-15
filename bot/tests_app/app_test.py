@@ -71,6 +71,10 @@ async def main():
             await pg.set_viewport_size({"width": 390, "height": 844})
             print("Appearance OK", selector, "both themes across seven widths")
 
+        await pg.click('footer.site a[href="#help/safety"]')
+        await pg.wait_for_selector('main h1:has-text("How we keep your account safe")')
+        assert "Authorized staff" in await pg.inner_text("main")
+        await pg.goto(B + "#welcome")
         await check_appearance(".intro")
         await pg.click("#appearance")
         saved = await pg.evaluate("document.documentElement.dataset.theme")
