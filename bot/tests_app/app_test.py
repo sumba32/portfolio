@@ -483,6 +483,10 @@ async def main():
         await pg.click("#vas"); await pg.wait_for_timeout(500)
         va = await pg.inner_text(".viewas"); assert "Viewing as" in va and "$" in va, "see what they see should show their Home: " + va[:200]
         assert await pg.evaluate("document.querySelector('.viewas-body').inert") is True, "the preview must not be clickable"
+        assert await pg.locator(".viewas-bar").evaluate("""el => {
+            const s = getComputedStyle(el);
+            return s.color === 'rgb(50, 36, 7)' && s.backgroundColor === 'rgb(255, 223, 146)' && el.scrollWidth <= el.clientWidth + 1;
+        }""")
         await pg.locator(".viewas").screenshot(path=os.path.join(HERE, "admin_view_as.png"))
         await pg.click("#vaclose"); await pg.wait_for_timeout(200); assert not await pg.locator(".viewas").count()
         assert mine_before == await pg.evaluate("JSON.stringify((window.__mockDB().client_data || []).find(r => r.user_id === window.__mockDB().session.uid) || null)"), "previewing must not save anything to the staff member's own data"
