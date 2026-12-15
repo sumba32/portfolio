@@ -82,14 +82,54 @@ class AlertHook:
         except Exception:
             pass
         self.sent.append((pid, lvl, short, body, client))
-        topic = os.environ.get("PORTFOLIO_NTFY_TOPIC", "").strip()
-        if topic and lvl in ("error", "warn"):
-            try:
-                import requests
-                requests.post(f"https://ntfy.sh/{topic}", data=f"{pid}: {body}"[:3000].encode(),
-                              headers={"Title": short[:200]}, timeout=10)
-            except Exception:
-                pass
+        if lvl in ("error", "warn"):
+            ping_owners(short, f"{pid}: {body}")
+
+
+def ping_owners(title, body):
+    """A phone alert to the owners (the PORTFOLIO_NTFY_TOPIC secret). Returns True if it was sent."""
+    topic = os.environ.get("PORTFOLIO_NTFY_TOPIC", "").strip()
+    if not topic:
+        return False
+    try:
+        import requests
+        r = requests.post(f"https://ntfy.sh/{topic}", data=body[:3000].encode(), headers={"Title": title[:200]}, timeout=10)
+        return r.ok
+    except Exception:
+        return False
+
+
+def monthly_security(cloud, meta, now, ping=ping_owners):
+    """Once a month (first run after 9 AM on or after the 1st): run the database's security self-check and tell the
+    owners what it found. Staff accounts are listed so the owners can confirm them; anything else is a problem."""
+    month = now.strftime("%Y-%m")
+    if meta.get("security_month") == month or now.hour < 9:
+        return None
+    rows = cloud.security_check()
+    meta["security_month"] = month
+    if rows is None:
+        body = ("The monthly security check isn't set up in the database yet. Paste bot/supabase_monthly_check.sql "
+                "into Supabase -> SQL Editor -> Run.")
+        title, level = "Monthly security check: set-up needed", "warn"
+    else:
+        staff = [r.get("item", "") for r in rows if str(r.get("problem", "")).startswith("STAFF")]
+        found = [r for r in rows if not str(r.get("problem", "")).startswith("STAFF")]
+        lines = [f"- {r.get('problem', '')}: {r.get('item', '')}. Fix: {r.get('fix', '')}" for r in found[:12]]
+        if len(found) > 12:
+            lines.append(f"- and {len(found) - 12} more (run bot/security_check.sql to see all)")
+        staff_line = "Staff accounts (check you expect each one): " + (", ".join(staff) or "none")
+        if found:
+            title, level = f"Monthly security check: {len(found)} thing(s) to look at", "warn"
+            body = "\n".join(lines + ["", staff_line])
+        else:
+            title, level = "Monthly security check: all clear", "info"
+            body = staff_line + "\nAlso open Supabase -> Advisors -> Security Advisor once this month."
+    try:
+        cloud.add_alert("security", level, title, body, None)
+    except Exception:
+        pass
+    ping(title, body)
+    return title
 
 
 def trades_count(store):
@@ -192,6 +232,13 @@ def run_once(cloud, log=print, now=None, force=False):
                 lines.append(f"{pushed} phone notification(s) sent")
         except Exception as e:
             errors.append(f"notifications: {e}")
+
+    try:
+        note = monthly_security(cloud, meta, now)
+        if note:
+            lines.append(note)
+    except Exception as e:
+        errors.append(f"security check: {e}")
 
     hours_since_push = (now - datetime.fromisoformat(meta["pushed"])).total_seconds() / 3600 if meta.get("pushed") else 99
     # while the market is open, refresh what clients see every run (about every 15 min) so values track live prices
