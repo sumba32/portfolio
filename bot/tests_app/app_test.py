@@ -263,6 +263,15 @@ async def main():
         await pg.goto(B+"#goals"); await pg.wait_for_timeout(500)
         ms = await pg.inner_text("main"); assert "Milestones" in ms and "You started" in ms and "Next" in ms, "Plan should list milestones, done and next"
         await pg.screenshot(path=os.path.join(HERE, "phone_milestones.png"), full_page=True)
+        # --- talk to a person (#108): phone needs a real number, the request is saved and listed
+        await pg.goto(B+"#talk"); await pg.wait_for_timeout(500)
+        assert "can't give personal investment, tax or legal advice" in await pg.inner_text("main")
+        await pg.check('[name="how"][value="phone"]'); await pg.fill("#tph", "555"); await pg.fill("#twhen", "Weekday evenings")
+        await pg.click("#tf2 button[type=submit]"); await pg.wait_for_timeout(300)
+        assert await pg.evaluate("window.__mockDB().client_data.every(r => !(r.data && r.data.talk))"), "a short phone number shouldn't be accepted"
+        await pg.fill("#tph", "(555) 123-4567"); await pg.fill("#tabout", "How does rebalancing work?"); await pg.click("#tf2 button[type=submit]"); await pg.wait_for_timeout(600)
+        assert "You asked" in await pg.inner_text("main") and await pg.evaluate("window.__mockDB().client_data.some(r => r.data && (r.data.talk || []).some(t => t.phone === '(555) 123-4567'))"), "the call request should be saved"
+        await pg.screenshot(path=os.path.join(HERE, "phone_talk.png"), full_page=True)
         # --- Learn (#48): the lesson list, a lesson with its quick check, and "read" remembered
         await pg.goto(B+"#learn"); await pg.wait_for_timeout(600)
         assert await pg.locator("a.card.lesson").count() == 4, "Learn should list the 4 lessons"
@@ -322,6 +331,7 @@ async def main():
         fb = await pg.inner_text("#betabox"); print("TESTER FEEDBACK:", fb[:240].replace("\n"," | "))
         assert "The chart labels were small" in fb and "4/5" in fb, "Admin should list tester feedback"
         assert not await pg.evaluate("window.__pwned2") and not await pg.locator("#betabox img").count(), "tester feedback ran code on the admin screen"
+        assert "asked for a call" in await pg.inner_text("#needs") and "(555) 123-4567" in await pg.inner_text("#needs"), "Needs you should list the call request"
         wl = await pg.inner_text("#wla"); assert "future.client@example.com" in wl and "1 person" in wl, "Admin should list the waitlist"
         await pg.locator("#ovb").screenshot(path=os.path.join(HERE, "admin_feedback.png"))
         await at("clients")

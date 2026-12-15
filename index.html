@@ -635,6 +635,7 @@ const CFG = {
   supabase: {url: "https://auuejxbdlpokmjyirtzc.supabase.co", key: "sb_publishable_HZ7bVmBxKPvsEOSHhnADrA_LP5-cWU8"},  // public by design
   firm: "Ballastline",
   support: "ballastline.app@gmail.com",          // your real support address
+  callLink: "",                                  // optional: a booking page (https://...) for "Talk to a person"; empty = clients ask with a short form
   states: "Not yet registered in any state",     // where you're registered to advise
   fees: null,                                    // filled from the bot's billing settings (view/data.json)
   pushKey: "BCT6gvlC2kqtf_vNTIUtRRr20kg_gNZKNUMXtN222dEwbzY482H1pYNGovcwpx8XNA-KJBxSuqQuo2_-AD4rhsA",                                   // phone notifications: the PUBLIC half of the sending key (public by design; docs/NOTIFICATIONS.md)
@@ -1418,6 +1419,7 @@ function settings() {
       <button type="button" id="hh">Add a household viewer<span class="dim">view only</span></button>
       <button type="button" id="exp">Download my data<span class="dim">JSON</span></button>
       ${isTester() ? `<a href="#feedback">Send feedback<span class="dim">test group</span></a>` : ""}
+      <a href="#talk">Talk to a person<span class="dim">15-minute call</span></a>
       <a href="#help">Help and disclosures<span class="dim">›</span></a>
       <a href="#status">Bot status<span class="dim">›</span></a>
       ${DB ? `<a href="#code">Two-step sign-in<span class="dim">${AAL === "aal2" ? "on" : "set up"}</span></a>${AAL === "aal2" ? `<button type="button" id="mfanew">Replace two-step code<span class="dim">new phone or exposed key</span></button>` : ""}<button type="button" id="out1">Sign out<span class="dim">${esc(USER ? USER.email : "")}</span></button><button type="button" id="outall">Sign out everywhere<span class="dim">all devices</span></button>` : ""}</div></div>
@@ -1889,6 +1891,37 @@ async function renderWaitlist() {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[["email", "name", "joined"]].concat(L.map(w => [w.email, w.name, String(w.created_at).slice(0, 10)])).map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
     a.download = `waitlist-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove(); toast("Waitlist downloaded."); };
 }
+/* ======================================================= "talk to a person" (#108)
+   A client asks for a 15-minute call. Saved in their own data (ME.talk) and shown to staff in Admin -> Needs you for
+   14 days. If the owners add a booking page link to CFG.callLink, the page shows "Pick a time" instead of the form. */
+function talk() {
+  const link = /^https:\/\/[^\s"<>]+$/.test(CFG.callLink || "") ? CFG.callLink : "", mine = DB && USER, asks = mine ? (ME.talk || []).slice(0, 5) : [];
+  const mail = `mailto:${CFG.support}?subject=${encodeURIComponent("A 15-minute call")}`;
+  $("#view").innerHTML = `<h1>Talk to a person</h1><p class="lede">Ask for a 15-minute call with one of the people building ${esc(CFG.firm)}.</p>
+    <div class="card"><h2>What a call can help with</h2><ul class="steps"><li>How ${esc(CFG.firm)} works and what your bot is doing</li><li>Help with the app or your account</li><li>How your plan was put together from your answers</li></ul>
+      <p class="note" style="margin-bottom:0">While ${esc(CFG.firm)} is a test version, we can't give personal investment, tax or legal advice on a call.</p></div>
+    <div class="card" id="talkbox">${link ? `<h2>Pick a time</h2><p>Choose a time that works for you on our booking page.</p><a class="btn go" href="${esc(link)}" target="_blank" rel="noopener">Pick a time</a>`
+      : !mine ? `<h2>Ask for a call</h2><p style="margin:0">Email <a href="${esc(mail)}">${esc(CFG.support)}</a> with a couple of times that work for you, or <a href="#signin">sign in</a> and ask here.</p>`
+      : `<h2>Ask for a call</h2><form id="tf2" novalidate>
+        <fieldset class="fq"><legend class="f">How should we reach you?</legend>
+          <label class="check"><input type="radio" name="how" value="email" checked> Email me at ${esc(USER.email)}</label>
+          <label class="check"><input type="radio" name="how" value="phone"> Call or text me</label></fieldset>
+        <div id="tphw" hidden><label class="f" for="tph">Phone number</label><input id="tph" type="tel" autocomplete="tel" inputmode="tel" maxlength="30"></div>
+        <label class="f" for="twhen">Good times for you</label><input id="twhen" type="text" maxlength="120" placeholder="For example: weekday evenings, Pacific time">
+        <label class="f" for="tabout">What's it about? <span class="dim" style="font-weight:400">(optional)</span></label><textarea id="tabout" rows="3" maxlength="500" style="width:100%"></textarea>
+        <button class="btn go" type="submit" style="margin-top:10px">Ask for a call</button>
+        <p class="note">Only the ${esc(CFG.firm)} team sees this. Please don't include passwords or account numbers.</p></form>`}</div>
+    ${asks.length ? `<div class="card"><h2>You asked</h2>${asks.map(t => `<div style="padding:8px 0;border-top:1px solid var(--line);font-size:14px"><b>${esc(niceDate(t.at))}</b> · ${t.how === "phone" ? "by phone" : "by email"}${t.when ? " · " + esc(t.when) : ""}</div>`).join("")}<p class="note" style="margin-bottom:0">We'll reach out to set a time. Need it sooner? Email ${esc(CFG.support)}.</p></div>` : ""}`;
+  if (!$("#tf2")) return;
+  document.querySelectorAll('[name="how"]').forEach(r => r.onchange = () => { $("#tphw").hidden = document.querySelector('[name="how"]:checked').value !== "phone"; });
+  $("#tf2").onsubmit = e => {
+    e.preventDefault();
+    const how = document.querySelector('[name="how"]:checked').value, phone = $("#tph").value.trim(), when = $("#twhen").value.trim().slice(0, 120), about = $("#tabout").value.trim().slice(0, 500);
+    if (how === "phone" && phone.replace(/\D/g, "").length < 10) { toast("Enter a phone number with the area code."); return; }
+    if (!when) { toast("Tell us a couple of times that work for you."); return; }
+    ME.talk = [{at: new Date().toISOString(), how, phone: how === "phone" ? phone.slice(0, 30) : "", when, about}].concat(ME.talk || []).slice(0, 10);
+    logChange("Asked for a call"); save(); toast("Thanks! We'll reach out to set a time."); talk(); };
+}
 function help() {
   const QA = [
     ["What happens if the market crashes?", "Nothing is sold in a panic. The bot keeps your mix on target, which means buying a little of what fell. Every past crash recovered; selling at the bottom is what locks in losses."],
@@ -1900,7 +1933,7 @@ function help() {
     ["How do I complain or report a problem?", "Contact support first. You can also contact your state securities regulator or the SEC."],
   ];
   $("#view").innerHTML = `<h1>How can we help?</h1><div class="card faq">${QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
-    <div class="card"><h2>Contact</h2><p class="dim">${esc(CFG.support)}</p></div>
+    <div class="card"><h2>Contact</h2><p class="dim">${esc(CFG.support)}</p><div class="list"><a href="#talk">Talk to a person<span class="dim">15-minute call</span></a></div></div>
     <div class="card"><div class="list"><a href="#learn">Learn: short lessons in plain words<span class="dim">›</span></a><a href="#install">Add Ballastline to your home screen<span class="dim">›</span></a></div></div>
     <div class="card"><h2>Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p><div class="list"><a href="legal/" target="_blank" rel="noopener">Agreements and disclosures (drafts)<span class="dim">›</span></a></div></div>`;
 }
@@ -2042,6 +2075,8 @@ function renderNeeds(people, reqs, day) {
     const step = !d.plan ? "hasn't finished the questions" : !(d.agreed && d.agreed.date) ? "hasn't signed the agreements" : !d.funded ? "hasn't funded the practice account" : null;
     if (step && Date.now() - new Date(p.created_at) > 864e5) rows.push(["info", `${p.full_name || p.email} ${step} (joined ${ago(p.created_at)})`, p.id]);
     if (d.funded && !real.some(x => x.client === p.id)) rows.push(["warn", `${p.full_name || p.email}: funded, but no bot yet (it's made at the next run)`, p.id]); });
+  people.filter(p => p.role === "client").forEach(p => ((ADM.cdata[p.id] || {}).talk || []).filter(t => t && t.at && Date.now() - new Date(t.at) < 14 * 864e5).forEach(t =>
+    rows.push(["info", `${p.full_name || p.email} asked for a call ${ago(t.at)}: ${t.how === "phone" ? "call or text " + (t.phone || "") : "email " + p.email}${t.when ? ". Good times: " + t.when : ""}${t.about ? ". About: " + t.about : ""}`.slice(0, 500), p.id])));
   const held = id => (ADM.holds || []).some(h => h.client === id);
   reqs.filter(r => r.status === "pending" && r.kind === "close" && held(r.user_id)).forEach(r => rows.push(["bad", `${name(r.user_id)} asked to close their account, but they're on a legal hold: don't delete anything`, r.user_id]));
   reqs.filter(r => r.status === "pending").forEach(r => rows.push(["warn", `${name(r.user_id)} asked to ${r.kind === "close" ? "close their account" : r.kind === "withdraw" ? "withdraw " + usd(+r.amount || 0) : r.kind} (${ago(r.created_at)})`, r.user_id]));
@@ -2668,27 +2703,27 @@ function siteFooter() {
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
-const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id), recap: y => recap(y), waitlist};
+const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id), recap: y => recap(y), waitlist, talk};
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 function route() {
   let h = location.hash.slice(1); if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist"];
-  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist"];
+  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk"];
+  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
-  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist") r = st;     // clients finish onboarding first
+  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "talk") r = st;     // clients finish onboarding first
   $("#tabs").hidden = !inApp.includes(r) || (DB && !USER);
-  if (inApp.includes(r) && !(DB && !USER)) tabs({billing: "settings", help: "settings", status: "settings", install: "settings", feedback: "settings", recap: "goals", waitlist: "home", approve: "home"}[r] || r);
+  if (inApp.includes(r) && !(DB && !USER)) tabs({billing: "settings", help: "settings", status: "settings", install: "settings", feedback: "settings", recap: "goals", waitlist: "home", talk: "settings", approve: "home"}[r] || r);
   $("#who").textContent = ME.profile && ME.profile.name ? ME.profile.name.split(" ")[0] : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
   Promise.resolve((ROUTES[r] || welcome)(arg)).then(() => {
-    if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
+    if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
-  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
+  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
