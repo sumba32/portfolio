@@ -21,9 +21,36 @@ async def main():
         pg.on("dialog", accept_dialog)
         await pg.route("**/vendor/supabase-2.119.2.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
         await pg.goto(B, wait_until="networkidle"); await pg.wait_for_timeout(900)
+        assert await pg.evaluate("""async () => {
+            const html = await (await fetch(location.pathname)).text();
+            const initial = new DOMParser().parseFromString(html, 'text/html');
+            const launch = initial.querySelector('#splash img');
+            const brand = document.querySelector('.brand img');
+            return launch && launch.getAttribute('src') === brand.getAttribute('src') &&
+                brand.src === document.querySelector('link[rel="icon"]').href && brand.naturalWidth === 192;
+        }""")
+        async def check_tabs():
+            await pg.wait_for_selector('#tabs a')
+            for width, height in ((320,568), (375,667), (390,844), (430,932), (844,390), (1024,640), (1440,900)):
+                await pg.set_viewport_size({"width": width, "height": height})
+                assert await pg.evaluate("""() => {
+                    const bar = document.querySelector('#tabs');
+                    const links = [...bar.querySelectorAll('a')];
+                    const bounds = bar.getBoundingClientRect();
+                    const mobile = innerWidth < 1000;
+                    return bar.scrollWidth <= bar.clientWidth + 1 && links.every(link => {
+                        const box = link.getBoundingClientRect();
+                        return link.scrollWidth <= link.clientWidth + 1 && box.left >= bounds.left - 1 &&
+                            box.right <= bounds.right + 1 && box.bottom <= innerHeight + 1 &&
+                            (mobile ? link.offsetTop === links[0].offsetTop :
+                                box.right <= document.querySelector('main').getBoundingClientRect().left);
+                    });
+                }"""), ("tabs", width)
+            await pg.set_viewport_size({"width": 390, "height": 844})
+
         async def check_appearance(selector):
             await pg.wait_for_selector(selector)
-            for width in (1280, 390, 320):
+            for width in (1440, 1280, 1024, 430, 390, 375, 320):
                 await pg.set_viewport_size({"width": width, "height": 844})
                 for _ in range(2):
                     before = await pg.evaluate("document.documentElement.dataset.theme")
@@ -39,7 +66,7 @@ async def main():
                             el.getBoundingClientRect().right <= innerWidth + 1);
                     }""", selector), (selector, width)
             await pg.set_viewport_size({"width": 390, "height": 844})
-            print("Appearance OK", selector, "both themes at 320, 390 and 1280px")
+            print("Appearance OK", selector, "both themes across seven widths")
 
         await check_appearance(".intro")
         await pg.click("#appearance")
@@ -54,6 +81,7 @@ async def main():
         await pg.click("#go"); await pg.wait_for_timeout(600)
         await pg.goto(B+"#code"); await pg.wait_for_timeout(700); await pg.fill("#c","123456"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(1000)
         await pg.goto(B+"#admin"); await pg.wait_for_timeout(1200); await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+        await check_tabs()
         print("SYSTEM:", (await pg.inner_text("#sys"))[:260].replace("\n"," | "))
         await pg.fill("#nt","Markets closed Thursday for the holiday."); await pg.check("#na"); await pg.select_option("#nl","warn"); await pg.click("#ns"); await pg.wait_for_timeout(500)
         await pg.select_option("#smode","invite"); await pg.click("#ssave"); await pg.wait_for_timeout(500)
@@ -101,6 +129,7 @@ async def main():
         print("SETTING UP:", (await pg.inner_text("main"))[:330].replace("\n"," | "))
         await pg.evaluate("window.__mockAddClientPortfolio('jake@x.com'); window.__mockAlert('jake@x.com','Plan ready'); window.__mockAlert('owner@example.com','not for jake')")
         await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1500)
+        await check_tabs()
         await check_appearance(".balance")
         if await pg.locator("#ch").count():
             await pg.locator("#compare").uncheck()
