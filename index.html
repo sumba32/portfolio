@@ -134,6 +134,10 @@ nav.tabs svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1
 @media(min-width:1100px){.admin .asplit{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:16px;align-items:start}.admin .asplit>*{min-width:0}
   .admin [data-pane=clients] .asplit>.card:first-child{position:sticky;top:76px;max-height:calc(100dvh - 96px);overflow:auto}}
 @media(min-width:1000px){body:has(#tabs:not([hidden])) .wrap:has(.admin){max-width:1240px}}
+.viewas{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:0 16px 40px}
+.viewas-bar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 4px;margin:0 -16px 14px;padding-left:16px;padding-right:16px;background:var(--amber);color:#fff;font-size:14px}
+.viewas-bar span{flex:1;min-width:180px}
+.viewas-body{max-width:720px;margin:0 auto;pointer-events:none;user-select:text}
 @media(prefers-reduced-motion:reduce){.admin details.card>summary::after{transition:none}}
 @media(max-width:520px){.admin .atabs button{padding:0 9px;font-size:13.5px;gap:5px;min-height:40px}.admin .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}.admin .grid2 .k{padding:11px 12px;min-width:0}.admin .grid2 .k b{font-size:16px;overflow-wrap:anywhere}}
 .list a:first-child,.list button:first-child{border-top:0} .list span.dim{font-size:14px}
@@ -931,7 +935,7 @@ function toast(t) { const el = document.createElement("div"); el.className = "to
 // demo: kept in this browser. test/live: kept in the database, each person sees only their own (enforced by the database).
 const DB = CFG.mode !== "demo" && window.supabase && CFG.supabase.url ? window.supabase.createClient(CFG.supabase.url, CFG.supabase.key, {auth: {flowType: "implicit", persistSession: true, detectSessionInUrl: true}}) : null;
 const KEY = "pc_client_v1";
-let ME = DB ? {} : load(), USER = null, ROLE = "client", AAL = "aal1", APPSET = {};
+let ME = DB ? {} : load(), USER = null, ROLE = "client", AAL = "aal1", APPSET = {}, VIEW_AS = null;
 const RUNNER = () => APPSET.runner === "cloud" ? "cloud" : "pc";
 const PICKUP = () => RUNNER() !== "cloud" ? "within about a minute" : APPSET.wake === true ? "usually within a minute or two" : "within about 15 minutes on weekdays (a few hours on weekends)";
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
@@ -948,6 +952,7 @@ function adoptPreview() {
   try { localStorage.removeItem(PREV_KEY); } catch (e) {}
 }
 function save() {
+  if (VIEW_AS) return;   // staff previewing a client's screen: never save anything
   if (DB && !USER) { try { localStorage.setItem(PREV_KEY, JSON.stringify({quiz: ME.quiz, planAdjust: ME.planAdjust, plan: ME.plan})); } catch (e) {} return; }
   if (!DB) { try { localStorage.setItem(KEY, JSON.stringify(ME)); } catch (e) {} return; }
   if (!USER) return;
@@ -1480,6 +1485,34 @@ function tradeList(n) {
 }
 // taxes and costs, in dollars (fund costs: Vanguard's published expense ratios for the main funds)
 const FUND_COST = {"US stocks": 0.03, "World stocks": 0.05, "Bonds": 0.03};
+/* Plain-words names for every fund the bot may hold (bot profile "funds"), for the "What you own" card. */
+const _US = "Thousands of US companies, big and small, in one fund.", _SP = "The 500 biggest US companies in one fund.",
+  _WORLD = "Thousands of companies in dozens of countries outside the US.", _DEV = "Big companies in developed countries outside the US (Europe, Japan, Canada and more).",
+  _BOND = "Thousands of US government and company bonds. Steadier than stocks, and pays interest.";
+const FUND_INFO = {VTI: ["Vanguard Total Stock Market ETF", _US], ITOT: ["iShares Core S&P Total U.S. Stock Market ETF", _US], SCHB: ["Schwab U.S. Broad Market ETF", _US],
+  FSKAX: ["Fidelity Total Market Index Fund", _US], FZROX: ["Fidelity ZERO Total Market Index Fund", _US], VOO: ["Vanguard S&P 500 ETF", _SP], IVV: ["iShares Core S&P 500 ETF", _SP],
+  SPYM: ["SPDR Portfolio S&P 500 ETF", _SP], FXAIX: ["Fidelity 500 Index Fund", _SP], VXUS: ["Vanguard Total International Stock ETF", _WORLD],
+  IXUS: ["iShares Core MSCI Total International Stock ETF", _WORLD], FTIHX: ["Fidelity Total International Index Fund", _WORLD], FZILX: ["Fidelity ZERO International Index Fund", _WORLD],
+  FSPSX: ["Fidelity International Index Fund", _DEV], VEA: ["Vanguard FTSE Developed Markets ETF", _DEV], IEFA: ["iShares Core MSCI EAFE ETF", _DEV],
+  BND: ["Vanguard Total Bond Market ETF", _BOND], AGG: ["iShares Core U.S. Aggregate Bond ETF", _BOND], FXNAX: ["Fidelity U.S. Bond Index Fund", _BOND], SCHZ: ["Schwab U.S. Aggregate Bond ETF", _BOND]};
+/* "What you own": each fund the client actually holds right now, in plain words, next to their target. */
+function ownCard(d) {
+  const pl = d && d.plan, h = ((pl && pl.holdings) || []).filter(x => +x.value > 0).slice().sort((a, b) => +b.value - +a.value);
+  if (!h.length) return "";
+  const cash = +pl.cash || 0, tot = h.reduce((a, x) => a + +x.value, 0) + cash, t = d.targets || {}, nf = new Intl.NumberFormat(undefined, {maximumFractionDigits: 3});
+  const row = x => { const info = FUND_INFO[x.symbol] || [x.class || x.symbol, ""], now = tot ? +x.value / tot * 100 : 0, cost = +x.value * (FUND_COST[x.class] || 0.04) / 100;
+    return `<div class="ownRow" style="padding:12px 0;border-top:1px solid var(--line)">
+      <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><i aria-hidden="true" style="width:10px;height:10px;border-radius:50%;background:${COLORS[x.class] || "var(--dim)"};display:inline-block;flex:none;transform:translateY(-1px)"></i>
+        <b>${esc(x.symbol)}</b><span style="flex:1;min-width:160px">${esc(info[0])}</span><b class="mono">${usd(+x.value, 2)}</b></div>
+      ${info[1] ? `<div class="dim" style="font-size:14px;margin:2px 0 0 20px">${esc(info[1])}</div>` : ""}
+      <div class="dim" style="font-size:13px;margin:4px 0 0 20px">${nf.format(+x.shares)} shares at ${usd(+x.price, 2)} · <b style="color:var(--ink)">${now.toFixed(1)}%</b> of your account${t[x.class] != null ? ` (target ${esc(String(t[x.class]))}% for ${esc(x.class)})` : ""} · fund cost about ${usd(cost, 2)} a year</div></div>`; };
+  return `<div class="card" id="owncard"><h2>What you own</h2>
+    <p class="dim" style="font-size:14px;margin-top:0">Your money is in ${h.length} low-cost fund${h.length === 1 ? "" : "s"}. Each share holds a small slice of everything in that fund.</p>
+    ${h.map(row).join("")}
+    ${cash > 0.5 ? `<div style="padding:12px 0;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap"><b style="flex:1">Cash</b><b class="mono">${usd(cash, 2)}</b>
+      <div class="dim" style="font-size:13px;width:100%;margin-left:0">${(tot ? cash / tot * 100 : 0).toFixed(1)}% of your account, kept for trades (a small cushion, never more than $1,000)</div></div>` : ""}
+    <p class="note" style="margin-bottom:0">Values as of the last check${pl.date ? ` (${esc(niceDate(String(pl.date).slice(0, 10)))})` : ""}. The bot trades back toward your targets when a group drifts too far.</p></div>`;
+}
 function moneyCard(d) {
   const p = d && d.plan; if (!p) return "";
   const taxable = (d.account_type || "taxable") === "taxable", h = +d.harvested_total || 0, made = +d.est_tax_total || 0;
@@ -1538,6 +1571,7 @@ function home() {
       <p style="font-size:15px;margin:0">${CFG.mode === "demo" ? (p ? esc(p.status) : "") : nextStep(d)}</p>
       ${waiting ? `<a class="btn go" href="#approve" style="margin-top:12px">Review trades</a>` : ""}</div>` : ""}
     ${newIcon ? iconCard() : ""}
+    ${ownCard(d)}
     <div id="docupd"></div>
     ${CFG.mode !== "demo" ? milestoneCard(trackMilestones(d)) + recapCard(d) : ""}
     ${betaCards()}
@@ -2811,13 +2845,14 @@ function clientDetail(uid) {
     ${(() => { const iss = clientIssues(d, pt); return `<h3>Things to check</h3>${iss.length ? `<div class="list">${iss.map(([lv, t, x]) => `<div style="padding:6px 0;border-top:1px solid var(--line)"><span class="tag ${lv === "bad" ? "" : lv === "info" ? "ok" : "wait"}" style="${lv === "bad" ? "color:var(--hot)" : ""}">${lv === "bad" ? "problem" : lv === "info" ? "note" : "check"}</span> <b>${esc(t)}</b><div class="dim" style="font-size:13px">${esc(x)}</div></div>`).join("")}</div>` : `<p class="dim">Nothing looks wrong.</p>`}`; })()}
     <h3>Private notes</h3><div id="cnotes"><p class="dim">Loading…</p></div>
     <h3>Legal and records</h3><div id="clegal"><p class="dim">Loading…</p></div>
+    <h3>Account and sign-in</h3><div id="cacct"><p class="dim">Loading…</p></div>
     ${m ? `<div style="margin-top:10px">${stripHtml(m)}</div>${d.plan.limiter ? `<p class="note">Why: ${esc(d.plan.limiter)}</p>` : ""}` : ""}
     ${pt ? portfolioDetail(s) : ""}
     ${Object.keys(q).length ? `<details><summary>Their answers</summary><table><tbody>${Object.keys(ANS).filter(k => q[k] != null && q[k] !== "").map(k => `<tr><td class="dim">${ANS[k]}</td><td>${money(k)}</td></tr>`).join("")}</tbody></table></details>` : ""}
     ${al.length ? `<h3>Their recent updates</h3>${alertRows(al, 5)}` : ""}
     ${(d.history || []).length ? `<details><summary>Their changes (${d.history.length})</summary><table><tbody>${d.history.slice(0, 15).map(h => `<tr><td class="dim" style="white-space:nowrap">${esc(new Date(h.at).toLocaleDateString())}</td><td>${esc(h.what)}</td></tr>`).join("")}</tbody></table></details>` : ""}
     ${pt ? `<div class="row" style="margin-top:12px"><button class="btn go" id="chistb" style="${sm}">Every move</button><button class="btn alt" id="cgo" style="${sm}">Open in controls</button></div><div id="chist"></div>` : ""}`;
-  clientNotes(uid); clientLegal(uid);
+  clientNotes(uid); clientLegal(uid); clientAccount(uid);
   if ($("#chistb")) $("#chistb").onclick = () => clientHistory(uid);
   $("#cclose").onclick = () => { ADM.client = null; renderClients(); clientDetail(null); };
   if ($("#cgo")) $("#cgo").onclick = () => { ADM.sel = pt.id; atab("bots"); adminData(true); $("#ctl").scrollIntoView({behavior: "smooth"}); };
@@ -2885,6 +2920,59 @@ async function clientFile(uid) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 1)], {type: "application/json"})), a = document.createElement("a");
   a.href = url; a.download = `client-file-${(p.email || uid).replace(/[^a-z0-9]+/gi, "-")}-${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   toast("Their complete file is downloading. It has personal information: keep it somewhere safe.");
+}
+/* Account and sign-in for one person (bot/supabase_records.sql part 4): what support consoles at real firms have.
+   Every action needs a written reason and goes in the audit log; the database decides who may do what. */
+const AUTH_EVENT = {login: "Signed in", logout: "Signed out", user_signedup: "Created the account", user_recovery_requested: "Asked to reset password",
+  user_updated_password: "Changed password", user_modified: "Changed account details", mfa_code_login: "Signed in with two-step code", user_repeated_signup: "Tried to sign up again"};
+function devName(ua) {
+  ua = String(ua || ""); const os = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac OS X|Macintosh/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows PC" : /Linux/.test(ua) ? "Linux" : "Device";
+  const br = /Edg\//.test(ua) ? "Edge" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /FxiOS|Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "";
+  return os + (br ? ", " + br : "");
+}
+async function clientAccount(uid) {
+  const box = $("#cacct"); if (!box) return;
+  const {data: a, error} = await DB.rpc("admin_account_info", {uid});
+  if (ADM.client !== uid || !$("#cacct")) return;
+  const sm = "min-height:34px;padding:0 12px;font-size:13px", when = t => t ? new Date(t).toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"}) : "never";
+  if (error) { box.innerHTML = /function|schema cache|does not exist/i.test(error.message) ? `<p class="msg warn" style="font-size:13px">Run <b>bot/supabase_records.sql</b> in Supabase to turn on account tools.</p>`
+      : `<p class="dim" style="font-size:14px">${esc(error.message)}</p>`;
+    box.insertAdjacentHTML("beforeend", `<div class="row"><button class="btn alt" id="vas" style="${sm}">See what they see</button></div>`); $("#vas").onclick = () => viewAs(uid); return; }
+  const two = (a.factors || []).some(f => f.status === "verified"), ev = (a.events || []).filter(e => AUTH_EVENT[e.action]).slice(0, 12);
+  box.innerHTML = `${a.locked ? `<p class="msg warn" style="font-size:14px"><b>Locked.</b> They can't sign in until someone unlocks the account.</p>` : ""}
+    <div class="grid2"><div class="k"><span>Last sign-in</span><b style="font-size:15px">${esc(when(a.last_sign_in_at))}</b></div><div class="k"><span>Two-step code</span><b style="font-size:15px">${two ? "on" : "off"}</b></div>
+      <div class="k"><span>Email confirmed</span><b style="font-size:15px">${a.email_confirmed_at ? "yes" : "no"}</b></div><div class="k"><span>Signed in on</span><b style="font-size:15px">${(a.sessions || []).length} device(s)</b></div></div>
+    ${(a.sessions || []).length ? `<p class="dim" style="font-size:13px;margin:10px 0 4px">Devices</p>${a.sessions.map(x => `<div style="font-size:14px;padding:4px 0;border-top:1px solid var(--line)">${esc(devName(x.user_agent))}<span class="dim" style="font-size:12.5px"> · ${esc(x.ip || "")} · last active ${esc(when(x.updated_at || x.created_at))}${x.aal === "aal2" ? " · with two-step code" : ""}</span></div>`).join("")}` : ""}
+    ${ev.length ? `<details style="margin-top:8px"><summary class="dim" style="font-size:13px;cursor:pointer">Sign-in history (${ev.length})</summary>${ev.map(e => `<div style="font-size:13.5px;padding:3px 0">${esc(AUTH_EVENT[e.action])}<span class="dim" style="font-size:12.5px"> · ${esc(when(e.at))}${e.ip ? " · " + esc(e.ip) : ""}</span></div>`).join("")}</details>` : ""}
+    <div class="row" style="margin-top:10px"><button class="btn alt" id="vas" style="${sm}">See what they see</button>
+      <button class="btn alt" data-act="signout" style="${sm}">Sign out all devices</button>
+      ${a.locked ? `<button class="btn alt" data-act="unlock" style="${sm}">Unlock account</button>` : `<button class="btn warn" data-act="lock" style="${sm}">Lock account</button>`}
+      ${two ? `<button class="btn alt" data-act="reset_2fa" style="${sm}">Reset two-step code</button>` : ""}</div>
+    <p class="note">Use these when an account looks taken over (lock it), a phone is lost (sign out, or reset the two-step code after checking who they are by phone), or they ask. Every action needs a reason and goes in the audit log. A screen that's already open can keep working for up to an hour.</p>`;
+  $("#vas").onclick = () => viewAs(uid);
+  const ask = {signout: "Why sign them out everywhere?", lock: "Why lock this account? (e.g. 'Sign-ins from another country, can't reach them')", unlock: "Why unlock it? (e.g. 'Confirmed it's them by phone')", reset_2fa: "How did you confirm it's really them? (e.g. 'Called the number on file')"};
+  box.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => { const act = b.dataset.act, why = ((window.prompt && window.prompt(ask[act])) || "").trim();
+    if (why.length < 5) { toast("Write the reason first."); return; }
+    const {data, error} = await DB.rpc("admin_account_action", {uid, act, reason: why.slice(0, 300)}); toast(error ? error.message : data); clientAccount(uid); });
+}
+/* "See what they see": the client's Home screen built from their data, shown read-only on top of Admin. Nothing in it can be
+   clicked and nothing is saved (save() refuses while VIEW_AS is set), and it's written to the audit log. */
+function viewAs(uid) {
+  const p = ADM.people.find(x => x.id === uid) || {}, pt = portOf(uid), keep = {ME, LIVE, ALERTS}, real = $("#view");
+  let html = "";
+  const stage = document.createElement("div"); real.id = "view-real"; stage.id = "view"; stage.hidden = true; document.body.appendChild(stage);
+  try { VIEW_AS = uid; ME = JSON.parse(JSON.stringify(ADM.cdata[uid] || {})); ALERTS = [];
+    LIVE = pt ? {id: pt.id, d: pt.snapshot, own: true, updated: new Date(pt.updated_at || Date.now()).toLocaleString(), heartbeat: pt.heartbeat} : null;
+    home(); html = stage.innerHTML;
+  } catch (e) { html = `<p class="msg warn">Couldn't build their screen: ${esc(String(e.message || e))}</p>`; }
+  finally { ME = keep.ME; LIVE = keep.LIVE; ALERTS = keep.ALERTS; VIEW_AS = null; stage.remove(); real.id = "view"; }
+  html = html.replace(/\sid="/g, ' data-vid="');   // nothing in the copy can be found and filled in by other code
+  const box = document.createElement("div"); box.className = "viewas"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "What this client sees");
+  box.innerHTML = `<div class="viewas-bar"><b>Viewing as ${esc(p.full_name || p.email || "client")}</b><span>Read-only. Nothing here can be clicked or changed.</span><button class="btn alt" id="vaclose" style="min-height:34px;padding:0 14px;font-size:13px">Close</button></div><div class="viewas-body" inert>${html}</div>`;
+  document.body.appendChild(box); $("#vaclose").focus();
+  const close = () => { box.remove(); document.removeEventListener("keydown", onKey); }, onKey = e => { if (e.key === "Escape") close(); };
+  $("#vaclose").onclick = close; document.addEventListener("keydown", onKey);
+  DB.rpc("log_view_as", {uid}).then(() => {}, () => {});   // recorded in the audit log (bot/supabase_records.sql part 4)
 }
 /* Every move for one client: their starting portfolio, then every trade, deposit, withdrawal, approval and change, oldest first */
 async function clientHistory(uid) {
