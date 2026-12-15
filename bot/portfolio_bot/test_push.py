@@ -109,3 +109,26 @@ class RealMessage(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class News(unittest.TestCase):
+    """Admin -> Message every client."""
+    def setUp(self):
+        self.sent = []
+        self.sender = lambda d, m: (self.sent.append(m), "ok")[1]
+
+    def test_goes_to_clients_with_notifications_on_except_those_who_switched_news_off(self):
+        cloud = Cloud({"a": {"settings": {"pushDevices": [DEV]}}, "b": {"settings": {"pushDevices": [DEV], "pushNews": False}},
+                       "c": {"settings": {}}})
+        with mock.patch.dict(os.environ, {"PORTFOLIO_PUSH_PRIVATE_KEY": "k"}), mock.patch.object(P, "_lib", lambda: (None, Exception)):
+            ok, msg = P.send_news(cloud, "Everything's working {again}", "This morning's delay is fixed.", self.sender)
+        self.assertTrue(ok, msg)
+        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(self.sent[0]["title"], "Everything's working {again}")    # owners' words sent as written
+        self.assertIn("1 client", msg)
+
+    def test_money_and_long_messages_are_refused(self):
+        self.assertTrue(P.check_news("Up 5% today", "Nice"))
+        self.assertTrue(P.check_news("Hi", "You made $300"))
+        self.assertTrue(P.check_news("x" * 41, "ok"))
+        self.assertEqual(P.check_news("Fixed", "All good again."), "")

@@ -15,7 +15,7 @@ import re
 import time
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from portfolio_bot import portfolio_dashboard as PD
 from portfolio_bot import build_site as BS
@@ -178,6 +178,23 @@ class Cloud:
         if code != 200 or not rows:
             return 0
         for c in rows:
+            if c.get("portfolio_id") == PUSH_ALL_ID:
+                from portfolio_bot import push as PUSH
+                since = (datetime.now(timezone.utc) - timedelta(hours=20)).strftime("%Y-%m-%dT%H:%M:%SZ")   # no "+" in the web address
+                code, recent = self._req("GET", f"commands?portfolio_id=eq.{PUSH_ALL_ID}&status=eq.done&done_at=gte.{since}&select=id")
+                if code == 200 and recent:
+                    ok, msg = False, "one message to all clients per day: this one wasn't sent"
+                else:
+                    try:
+                        v = json.loads(c.get("value") or "{}")
+                    except ValueError:
+                        v = {}
+                    ok, msg = PUSH.send_news(self, v.get("title"), v.get("body"))
+                self._req("PATCH", f"commands?id=eq.{int(c['id'])}",
+                          {"status": "done" if ok else "refused", "result": msg, "done_at": datetime.now(timezone.utc).isoformat()},
+                          prefer="return=minimal")
+                log(f"   app command: message to all clients -> {msg}")
+                continue
             if c.get("portfolio_id") == PUSH_ID:
                 from portfolio_bot import push as PUSH
                 ok, msg = PUSH.send_test(self, c.get("requested_by"))
@@ -216,6 +233,7 @@ TEMPLATE = "dad_practice"
 
 # ---------------------------------------------------------------- test clients (Admin -> Create test clients)
 TEST_PREFIX = "test_"
+PUSH_ALL_ID = "_push_all"         # the app sends: portfolio "_push_all", action "mode", value {"title", "body"} (Admin -> Message every client)
 PUSH_ID = "_push_test"            # the app sends: portfolio "_push_test", action "mode", value "push:test" (Admin -> test notification)
 TEST_ID = "_test_clients"          # the app sends: portfolio "_test_clients", action "mode", value "tests:create" / "tests:remove"
 # (id, label, practice $, US %, World %, Bonds %, control) -- mixes made by the app's own plan rules for each persona
