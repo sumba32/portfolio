@@ -38,6 +38,7 @@ jobs:
       PORTFOLIO_SMTP_PASSWORD: ${{ secrets.PORTFOLIO_SMTP_PASSWORD }}   # its 16-character app password
       PORTFOLIO_ALPACA_KEY_ID: ${{ secrets.PORTFOLIO_ALPACA_KEY_ID }}   # optional backup prices
       PORTFOLIO_ALPACA_SECRET_KEY: ${{ secrets.PORTFOLIO_ALPACA_SECRET_KEY }}
+      PORTFOLIO_PUSH_PRIVATE_KEY: ${{ secrets.PORTFOLIO_PUSH_PRIVATE_KEY }}   # phone notifications (private half; docs/NOTIFICATIONS.md)
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v7

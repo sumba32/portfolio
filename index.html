@@ -9,6 +9,16 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Ballastline</title>
 <meta name="description" content="Automated long-term investing: an age-based plan, low-cost index funds, tax-aware rebalancing.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ballastline">
+<meta property="og:title" content="Ballastline: long-term investing on autopilot">
+<meta property="og:description" content="A plan that fits your age and comfort with risk, low-cost index funds, and a bot that keeps you on track. Test version: practice money only.">
+<meta property="og:url" content="https://sumba32.github.io/portfolio/">
+<meta property="og:image" content="https://sumba32.github.io/portfolio/view/icon.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="The Ballastline icon">
+<meta name="twitter:card" content="summary">
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="view/icon-192.png?v=1">
 <link rel="apple-touch-icon" href="view/apple-touch-icon.png?v=1">
@@ -78,7 +88,7 @@ th{font:500 11px var(--mono);color:var(--faint);border-top:0} .r{text-align:righ
 .steps{margin:6px 0 4px;padding-left:22px;font-size:15px;line-height:1.5} .steps li{margin:6px 0}
 .card.beta{border-color:var(--cy)}
 .lessons{display:grid;gap:12px;margin-top:12px} a.card.lesson{display:flex;gap:14px;align-items:flex-start;text-decoration:none;color:inherit;margin:0} .lesson .num{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--wash);color:var(--cy);font:700 15px var(--head)} .lesson b{display:block;font-size:16px} .lesson small{display:block;font-size:14px;color:var(--dim);margin-top:3px}
-.lbar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0 4px} .lbar span{display:block;height:100%;background:var(--cy)} .ring.sm{width:92px;height:92px;background:conic-gradient(var(--rc,var(--cy)) calc(var(--p)*1%),var(--line) 0)} .ring.sm>div{width:72px;height:72px} .ring.sm b{font-size:19px} .ring.sm span{font-size:10.5px;line-height:1.15}
+.lbar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0 4px} .lbar span{display:block;height:100%;background:var(--cy)} .ring.sm{width:92px;height:92px;background:conic-gradient(var(--rc,var(--cy)) calc(var(--p)*1%),var(--track,var(--line)) 0)} .ring.sm>div{width:72px;height:72px} .ring.sm b{font-size:19px} .ring.sm span{font-size:10.5px;line-height:1.15}
 .card.milestone{border-color:var(--cy);animation:mspop .5s ease-out} .msbadge{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--cy);color:#fff;font:700 22px var(--head)} .mseye{margin:0;font:700 11px var(--head);letter-spacing:.12em;text-transform:uppercase;color:var(--cy)}
 @keyframes mspop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}} @media (prefers-reduced-motion:reduce){.card.milestone{animation:none}}
 .mslist{list-style:none;margin:8px 0 0;padding:0} .mslist li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);color:var(--dim);font-size:15px} .mslist li:first-child{border-top:0} .mslist li.done{color:var(--ink)} .mslist li>span{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;font-size:13px;font-weight:700} .mslist li.done>span{background:var(--cy);border-color:var(--cy);color:#fff} .mslist small{margin-left:auto;font-size:12.5px;color:var(--dim)}
@@ -472,7 +482,7 @@ const CFG = {
   support: "ballastline.app@gmail.com",          // your real support address
   states: "Not yet registered in any state",     // where you're registered to advise
   fees: null,                                    // filled from the bot's billing settings (view/data.json)
-  pushKey: "",                                   // phone notifications: the PUBLIC half of the sending key (public by design; docs/NOTIFICATIONS.md)
+  pushKey: "BCT6gvlC2kqtf_vNTIUtRRr20kg_gNZKNUMXtN222dEwbzY482H1pYNGovcwpx8XNA-KJBxSuqQuo2_-AD4rhsA",                                   // phone notifications: the PUBLIC half of the sending key (public by design; docs/NOTIFICATIONS.md)
 };
 const DEFAULT_FEES = {model: "aum", annual_pct: 0.25, cap_annual: 1400, min_annual: 0, flat_monthly: 10, schedule: "quarterly", timing: "arrears", method: "deduct"};
 
@@ -1627,6 +1637,58 @@ function recap(arg) {
     <div class="card"><h2>Next year</h2><p style="margin:0">${r.checkin ? "You did your yearly check-in." : "Do your yearly check-in when Home asks, so your plan keeps fitting your life."} Keep adding money when you can, and let your plan do its job.</p></div>
     <p class="note">This recap leaves out gains and losses on purpose: they change with the market, and what you control is saving and sticking with your plan. Your monthly statements in Documents have the numbers.</p>`;
 }
+/* ======================================================= waitlist for real accounts (issue #49)
+   Anyone can leave an email for when real-money accounts open. Stored in the waitlist table
+   (bot/supabase_waitlist.sql, run by the owners): the public can only add, only staff can read.
+   Until that SQL has run, the page offers the support email instead. Nobody is emailed automatically. */
+const WL_DONE = "bl_waitlist";
+function waitlist() {
+  let done = false; try { done = localStorage.getItem(WL_DONE) === "1"; } catch (e) {}
+  const thanks = `<h2>You're on the list</h2><p style="margin:0">We'll email you once when real accounts open. To be removed, email <a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a>.</p>`;
+  $("#view").innerHTML = `<h1>Join the waitlist</h1>
+    <p class="lede">Ballastline is a test version today: practice money with real prices. Real accounts come later, after ${esc(CFG.firm)} is registered as an investment adviser and connected to a brokerage. There's no date yet.</p>
+    <div class="card" id="wlbox">${done ? thanks : `<form id="wlf" novalidate>
+      <label class="f" for="wle">Email</label><input id="wle" type="email" autocomplete="email" inputmode="email" maxlength="200" required>
+      <label class="f" for="wln">First name <span class="dim" style="font-weight:400">(optional)</span></label><input id="wln" type="text" autocomplete="given-name" maxlength="80">
+      <div aria-hidden="true" style="position:absolute;left:-9999px"><label for="wlc">Company</label><input id="wlc" type="text" tabindex="-1" autocomplete="off"></div>
+      <label class="check"><input type="checkbox" id="wlok"> Email me once when real accounts open. Nothing else, and I can ask to be removed any time.</label>
+      <button class="btn go" type="submit" style="margin-top:6px">Join the waitlist</button>
+      <p class="note">We only use your email for this. See the <a href="legal/privacy.html">privacy notice</a>.</p></form>`}</div>
+    <div class="card"><h2>Meanwhile</h2><div class="list"><a href="#quiz/0">See your plan<span class="dim">no account needed</span></a><a href="#learn">Learn the basics<span class="dim">short lessons</span></a><a href="view/">The live practice portfolio<span class="dim">›</span></a></div></div>`;
+  if (!$("#wlf")) return;
+  $("#wlf").onsubmit = async e => {
+    e.preventDefault();
+    const em = $("#wle").value.trim().toLowerCase(), nm = $("#wln").value.trim().slice(0, 80);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || em.length > 200) { toast("Enter a valid email address."); return; }
+    if (!$("#wlok").checked) { toast("Tick the box so we know it's OK to email you."); return; }
+    const ok = () => { try { localStorage.setItem(WL_DONE, "1"); } catch (err) {} $("#wlbox").innerHTML = thanks; };
+    if ($("#wlc").value) { ok(); return; }   // a bot filled the hidden field: pretend it worked
+    if (!DB) { ok(); return; }
+    const btn = $("#wlf button[type=submit]"); btn.disabled = true;
+    const {error} = await DB.from("waitlist").insert({email: em, name: nm || null});
+    btn.disabled = false;
+    if (!error || /duplicate|unique/i.test(error.message || "") || error.code === "23505") { ok(); return; }
+    if (/does not exist|schema cache|permission denied|violates row-level/i.test(error.message || "")) {
+      $("#wlbox").innerHTML = `<h2>Almost ready</h2><p style="margin:0">The waitlist opens soon. For now, email <a href="mailto:${esc(CFG.support)}?subject=Waitlist">${esc(CFG.support)}</a> and we'll add you.</p>`; return; }
+    toast("Couldn't add you: " + (error.message || "try again"));
+  };
+}
+// Admin: who's on the waitlist (newest first), with CSV and remove (for removal requests)
+async function renderWaitlist() {
+  const box = $("#wlbox-a"); if (!box || !DB) return;
+  const {data, error} = await DB.from("waitlist").select("id, email, name, created_at").order("created_at", {ascending: false}).limit(2000);
+  if (error) { box.innerHTML = `<p class="dim" style="font-size:14px">Needs the database setup: an owner runs <b>bot/supabase_waitlist.sql</b> in Supabase, SQL Editor. Until then, the waitlist page asks people to email ${esc(CFG.support)}.</p>`; if ($("#wl-s")) $("#wl-s").textContent = "needs setup"; return; }
+  const L = data || [], sm = "min-height:34px;padding:0 10px;font-size:12.5px";
+  if ($("#wl-s")) $("#wl-s").textContent = `${L.length} ${L.length === 1 ? "person" : "people"}`;
+  box.innerHTML = `${L.length ? `<table><tbody>${L.slice(0, 200).map(w => `<tr><td>${esc(w.email)}</td><td class="dim">${esc(w.name || "")}</td><td class="dim" style="white-space:nowrap">${esc(niceDate(w.created_at))}</td><td class="r"><button class="btn alt" data-wl="${+w.id}" type="button" style="${sm}">Remove</button></td></tr>`).join("")}</tbody></table>
+    <button class="btn alt" id="wlcsv" type="button" style="min-height:36px;padding:0 12px;font-size:13px;margin-top:10px">Download CSV</button>` : `<p class="dim">Nobody yet. The page is at <a href="#waitlist">#waitlist</a>, linked from the site footer.</p>`}
+    <p class="note">These people asked for one email when real accounts open. Emailing them is an owners' decision (CLAUDE.md rule 7).</p>`;
+  box.querySelectorAll("[data-wl]").forEach(b => b.onclick = async () => { if (!confirmBox("Remove this person from the waitlist?")) return;
+    const {error: er} = await DB.from("waitlist").delete().eq("id", +b.dataset.wl); toast(er ? er.message : "Removed."); renderWaitlist(); });
+  if ($("#wlcsv")) $("#wlcsv").onclick = () => { const cell = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[["email", "name", "joined"]].concat(L.map(w => [w.email, w.name, String(w.created_at).slice(0, 10)])).map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
+    a.download = `waitlist-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove(); toast("Waitlist downloaded."); };
+}
 function help() {
   const QA = [
     ["What happens if the market crashes?", "Nothing is sold in a panic. The bot keeps your mix on target, which means buying a little of what fell. Every past crash recovered; selling at the bottom is what locks in losses."],
@@ -1684,10 +1746,11 @@ async function admin() {
        ["ova", "Access review", "who has staff access"], ["ovx", "Records export", "for an exam or audit"], ["ovk", "Compliance calendar", "what's due"]]
       .map(([id, t, h]) => `<details class="card" id="${id}"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">${t}</h2> <span class="dim" style="font-size:13px" id="${id}-s">${h}</span></summary><div id="${id}-b" style="margin-top:12px"><p class="dim">Loading…</p></div></details>`).join("")}
     <h3 style="margin:22px 2px 8px;color:var(--dim)">More tools</h3>
+    <details class="card" id="wla"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Waitlist</h2> <span class="dim" style="font-size:13px" id="wl-s">for real accounts</span></summary><div id="wlbox-a" style="margin-top:12px"><p class="dim">Loading…</p></div></details>
     <details class="card" id="ovb"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Tester feedback</h2> <span class="dim" style="font-size:13px" id="ovb-s">what testers told us</span></summary><div id="betabox" style="margin-top:12px"><p class="dim">Loading…</p></div></details>
     <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Sign-ups and invite codes</h2> <span class="dim" style="font-size:13px">who can create an account</span></summary><div id="signups" style="margin-top:12px"><p class="dim">Loading…</p></div></details>
     <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Test clients</h2> <span class="dim" style="font-size:13px">10 pretend clients</span></summary><p class="dim" style="font-size:14px;margin-top:12px">10 pretend clients with different situations (young saver, nervous beginner, retiree with a paycheck…), each with its own practice bot, so you can watch plans, approvals and trades across every type. They have no logins, get no emails, and real clients never see them.</p>
-      <p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="min-height:36px;padding:0 12px;font-size:13px">Create 10 test clients</button><button class="btn warn" id="tdel" style="min-height:36px;padding:0 12px;font-size:13px">Remove all test clients</button></div></details>
+      <p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="min-height:36px;padding:0 12px;font-size:13px">Create 10 test clients</button><button class="btn warn" id="tdel" style="min-height:36px;padding:0 12px;font-size:13px">Remove all test clients</button><button class="btn alt" id="ptest" style="min-height:36px;padding:0 12px;font-size:13px">Send a test notification to my phone</button></div></details>
     <details class="card"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">Notice to clients</h2> <span class="dim" style="font-size:13px">banner on everyone's Home</span></summary><p class="dim" style="font-size:14px;margin-top:12px">Shows at the top of every client's Home screen, e.g. planned maintenance or a market note.</p>
       <label class="f" for="nt">Message</label><textarea id="nt" rows="2" maxlength="300" style="width:100%"></textarea>
       <div class="row" style="margin-top:8px"><select id="nl" aria-label="Notice style" style="width:auto"><option value="info">Normal</option><option value="warn">Important</option></select>
@@ -1708,6 +1771,8 @@ async function admin() {
     const {error} = await DB.from("commands").insert({portfolio_id: "_test_clients", action: "mode", value: v});
     toast(error ? error.message : "Sent. The bots do it " + PICKUP() + "."); adminData(true); };
   $("#tmake").onclick = () => testCmd("tests:create", "Create 10 test clients with practice money? They trade at the next weekday check.");
+  $("#ptest").onclick = async () => { const {error} = await DB.from("commands").insert({portfolio_id: "_push_test", action: "mode", value: "push:test"});
+    toast(error ? error.message : "Sent to the bot. Your phone buzzes " + PICKUP() + " if notifications are on in Settings."); adminData(true); };
   $("#tdel").onclick = () => testCmd("tests:remove", "Remove every test client and all their records? Real clients aren't touched.");
   $("#csv").onclick = exportClients;
   out("Portfolio Ops. Changes ask first and are written to the audit log.", "d");
@@ -1833,7 +1898,7 @@ async function adminData(quiet) {
       <div class="dim" style="font-size:13px">${esc(who[r.user_id] || "client")} · ${esc(new Date(r.created_at).toLocaleDateString())}${r.note ? " · " + esc(r.note) : ""}</div>
       ${r.status === "pending" ? `<div class="row" style="margin-top:6px"><button class="btn alt" data-r="${r.id}" data-s="done" style="${sm}">Done</button><button class="btn alt" data-r="${r.id}" data-s="declined" style="${sm}">Decline</button></div>` : ""}</div>`).join("") : `<p class="dim">None.</p>`;
   document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { const {error} = await DB.from("requests").update({status: b.dataset.s}).eq("id", +b.dataset.r); toast(error ? error.message : "Updated."); adminData(true); });
-  renderBeta();
+  renderBeta(); renderWaitlist();
   // sign-ups and invite codes
   const mode = APPSET.signup_mode || "open";
   $("#signups").innerHTML = upgraded ? `<label class="f" for="smode">Who can create an account</label>
@@ -2260,31 +2325,31 @@ function status() {
     ${notice()}`;
 }
 function siteFooter() {
-  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#learn">Learn</a><a href="#help">Help</a><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a><a href="#status">Status</a><a href="view/">Live practice portfolio</a></nav>
+  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#learn">Learn</a><a href="#waitlist">Waitlist</a><a href="#help">Help</a><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a><a href="#status">Status</a><a href="view/">Live practice portfolio</a></nav>
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
-const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id), recap: y => recap(y)};
+const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id), recap: y => recap(y), waitlist};
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 function route() {
   let h = location.hash.slice(1); if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap"];
-  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn"];
+  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist"];
+  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
-  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn") r = st;     // clients finish onboarding first
+  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist") r = st;     // clients finish onboarding first
   $("#tabs").hidden = !inApp.includes(r) || (DB && !USER);
-  if (inApp.includes(r) && !(DB && !USER)) tabs({billing: "settings", help: "settings", status: "settings", install: "settings", feedback: "settings", recap: "goals", approve: "home"}[r] || r);
+  if (inApp.includes(r) && !(DB && !USER)) tabs({billing: "settings", help: "settings", status: "settings", install: "settings", feedback: "settings", recap: "goals", waitlist: "home", approve: "home"}[r] || r);
   $("#who").textContent = ME.profile && ME.profile.name ? ME.profile.name.split(" ")[0] : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
   Promise.resolve((ROUTES[r] || welcome)(arg)).then(() => {
-    if ((["welcome", "signup", "signin", "reset", "help", "install", "learn"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
+    if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
-  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
+  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
