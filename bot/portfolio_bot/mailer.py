@@ -76,16 +76,19 @@ class Mailer:
 
 
 def wrap(title, inner_html, button=None):
-    """The branded email around any message (dark, same look as the app)."""
-    btn = (f'<tr><td style="padding:6px 28px 22px"><a href="{html.escape(button[1])}" style="display:inline-block;background:#3BE3D4;'
+    """The branded email around any message (responsive, with a dark fallback)."""
+    btn = (f'<tr><td style="padding:6px 28px 22px"><a href="{html.escape(button[1])}" style="display:inline-block;background:#58deb2;'
            f'color:#04110F;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px">{html.escape(button[0])}</a></td></tr>') if button else ""
-    return f"""<!doctype html><html><body style="margin:0;background:#05090E;font-family:Segoe UI,Helvetica,Arial,sans-serif">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#05090E;padding:28px 12px"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#0B131B;border:1px solid #1d3a40;border-radius:14px">
-<tr><td style="padding:24px 28px 6px;color:#3BE3D4;font-size:17px;font-weight:600">{BRAND}</td></tr>
-<tr><td style="padding:8px 28px 4px;color:#E6F3F2;font-size:21px;font-weight:600">{html.escape(title)}</td></tr>
-<tr><td style="padding:6px 28px 14px;color:#C9DCDB;font-size:15px;line-height:1.55">{inner_html}</td></tr>
-{btn}<tr><td style="padding:0 28px 24px;color:#61777B;font-size:12px;line-height:1.5">{FOOT}<br>Change which emails you get in the app: Settings.</td></tr>
+    return f"""<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><style>
+@media(max-width:480px){{.letter>tbody>tr>td{{padding-left:16px!important;padding-right:16px!important}}.letter a{{display:block!important;text-align:center}}}}
+@media(prefers-color-scheme:light){{.sea{{background:#eef6f3!important}}.letter{{background:white!important;border-color:#c5ddd5!important}}.letter td{{color:#183735!important}}.letter .brand,.letter .gain{{color:#087453!important}}.letter .loss{{color:#ad3434!important}}.letter .foot{{color:#435e65!important}}}}
+</style></head><body style="margin:0;background:#091521;font-family:Segoe UI,Helvetica,Arial,sans-serif">
+<table role="presentation" class="sea" width="100%" cellpadding="0" cellspacing="0" style="background:#091521;padding:28px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="letter" style="table-layout:fixed;overflow-wrap:anywhere;word-break:break-word;max-width:560px;background:#10232e;border:1px solid #1d3a40;border-radius:14px">
+<tr><td class="brand" style="border-top:5px solid #58deb2;border-radius:14px 14px 0 0;padding:24px 28px 6px;color:#58deb2;font-size:17px;font-weight:600">{BRAND}</td></tr>
+<tr><td style="padding:8px 28px 4px;color:#E6F3F2;font-size:24px;line-height:1.22;font-weight:600">{html.escape(title)}</td></tr>
+<tr><td style="padding:6px 28px 14px;color:#C9DCDB;font-size:16px;line-height:1.55">{inner_html}</td></tr>
+{btn}<tr><td class="foot" style="border-top:1px solid #648995;padding:18px 28px 24px;color:#b4c9cf;font-size:13px;line-height:1.5">{FOOT}<br>Change which emails you get in the app: Settings.</td></tr>
 </table></td></tr></table></body></html>"""
 
 
@@ -125,8 +128,8 @@ def statement_email(month_label, summary, name=""):
     money = lambda x: ("−$" if x < 0 else "$") + f"{abs(x):,.2f}"
     cells = [("Starting value", summary["start"]), ("Added or taken out", summary["added"]),
              ("Market gain or loss", summary["change"]), ("Ending value", summary["end"])]
-    table = "".join(f'<tr><td style="padding:6px 0;color:#8CA3A6">{a}</td><td style="padding:6px 0;text-align:right;font-family:Consolas,monospace;'
-                    f'color:{"#3DDC97" if a.startswith("Market") and b >= 0 else "#FF5C7A" if a.startswith("Market") else "#E6F3F2"}">{money(b)}</td></tr>' for a, b in cells)
+    table = "".join(f'<tr><td style="padding:6px 0;color:#b4c9cf">{a}</td><td class="{"gain" if a.startswith("Market") and b >= 0 else "loss" if a.startswith("Market") else ""}" style="padding:6px 0;text-align:right;font-family:Consolas,monospace;'
+                    f'color:{"#3DDC97" if a.startswith("Market") and b >= 0 else "#ffa095" if a.startswith("Market") else "#E6F3F2"}">{money(b)}</td></tr>' for a, b in cells)
     inner = (f"{hi}<br><br>Here's your practice account for {html.escape(month_label)}:"
              f'<table role="presentation" width="100%" style="margin:12px 0;border-collapse:collapse">{table}</table>'
              f"{summary.get('trades', 0)} trade(s) this month. The full statement, with every trade, is attached: open it to view, print or save as PDF.")
