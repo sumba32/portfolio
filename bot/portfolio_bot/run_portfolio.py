@@ -167,6 +167,12 @@ def check(profile, store, dry_run=False, force_execute=False):
         lots = [l for l in lots if pos.get(l.symbol, 0) > 1e-9]
 
     pay = X.paycheck_due(profile, state, today) if not dry_run and state.get("started") else 0.0
+    if pay and (profile.get("paycheck") or {}).get("flexible"):
+        value = cash + sum(q * prices.get(s, 0) for s, q in pos.items())
+        pay, note = X.paycheck_review(profile, state, value, today)
+        if note:
+            store.log("   " + note)
+            alert(f"Portfolio {name}: paycheck changed", note)
     if pay:
         pp = E.raise_cash(profile, pos, cash, prices, lots, pay, today)
         sells = ", ".join(f"sell ${o.dollars:,.0f} {o.symbol}" for o in pp.orders) or "use spare cash"
@@ -180,6 +186,8 @@ def check(profile, store, dry_run=False, force_execute=False):
                 broker.add_cash(-pay)
                 state["deposits"] = state.get("deposits", 0) - pay
                 state["paycheck_month"] = today.strftime("%Y-%m")
+                if state.get("flex"):
+                    state["flex"]["paid"] = round(float(state["flex"].get("paid", 0)) + pay, 2)
                 store.append_csv("paychecks.csv", [today.isoformat(), round(pay, 2), sells], ["date", "amount", "how"])
                 store.log(f"   PAYCHECK: ${pay:,.2f} sent to checking ({sells}, est. tax ${pp.est_tax:,.0f})")
                 alert(f"Portfolio {name}: paycheck sent", f"${pay:,.2f} ({sells}). Est. tax ${pp.est_tax:,.0f}.")

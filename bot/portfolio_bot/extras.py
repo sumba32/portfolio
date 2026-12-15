@@ -271,6 +271,43 @@ def rmd_estimate(born, traditional_value, year):
     return round(traditional_value / ULT.get(age, 8.9), 2), age
 
 
+# Flexible paycheck ("guardrails", Guyton-Klinger style; Morningstar's retirement research finds it supports more
+# spending than a fixed amount). Tested on every 30-year US retirement 1871-2026 (bot/research/paycheck_test.py):
+# start near 4.5% a year, cut 10% when the withdrawal rate drifts 20% above where it started, raise 10% when it's 20%
+# below and the last year didn't lose money, never below 80% of the starting amount. Reviewed once a year.
+FLEX_CUT, FLEX_RAISE, FLEX_BAND, FLEX_FLOOR, FLEX_CAP = 0.10, 0.10, 0.20, 0.80, 2.0
+
+
+def paycheck_review(profile, state, value, today):
+    """Once a year, adjust a flexible paycheck. Returns (amount to use now, note or None). Keeps its memory in state."""
+    pc = profile.get("paycheck") or {}
+    amount = float(pc.get("amount") or 0)
+    if not pc.get("enabled") or amount <= 0 or not pc.get("flexible") or value <= 0:
+        state.pop("flex", None)
+        return amount, None
+    f = state.get("flex") or {}
+    if not f or abs(float(f.get("base", 0)) - amount) > 0.005:    # first time, or the client changed the amount: start over
+        state["flex"] = {"base": amount, "rate": amount * 12 / value, "now": amount, "year": today.year, "value": value, "paid": 0.0}
+        return amount, None
+    if today.year <= int(f.get("year", today.year)):
+        return float(f["now"]), None
+    now, base = float(f["now"]), float(f["base"])
+    grew = (value + float(f.get("paid", 0))) / max(float(f.get("value", value)), 1) - 1    # last year's return, paychecks added back
+    rate = now * 12 / value
+    new, why = now, None
+    if rate > f["rate"] * (1 + FLEX_BAND):
+        new = max(now * (1 - FLEX_CUT), base * FLEX_FLOOR)
+        why = "the account fell, so this year's paycheck is a little smaller to protect the years ahead"
+    elif rate < f["rate"] * (1 - FLEX_BAND) and grew >= 0:
+        new = min(now * (1 + FLEX_RAISE), base * FLEX_CAP)
+        why = "the account grew, so this year's paycheck is bigger"
+    f.update(now=round(new, 2), year=today.year, value=value, paid=0.0)
+    state["flex"] = f
+    if why and abs(new - now) >= 0.01:
+        return new, f"Flexible paycheck: ${now:,.0f} -> ${new:,.0f} a month ({why}). It never goes below ${base * FLEX_FLOOR:,.0f}."
+    return new, None
+
+
 def paycheck_due(profile, state, today):
     """Dollar amount to raise today for the monthly retirement paycheck (0 if not due)."""
     pc = profile.get("paycheck") or {}
