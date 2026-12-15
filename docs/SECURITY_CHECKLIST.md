@@ -36,8 +36,11 @@ Anyone who gets into one of these accounts gets into Ballastline.
 - [ ] **Database → Settings → SSL Configuration**: "Enforce SSL on incoming connections" ON.
 - [ ] **Database → Settings → Network Restrictions**: allow only the places that need to connect directly to the
       database. (The app and the bot use the web API, which this doesn't affect.)
-- [ ] **Monthly: Advisors → Security Advisor** → fix anything red, and paste `bot/security_check.sql` into the SQL
-      Editor and run it (read-only; every row is something to look at).
+- [ ] **Once: paste `bot/supabase_monthly_check.sql`** into the SQL Editor and run it. After that **the bot runs the
+      database self-check by itself on the first morning of every month** and pings both owners' phones (and
+      Admin → Alerts) with "all clear" or the list of things to fix, plus the staff accounts to confirm. You can
+      still run `bot/security_check.sql` by hand any time (read-only).
+- [ ] **Monthly: Advisors → Security Advisor** → fix anything red (the monthly ping reminds you).
 - [ ] **Monthly: who has access.** Admin → Oversight → Access review, and Supabase → Organization → Team.
 
 ## GitHub repository (once)

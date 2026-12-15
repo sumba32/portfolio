@@ -86,6 +86,11 @@ class Cloud:
                                          "subject": (subject or "")[:200], "ok": bool(ok), "error": (error or "")[:300]},
                   prefer="return=minimal")
 
+    def security_check(self):
+        """Rows from the database's monthly self-check (needs supabase_monthly_check.sql); None if it isn't set up yet."""
+        code, rows = self._req("POST", "rpc/security_self_check", {})
+        return rows if code == 200 and isinstance(rows, list) else None
+
     def start_run(self, runner):
         code, rows = self._req("POST", "bot_runs", {"runner": runner}, prefer="return=representation")
         return rows[0]["id"] if code in (200, 201) and rows else None
