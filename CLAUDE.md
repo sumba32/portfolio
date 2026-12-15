@@ -41,7 +41,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `bot/tests_app/app_test.py` | Browser test of the whole app against a fake database. |
 | `.github/workflows/bots.yml` | Schedule, secrets, and site deploy. |
 | `.github/workflows/checks.yml` | Runs both tests on every pull request and after every merge. |
-| `.github/workflows/auto-merge.yml` | Turns on auto-merge for every ready (non-draft) pull request. |
+| `.github/workflows/auto-merge.yml` | Turns on auto-merge for every ready (non-draft) pull request, and turns it back on after each new push (#115). To hold one back, mark it as a draft. |
 | `.github/workflows/claude.yml`, `claude-review.yml` | `@claude` in issues/pull requests, and Claude reviewing Codex's pull requests (secret `CLAUDE_CODE_OAUTH_TOKEN`, Ethan's plan). |
 | `.github/workflows/idea-alerts.yml` | Phone ping for every new `idea` issue. |
 | `.github/workflows/owner-alerts.yml` | Labels pull requests that need an owner (`owner-action`) and pings their phones. |

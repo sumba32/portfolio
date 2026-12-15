@@ -1,23 +1,34 @@
 # Turns on auto-merge for every ready (non-draft) pull request from this repo, so it goes live by itself once the
 # checks are green. No AI has to remember to press the button. Drafts are left alone (e.g. #4, parked until real money).
-# To hold a pull request back: mark it as a draft, or click "Disable auto-merge" on it.
+# To hold a pull request back: mark it as a draft ("Disable auto-merge" only lasts until its next push).
 # It turns auto-merge on with the owners' token (secret PORTFOLIO_GH_TOKEN), so GitHub merges as the owner and the
 # merge starts the deploy and the after-merge checks. With GitHub's own built-in token, a merge starts no other
 # workflow at all: the change reached main but the live site wasn't rebuilt until the next morning's bot run.
 # Without the secret it still works the old way (merges, but nothing deploys until the next publish).
+# It also runs after every new push to a pull request ("synchronize"), because GitHub can switch auto-merge off when a
+# branch changes (it happened to #110 after it was updated from main: issue #115). Turning it back on is skipped if
+# it's already on. Dependabot's update pull requests keep the old behavior (only when opened), so a push from
+# keep-current never starts auto-merging a dependency update by itself.
 name: Auto-merge
 
 on:
   pull_request:
-    types: [opened, reopened, ready_for_review]
+    types: [opened, reopened, ready_for_review, synchronize]
 
 permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
 jobs:
   enable:
-    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'synchronize' || github.event.pull_request.user.login != 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -29,4 +40,8 @@ jobs:
           if [ "$OWNER_TOKEN_SET" != "true" ]; then
             echo "::warning::No PORTFOLIO_GH_TOKEN secret: this pull request will merge, but the live site won't update until the next bot run publishes it."
           fi
-          gh pr merge "${{ github.event.pull_request.number }}" --auto --merge -R "${{ github.repository }}"
+          N="${{ github.event.pull_request.number }}"; R="${{ github.repository }}"
+          if [ "${{ github.event.action }}" = "synchronize" ] && [ -n "$(gh pr view "$N" -R "$R" --json autoMergeRequest --jq '.autoMergeRequest // empty')" ]; then
+            echo "Auto-merge is still on for #$N."; exit 0
+          fi
+          gh pr merge "$N" --auto --merge -R "$R"
