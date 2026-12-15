@@ -1,0 +1,144 @@
+"""Phone notifications (web push), as docs/NOTIFICATIONS.md describes.
+
+Rules: only saving and plan news, no dollar amounts (they show on lock screens), at most one per kind per client per
+day, and each client's own on/off settings. The private sending key lives only in the GitHub secret
+PORTFOLIO_PUSH_PRIVATE_KEY; without it nothing is sent.
+"""
+import json
+import os
+from datetime import datetime
+
+SUBJECT = "mailto:ballastline.app@gmail.com"   # push services may use this to reach us about problems
+TTL = 12 * 3600                                # an old "waiting for your OK" shouldn't arrive days later
+
+# bot alert title -> (client setting, title, body, app screen, tag)
+ALERTS = {
+    "Plan ready": ("pushApprove", "Trades are waiting for your OK", "Your bot made a plan. Tap to review it.", "#approve", "approve"),
+    "Traded": ("pushTraded", "Your bot made trades", "Tap to see what changed and why.", "#activity", "traded"),
+}
+FIRST_TRADES = ("pushMilestones", "Your practice account is invested", "Your bot placed its first trades on your plan.", "#activity", "milestone")
+CHECKIN = ("pushMilestones", "Time for your yearly check-in", "Has anything changed? It takes a minute.", "#home", "milestone")
+TEST = (None, "Ballastline test", "Phone notifications are working.", "#home", "test")
+
+
+def key():
+    return os.environ.get("PORTFOLIO_PUSH_PRIVATE_KEY", "").strip()
+
+
+def _lib():
+    try:
+        from pywebpush import webpush, WebPushException
+        return webpush, WebPushException
+    except Exception:
+        return None
+
+
+def ready():
+    return bool(key()) and _lib() is not None
+
+
+def send_one(dev, msg):
+    """One device. Returns 'ok', 'gone' (the phone unsubscribed: remove it) or 'error: ...'."""
+    lib = _lib()
+    if not lib or not key():
+        return "error: sending key not set"
+    webpush, WPE = lib
+    try:
+        webpush(subscription_info={"endpoint": dev["endpoint"], "keys": {"p256dh": dev["p256dh"], "auth": dev["auth"]}},
+                data=json.dumps(msg), vapid_private_key=key(), vapid_claims={"sub": SUBJECT}, ttl=TTL)
+        return "ok"
+    except WPE as e:
+        code = getattr(getattr(e, "response", None), "status_code", None)
+        return "gone" if code in (404, 410) else f"error: {code or str(e)[:80]}"
+    except Exception as e:
+        return f"error: {str(e)[:80]}"
+
+
+def message(kind, **fill):
+    _, title, body, url, tag = kind
+    return {"title": title.format(**fill), "body": body.format(**fill), "url": url, "tag": tag}
+
+
+def to_client(cloud, uid, settings, kind, meta=None, today=None, sender=send_one, **fill):
+    """Send one kind to every device of one client, if their settings allow and it wasn't sent today. -> devices reached."""
+    setting = kind[0]
+    devs = [d for d in (settings or {}).get("pushDevices") or [] if d.get("endpoint") and d.get("p256dh") and d.get("auth")]
+    if not devs or (setting and (settings or {}).get(setting) is False):
+        return 0
+    day = (today or datetime.now()).strftime("%Y-%m-%d")
+    seen = None
+    if meta is not None:
+        seen = meta.setdefault("push_sent", {}).setdefault(uid, {})
+        if seen.get(kind[4]) == day and kind[4] != "test":
+            return 0                                  # at most one per kind per day
+    msg, sent, gone = message(kind, **fill), 0, []
+    for d in devs:
+        r = sender(d, msg)
+        if r == "ok":
+            sent += 1
+        elif r == "gone":
+            gone.append(d["endpoint"])
+    if gone and hasattr(cloud, "drop_push_devices"):
+        try:
+            cloud.drop_push_devices(uid, gone)
+        except Exception:
+            pass
+    if sent and seen is not None:
+        seen[kind[4]] = day
+    return sent
+
+
+def send_all(cloud, alerts, meta, now, sender=send_one):
+    """This run's notifications: alerts (trades waiting, trades placed, first trades), statements, yearly check-ins."""
+    people = cloud.contacts()
+    sent = 0
+    first = meta.setdefault("push_first", {})
+    for _pid, _lvl, title, _body, client in alerts:
+        who = people.get(client or "")
+        if not who or title not in ALERTS:
+            continue
+        if title == "Traded" and not first.get(client):
+            n = to_client(cloud, client, who["settings"], FIRST_TRADES, meta, now, sender)
+            if n or (who["settings"] or {}).get("pushMilestones") is False:
+                first[client] = now.strftime("%Y-%m-%d")
+            sent += n
+            continue
+        sent += to_client(cloud, client, who["settings"], ALERTS[title], meta, now, sender)
+    # the monthly statement, once it has been emailed (send_emails marks meta["statements"])
+    last = (now.replace(day=1) - __import__("datetime").timedelta(days=1))
+    pushed = meta.setdefault("push_statements", {})
+    for name, month in (meta.get("statements") or {}).items():
+        uid = (meta.get("statement_users") or {}).get(name)
+        if month != last.strftime("%Y-%m") or pushed.get(name) == month or not uid or uid not in people:
+            continue
+        sent += to_client(cloud, uid, people[uid]["settings"], ("pushStatement", "Your {m} statement is ready",
+                          "Your account record for {m} is in Documents.", "#documents", "statement"), meta, now, sender, m=last.strftime("%B"))
+        pushed[name] = month
+    # yearly check-in: once, a year after the plan was made or last checked
+    asked = meta.setdefault("push_checkin", {})
+    for uid, who in people.items():
+        last_check = who.get("checkin") or who.get("plan_made")
+        if not last_check or asked.get(uid) == last_check:
+            continue
+        try:
+            days = (now.date() - datetime.fromisoformat(str(last_check)[:10]).date()).days
+        except ValueError:
+            continue
+        if days >= 365:
+            sent += to_client(cloud, uid, who["settings"], CHECKIN, meta, now, sender)
+            asked[uid] = last_check
+    return sent
+
+
+def send_test(cloud, uid):
+    """Admin -> Send a test notification to my phone. -> plain-words result for the command log."""
+    if not key():
+        return False, "the sending key isn't set: add the PORTFOLIO_PUSH_PRIVATE_KEY secret in GitHub"
+    if not _lib():
+        return False, "the pywebpush package is missing on the bot"
+    who = cloud.contacts().get(uid or "")
+    devs = (who or {}).get("settings", {}).get("pushDevices") or []
+    if not devs:
+        return False, "no phone connected: turn on notifications in Settings on your phone first"
+    n = to_client(cloud, uid, who["settings"], TEST)
+    return (True, f"test sent to {n} of {len(devs)} device(s)") if n else (False, "no device accepted it (try turning notifications off and on in Settings)")

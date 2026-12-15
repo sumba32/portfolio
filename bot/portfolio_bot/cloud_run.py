@@ -26,6 +26,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
 from portfolio_bot import cloud_sync as CS  # noqa: E402
+from portfolio_bot import push as PUSH  # noqa: E402
 from portfolio_bot import run_portfolio as RP  # noqa: E402
 from portfolio_bot import build_site as BS  # noqa: E402
 from portfolio_bot import extras as X  # noqa: E402
@@ -184,6 +185,13 @@ def run_once(cloud, log=print, now=None, force=False):
             errors.append(f"email: {e}")
         finally:
             mailer.close()
+    if PUSH.ready():
+        try:
+            pushed = PUSH.send_all(cloud, hook.sent, meta, now)
+            if pushed:
+                lines.append(f"{pushed} phone notification(s) sent")
+        except Exception as e:
+            errors.append(f"notifications: {e}")
 
     hours_since_push = (now - datetime.fromisoformat(meta["pushed"])).total_seconds() / 3600 if meta.get("pushed") else 99
     # while the market is open, refresh what clients see every run (about every 15 min) so values track live prices
@@ -262,6 +270,7 @@ def send_emails(cloud, mailer, alerts, meta, now):
         _log_email(cloud, mailer, prof.get("client_user"), who["email"], "statement", subject, ok)
         if ok:
             done[name] = last
+            meta.setdefault("statement_users", {})[name] = prof.get("client_user")
             sent += 1
     return sent
 

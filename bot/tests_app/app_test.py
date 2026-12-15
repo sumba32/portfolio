@@ -155,11 +155,16 @@ async def main():
         # (test browsers always report notifications as blocked, so this page acts like a phone that said yes)
         await pg.goto(B+"#home"); await pg.wait_for_timeout(300)
         await pg.evaluate("Object.defineProperty(Notification, 'permission', {get: () => 'granted'}); Notification.requestPermission = async () => 'granted'")
+        # the sending key is set now, so the page also acts like a phone whose push service accepts the subscription
+        await pg.evaluate("""() => { let sub = null; const fake = {endpoint: 'https://push.example/test-phone', options: {}, toJSON() { return {endpoint: this.endpoint, keys: {p256dh: 'p256', auth: 'auth'}}; }, unsubscribe: async () => { sub = null; return true; }};
+            const reg = {pushManager: {getSubscription: async () => sub, subscribe: async () => (sub = fake)}};
+            Object.defineProperty(navigator, 'serviceWorker', {get: () => ({ready: Promise.resolve(reg), getRegistration: async () => reg})}); }""")
         await pg.goto(B+"#settings"); await pg.wait_for_timeout(500)
         assert "Phone notifications" in await pg.inner_text("main")
         await pg.click("#pn"); await pg.wait_for_timeout(700)
         assert await pg.locator("[data-pk]").count() == 4, "switching notifications on should show the 4 kinds"
-        assert "Almost ready" in await pg.inner_text("#pushbox"), "without the sending key, it should say it's almost ready"
+        assert "test-phone" in await pg.evaluate("JSON.stringify(window.__mockDB().client_data)"), "the phone's address should be saved for the bot"
+        assert "Almost ready" not in await pg.inner_text("#pushbox"), "with the sending key set, it shouldn't say it's still being set up"
         await pg.click('[data-pk="pushTraded"]'); await pg.wait_for_timeout(700)
         assert await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.settings && r.data.settings.pushTraded === false)"), "turning a kind off should be saved"
         await pg.screenshot(path=os.path.join(HERE, "phone_settings_push.png"), full_page=True)
@@ -264,6 +269,17 @@ async def main():
         await pg.goto(B+"#settings"); await pg.wait_for_timeout(400); await pg.click("#out1"); await pg.wait_for_timeout(600)
         await pg.goto(B+"#learn/taxes"); await pg.wait_for_timeout(600)
         assert "The one-year line" in await pg.inner_text("main"), "lessons should open without signing in"
+        # --- waitlist (#49): signed out, a bad email is refused, a good one is saved once, a second try still says thanks
+        await pg.goto(B+"#waitlist"); await pg.wait_for_timeout(500)
+        await pg.fill("#wle", "not-an-email"); await pg.check("#wlok"); await pg.click("#wlf button[type=submit]"); await pg.wait_for_timeout(300)
+        assert await pg.locator("#wlf").count() == 1, "a bad email shouldn't be accepted"
+        await pg.fill("#wle", "Future.Client@Example.com"); await pg.fill("#wln", "Pat"); await pg.click("#wlf button[type=submit]"); await pg.wait_for_timeout(500)
+        assert "You're on the list" in await pg.inner_text("#wlbox"), "joining should say thanks"
+        await pg.screenshot(path=os.path.join(HERE, "phone_waitlist.png"), full_page=True)
+        await pg.evaluate("localStorage.removeItem('bl_waitlist')"); await pg.goto(B+"#home"); await pg.goto(B+"#waitlist"); await pg.wait_for_timeout(400)
+        await pg.fill("#wle", "future.client@example.com"); await pg.check("#wlok"); await pg.click("#wlf button[type=submit]"); await pg.wait_for_timeout(500)
+        assert "You're on the list" in await pg.inner_text("#wlbox"), "joining twice should still say thanks"
+        assert await pg.evaluate("window.__mockDB().waitlist.length") == 1, "an email should only be on the list once"
         # --- a client's saved plan is their own data: a booby-trapped mix must not run code on the admin screen
         await pg.evaluate("""() => { const S = window.__mockDB(), j = S.profiles.find(p => p.email === 'jake@x.com'), r = S.client_data.find(x => x.user_id === j.id);
             const bad = '"><img src=x onerror="window.__pwned=1">'; r.data.plan.mix.stocks = bad; r.data.plan.mix['US stocks'] = bad; localStorage.MOCKDB = JSON.stringify(S); }""")
@@ -281,6 +297,7 @@ async def main():
         fb = await pg.inner_text("#betabox"); print("TESTER FEEDBACK:", fb[:240].replace("\n"," | "))
         assert "The chart labels were small" in fb and "4/5" in fb, "Admin should list tester feedback"
         assert not await pg.evaluate("window.__pwned2") and not await pg.locator("#betabox img").count(), "tester feedback ran code on the admin screen"
+        wl = await pg.inner_text("#wla"); assert "future.client@example.com" in wl and "1 person" in wl, "Admin should list the waitlist"
         await pg.locator("#ovb").screenshot(path=os.path.join(HERE, "admin_feedback.png"))
         det = await pg.inner_text("#cdetail"); print("PORTFOLIO:", det[det.find("Things to check"):][:700].replace("\n"," | "))
         assert "Things to check" in det and "Their portfolio" in det and "VTI" in det and "Bot health" in det
@@ -311,6 +328,9 @@ async def main():
         async with pg.expect_download() as dl: await pg.click("#xgo")
         rec = json.load(open(await (await dl.value).path())); assert rec["clients"] and rec["complaints"] and "audit" in rec
         print("EXPORT:", {k: len(v) for k, v in rec.items() if isinstance(v, list)})
+        await pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
+        await pg.click("#ptest"); await pg.wait_for_timeout(500)
+        assert "_push_test" in await pg.evaluate("JSON.stringify(window.__mockDB().commands)"), "test notification button should ask the bot"
         for sel in ("#ove", "#ovs", "#ovm", "#ovg", "#ovk"): assert "Loading" not in await pg.inner_text(sel), sel + " should load"
         # --- profits for every client, and every move one client's bot made, starting portfolio first
         await pg.evaluate("""() => { const S = window.__mockDB(), port = S.portfolios.find(x => x.id === 'client_x'), sn = port.snapshot;
