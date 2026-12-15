@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-          ref: 0bd0ceafc23ff6c192d495f7cad03f4b0f7d6f03
+          ref: 0c589f801cd68fc3005dd6675510845ab72a218b
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -37,6 +37,16 @@ jobs:
                                   data=base64.b64encode(out.getvalue()).decode()
                                   for j in range(0,len(data),4000): print("FRAME",selector,width,theme,j,data[j:j+4000])
           '''+s[pos:]
+          s=s.replace('        await check_appearance(".intro")','''        await check_appearance(".intro")
+                  await pg.goto(B+"#help")
+                  await pg.wait_for_selector(".faq")
+                  await pg.click(".faq summary >> nth=0")
+                  await check_appearance(".faq")
+                  await pg.goto(B+"#welcome")
+                  await pg.wait_for_selector(".intro")''')
+          s=s.replace('        await pg.goto(B+"#quiz/0"); await pg.wait_for_timeout(400)','''        await pg.goto(B+"#quiz/0"); await pg.wait_for_timeout(400)
+                  await check_appearance(".prog")''')
+          s=s.replace('await check_appearance(".prog")','await check_appearance("#view:has(.prog)")')
           p.write_text(s)
           PY
           python bot/tests_app/app_test.py
