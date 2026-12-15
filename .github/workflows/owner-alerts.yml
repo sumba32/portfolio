@@ -29,7 +29,10 @@ jobs:
           ask=$(printf '%s\n' "$BODY" | grep -iA4 -E "owners? (must|need)|owner action|what you need to do" | grep -viE "nothing|none|no action|n/a|^\s*$" | grep -iE "sql|secret|paste|run |decide|approve|add |turn on|token|supabase" | head -3 || true)
           if [ -z "$ask" ]; then echo "No owner action asked."; exit 0; fi
           echo "Owner action needed:"; echo "$ask"
+          # ping only the first time: editing the description again shouldn't buzz the owners' phones again
+          if gh api "repos/$REPO/issues/$NUM/labels" --jq '.[].name' | grep -qx "owner-action"; then echo "Already labeled owner-action: no second ping."; exit 0; fi
           gh api "repos/$REPO/issues/$NUM/labels" -f "labels[]=owner-action" >/dev/null
-          [ -z "$NTFY" ] && exit 0
-          curl -s -m 10 -H "Title: Ballastline needs you (PR #$NUM)" -H "Tags: raising_hand" -H "Click: https://github.com/$REPO/pull/$NUM" \
-            -d "$TITLE" "https://ntfy.sh/$NTFY" >/dev/null || true
+          [ -z "$NTFY" ] && { echo "No PORTFOLIO_NTFY_TOPIC secret: no ping."; exit 0; }
+          code=$(curl -s -m 10 -o /dev/null -w "%{http_code}" -H "Title: Ballastline needs you (PR #$NUM)" -H "Tags: raising_hand" -H "Click: https://github.com/$REPO/pull/$NUM" \
+            -d "$TITLE" "https://ntfy.sh/$NTFY" || true)
+          echo "Phone ping sent: HTTP $code (200 = delivered to the alert service)"
