@@ -3,7 +3,7 @@
 const S = JSON.parse(localStorage.getItem("MOCKDB") || "null") || {users: [], profiles: [], client_data: [], portfolios: [], commands: [], requests: [], audit: [], session: null, factors: {}, seq: 1,
   app_settings: [{key: "runner", value: "cloud"}, {key: "trading_paused", value: false}, {key: "announcement", value: {text: "", active: false}}, {key: "signup_mode", value: "open"}],
   alerts: [], bot_runs: [{id: 1, started_at: new Date(Date.now() - 6e5).toISOString(), finished_at: new Date().toISOString(), runner: "cloud", ok: true, checks: 1, trades: 0, summary: "1 check(s), 0 trade(s)"}], invites: []};
-["reviews", "complaints", "email_log"].forEach(t => { S[t] = S[t] || []; });
+["reviews", "complaints", "email_log", "waitlist"].forEach(t => { S[t] = S[t] || []; });
 const persist = () => localStorage.setItem("MOCKDB", JSON.stringify(S));
 if (!S.portfolios.length && window.__SNAP) { S.portfolios.push({id: "dad_practice", label: "Practice portfolio", is_demo: true, snapshot: window.__SNAP, heartbeat: new Date().toISOString(), updated_at: new Date().toISOString()}); persist(); }
 const me = () => S.session && S.users.find(u => u.id === S.session.uid);
@@ -12,7 +12,7 @@ const admin = () => prof() && ["admin","owner"].includes(prof().role) && S.sessi
 const canSee = (t, r) => { const u = me(); if (!u) return false;
   if (t === "profiles") return r.id === u.id || admin(); if (t === "client_data") return r.user_id === u.id || admin();
   if (t === "portfolios") return r.is_demo || r.client === u.id || admin(); if (t === "commands") return admin() || r.requested_by === u.id; if (t === "audit") return admin(); if (t === "requests") return r.user_id === u.id || admin();
-  if (t === "app_settings") return true; if (t === "alerts") return r.client === u.id || admin(); if (t === "bot_runs" || t === "invites" || t === "reviews" || t === "complaints") return admin(); if (t === "email_log") return admin() || r.client === u.id; return false; };
+  if (t === "app_settings") return true; if (t === "alerts") return r.client === u.id || admin(); if (t === "bot_runs" || t === "invites" || t === "reviews" || t === "complaints" || t === "waitlist") return admin(); if (t === "email_log") return admin() || r.client === u.id; return false; };
 window.__mockAlert = (email, title, level) => { const u = S.users.find(x => x.email === email); S.alerts.push({id: S.seq++, created_at: new Date().toISOString(), portfolio_id: "client_x", client: u ? u.id : null, level: level || "info", title, body: "test body", seen: false}); persist(); };
 window.__mockDB = () => S;
 const audit = (action, target, detail) => S.audit.push({id: S.seq++, at: new Date().toISOString(), actor_email: me() && me().email, action, target, detail});
@@ -32,6 +32,10 @@ Q.prototype.update = function(row){ this.op = "update"; this.row = row; return t
 Q.prototype.then = function(res, rej){ return Promise.resolve(this.run()).then(res, rej); };
 Q.prototype.run = function(){
   const T = S[this.t], u = me();
+  if (this.op === "insert" && this.t === "waitlist") {   // anyone may join (bot/supabase_waitlist.sql); one entry per email
+    const em = String(this.row.email || "").toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return {error: {message: "new row violates check constraint"}};
+    if (T.some(r => r.email.toLowerCase() === em)) return {error: {code: "23505", message: "duplicate key value violates unique constraint \"waitlist_email_once\""}};
+    T.push({id: S.seq++, email: em, name: this.row.name || null, created_at: new Date().toISOString()}); persist(); return {data: null, error: null}; }
   if (!u) return {data: null, error: {message: "not signed in"}};
   if (this.op === "upsert") { if (this.row.user_id !== u.id) return {error: {message: "new row violates row-level security policy"}}; const i = T.findIndex(r => r.user_id === this.row.user_id); if (i >= 0) T[i] = this.row; else T.push(this.row); audit("client update", u.id, ""); persist(); return {data: null, error: null}; }
   if (this.op === "insert") {

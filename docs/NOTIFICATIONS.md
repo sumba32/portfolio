@@ -8,8 +8,8 @@ browser too).
 - **App side (done, `index.html` + `sw.js`):** the on/off switch in Settings → Notifications, the choice of kinds, a
   test notification, the "Add to your home screen" guide (`#install`, linked from Settings and Help), and the code
   that shows a notification and opens the right screen when it's tapped.
-- **Bot side (to do, Sam's Claude):** sending them, using the list and wording below.
-- **Owners:** make the sending key pair (see the end).
+- **Bot side (done, `bot/portfolio_bot/push.py`):** sends them after each run, using the list and wording below; removes phones that unsubscribed; Admin → More tools → "Send a test notification to my phone".
+- **Owners:** make the sending key pair (see the end). Done Dec 14, 2026: the public half is in `CFG.pushKey`.
 
 ## The rules
 1. Only saving and plan news. **Never** "the market moved", price alerts, or anything that nudges someone to trade.
