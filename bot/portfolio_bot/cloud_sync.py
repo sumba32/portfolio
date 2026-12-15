@@ -101,13 +101,31 @@ class Cloud:
         """{user id: {email, name, settings}} for emailing clients (read with the secret key; never published)."""
         out = {}
         c1, people = self._req("GET", "profiles?select=id,email,full_name")
-        c2, data = self._req("GET", "client_data?select=user_id,settings:data->settings")
+        c2, data = self._req("GET", "client_data?select=user_id,settings:data->settings,plan_made:data->plan->made,checkin:data->checkin")
         for p in (people or []) if c1 == 200 else []:
             out[p["id"]] = {"email": p.get("email") or "", "name": p.get("full_name") or "", "settings": {}}
         for d in (data or []) if c2 == 200 else []:
             if d.get("user_id") in out and isinstance(d.get("settings"), dict):
                 out[d["user_id"]]["settings"] = d["settings"]
+            if d.get("user_id") in out:
+                out[d["user_id"]]["plan_made"] = d.get("plan_made")
+                out[d["user_id"]]["checkin"] = d.get("checkin")
         return out
+
+    def drop_push_devices(self, uid, endpoints):
+        """A phone unsubscribed (the push service said 404/410): take it off that client's device list."""
+        code, rows = self._req("GET", f"client_data?user_id=eq.{uid}&select=data")
+        if code != 200 or not rows:
+            return False
+        data = rows[0].get("data") or {}
+        st = data.get("settings") or {}
+        keep = [d for d in st.get("pushDevices") or [] if d.get("endpoint") not in set(endpoints)]
+        if len(keep) == len(st.get("pushDevices") or []):
+            return False
+        st["pushDevices"] = keep
+        data["settings"] = st
+        code, _ = self._req("PATCH", f"client_data?user_id=eq.{uid}", {"data": data}, prefer="return=minimal")
+        return code in (200, 204)
 
     # ------------------------------------------------------------ the bots' saved files (so they can run anywhere)
     def get_files(self):
@@ -160,6 +178,14 @@ class Cloud:
         if code != 200 or not rows:
             return 0
         for c in rows:
+            if c.get("portfolio_id") == PUSH_ID:
+                from portfolio_bot import push as PUSH
+                ok, msg = PUSH.send_test(self, c.get("requested_by"))
+                self._req("PATCH", f"commands?id=eq.{int(c['id'])}",
+                          {"status": "done" if ok else "refused", "result": msg, "done_at": datetime.now(timezone.utc).isoformat()},
+                          prefer="return=minimal")
+                log(f"   app command: test notification -> {msg}")
+                continue
             if c.get("portfolio_id") == TEST_ID:
                 v = str(c.get("value") or "")
                 if v == "tests:create":
@@ -190,6 +216,7 @@ TEMPLATE = "dad_practice"
 
 # ---------------------------------------------------------------- test clients (Admin -> Create test clients)
 TEST_PREFIX = "test_"
+PUSH_ID = "_push_test"            # the app sends: portfolio "_push_test", action "mode", value "push:test" (Admin -> test notification)
 TEST_ID = "_test_clients"          # the app sends: portfolio "_test_clients", action "mode", value "tests:create" / "tests:remove"
 # (id, label, practice $, US %, World %, Bonds %, control) -- mixes made by the app's own plan rules for each persona
 TEST_CLIENTS = [

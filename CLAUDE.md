@@ -74,7 +74,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 - **Fees (planned, not charged):** 0.25%/yr capped at $1,400, quarterly. A flat monthly fee is an option in billing.
 - **Secrets** (names only; values live in GitHub → Settings → Secrets → Actions, never in the repo):
   `PORTFOLIO_SUPABASE_SECRET`, `PORTFOLIO_SMTP_USER`, `PORTFOLIO_SMTP_PASSWORD`, optional `PORTFOLIO_NTFY_TOPIC`,
-  `PORTFOLIO_ALPACA_KEY_ID`, `PORTFOLIO_ALPACA_SECRET_KEY`, `CLAUDE_CODE_OAUTH_TOKEN` (Ethan's Claude plan, for @claude; renew with `claude setup-token` when it expires), `PORTFOLIO_GH_TOKEN` (GitHub token, this repo only:
+  `PORTFOLIO_ALPACA_KEY_ID`, `PORTFOLIO_ALPACA_SECRET_KEY`, `PORTFOLIO_PUSH_PRIVATE_KEY` (phone notifications, private half), `CLAUDE_CODE_OAUTH_TOKEN` (Ethan's Claude plan, for @claude; renew with `claude setup-token` when it expires), `PORTFOLIO_GH_TOKEN` (GitHub token, this repo only:
   Contents, Pull requests and Workflows read/write; used by auto-merge and keep-current). The Supabase publishable key in `index.html` is public by design.
 - **Email:** sign-up emails go through Supabase's SMTP settings (Gmail `ballastline.app@gmail.com` + app password);
   bot emails use the SMTP secrets above. Error "535 Username and Password not accepted" = wrong username or app password.
@@ -191,8 +191,8 @@ The workflow, every time:
 ## What's next (ideas, not commitments)
 - **Before real money:** merge pull request #4 (Owner check), so changes to trades, fees, emails, sign-in and the
   database wait for an owner's OK instead of merging by themselves.
-- Phone notifications when the app is closed (web push, #53): the app side is done (Settings → Notifications, `#install`
-  guide, `sw.js`). Still to do: the bot sending them and the owners' key pair (`docs/NOTIFICATIONS.md`).
+- Phone notifications (web push, #53) are built end to end: app side (Settings → Notifications, `#install`, `sw.js`),
+  bot side (`bot/portfolio_bot/push.py`), keys (public in `CFG.pushKey`, private in the GitHub secret). Test: Admin → More tools.
 - App Store / Google Play versions (wrap with Capacitor; needs a company developer account and a D-U-N-S number).
 - Move bots to an always-on server before real money (seconds instead of a minute or two).
 - Before public marketing: keep backtests/returns behind sign-in, and have a compliance consultant review the site.
