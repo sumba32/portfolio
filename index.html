@@ -1521,7 +1521,8 @@ function goals() {
   const rateNote = () => { const a = +$("#pamt").value || 0, r = acctValue > 0 ? a * 12 / acctValue * 100 : 0;
     $("#prate").textContent = !a || !acctValue ? "" : `That's ${r.toFixed(1)}% of your account a year. ${r > 5.5 ? "That's high: research suggests starting around 4% (or 4.5% with a flexible paycheck) so the money lasts 30 years." : r > 4.6 && !$("#pflex").checked ? "A fixed paycheck this size may not last 30 years; a flexible one, or about 4%, is safer." : "That's in the range research considers sustainable for a 30-year retirement."}`; };
   $("#pamt").oninput = rateNote; $("#pflex").onchange = rateNote; rateNote();
-  $("#psave").onclick = () => { const s = ME.settings = ME.settings || {}; s.paycheck = {on: $("#pon").checked, amount: +$("#pamt").value || 0, start: $("#pst").value.trim(), flex: $("#pflex").checked};
+  $("#psave").onclick = () => { const s = ME.settings = ME.settings || {}; const ym = /^(\d{4})-(\d{2})$/.exec($("#pst").value.trim());   // only a real "YYYY-MM" is kept, rebuilt from numbers
+    s.paycheck = {on: $("#pon").checked, amount: +$("#pamt").value || 0, start: ym ? `${+ym[1]}-${String(+ym[2]).padStart(2, "0")}` : "", flex: $("#pflex").checked};
     if (s.paycheck.on && !(s.paycheck.amount > 0 && /^\d{4}-\d{2}$/.test(s.paycheck.start))) { toast("Enter an amount and a month like 2040-07."); return; }
     logChange(s.paycheck.on ? `Paycheck on: ${usd(s.paycheck.amount)}/month from ${s.paycheck.start}${s.paycheck.flex ? " (flexible)" : ""}` : "Paycheck off"); toast("Saved. Takes effect at the next check."); };
   $("#wgo").onclick = () => { const a = +$("#wamt").value; if (!(a > 0)) { toast("Enter an amount."); return; } stayCourse(`take out ${usd(a)}`, async () => {

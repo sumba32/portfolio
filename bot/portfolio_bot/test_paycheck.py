@@ -1,7 +1,12 @@
 """Retirement paycheck: the client's setting reaches their bot, and the flexible (guardrails) paycheck behaves."""
+import json
+import os
 from datetime import date
 
+import pytest
+
 from portfolio_bot import cloud_sync as CS
+from portfolio_bot import portfolio_dashboard as PD
 from portfolio_bot import extras as X
 
 UID = "11111111-2222-3333-4444-555555555555"
@@ -12,7 +17,18 @@ def data(pc):
             "settings": {"control": "auto", "paycheck": pc}}
 
 
-def test_the_app_setting_reaches_the_bot():          # it used to be switched off for every client
+@pytest.fixture
+def template(tmp_path, monkeypatch):            # the real template lives in the database, not the repo
+    os.makedirs(tmp_path / "profiles")
+    tpl = {"name": "dad_practice", "mode": "sim", "glide": {"born": 1965}, "accounts": [{"name": "x"}], "rules": {},
+           "classes": {"US stocks": {"target": 54, "funds": ["VTI"]}, "World stocks": {"target": 26, "funds": ["VXUS"]},
+                       "Bonds": {"target": 20, "funds": ["BND"]}}, "transition": {"enabled": True}, "paycheck": {}}
+    (tmp_path / "profiles" / "dad_practice.json").write_text(json.dumps(tpl))
+    monkeypatch.setattr(PD, "HERE", str(tmp_path))
+    monkeypatch.setattr(PD, "ROOT", str(tmp_path))
+
+
+def test_the_app_setting_reaches_the_bot(template):          # it used to be switched off for every client
     p = CS.client_profile_from(UID, data({"on": True, "amount": 1800, "start": "2027-01", "flex": True}), None)
     assert p["paycheck"]["enabled"] is True and p["paycheck"]["amount"] == 1800 and p["paycheck"]["start"] == "2027-01-01" and p["paycheck"]["flexible"] is True
     off = CS.client_profile_from(UID, data({"on": False, "amount": 1800, "start": "2027-01"}), p)
