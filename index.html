@@ -91,6 +91,7 @@ th{font:500 11px var(--mono);color:var(--faint);border-top:0} .r{text-align:righ
 .steps{margin:6px 0 4px;padding-left:22px;font-size:15px;line-height:1.5} .steps li{margin:6px 0}
 .card.beta{border-color:var(--cy)}
 .lessons{display:grid;gap:12px;margin-top:12px} a.card.lesson{display:flex;gap:14px;align-items:flex-start;text-decoration:none;color:inherit;margin:0} .lesson .num{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--wash);color:var(--cy);font:700 15px var(--head)} .lesson b{display:block;font-size:16px} .lesson small{display:block;font-size:14px;color:var(--dim);margin-top:3px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px} .badge{display:flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--line);border-radius:999px;font-size:13.5px;opacity:.65} .badge b{font-size:16px;line-height:1} .badge.got{opacity:1;border-color:var(--cy)} .badge.got b{color:var(--cy)} .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .lbar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0 4px} .lbar span{display:block;height:100%;background:var(--cy)} .ring.sm{width:92px;height:92px;background:conic-gradient(var(--rc,var(--cy)) calc(var(--p)*1%),var(--track,var(--line)) 0)} .ring.sm>div{width:72px;height:72px} .ring.sm b{font-size:19px} .ring.sm span{font-size:10.5px;line-height:1.15}
 .card.milestone{border-color:var(--cy);animation:mspop .5s ease-out} .msbadge{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--cy);color:#fff;font:700 22px var(--head)} .mseye{margin:0;font:700 11px var(--head);letter-spacing:.12em;text-transform:uppercase;color:var(--cy)}
 @keyframes mspop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}} @media (prefers-reduced-motion:reduce){.card.milestone{animation:none}}
@@ -979,6 +980,32 @@ function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } ca
 let saveTimer = null;
 // before signing up, answers and the plan live only on this device ("preview"), then move into the new account
 const PREV_KEY = "bl_preview";
+/* ======================================================= rewards (#145)
+   Fee-free months, kept for when real accounts open (fees aren't charged in the test version). The database works out
+   what each person has earned (bot/supabase_rewards.sql, my_rewards); keep these numbers in step with it and with
+   legal/rewards.html. An invite link is the app's address with ?ref=CODE: the code is kept on this device until the
+   friend has an account, then claim_referral records who invited them (once, never your own code). */
+const REWARDS = {friend: 6, yearCap: 12, lessons: 3};
+const REF_KEY = "pf_ref";
+const refCode = c => /^[A-F0-9]{8}$/.test(String(c || "").toUpperCase()) ? String(c).toUpperCase() : "";
+(function keepInviteCode() {
+  try { const q = new URLSearchParams(location.search), c = refCode(q.get("ref"));
+    if (c) { localStorage.setItem(REF_KEY, c); q.delete("ref"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
+  } catch (e) { /* storage blocked: nothing to keep */ }
+})();
+const pendingRef = () => { try { return refCode(localStorage.getItem(REF_KEY)); } catch (e) { return ""; } };
+const dropRef = () => { try { localStorage.removeItem(REF_KEY); } catch (e) { /* nothing to drop */ } };
+const inviteNote = () => pendingRef() ? `<div class="card" id="refnote" style="border-color:var(--cy)"><p style="margin:0"><b>A friend invited you.</b> Sign up and finish setting up, and you each get <b>${REWARDS.friend} fee-free months</b> once real accounts open.</p>
+  <p class="note" style="margin:6px 0 0">The person who invited you is a Ballastline tester, not someone we hire. We give them fee-free months when you finish setting up, so they have a reason to recommend us. <a href="legal/rewards.html" target="_blank" rel="noopener">How rewards work</a></p></div>` : "";
+async function claimInvite() {
+  if (!DB || !USER || VIEW_AS) return;
+  const c = pendingRef() || refCode((USER.user_metadata || {}).ref);
+  if (!c || ME.refDone) return;
+  const {data, error} = await DB.rpc("claim_referral", {ref_code: c});
+  if (error) return;                                     // not set up yet, or offline: try again next time
+  dropRef(); ME.refDone = data || "done"; save();
+  if (data === "ok") toast(`You joined with a friend's invite. Finish setting up and you both get ${REWARDS.friend} fee-free months.`);
+}
 function readPreview() { try { return JSON.parse(localStorage.getItem(PREV_KEY)) || {}; } catch (e) { return {}; } }
 function adoptPreview() {
   const pv = readPreview(); if (!pv.quiz || !USER) return;
@@ -1033,6 +1060,7 @@ async function loadSession() {
   AAL = aal && aal.data ? aal.data.currentLevel : "aal1";
   ME = cd && cd.data ? cd.data : {};
   ME.profile = Object.assign({name: (prof && prof.full_name) || (USER.user_metadata || {}).full_name || "", email: USER.email, state: (USER.user_metadata || {}).state || ""}, ME.profile || {});
+  claimInvite();
 }
 
 let LIVE = null;   // THIS client's own portfolio (test/live), or the practice example in demo mode
@@ -1161,7 +1189,7 @@ function welcome() {
         <div class="practiceTag">Practice money, real prices</div>
         <h1>When do you want <span>to retire?</span></h1>
         <p class="lede">Choose a retirement date. See how your savings could be split between stocks and bonds.</p>
-        <div class="row"><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">See my plan</a><a class="btn alt" href="#signin">Sign in</a></div>
+        ${DB ? inviteNote() : ""}<div class="row"><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">See my plan</a><a class="btn alt" href="#signin">Sign in</a></div>
         ${DB ? `<p class="note">Practice money only. No account needed.</p>` : ""}
       </div>
       <aside class="sample">
@@ -1199,7 +1227,7 @@ function feeText(f) {
 function signup() {
   const pr = ME.profile || {};
   const pv = DB && !USER ? readPreview() : {};
-  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Get started</div><h1>Create your account</h1></header><p class="lede">${pv.plan ? `Your plan (<b>${pctNum(pv.plan.mix.stocks)}% stocks, ${pctNum(pv.plan.mix.Bonds)}% bonds</b>) is saved on this device. Create your account to keep it.` : "Takes about 5 minutes. You can stop and come back."}</p>
+  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Get started</div><h1>Create your account</h1></header>${DB ? inviteNote() : ""}<p class="lede">${pv.plan ? `Your plan (<b>${pctNum(pv.plan.mix.stocks)}% stocks, ${pctNum(pv.plan.mix.Bonds)}% bonds</b>) is saved on this device. Create your account to keep it.` : "Takes about 5 minutes. You can stop and come back."}</p>
     <form id="f" class="card" novalidate>
       <label class="f" for="nm">Full legal name</label><input id="nm" type="text" autocomplete="name" required value="${esc(pr.name || "")}">
       <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required value="${esc(pr.email || "")}">
@@ -1216,7 +1244,7 @@ function signup() {
     const pw = $("#pw").value, weak = weakPassword(pw, em, nm); if (weak) { toast(weak); return; }
     $("#go").disabled = true;
     const inv = ($("#inv").value || "").trim().toUpperCase();
-    const {data, error} = await DB.auth.signUp({email: em, password: pw, options: {data: {full_name: nm, state: st, invite: inv}, emailRedirectTo: location.origin + location.pathname}});
+    const {data, error} = await DB.auth.signUp({email: em, password: pw, options: {data: Object.assign({full_name: nm, state: st, invite: inv}, pendingRef() ? {ref: pendingRef()} : {}), emailRedirectTo: location.origin + location.pathname}});
     $("#go").disabled = false;
     if (error) { toast(/database error saving new user/i.test(error.message) ? (inv ? "That invite code didn't work. Check it, or ask for a new one." : "Sign-ups need an invite code right now. Enter the code you were given.") : error.message); return; }
     if (!data.session) { $("#view").innerHTML = `<h1>Check your email</h1><p class="lede">We sent a confirmation link to <b>${esc(em)}</b>. Open it on this device to finish signing up.</p><a class="btn alt" href="#signin">Back to sign in</a>`; return; }
@@ -1731,6 +1759,7 @@ function profile() {
       ${item("documents","Documents",'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h5"/>')}
       ${item("billing","Billing and invoices",'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h3"/>')}
       ${item("settings","Settings",'<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>')}
+      ${item("rewards","Rewards and invites",'<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8q-2-5-5-4t5 4q2-5 5-4t-5 4"/>')}
     </div>
     <h2 class="kicker">Preferences and help</h2><div class="profileLinks card">
       ${item("settings/notifications","Notifications",'<path d="M5 10a7 7 0 1 1 14 0v4l2 3H3l2-3zM10 20q2 3 4 0"/>')}
@@ -2092,11 +2121,15 @@ async function learn(id) {
   if (!L.length) { $("#view").innerHTML = `<h1>Learn</h1><div class="card"><p class="dim" style="margin:0">The lessons couldn't load. Check your connection and try again.</p></div>`; return; }
   const i = L.findIndex(l => l.id === id);
   if (i < 0) {
-    const n = L.filter(l => read[l.id]).length;
+    const right = mine ? ((ME.learn || {}).right || {}) : {}, got = l => read[l.id] && (!l.check || right[l.id]), aced = L.filter(got).length, course = mine && (ME.learn || {}).course;
     $("#view").innerHTML = `<h1>Learn</h1><p class="lede">Short lessons about investing, in plain words. A few minutes each.</p>
-      ${mine && n ? `<p class="dim" style="font-size:14px;margin:0">${n} of ${L.length} read</p><div class="lbar" aria-hidden="true"><span style="width:${Math.round(n / L.length * 100)}%"></span></div>` : ""}
-      <div class="lessons">${L.map((l, k) => `<a class="card lesson${read[l.id] ? " done" : ""}" href="#learn/${encodeURIComponent(l.id)}"><span class="num" aria-hidden="true">${read[l.id] ? "✓" : k + 1}</span>
-        <span><b>${esc(l.title)}</b><small>${esc(l.summary || "")}</small><small class="dim">${+l.minutes || 3} min${read[l.id] ? " · Read" : ""}</small></span></a>`).join("")}</div>${foot}`;
+      ${mine ? `<div class="card" id="lbadges"><h2>${course ? "Investing basics: done" : "Your badges"}</h2>
+        <div class="badges" role="list">${L.map(l => `<span class="badge${got(l) ? " got" : ""}" role="listitem"><b aria-hidden="true">${got(l) ? "★" : "☆"}</b>${esc(l.title)}<span class="sr">${got(l) ? ": earned" : ": not earned yet"}</span></span>`).join("")}</div>
+        <div class="lbar" aria-hidden="true"><span style="width:${Math.round(aced / L.length * 100)}%"></span></div>
+        <p class="dim" style="font-size:14px;margin:6px 0 0">${course ? `You earned <b>${REWARDS.lessons} fee-free months</b>, kept for when real accounts open. <a href="#rewards">Your rewards</a>`
+          : `${aced} of ${L.length} badges. Read every lesson and get its quick check right to earn <b>${REWARDS.lessons} fee-free months</b> for when real accounts open.`}</p></div>` : ""}
+      <div class="lessons">${L.map((l, k) => `<a class="card lesson${read[l.id] ? " done" : ""}" href="#learn/${encodeURIComponent(l.id)}"><span class="num" aria-hidden="true">${got(l) ? "★" : read[l.id] ? "✓" : k + 1}</span>
+        <span><b>${esc(l.title)}</b><small>${esc(l.summary || "")}</small><small class="dim">${+l.minutes || 3} min${got(l) ? " · Badge earned" : read[l.id] ? " · Read, quick check still to get right" : ""}</small></span></a>`).join("")}</div>${foot}`;
     return;
   }
   const l = L[i], next = L[i + 1], c = l.check;
@@ -2110,10 +2143,39 @@ async function learn(id) {
   document.querySelectorAll("#lcheck [data-k]").forEach(b => b.onclick = () => {
     const right = +b.dataset.k === +c.answer;
     document.querySelectorAll("#lcheck [data-k]").forEach(x => { x.setAttribute("aria-pressed", String(x === b)); x.classList.toggle("right", +x.dataset.k === +c.answer && right); x.classList.toggle("wrong", x === b && !right); });
-    const w = $("#lwhy"); w.hidden = false; w.textContent = (right ? "Right. " : "Not quite. ") + (c.why || ""); });
+    const w = $("#lwhy"); w.hidden = false; w.textContent = (right ? "Right. " : "Not quite. ") + (c.why || "") + (right ? "" : " Try another answer.");
+    if (right && mine) { const m = ME.learn = ME.learn || {}; if (!(m.right || {})[l.id]) { m.right = Object.assign({}, m.right, {[l.id]: today()}); save(); } } });
   $("#ldone").onclick = () => {
     if (mine && !read[l.id]) { const m = ME.learn = ME.learn || {}; m.read = Object.assign({}, m.read, {[l.id]: today()}); save(); }
+    if (mine) { const m = ME.learn = ME.learn || {}, rd = m.read || {}, ok = m.right || {};
+      if (!m.course && L.every(x => rd[x.id] && (!x.check || ok[x.id]))) { m.course = today(); save(); toast(`All ${L.length} badges! You earned ${REWARDS.lessons} fee-free months for when real accounts open.`); } }
     location.hash = next ? "#learn/" + encodeURIComponent(next.id) : "#learn"; };
+}
+async function rewards() {
+  const intro = `<h1>Rewards and invites</h1><p class="lede">Earn fee-free months by learning the basics and by inviting friends. They're kept for when real accounts open: the test version doesn't charge fees.</p>`;
+  const how = `<div class="card"><h2>How to earn</h2><ul class="steps">
+      <li><b>Invite a friend: ${REWARDS.friend} fee-free months each.</b> When someone signs up with your link and finishes setting up, you both get ${REWARDS.friend} months. Up to ${REWARDS.yearCap} months a year from invites.</li>
+      <li><b>Finish the Learn lessons: ${REWARDS.lessons} fee-free months.</b> Read every lesson and get its quick check right. <a href="#learn">Go to Learn</a></li></ul>
+    <p class="note">Fee-free months have no cash value and are worth at most $1,000 in fees a year. They're used once real accounts open, if they do. <a href="legal/rewards.html" target="_blank" rel="noopener">How rewards work</a></p></div>`;
+  if (!DB || !USER) { $("#view").innerHTML = intro + how; return; }
+  $("#view").innerHTML = intro + `<div class="card" id="rwbox"><p class="dim" style="margin:0">Loading your rewards…</p></div>` + how;
+  const [{data: r, error}, {data: code}] = await Promise.all([DB.rpc("my_rewards"), DB.rpc("my_referral_code")]);
+  const box = $("#rwbox"); if (!box) return;
+  if (error || !r) { box.innerHTML = `<p class="dim" style="margin:0">Rewards aren't switched on yet. Check back soon.</p>`; return; }
+  const link = refCode(code) ? location.origin + location.pathname + "?ref=" + refCode(code) : "";
+  const msg = `I'm testing Ballastline, an investing app that uses practice money for now. Sign up with my link and finish setting up, and we each get ${REWARDS.friend} fee-free months when real accounts open: ${link}`;
+  box.innerHTML = `<div class="grid2"><div class="k"><span>Fee-free months earned</span><b class="mono" style="font-size:28px">${+r.months || 0}</b></div>
+      <div class="k"><span>Friends who joined</span><b class="mono" style="font-size:28px">${+r.joined || 0}</b><span>${+r.finished || 0} finished setting up</span></div></div>
+    <ul class="steps" style="margin-top:10px">
+      <li>From invites: <b>${+r.from_invites || 0}</b> months</li>
+      ${r.invited_by ? `<li>For joining with ${esc(r.invited_by)}'s invite: <b>${+r.invited_bonus || 0}</b> months${+r.invited_bonus ? "" : " (once you finish setting up)"}</li>` : ""}
+      <li>From the Learn lessons: <b>${+r.lessons || 0}</b> months${+r.lessons ? "" : ` (<a href="#learn">earn ${REWARDS.lessons}</a>)`}</li></ul>
+    ${link ? `<h2 style="margin-top:14px">Your invite link</h2>
+    <div class="row" style="align-items:center"><input id="rwlink" type="text" readonly value="${esc(link)}" aria-label="Your invite link" style="flex:1;min-width:0">
+      <button class="btn go" id="rwcopy" type="button">Copy</button>${navigator.share ? `<button class="btn alt" id="rwshare" type="button">Share</button>` : ""}</div>
+    <p class="note">When you share it, keep it honest: say it's a test version with practice money, and don't promise returns. Your friend sees a note that you get fee-free months for inviting them.</p>` : ""}`;
+  const c = $("#rwcopy"); if (c) c.onclick = async () => { try { await navigator.clipboard.writeText(msg); toast("Copied your invite message."); } catch (e) { $("#rwlink").select(); toast("Select the link and copy it."); } };
+  const sh = $("#rwshare"); if (sh) sh.onclick = async () => { try { await navigator.share({title: "Ballastline", text: msg}); } catch (e) { /* they closed the share sheet */ } };
 }
 /* ======================================================= goals and milestones (issue #50)
    Celebrate saving and sticking with the plan, never trading or short-term gains. Milestones are worked out from the
@@ -2891,13 +2953,14 @@ function clientDetail(uid) {
     <h3>Private notes</h3><div id="cnotes"><p class="dim">Loading…</p></div>
     <h3>Legal and records</h3><div id="clegal"><p class="dim">Loading…</p></div>
     <h3>Account and sign-in</h3><div id="cacct"><p class="dim">Loading…</p></div>
+    <h3>Rewards</h3><div id="crew"><p class="dim">Loading…</p></div>
     ${m ? `<div style="margin-top:10px">${stripHtml(m)}</div>${d.plan.limiter ? `<p class="note">Why: ${esc(d.plan.limiter)}</p>` : ""}` : ""}
     ${pt ? portfolioDetail(s) : ""}
     ${Object.keys(q).length ? `<details><summary>Their answers</summary><table><tbody>${Object.keys(ANS).filter(k => q[k] != null && q[k] !== "").map(k => `<tr><td class="dim">${ANS[k]}</td><td>${money(k)}</td></tr>`).join("")}</tbody></table></details>` : ""}
     ${al.length ? `<h3>Their recent updates</h3>${alertRows(al, 5)}` : ""}
     ${(d.history || []).length ? `<details><summary>Their changes (${d.history.length})</summary><table><tbody>${d.history.slice(0, 15).map(h => `<tr><td class="dim" style="white-space:nowrap">${esc(new Date(h.at).toLocaleDateString())}</td><td>${esc(h.what)}</td></tr>`).join("")}</tbody></table></details>` : ""}
     ${pt ? `<div class="row" style="margin-top:12px"><button class="btn go" id="chistb" style="${sm}">Every move</button><button class="btn alt" id="cgo" style="${sm}">Open in controls</button></div><div id="chist"></div>` : ""}`;
-  clientNotes(uid); clientLegal(uid); clientAccount(uid);
+  clientNotes(uid); clientLegal(uid); clientAccount(uid); clientRewards(uid);
   if ($("#chistb")) $("#chistb").onclick = () => clientHistory(uid);
   $("#cclose").onclick = () => { ADM.client = null; renderClients(); clientDetail(null); };
   if ($("#cgo")) $("#cgo").onclick = () => { ADM.sel = pt.id; atab("bots"); adminData(true); $("#ctl").scrollIntoView({behavior: CALM.matches ? "instant" : "smooth"}); };
@@ -2974,6 +3037,12 @@ function devName(ua) {
   ua = String(ua || ""); const os = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac OS X|Macintosh/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows PC" : /Linux/.test(ua) ? "Linux" : "Device";
   const br = /Edg\//.test(ua) ? "Edge" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /FxiOS|Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "";
   return os + (br ? ", " + br : "");
+}
+async function clientRewards(uid) {
+  const {data: r, error} = await DB.rpc("rewards_for", {uid}); const box = $("#crew");
+  if (!box || ADM.client !== uid) return;
+  box.innerHTML = error || !r ? `<p class="dim">Not available yet (run bot/supabase_rewards.sql).</p>`
+    : `<p class="dim" style="font-size:14px">${+r.months || 0} fee-free months earned: ${+r.from_invites || 0} from invites (${+r.joined || 0} joined, ${+r.finished || 0} finished), ${+r.invited_bonus || 0} for joining with ${r.invited_by ? esc(r.invited_by) + "'s" : "an"} invite, ${+r.lessons || 0} from lessons. Used once real accounts open.</p>`;
 }
 async function clientAccount(uid) {
   const box = $("#cacct"); if (!box) return;
@@ -3194,20 +3263,20 @@ function siteFooter() {
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
-const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, profile, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id), recap: y => recap(y), waitlist, talk, resign};
+const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, profile, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id), recap: y => recap(y), waitlist, talk, resign, rewards};
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 let ROUTED = null;                                   // the hash the page on screen was drawn for (page-change animation)
 function route() {
   ROUTED = location.hash;
   let h = location.hash.slice(1); if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign"];
-  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk"];
+  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards"];
+  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk", "rewards"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
-  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "talk") r = st;     // clients finish onboarding first
+  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "talk" && r !== "rewards") r = st;     // clients finish onboarding first
   if (r === "admin" && !(USER && isAdmin())) { location.hash = "#home"; return; }
   workspaceLink(r);
   $("#tabs").hidden = r === "admin" || !inApp.includes(r) || (DB && !USER);
@@ -3220,7 +3289,7 @@ function route() {
   const shown = Promise.resolve((ROUTES[r] || welcome)(arg)).then(() => {
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
-  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
+  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
   window.scrollTo(0, 0);
   if (r === "settings" && arg === "notifications") {
     $("#notificationPrefs").focus({preventScroll:true});
@@ -3300,7 +3369,7 @@ addEventListener("pointerdown", e => {
 }, {passive: true});
 /* page changes: the new page washes in behind a wave edge, from the right going forward and from the left going back
    (browsers with view transitions; others just show the new page). The tab bar stays put while its highlight slides. */
-const FXORDER = {welcome: 0, signin: 1, reset: 1, newpass: 1, code: 1, signup: 2, quiz: 3, plan: 4, agree: 5, fund: 6, home: 10, approve: 10.5, resign: 10.5, waitlist: 10.5, goals: 11, recap: 11.5, learn: 12, activity: 13, profile: 14, admin: 20};
+const FXORDER = {welcome: 0, signin: 1, reset: 1, newpass: 1, code: 1, signup: 2, quiz: 3, plan: 4, agree: 5, fund: 6, home: 10, approve: 10.5, resign: 10.5, waitlist: 10.5, goals: 11, recap: 11.5, learn: 12, activity: 13, rewards: 13.5, profile: 14, admin: 20};
 function fxRank(h) {
   const [n, a] = String(h || "").replace(/^#/, "").split("/"); let r = FXORDER[n || "home"]; if (r === undefined) r = 15;   // pages under Profile
   return a === undefined ? r : r + (n === "quiz" ? (+a || 0) / 100 : .4);

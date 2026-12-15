@@ -90,6 +90,20 @@ const client = {
       else if (a.act === "reset_2fa") { const n = (S.factors[t.id] || []).length; S.factors[t.id] = []; st.sessions = []; msg = `Removed ${n} two-step code(s) and signed them out.`; }
       else return {error: {message: "Unknown action."}};
       audit("account " + a.act, t.id, a.reason + " -> " + msg); persist(); return {data: msg, error: null}; }
+    if (["my_referral_code", "claim_referral", "my_rewards", "rewards_for"].includes(fn)) {   // bot/supabase_rewards.sql
+      const u = me(); if (!u) return {error: {message: "permission denied"}};
+      S.refcodes = S.refcodes || {}; S.referrals = S.referrals || [];
+      if (fn === "my_referral_code") { if (!S.refcodes[u.id]) S.refcodes[u.id] = ("ABCDEF01" + S.seq++).slice(-8).replace(/[^A-F0-9]/g, "0"); persist(); return {data: S.refcodes[u.id], error: null}; }
+      const done = id => { const d = (S.client_data.find(r => r.user_id === id) || {}).data || {}; return !!(d.agreed && d.funded); };
+      if (fn === "claim_referral") { if (S.referrals.some(r => r.friend === u.id)) return {data: "already", error: null};
+        const who = Object.keys(S.refcodes).find(k => S.refcodes[k] === String(a.ref_code || "").toUpperCase());
+        if (!who) return {data: "unknown code", error: null}; if (who === u.id) return {data: "own code", error: null};
+        S.referrals.push({friend: u.id, referrer: who}); audit("joined with invite", who, a.ref_code); persist(); return {data: "ok", error: null}; }
+      const uid = fn === "my_rewards" ? u.id : a.uid; if (uid !== u.id && !admin()) return {error: {message: "Only your own rewards"}};
+      const mine = S.referrals.filter(r => r.referrer === uid), fin = mine.filter(r => done(r.friend)).length, inv = S.referrals.find(r => r.friend === uid);
+      const by = inv ? ((S.profiles.find(p => p.id === inv.referrer) || {}).full_name || "a friend").split(" ")[0] : null;
+      const lessons = ((S.client_data.find(r => r.user_id === uid) || {}).data || {}).learn?.course ? 3 : 0, fromInv = Math.min(6 * fin, 12), bonus = inv && done(uid) ? 6 : 0;
+      return {data: {joined: mine.length, finished: fin, from_invites: fromInv, invited_by: by, invited_bonus: bonus, lessons, months: fromInv + bonus + lessons}, error: null}; }
     if (fn !== "set_role") return {error: {message: "no fn"}};
     if (!(prof() && prof().role === "owner" && S.session.aal === "aal2")) return {error: {message: "Only the owner, signed in with a two-step code, can change roles."}};
     const p = S.profiles.find(x => x.email.toLowerCase() === a.p_email.toLowerCase()); if (!p) return {error: {message: "No account with that email yet. They need to sign up first."}};
