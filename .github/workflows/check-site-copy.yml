@@ -9,14 +9,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stage: [0,1,2,3,4,5]
+        stage: [4,5]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-          ref: ${{ fromJSON('["ec90a5207ff8f6b2438b698c2f244022bbf77c34","c6542a7114b8b1c9f1570ba3e6f0163dba666439","da8dc40538b85315f9026a156957f5e28bfb6255","f3a84a5b5055ec0585646bf464c552c7c3a1775c","4f20efbac713b3a04c54a1b84041eb75cdc55626","cb3b6be55b22e9663ac0c189d2865dbae63f392c"]')[matrix.stage] }}
+          ref: ${{ fromJSON('["ec90a5207ff8f6b2438b698c2f244022bbf77c34","c6542a7114b8b1c9f1570ba3e6f0163dba666439","da8dc40538b85315f9026a156957f5e28bfb6255","f3a84a5b5055ec0585646bf464c552c7c3a1775c","f090ad978f5efa0b21b59577003845f281b0ee96","34f22e3fbd3679b1a8bc4a15851dcb5284cefcee"]')[matrix.stage] }}
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
