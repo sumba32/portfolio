@@ -1,0 +1,144 @@
+{
+  "lessons": [
+    {
+      "id": "stocks-bonds",
+      "title": "Stocks and bonds, in plain words",
+      "minutes": 4,
+      "summary": "What you actually own, why they behave so differently, and how your plan mixes them.",
+      "parts": [
+        {"h": "A stock is a tiny piece of a company", "text": [
+          "When you buy a share of a company, you own a very small part of it. If the company earns more over the years, its shares tend to be worth more, and many companies also pay out part of their profits as **dividends**.",
+          "Stock prices also swing every day with news, earnings and people's moods. Over a few days or even a few years, they can go down a lot."
+        ]},
+        {"h": "A bond is a loan you make", "text": [
+          "When you buy a bond, you're lending money to a government or a company. They pay you **interest**, then pay you back on a set date.",
+          "Bond prices move too, mostly when interest rates change, but usually much less than stocks. Bonds can still lose value."
+        ]},
+        {"h": "The trade-off", "text": [
+          "Over long stretches of history, US stocks have grown more than bonds, but with much bigger drops along the way. Bonds have grown more slowly and steadily, and they soften the drops.",
+          "No mix is risk-free, and the past doesn't promise the future. The question is how much up and down you can live with, and for how long."
+        ]},
+        {"h": "Funds: a little of everything", "text": [
+          "Instead of picking companies, an **index fund** buys a little of everything in a market. One US total-market fund holds thousands of companies, so one bad company barely moves it.",
+          "Ballastline uses low-cost index funds in three groups:",
+          "- **US stocks**, like VTI",
+          "- **World stocks** (companies outside the US), like VXUS",
+          "- **Bonds** (US government and company loans), like BND"
+        ]},
+        {"h": "How Ballastline uses this", "text": [
+          "Your plan is a mix of those three groups. When retirement is far away, there's time to ride out drops, so the plan holds mostly stocks: about 90% until 20 years out. It moves toward bonds as retirement gets closer, to about 60% stocks when you retire. Then it slowly rises again over your first 10 retired years, because your money still has to last a long time.",
+          "Your answers to the questions can lower those numbers. For example, money you'll need soon, or no emergency fund, means fewer stocks."
+        ]}
+      ],
+      "check": {
+        "q": "If you own a bond, what have you done?",
+        "options": ["Bought a piece of a company", "Lent money that's paid back with interest", "Opened a savings account"],
+        "answer": 1,
+        "why": "A bond is a loan. The borrower pays you interest and pays the money back on a set date. A piece of a company is a stock."
+      }
+    },
+    {
+      "id": "rebalancing",
+      "title": "Rebalancing: why your bot trades",
+      "minutes": 3,
+      "summary": "Your mix drifts as markets move. Here's why your bot puts it back, and why it waits.",
+      "parts": [
+        {"h": "Your mix drifts", "text": [
+          "Say your plan is 60% stocks and 40% bonds. After a great year for stocks, you might be at 70% stocks: more risk than you signed up for. After a bad year, you might be at 50%: less growth than you planned."
+        ]},
+        {"h": "Rebalancing puts it back", "text": [
+          "Rebalancing means selling some of what grew and buying some of what fell, until you're back on plan. It's a habit of selling high and buying low, without guessing what markets will do next."
+        ]},
+        {"h": "Why it doesn't trade every day", "text": [
+          "Trades can create taxes, and tiny drifts don't matter much. So your bot waits until a part of your mix is **10 or more points** off plan. A point is one percentage point of your whole account: if stocks should be 60% and they're 70%, that's 10 points over.",
+          "When you add money, your bot buys whatever is furthest below plan first. That often fixes the drift without selling anything."
+        ]},
+        {"h": "What you'll see", "text": [
+          "If you chose **Ask me first**, trades wait for your OK, with a reason next to each one. **Activity** shows every trade and why it happened."
+        ]}
+      ],
+      "check": {
+        "q": "Your plan is 60% stocks. Stocks grow to 72% of your account. What happens?",
+        "options": ["Nothing, it's all still invested", "It's 12 points over plan, so the bot moves some money from stocks back to bonds", "The bot sells all your stocks to lock in the gain"],
+        "answer": 1,
+        "why": "12 points is past the 10-point limit, so your bot rebalances back toward 60%. It never sells everything, and with Ask me first it waits for your OK."
+      }
+    },
+    {
+      "id": "crash",
+      "title": "What a crash feels like",
+      "minutes": 4,
+      "summary": "Big drops are part of investing. What they've looked like, what your bot does, and what helps.",
+      "parts": [
+        {"h": "It will happen", "text": [
+          "Big drops are a normal part of investing in stocks. US stocks fell more than half from late 2007 to early 2009. In early 2020, they fell about a third in a few weeks. In 2022, stocks and bonds both fell in the same year, which is rare."
+        ]},
+        {"h": "What it feels like", "text": [
+          "You open the app and your number is thousands lower than last month. The news is scary, and the urge to do something is strong. That's normal, and almost everyone feels it."
+        ]},
+        {"h": "What history shows", "text": [
+          "After each of those drops, US stocks eventually got back to their old highs: about six months after the 2020 drop, and about four years after the 2009 bottom.",
+          "But history doesn't promise the future, and some recoveries took far longer. Japan's stock market took more than 30 years to get back to its 1989 high. That's one reason your plan spreads money across the US, the rest of the world and bonds."
+        ]},
+        {"h": "Selling at the bottom", "text": [
+          "A drop is a loss on paper until you sell. People who sell after a big drop often miss the recovery, which can come fast and without warning. Selling turns a temporary drop into a permanent loss."
+        ]},
+        {"h": "What your bot does", "text": [
+          "Your bot doesn't panic-sell. If stocks fall far enough below your plan (10 or more points), it moves money from bonds back into stocks to get you back on plan. That's buying what fell. Home shows a **Markets are down** card that explains what's happening.",
+          "It doesn't try to guess the bottom. Nobody can do that reliably."
+        ]},
+        {"h": "What helps", "text": [
+          "- Remember your timeline. Money for retirement years away has time to recover.",
+          "- Money you'll need in the next few years shouldn't be in stocks. That's why the questions ask about it.",
+          "- If a drop keeps you up at night, retake the questions. A calmer plan you'll stick with beats a bolder one you'd abandon."
+        ]}
+      ],
+      "check": {
+        "q": "Your account is down 20% in a month. Which move has hurt investors most in the past?",
+        "options": ["Selling everything to stop the pain", "Doing nothing", "Rebalancing back to plan"],
+        "answer": 0,
+        "why": "Selling after a big drop locks in the loss, and people often miss the recovery. Sticking to the plan, including rebalancing, is what the plan is built for."
+      }
+    },
+    {
+      "id": "taxes",
+      "title": "Taxes basics",
+      "minutes": 5,
+      "summary": "Gains, losses, the one-year line, and the 30-day rule, plus what your bot does to keep taxes low.",
+      "parts": [
+        {"h": "First: which account?", "text": [
+          "In a retirement account like an **IRA** or **Roth IRA**, buying and selling inside the account doesn't create a tax bill. This lesson is about regular (taxable) accounts."
+        ]},
+        {"h": "Gains are taxed when you sell", "text": [
+          "If you sell something for more than you paid, the profit is a **capital gain**. You owe tax on it in the year you sell, not while you hold it. Dividends are taxed in the year you get them."
+        ]},
+        {"h": "The one-year line", "text": [
+          "- Held **one year or less**: a short-term gain, taxed like your paycheck.",
+          "- Held **more than a year**: a long-term gain, usually taxed at 0%, 15% or 20%, depending on your income.",
+          "Waiting past one year often means less tax on the same profit."
+        ]},
+        {"h": "Losses can help", "text": [
+          "Selling something for less than you paid is a **capital loss**. Losses cancel out gains. If your losses are bigger than your gains, up to $3,000 a year ($1,500 if married filing separately) can lower your other income, and the rest carries forward to future years."
+        ]},
+        {"h": "Tax-loss harvesting", "text": [
+          "When a fund is down, your bot can sell it to count the loss, and buy a similar fund from a different company (its twin) so your mix stays the same. Your investments barely change, but you have a loss to lower your taxes."
+        ]},
+        {"h": "The 30-day rule (wash sales)", "text": [
+          "If you sell at a loss and buy the same or a nearly identical investment within 30 days before or after, the IRS doesn't let you count that loss yet. Your bot won't buy back a fund within 30 days of selling it at a loss."
+        ]},
+        {"h": "What your bot does", "text": [
+          "- Sells things that are down before things that are up",
+          "- Avoids selling shares held a year or less when it can",
+          "- Lets you set a yearly limit on taxable profit (Settings, then Taxes)",
+          "Your practice account doesn't create real taxes. It shows estimates so you can see how this works. This is general education, not tax advice: for your own situation, ask a tax professional."
+        ]}
+      ],
+      "check": {
+        "q": "You bought a fund 8 months ago and it's up. If you sell now, the profit is…",
+        "options": ["A long-term gain", "A short-term gain, taxed like your paycheck", "Not taxed at all"],
+        "answer": 1,
+        "why": "It was held one year or less, so the gain is short-term and taxed like regular income. After more than a year, it would usually be taxed less."
+      }
+    }
+  ]
+}

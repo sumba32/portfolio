@@ -158,6 +158,7 @@ async def main():
         main = await pg.inner_text("main")
         for want in ("Markets are down", "Yearly check-in", "What your bot did", "Taxes and costs", "Tax savings so far"):
             assert want in main, f"Home should show '{want}'"
+        assert await pg.locator('a[href="#learn/crash"]').count() == 1, "the crash card should link to the crash lesson"
         await pg.screenshot(path=os.path.join(HERE, "phone_home_busy.png"), full_page=True)
         await pg.click("#ck0"); await pg.wait_for_timeout(500)
         assert "Yearly check-in" not in await pg.inner_text("main"), "check-in card should go away after 'Nothing changed'"
@@ -184,7 +185,26 @@ async def main():
         assert await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.beta && (r.data.beta.feedback || []).some(f => f.answers.ease === 4 && f.answers.where === 'Home'))"), "feedback should be saved"
         assert "What you've sent" in await pg.inner_text("main")
         await pg.screenshot(path=os.path.join(HERE, "phone_feedback.png"), full_page=True)
+        # --- Learn (#48): the lesson list, a lesson with its quick check, and "read" remembered
+        await pg.goto(B+"#learn"); await pg.wait_for_timeout(600)
+        assert await pg.locator("a.card.lesson").count() == 4, "Learn should list the 4 lessons"
+        assert await pg.locator('nav.tabs a[href="#learn"][aria-current=page]').count() == 1, "Learn should be a tab"
+        await pg.screenshot(path=os.path.join(HERE, "phone_learn.png"), full_page=True)
+        await pg.click('a.card.lesson[href="#learn/stocks-bonds"]'); await pg.wait_for_timeout(500)
+        assert "A bond is a loan you make" in await pg.inner_text("main")
+        await pg.click('#lcheck [data-k="0"]'); await pg.wait_for_timeout(150)
+        assert (await pg.inner_text("#lwhy")).startswith("Not quite."), "a wrong answer should say so"
+        await pg.click('#lcheck [data-k="1"]'); await pg.wait_for_timeout(150)
+        assert (await pg.inner_text("#lwhy")).startswith("Right."), "the right answer should say so"
+        await pg.screenshot(path=os.path.join(HERE, "phone_lesson.png"), full_page=True)
+        await pg.click("#ldone"); await pg.wait_for_timeout(700)
+        assert pg.url.endswith("#learn/rebalancing"), "Next lesson should open the second lesson"
+        assert await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.learn && r.data.learn.read && r.data.learn.read['stocks-bonds'])"), "a finished lesson should be remembered"
+        await pg.goto(B+"#learn"); await pg.wait_for_timeout(500)
+        assert "1 of 4 read" in await pg.inner_text("main")
         await pg.goto(B+"#settings"); await pg.wait_for_timeout(400); await pg.click("#out1"); await pg.wait_for_timeout(600)
+        await pg.goto(B+"#learn/taxes"); await pg.wait_for_timeout(600)
+        assert "The one-year line" in await pg.inner_text("main"), "lessons should open without signing in"
         # --- a client's saved plan is their own data: a booby-trapped mix must not run code on the admin screen
         await pg.evaluate("""() => { const S = window.__mockDB(), j = S.profiles.find(p => p.email === 'jake@x.com'), r = S.client_data.find(x => x.user_id === j.id);
             const bad = '"><img src=x onerror="window.__pwned=1">'; r.data.plan.mix.stocks = bad; r.data.plan.mix['US stocks'] = bad; localStorage.MOCKDB = JSON.stringify(S); }""")
