@@ -316,6 +316,8 @@ def build_site(out):
         BS.build(os.path.join(out, "view"), profs)
     elif os.path.isdir(os.path.join(repo, "view")):        # no saved files yet: keep the last published view
         shutil.copytree(os.path.join(repo, "view"), os.path.join(out, "view"), ignore=skip_notes)
+    for note in BS.harden(out):
+        print("hardened:", note)
     bad = BS.safe_to_publish(out)
     if bad:
         raise SystemExit(f"NOT publishing: safety check failed ({bad})")

@@ -6,7 +6,7 @@ terminal), a client blocked without an invite then signing up with one, the 17 q
 approving trades, and the admin client view + practice cash. It prints ERRORS: [] when the page threw nothing."""
 import asyncio, json, os, subprocess, sys, time
 from playwright.async_api import async_playwright
-HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HERE))
+HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.environ.get("APP_ROOT") or os.path.dirname(os.path.dirname(HERE))   # APP_ROOT: test the built, hardened site
 B = "http://localhost:8811/"
 SNAP = "window.__SNAP=" + json.dumps(json.load(open(os.path.join(REPO, "view", "data.json")))["data"][0]) + ";\n"
 MOCK = SNAP + open(os.path.join(HERE, "sbmock.js")).read()
@@ -422,6 +422,22 @@ async def main():
         cf = json.load(open(await (await dl.value).path()))
         assert cf["person"]["email"] == "jake@x.com" and len(cf["signatures"]) >= 6 and cf["staff_notes"] and cf["legal_holds"], "the client file should hold everything about them"
         print("CLIENT FILE:", {k: (len(v) if isinstance(v, list) else type(v).__name__) for k, v in cf.items()})
+        # account tools: sign-in info, lock with a reason, unlock; "see what they see" is read-only and saves nothing
+        await pg.wait_for_timeout(300); ac = await pg.inner_text("#cacct"); assert "Signed in on" in ac and "iPhone" in ac, "account tools should show devices: " + ac[:200]
+        pg.remove_listener("dialog", accept_dialog); pg.once("dialog", lambda d: asyncio.ensure_future(d.accept("Sign-ins from another country")))
+        await pg.click('#cacct [data-act="lock"]'); await pg.wait_for_timeout(600); pg.on("dialog", accept_dialog)
+        assert "Locked." in await pg.inner_text("#cacct"), "locking should show on the client"
+        pg.remove_listener("dialog", accept_dialog); pg.once("dialog", lambda d: asyncio.ensure_future(d.accept("Confirmed it's him by phone")))
+        await pg.click('#cacct [data-act="unlock"]'); await pg.wait_for_timeout(600); pg.on("dialog", accept_dialog)
+        assert "Locked." not in await pg.inner_text("#cacct")
+        mine_before = await pg.evaluate("JSON.stringify((window.__mockDB().client_data || []).find(r => r.user_id === window.__mockDB().session.uid) || null)")
+        await pg.click("#vas"); await pg.wait_for_timeout(500)
+        va = await pg.inner_text(".viewas"); assert "Viewing as" in va and "$" in va, "see what they see should show their Home: " + va[:200]
+        assert await pg.evaluate("document.querySelector('.viewas-body').inert") is True, "the preview must not be clickable"
+        await pg.locator(".viewas").screenshot(path=os.path.join(HERE, "admin_view_as.png"))
+        await pg.click("#vaclose"); await pg.wait_for_timeout(200); assert not await pg.locator(".viewas").count()
+        assert mine_before == await pg.evaluate("JSON.stringify((window.__mockDB().client_data || []).find(r => r.user_id === window.__mockDB().session.uid) || null)"), "previewing must not save anything to the staff member's own data"
+        acts = [x["action"] for x in await pg.evaluate("window.__mockDB().audit")]; assert "account lock" in acts and "viewed as client" in acts, "account actions should be in the audit log"
         det = await pg.inner_text("#cdetail"); print("PORTFOLIO:", det[det.find("Things to check"):][:700].replace("\n"," | "))
         assert "Things to check" in det and "Their portfolio" in det and "VTI" in det and "Bot health" in det
         await pg.evaluate("document.querySelectorAll('#cdetail details').forEach(d=>d.open=true)"); await pg.locator("#cdetail").screenshot(path=os.path.join(HERE, "admin_client.png"))
