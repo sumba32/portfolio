@@ -65,6 +65,7 @@ His to own, with his Claude doing the building. Pick one to start.
 | Brand and launch | Logo polish, socials, a waitlist page | [#49](https://github.com/sumba32/portfolio/issues/49) |
 | Goals and milestones | Progress rings, milestone moments, a yearly recap | [#50](https://github.com/sumba32/portfolio/issues/50) |
 | Tester program | Who gets in, welcome message, feedback | [#51](https://github.com/sumba32/portfolio/issues/51) |
+| Path A: Ballastline for advisers | Gate 0 first: lawyer answer, adviser calls, first price ([kit](PATH_A.md)) | [#78](https://github.com/sumba32/portfolio/issues/78) |
 
 All follow the same rules: no return promises, and money or legal calls are made together.
 
