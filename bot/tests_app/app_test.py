@@ -21,9 +21,13 @@ async def main():
         pg.on("dialog", accept_dialog)
         await pg.route("**/vendor/supabase-2.119.2.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
         await pg.goto(B, wait_until="networkidle"); await pg.wait_for_timeout(900)
-        assert await pg.evaluate("""() => {
+        assert await pg.evaluate("""async () => {
+            const html = await (await fetch(location.pathname)).text();
+            const initial = new DOMParser().parseFromString(html, 'text/html');
+            const launch = initial.querySelector('#splash img');
             const brand = document.querySelector('.brand img');
-            return brand.naturalWidth === 192 && performance.getEntriesByName(brand.src).length > 0;
+            return launch && launch.getAttribute('src') === brand.getAttribute('src') &&
+                brand.src === document.querySelector('link[rel="icon"]').href && brand.naturalWidth === 192;
         }""")
         async def check_tabs():
             await pg.wait_for_selector('#tabs a')
@@ -186,6 +190,18 @@ async def main():
         assert await pg.locator('a[href="#learn/crash"]').count() == 1, "the crash card should link to the crash lesson"
         await pg.screenshot(path=os.path.join(HERE, "phone_home_busy.png"), full_page=True)
         await pg.click("#ck0"); await pg.wait_for_timeout(500)
+        # --- an iPhone app added with an older icon is told to re-add it; Android/new installs aren't
+        mockdb = await pg.evaluate("localStorage.MOCKDB")
+        ictx = await b.new_context(viewport={"width": 390, "height": 844}, service_workers="block", user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148")
+        await ictx.add_init_script("Object.defineProperty(navigator, 'standalone', {get: () => true}); if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.setItem('MOCKDB', " + json.dumps(mockdb) + "); localStorage.setItem('ballastline.iconv', '0.5'); }")
+        ip = await ictx.new_page(); ip.on("pageerror", lambda e: errs.append(str(e)))
+        await ip.route("**/vendor/supabase-2.119.2.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
+        await ip.goto(B+"#home"); await ip.wait_for_timeout(1500)
+        assert "New app icon" in await ip.inner_text("main"), "an iPhone app added with an older icon should see the re-add card"
+        await ip.click("#iconok"); await ip.wait_for_timeout(200)
+        await ip.reload(); await ip.wait_for_timeout(1200)
+        assert "New app icon" not in await ip.inner_text("main"), "after Hide it stays hidden"
+        await ictx.close()
         assert "Yearly check-in" not in await pg.inner_text("main"), "check-in card should go away after 'Nothing changed'"
         await pg.goto(B+"#activity"); await pg.wait_for_timeout(500); await pg.click("details.trade summary"); await pg.wait_for_timeout(200)
         assert "lower your taxes" in await pg.inner_text("main"), "tapping a trade should explain why"
