@@ -1925,6 +1925,7 @@ function talk() {
     if (!when) { toast("Tell us a couple of times that work for you."); return; }
     ME.talk = [{at: new Date().toISOString(), how, phone: how === "phone" ? phone.slice(0, 30) : "", when, about}].concat(ME.talk || []).slice(0, 10);
     logChange("Asked for a call"); save(); toast("Thanks! We'll reach out to set a time."); talk(); };
+}
 /* ======================================================= "stay the course" pause (#107)
    While the stock market is 10% or more below its high since the client started, selling (a withdrawal, a move to
    fewer stocks, closing the account) first shows a short pause. It's their decision: both choices go ahead from here,
