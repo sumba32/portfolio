@@ -489,6 +489,26 @@ nav.tabs a:focus-visible{outline-offset:-3px}
 #view:has(#pz) .check{min-height:44px}
 @media(max-width:999px){nav.tabs a[aria-current=page]{color:var(--on-action);background:var(--action);border-radius:13px}}
 @media(min-width:1000px){.nextAction:has(a){display:grid;grid-template-columns:1fr auto;column-gap:24px}.nextAction a{grid-column:2;grid-row:1/4;align-self:center;margin:0!important}}
+/* Sign up and sign in */
+#view:has(>.accessIntro){max-width:540px;margin:clamp(16px,5vh,60px) auto}
+.accessIntro h1{margin:8px 0 18px;font-size:clamp(32px,5vw,44px)}
+.accessIntro+.lede{font-size:17px;line-height:1.5;color:var(--dim)}
+.accessIntro~#f{padding:clamp(20px,4vw,32px)}
+.accessIntro~#f label{font-weight:700;margin:18px 0 7px}
+.accessIntro~#f label:first-child{margin-top:0}
+.accessIntro~#f input{min-height:50px;border-color:var(--line2)}
+.accessIntro~#f .note{font-size:14px;line-height:1.55;margin-top:16px}
+.accessIntro~#f .note:last-child{margin:10px 0 0}
+.accessIntro~#f a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+.accessIntro~#f #go{min-height:50px}
+.accessIntro~#f #go::after{content:" →";margin-left:8px}
+@media(min-width:1000px){
+ .wrap:has(.accessIntro){max-width:1120px}
+ #view:has(>.accessIntro){display:grid;grid-template-columns:1fr minmax(420px,1fr);grid-template-rows:auto auto 1fr;column-gap:56px;max-width:none}
+ .accessIntro{margin-top:30px}
+ .accessIntro~#f{grid-column:2;grid-row:1/4;margin:0;align-self:start}
+ #view:has(>.accessIntro)::after{content:"";grid-column:1;grid-row:3;background:var(--harbor) center bottom/contain no-repeat;aspect-ratio:600/222;align-self:start;margin-top:24px;border-radius:18px}
+}
 </style>
 </head>
 <body>
@@ -787,7 +807,7 @@ function feeText(f) {
 function signup() {
   const pr = ME.profile || {};
   const pv = DB && !USER ? readPreview() : {};
-  $("#view").innerHTML = `<h1>Create your account</h1><p class="lede">${pv.plan ? `Your plan (<b>${pctNum(pv.plan.mix.stocks)}% stocks, ${pctNum(pv.plan.mix.Bonds)}% bonds</b>) is saved on this device. Create your account to keep it.` : "Takes about 5 minutes. You can stop and come back."}</p>
+  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Get started</div><h1>Create your account</h1></header><p class="lede">${pv.plan ? `Your plan (<b>${pctNum(pv.plan.mix.stocks)}% stocks, ${pctNum(pv.plan.mix.Bonds)}% bonds</b>) is saved on this device. Create your account to keep it.` : "Takes about 5 minutes. You can stop and come back."}</p>
     <form id="f" class="card" novalidate>
       <label class="f" for="nm">Full legal name</label><input id="nm" type="text" autocomplete="name" required value="${esc(pr.name || "")}">
       <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required value="${esc(pr.email || "")}">
@@ -813,7 +833,7 @@ function signup() {
 function signin() {
   if (!DB) { if (ME.profile) location.hash = "#home"; else $("#view").innerHTML = `<h1>Sign in</h1><p class="lede">In the demo there are no passwords: your account lives in this browser.</p><a class="btn go" href="#signup">Create account</a>`; return; }
   if (USER) { location.hash = "#home"; return; }
-  $("#view").innerHTML = `<h1>Sign in</h1><form id="f" class="card" novalidate>
+  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Welcome back</div><h1>Sign in</h1></header><form id="f" class="card" novalidate>
       <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required>
       <label class="f" for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
       <div style="margin-top:14px"><button class="btn go full" type="submit" id="go">Sign in</button></div>
