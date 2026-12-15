@@ -76,7 +76,9 @@ table{width:100%;border-collapse:collapse;font-size:14px} td,th{padding:9px 6px;
 th{font:500 11px var(--mono);color:var(--faint);border-top:0} .r{text-align:right;font-family:var(--mono);white-space:nowrap}
 .note{font-size:13px;color:var(--faint);margin-top:10px}
 .steps{margin:6px 0 4px;padding-left:22px;font-size:15px;line-height:1.5} .steps li{margin:6px 0}
-.card.beta{border-color:var(--cy)} fieldset.fq{border:0;padding:0;margin:0 0 4px;min-width:0}
+.card.beta{border-color:var(--cy)}
+.lessons{display:grid;gap:12px;margin-top:12px} a.card.lesson{display:flex;gap:14px;align-items:flex-start;text-decoration:none;color:inherit;margin:0} .lesson .num{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--wash);color:var(--cy);font:700 15px var(--head)} .lesson b{display:block;font-size:16px} .lesson small{display:block;font-size:14px;color:var(--dim);margin-top:3px}
+.lbar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0 4px} .lbar span{display:block;height:100%;background:var(--cy)} .opt.right{border-color:var(--up)} .opt.wrong{border-color:var(--hot)} fieldset.fq{border:0;padding:0;margin:0 0 4px;min-width:0}
 .scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px} .scale button{min-height:44px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);color:var(--ink);font:600 16px var(--head);cursor:pointer} .scale button[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:#fff}
 .msg{padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:rgba(59,227,212,.06);font-size:14px;margin:10px 0}
 .msg.warn{border-color:rgba(242,184,75,.45);background:rgba(242,184,75,.08)} .msg.bad{border-color:rgba(255,92,122,.45);background:rgba(255,92,122,.08)}
@@ -889,7 +891,7 @@ function fund() {
 }
 
 /* ======================================================= the everyday app */
-const TABS = [["home", "Home", '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'], ["goals", "Plan", '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'],
+const TABS = [["home", "Home", '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'], ["goals", "Plan", '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'], ["learn", "Learn", '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>'],
   ["activity", "Activity", '<path d="M3 12h4l3 8 4-16 3 8h4"/>'], ["documents", "Documents", '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>'], ["settings", "Settings", '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0 0 19 12z"/>']];
 function tabs(on) {
   const t = $("#tabs"); t.hidden = false;
@@ -905,7 +907,7 @@ function settingUp() {
     <div class="card"><h2>${usd(Math.min(amt, 1e7))} practice money</h2>${mix.stocks ? stripHtml(mix) : ""}
       <p class="dim" style="font-size:15px;margin-top:12px">Your own bot is being created with your plan. It appears here ${RUNNER() !== "cloud" ? "within about 5 minutes" : APPSET.wake === true ? "within a minute or two" : "within about 15 minutes (a few hours on weekends)"}, then makes its first trades at the next weekday morning check (7:15 AM Pacific). ${((ME.settings || {}).control || "approve") === "approve" ? "You chose <b>Ask me first</b>, so you'll approve those first trades here." : ""}</p>
       <p class="note">Practice money with real prices. Nothing real is bought or sold.</p></div>
-    <div class="card"><h2>Meanwhile</h2><div class="list"><a href="#goals">Your plan<span class="dim">›</span></a><a href="#settings">Settings<span class="dim">›</span></a>${isTester() ? `<a href="#feedback">Send feedback<span class="dim">test group</span></a>` : ""}<a href="view/">See the example practice portfolio<span class="dim">›</span></a></div></div>`;
+    <div class="card"><h2>Meanwhile</h2><div class="list"><a href="#goals">Your plan<span class="dim">›</span></a><a href="#learn">Learn the basics<span class="dim">short lessons</span></a><a href="#settings">Settings<span class="dim">›</span></a>${isTester() ? `<a href="#feedback">Send feedback<span class="dim">test group</span></a>` : ""}<a href="view/">See the example practice portfolio<span class="dim">›</span></a></div></div>`;
   wireBeta(settingUp);
 }
 function notice() {
@@ -1019,7 +1021,7 @@ function crashCard(c) {
   return `<div class="card crash"><h2>Markets are down. Your plan is working.</h2>
     <p style="font-size:15px">The stock market is ${Math.abs(c.market * 100).toFixed(0)}% below its high since you started, and your account is ${Math.abs(c.acct * 100).toFixed(0)}% below its high. Drops like this are a normal part of investing. In U.S. history, every drop has eventually recovered, though some took years.</p>
     <p style="font-size:15px"><b>What your bot is doing:</b> keeping your mix on plan. That means it buys a little of what fell, never panic selling.</p>
-    <details><summary>What should I do?</summary><p><b>Usually nothing.</b> Selling after a drop is what turns a temporary loss into a permanent one. If you'll need some of this money within a few years, or you truly can't stay with your plan, retake the questions to lower your stocks a little, instead of selling everything. You can also email us to talk it through.</p></details></div>`;
+    <details><summary>What should I do?</summary><p><b>Usually nothing.</b> Selling after a drop is what turns a temporary loss into a permanent one. If you'll need some of this money within a few years, or you truly can't stay with your plan, retake the questions to lower your stocks a little, instead of selling everything. You can also email us to talk it through.</p></details><p class="note" style="margin-bottom:0"><a href="#learn/crash">Read: What a crash feels like</a></p></div>`;
 }
 // once a year: has anything changed?
 function checkinDue() {
@@ -1442,6 +1444,51 @@ function renderBeta() {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
     a.download = `tester-feedback-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove(); toast("Feedback downloaded."); };
 }
+/* ======================================================= Learn (issue #48)
+   Short money lessons in plain words. The words live in learn.json (Ethan picks the topics and tone): education only,
+   never promises about returns. Lessons someone has finished are remembered in their own data (ME.learn.read). */
+let LEARN = null;
+async function loadLearn() {
+  if (!LEARN) { try { const r = await fetch("learn.json", {cache: "no-store"}); LEARN = r.ok ? await r.json() : null; } catch (e) { LEARN = null; } }
+  return LEARN;
+}
+const lessonMd = t => esc(String(t || "")).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+// paragraphs, with lines that start with "- " grouped into a bulleted list
+function lessonText(lines) {
+  let h = "", list = [];
+  const flush = () => { if (list.length) { h += `<ul class="steps">${list.map(x => `<li>${lessonMd(x)}</li>`).join("")}</ul>`; list = []; } };
+  (lines || []).forEach(x => { if (/^- /.test(x)) list.push(x.slice(2)); else { flush(); h += `<p>${lessonMd(x)}</p>`; } });
+  flush(); return h;
+}
+async function learn(id) {
+  const L = (((await loadLearn()) || {}).lessons || []).filter(l => l && l.id && l.title), mine = !DB || !!USER, read = mine ? ((ME.learn || {}).read || {}) : {};
+  const foot = `<p class="note">Education only, not advice for your situation. Past results, including practice results, don't guarantee future ones.</p>`;
+  if (!L.length) { $("#view").innerHTML = `<h1>Learn</h1><div class="card"><p class="dim" style="margin:0">The lessons couldn't load. Check your connection and try again.</p></div>`; return; }
+  const i = L.findIndex(l => l.id === id);
+  if (i < 0) {
+    const n = L.filter(l => read[l.id]).length;
+    $("#view").innerHTML = `<h1>Learn</h1><p class="lede">Short lessons about investing, in plain words. A few minutes each.</p>
+      ${mine && n ? `<p class="dim" style="font-size:14px;margin:0">${n} of ${L.length} read</p><div class="lbar" aria-hidden="true"><span style="width:${Math.round(n / L.length * 100)}%"></span></div>` : ""}
+      <div class="lessons">${L.map((l, k) => `<a class="card lesson" href="#learn/${encodeURIComponent(l.id)}"><span class="num" aria-hidden="true">${read[l.id] ? "✓" : k + 1}</span>
+        <span><b>${esc(l.title)}</b><small>${esc(l.summary || "")}</small><small class="dim">${+l.minutes || 3} min${read[l.id] ? " · Read" : ""}</small></span></a>`).join("")}</div>${foot}`;
+    return;
+  }
+  const l = L[i], next = L[i + 1], c = l.check;
+  $("#view").innerHTML = `<p class="dim" style="margin:0;font-size:14px"><a href="#learn">Learn</a> · Lesson ${i + 1} of ${L.length} · ${+l.minutes || 3} min</p>
+    <h1>${esc(l.title)}</h1>
+    ${(l.parts || []).map(p => `<div class="card"><h2>${esc(p.h || "")}</h2>${lessonText(p.text)}</div>`).join("")}
+    ${c && (c.options || []).length ? `<div class="card" id="lcheck"><h2>Quick check</h2><p>${esc(c.q)}</p>
+      <div class="opts">${c.options.map((o, k) => `<button class="opt" type="button" data-k="${k}" aria-pressed="false"><span><b>${esc(o)}</b></span></button>`).join("")}</div>
+      <p class="note" id="lwhy" role="status" hidden></p></div>` : ""}
+    <div class="row" style="margin-top:14px"><button class="btn go" id="ldone" type="button">${next ? "Next lesson →" : "Done"}</button><a class="btn alt" href="#learn">All lessons</a></div>${foot}`;
+  document.querySelectorAll("#lcheck [data-k]").forEach(b => b.onclick = () => {
+    const right = +b.dataset.k === +c.answer;
+    document.querySelectorAll("#lcheck [data-k]").forEach(x => { x.setAttribute("aria-pressed", String(x === b)); x.classList.toggle("right", +x.dataset.k === +c.answer && right); x.classList.toggle("wrong", x === b && !right); });
+    const w = $("#lwhy"); w.hidden = false; w.textContent = (right ? "Right. " : "Not quite. ") + (c.why || ""); });
+  $("#ldone").onclick = () => {
+    if (mine && !read[l.id]) { const m = ME.learn = ME.learn || {}; m.read = Object.assign({}, m.read, {[l.id]: today()}); save(); }
+    location.hash = next ? "#learn/" + encodeURIComponent(next.id) : "#learn"; };
+}
 function help() {
   const QA = [
     ["What happens if the market crashes?", "Nothing is sold in a panic. The bot keeps your mix on target, which means buying a little of what fell. Every past crash recovered; selling at the bottom is what locks in losses."],
@@ -1454,7 +1501,7 @@ function help() {
   ];
   $("#view").innerHTML = `<h1>How can we help?</h1><div class="card faq">${QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
     <div class="card"><h2>Contact</h2><p class="dim">${esc(CFG.support)}</p></div>
-    <div class="card"><div class="list"><a href="#install">Add Ballastline to your home screen<span class="dim">›</span></a></div></div>
+    <div class="card"><div class="list"><a href="#learn">Learn: short lessons in plain words<span class="dim">›</span></a><a href="#install">Add Ballastline to your home screen<span class="dim">›</span></a></div></div>
     <div class="card"><h2>Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p><div class="list"><a href="legal/" target="_blank" rel="noopener">Agreements and disclosures (drafts)<span class="dim">›</span></a></div></div>`;
 }
 function approve() {
@@ -2075,31 +2122,31 @@ function status() {
     ${notice()}`;
 }
 function siteFooter() {
-  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#help">Help</a><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a><a href="#status">Status</a><a href="view/">Live practice portfolio</a></nav>
+  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#learn">Learn</a><a href="#help">Help</a><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a><a href="#status">Status</a><a href="view/">Live practice portfolio</a></nav>
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
-const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve, install, feedback};
+const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id)};
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 function route() {
   let h = location.hash.slice(1); if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback"];
-  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install"];
+  const st = stage(), inApp = ["home", "goals", "activity", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn"];
+  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
-  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback") r = st;     // clients finish onboarding first
+  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn") r = st;     // clients finish onboarding first
   $("#tabs").hidden = !inApp.includes(r) || (DB && !USER);
   if (inApp.includes(r) && !(DB && !USER)) tabs({billing: "settings", help: "settings", status: "settings", install: "settings", feedback: "settings", approve: "home"}[r] || r);
   $("#who").textContent = ME.profile && ME.profile.name ? ME.profile.name.split(" ")[0] : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
   Promise.resolve((ROUTES[r] || welcome)(arg)).then(() => {
-    if ((["welcome", "signup", "signin", "reset", "help", "install"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
+    if ((["welcome", "signup", "signin", "reset", "help", "install", "learn"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
-  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
+  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
