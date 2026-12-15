@@ -36,7 +36,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `bot/portfolio_bot/cloud_sync.py` | Talks to Supabase: commands, snapshots, clients, test clients, saved files. |
 | `bot/portfolio_bot/mailer.py` | Client emails (trade alerts, opt-in weekly summary, monthly statements) via Gmail. |
 | `bot/portfolio_bot/brokers.py` | Practice broker + prices (Yahoo, with Alpaca as backup). |
-| `bot/*.sql` | Database setup. `supabase_cloud_upgrade.sql`, then `supabase_instant.sql`, then `supabase_schedule.sql` (the database's alarm clock for the bots), then `supabase_oversight.sql` (Admin → Oversight: trade reviews, complaints, email log, access review), then `supabase_waitlist.sql` (the `#waitlist` page and Admin → Waitlist), then `supabase_records.sql` (records we must keep: private staff notes on each client). |
+| `bot/*.sql` | Database setup. `supabase_cloud_upgrade.sql`, then `supabase_instant.sql`, then `supabase_schedule.sql` (the database's alarm clock for the bots), then `supabase_oversight.sql` (Admin → Oversight: trade reviews, complaints, email log, access review), then `supabase_waitlist.sql` (the `#waitlist` page and Admin → Waitlist), then `supabase_records.sql` (records we must keep: private staff notes, the signature log, legal holds). Safe to run again after it changes. |
 | `bot/research/plan_rules_test.py` | The backtest that chose the plan rules. |
 | `bot/tests_app/app_test.py` | Browser test of the whole app against a fake database. |
 | `.github/workflows/bots.yml` | Schedule, secrets, and site deploy. |
@@ -63,7 +63,8 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 - **Where the bots' memory lives:** Supabase table `bot_files` (profiles, state, trades, logs). Runners are stateless.
   `app_settings.runner` = `cloud` (normal) or `pc` (Sam's old PC setup; `move_to_cloud.bat` / `move_to_pc.bat` switch).
 - **Database tables:** `profiles` (role: client/admin/owner), `client_data` (answers, plan, settings), `portfolios`
-  (snapshot per bot), `commands` (app → bot), `alerts`, `requests`, `bot_runs`, `app_settings`, `invites`, `audit`.
+  (snapshot per bot), `commands` (app → bot), `alerts`, `requests`, `bot_runs`, `app_settings`, `invites`, `audit`; records that can't be edited: `client_notes`,
+  `signatures` (what each client signed: version + SHA-256 of the exact text), `legal_holds` (while on, the database refuses to delete that client).
   Row-level security everywhere: clients see only their own rows. Admin powers need a two-step code (aal2).
 - **Client bots:** made automatically when a client funds their practice account (`client_<id>` profiles, max 30).
   Admin → Bots → Test clients makes/removes 10 pretend clients (`test_*`, no logins, no emails).
@@ -196,5 +197,6 @@ The workflow, every time:
   bot side (`bot/portfolio_bot/push.py`), keys (public in `CFG.pushKey`, private in the GitHub secret). Test: Admin → Bots → Test clients.
 - App Store / Google Play versions (wrap with Capacitor; needs a company developer account and a D-U-N-S number).
 - Move bots to an always-on server before real money (seconds instead of a minute or two).
+- **Legal documents** live in `legal/`. Changing one changes its fingerprint, so Admin shows clients who signed an older version. Raise its `doc-version` tag when you change it.
 - Before public marketing: keep backtests/returns behind sign-in, and have a compliance consultant review the site.
 - Registration as an investment adviser, then a brokerage API for real accounts.
