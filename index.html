@@ -1541,7 +1541,7 @@ async function admin() {
     <div class="card" id="cdetail" hidden></div>
     <div class="card"><h2>Requests</h2><div id="reqs"><p class="dim">Loading…</p></div></div>
     <h3 style="margin:22px 2px 8px;color:var(--dim)">Oversight</h3>
-    ${[["ovt", "Trade review", "sign off on each day's trades"], ["ove", "Exceptions", "anything that looks off"], ["ovs", "Suitability", "plans that may not fit"],
+    ${[["ovp", "Profits", "every client, best to worst"], ["ovt", "Trade review", "sign off on each day's trades"], ["ove", "Exceptions", "anything that looks off"], ["ovs", "Suitability", "plans that may not fit"],
        ["ovc", "Complaints", "log and close"], ["ovm", "Emails", "what the bot sent"], ["ovg", "Growth", "sign-ups and money"],
        ["ova", "Access review", "who has staff access"], ["ovx", "Records export", "for an exam or audit"], ["ovk", "Compliance calendar", "what's due"]]
       .map(([id, t, h]) => `<details class="card" id="${id}"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline;margin:0">${t}</h2> <span class="dim" style="font-size:13px" id="${id}-s">${h}</span></summary><div id="${id}-b" style="margin-top:12px"><p class="dim">Loading…</p></div></details>`).join("")}
@@ -1776,6 +1776,13 @@ function suitabilityList() {
 }
 function renderOversight() {
   const ov = ADM.ov || {}, sm = "min-height:34px;padding:0 12px;font-size:13px", set = (id, sum, html) => { if ($(`#${id}-b`)) { $(`#${id}-s`).textContent = sum; $(`#${id}-b`).innerHTML = html; } };
+  // profits: every real client, worth now vs. put in
+  const P = (ADM.people || []).filter(p => p.role === "client").map(p => [p, portOf(p.id)]).filter(([, pt]) => pt && !pt.id.startsWith("test_")).map(([p, pt]) => [p, profitOf(pt)]).filter(([, g]) => g).sort((a, b) => b[1].pct - a[1].pct);
+  const tot = P.reduce((a, [, g]) => ({put: a.put + g.put, eq: a.eq + g.eq}), {put: 0, eq: 0}), totG = tot.put ? {gain: tot.eq - tot.put, pct: (tot.eq - tot.put) / tot.put * 100} : null;
+  set("ovp", P.length ? `${P.length} client(s)${totG ? ", total " + (totG.gain >= 0 ? "+" : "−") + usd(Math.abs(totG.gain)) : ""}` : "no funded clients yet", P.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Client</th><th class="r">Put in</th><th class="r">Worth now</th><th class="r">Profit</th><th>Since</th><th></th></tr></thead><tbody>${P.map(([p, g]) => `<tr><td style="font-size:13.5px">${esc(p.full_name || p.email)}</td><td class="r mono">${usd(g.put)}</td><td class="r mono">${usd(g.eq)}</td><td class="r mono" style="white-space:nowrap">${gainTxt(g)}</td><td class="dim" style="font-size:12.5px;white-space:nowrap">${g.since ? esc(niceDate(g.since)) : ""}</td><td><button type="button" class="btn alt" data-hist="${esc(p.id)}" style="min-height:28px;padding:0 9px;font-size:12px">Every move</button></td></tr>`).join("")}</tbody>
+    ${totG ? `<tfoot><tr><td><b>All clients</b></td><td class="r mono">${usd(tot.put)}</td><td class="r mono">${usd(tot.eq)}</td><td class="r mono">${gainTxt(totG)}</td><td></td><td></td></tr></tfoot>` : ""}</table></div>
+    <p class="note">Practice money. Profit = worth now minus money put in (after withdrawals). Each started on a different day, so compare percentages with care.</p>` : `<p class="dim">No funded clients yet.</p>`);
+  document.querySelectorAll("[data-hist]").forEach(b => b.onclick = () => { ADM.client = b.dataset.hist; renderClients(); clientDetail(b.dataset.hist); clientHistory(b.dataset.hist); $("#cdetail").scrollIntoView({behavior: "smooth"}); });
   // trade review
   const T = allTrades(), days = tradeDays(), done = new Set(ov.reviews.filter(r => r.kind === "trades").map(r => r.day));
   const day = ADM.ovDay && days.includes(ADM.ovDay) ? ADM.ovDay : days.find(d => d < today() && !done.has(d)) || days[0];
@@ -1871,13 +1878,20 @@ async function exportRecords() {
   toast(`Downloaded: ${clients.length} clients, ${rec.trades.length} trades, ${rec.audit.length} audit entries.`);
 }
 function portOf(uid) { return ADM.ports.find(p => p.client === uid); }
+/* profit = what the account is worth now minus the money put in (deposits less withdrawals) */
+function profitOf(pt) {
+  const s = pt && pt.snapshot || {}, eq = +((s.plan || {}).equity || (s.last || {}).equity || 0), put = +(s.deposits ?? (s.last || {}).deposits ?? 0);
+  if (!(eq > 0) || !(put > 0)) return null;
+  return {eq, put, gain: eq - put, pct: (eq - put) / put * 100, since: (s.start || {}).date || null};
+}
+const gainTxt = g => `<span class="${g.gain >= 0 ? "pos" : "neg"}">${g.gain >= 0 ? "+" : "−"}${usd(Math.abs(g.gain))} (${g.gain >= 0 ? "+" : "−"}${Math.abs(g.pct).toFixed(1)}%)</span>`;
 function renderClients() {
   const q = (($("#cq") || {}).value || "").toLowerCase(), list = ADM.people.filter(p => !q || (p.email + " " + (p.full_name || "")).toLowerCase().includes(q));
   $("#clients").innerHTML = list.length ? list.map(p => { const d = ADM.cdata[p.id] || {}, m = d.plan && d.plan.mix, pt = portOf(p.id), pl = pt && pt.snapshot && pt.snapshot.plan;
       return `<button type="button" data-cl="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:${ADM.client === p.id ? "rgba(59,227,212,.08)" : "transparent"};border:0;border-top:1px solid var(--line);color:inherit;padding:11px 4px;cursor:pointer;font:inherit">
         <div class="row" style="justify-content:space-between"><b>${esc(p.full_name || p.email)}</b><span>${p.role === "client" && clientIssues(d, pt).some(x => x[0] === "bad") ? '<span class="tag" style="color:var(--hot)">needs a look</span> ' : ""}<span class="tag ${p.role === "client" ? "" : "ok"}">${esc(p.role)}</span></span></div>
         <div class="dim" style="font-size:13px;overflow-wrap:anywhere">${esc(p.email)}</div>
-        <div class="dim" style="font-size:13px">${m ? pctNum(m.stocks) + "% stocks" : "no plan yet"} · ${d.funded ? "funded" : "not funded"}${pl ? " · " + usd(pl.equity || 0) : ""}${d.settings && d.settings.paused ? " · paused" : ""}${pl && pl.status === "pending approval" ? ' · <span style="color:var(--amber)">waiting on them</span>' : ""}</div></button>`; }).join("") : `<p class="dim">${q ? "No match." : "No one yet."}</p>`;
+        <div class="dim" style="font-size:13px">${m ? pctNum(m.stocks) + "% stocks" : "no plan yet"} · ${d.funded ? "funded" : "not funded"}${pl ? " · " + usd(pl.equity || 0) : ""}${profitOf(pt) ? " · " + gainTxt(profitOf(pt)) : ""}${d.settings && d.settings.paused ? " · paused" : ""}${pl && pl.status === "pending approval" ? ' · <span style="color:var(--amber)">waiting on them</span>' : ""}</div></button>`; }).join("") : `<p class="dim">${q ? "No match." : "No one yet."}</p>`;
   document.querySelectorAll("[data-cl]").forEach(b => b.onclick = () => { ADM.client = ADM.client === b.dataset.cl ? null : b.dataset.cl; renderClients(); clientDetail(ADM.client); });
 }
 const ANS = {born: "Born", retire: "Retire at", goal: "Goal", amount: "Starting amount", monthly: "Adds monthly", target: "Target", lump: "Big withdrawal", share: "Share of savings", pension: "Pension / Social Security", emergency: "Emergency fund", debt: "High-interest debt", income: "Income", drop: "In a 30% drop", past: "In 2020/2022", swing: "Prefers", experience: "Experience", account: "Account"};
@@ -1933,9 +1947,42 @@ function clientDetail(uid) {
     ${Object.keys(q).length ? `<details><summary>Their answers</summary><table><tbody>${Object.keys(ANS).filter(k => q[k] != null && q[k] !== "").map(k => `<tr><td class="dim">${ANS[k]}</td><td>${money(k)}</td></tr>`).join("")}</tbody></table></details>` : ""}
     ${al.length ? `<h3>Their recent updates</h3>${alertRows(al, 5)}` : ""}
     ${(d.history || []).length ? `<details><summary>Their changes (${d.history.length})</summary><table><tbody>${d.history.slice(0, 15).map(h => `<tr><td class="dim" style="white-space:nowrap">${esc(new Date(h.at).toLocaleDateString())}</td><td>${esc(h.what)}</td></tr>`).join("")}</tbody></table></details>` : ""}
-    ${pt ? `<div class="row" style="margin-top:12px"><button class="btn alt" id="cgo" style="${sm}">Open in controls</button></div>` : ""}`;
+    ${pt ? `<div class="row" style="margin-top:12px"><button class="btn go" id="chistb" style="${sm}">Every move</button><button class="btn alt" id="cgo" style="${sm}">Open in controls</button></div><div id="chist"></div>` : ""}`;
+  if ($("#chistb")) $("#chistb").onclick = () => clientHistory(uid);
   $("#cclose").onclick = () => { ADM.client = null; renderClients(); clientDetail(null); };
   if ($("#cgo")) $("#cgo").onclick = () => { ADM.sel = pt.id; adminData(true); $("#ctl").scrollIntoView({behavior: "smooth"}); };
+}
+/* Every move for one client: their starting portfolio, then every trade, deposit, withdrawal, approval and change, oldest first */
+async function clientHistory(uid) {
+  const box = $("#chist"), pt = portOf(uid), d = ADM.cdata[uid] || {}; if (!box || !pt) return;
+  box.innerHTML = `<p class="dim">Loading every move…</p>`;
+  const s = pt.snapshot || {}, st = s.start, C = await DB.from("commands").select("id, action, value, status, result, requested_email, requested_at").eq("portfolio_id", pt.id).order("id", {ascending: true}).limit(2000);
+  const ev = [];   // [time, kind, text, money]
+  (s.trades || []).forEach(t => ev.push([t.time, "trade", `${t.side === "buy" ? "Bought" : "Sold"} ${(+t.shares || 0).toFixed(3)} ${t.symbol} at ${usd(+t.price || 0, 2)}. ${t.reason || ""}${+t.est_tax > 0 ? ` (est. tax ${usd(+t.est_tax, 2)})` : ""}`, (t.side === "buy" ? -1 : 1) * (+t.dollars || 0)]));
+  (C.data || []).forEach(c => { const by = c.requested_email || "";
+    if (c.action === "add_cash") ev.push([c.requested_at, "money", `${+c.value > 0 ? "Added" : "Took out"} ${usd(Math.abs(+c.value || 0))} practice money (${esc(c.status)}${by ? ", by " + by : ""})`, +c.value || 0]);
+    else if (["approve", "reject"].includes(c.action)) ev.push([c.requested_at, "decision", `${c.action === "approve" ? "Approved" : "Declined"} the bot's trades${by ? " (" + by + ")" : ""}`, null]);
+    else ev.push([c.requested_at, "setting", `${c.action}${c.value ? " " + c.value : ""}${by ? " (" + by + ")" : ""}`, null]); });
+  (s.paychecks || []).forEach(p => ev.push([p.date || p.month, "money", `Retirement paycheck ${usd(+p.amount || 0)}`, -(+p.amount || 0)]));
+  (d.history || []).forEach(h => ev.push([h.at, "change", h.what, null]));
+  ev.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  ADM.histFilter = ADM.histFilter || "all";
+  const kinds = [["all", "Everything"], ["trade", "Trades"], ["money", "Money in and out"], ["decision", "Approvals"], ["change", "Their changes"], ["setting", "Settings"]];
+  const draw = () => {
+    const L = ev.filter(e => ADM.histFilter === "all" || e[1] === ADM.histFilter), nT = ev.filter(e => e[1] === "trade").length;
+    box.innerHTML = `<h3>Starting portfolio</h3>${st ? `<p class="dim" style="font-size:14px">${esc(niceDate(st.date))}: ${usd(+st.equity || 0)} total, ${usd(+st.cash || 0)} cash.</p>
+      ${st.positions && Object.keys(st.positions).length ? `<table><thead><tr><th>Holding</th><th class="r">Shares</th><th class="r">Price</th><th class="r">Value</th></tr></thead><tbody>${Object.entries(st.positions).map(([k, v]) => `<tr><td class="mono">${esc(k)}</td><td class="r mono">${(+v.shares).toFixed(3)}</td><td class="r mono">${v.price ? usd(+v.price, 2) : "–"}</td><td class="r mono">${v.price ? usd(v.shares * v.price) : "–"}</td></tr>`).join("")}</tbody></table>`
+        : `<p class="dim" style="font-size:14px">Started all in cash. The first trades below are how the bot invested it.</p>`}` : `<p class="dim">Not recorded yet. It's saved from the bot's next run.</p>`}
+      <h3>Every move (${ev.length}; ${nT} trades)</h3>
+      <div class="row" style="gap:6px">${kinds.map(([k, t]) => `<button type="button" class="btn ${ADM.histFilter === k ? "go" : "alt"}" data-hf="${k}" style="min-height:30px;padding:0 10px;font-size:12.5px">${t}</button>`).join("")}<button type="button" class="btn alt" id="hcsv" style="min-height:30px;padding:0 10px;font-size:12.5px;margin-left:auto">Download</button></div>
+      <div style="max-height:520px;overflow:auto;margin-top:8px">${L.length ? `<table style="width:100%"><tbody>${L.map(([t, k, x, m]) => `<tr><td class="dim" style="white-space:nowrap;font-size:12px;vertical-align:top;padding-right:6px">${esc(String(t || "").slice(2, 10))}</td><td style="font-size:13.5px;overflow-wrap:anywhere">${esc(x)}</td><td class="r mono" style="font-size:12.5px;white-space:nowrap;vertical-align:top">${m == null ? "" : `<span class="${m >= 0 ? "pos" : "neg"}">${m >= 0 ? "+" : "−"}${usd(Math.abs(m))}</span>`}</td></tr>`).join("")}</tbody></table>` : `<p class="dim">Nothing here yet.</p>`}</div>
+      <p class="note">Money column: cash into the account is +, cash spent or taken out is −. Trades show the cash side (a buy spends cash).</p>`;
+    document.querySelectorAll("[data-hf]").forEach(b => b.onclick = () => { ADM.histFilter = b.dataset.hf; draw(); });
+    $("#hcsv").onclick = () => { const rows = [["time", "kind", "what", "cash"]].concat(ev.map(e => [e[0], e[1], e[2], e[3] == null ? "" : e[3].toFixed(2)]));
+      const csv = rows.map(r => r.map(v => { v = String(v ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(",")).join("\n");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"})); a.download = `every-move-${pt.id}-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove(); };
+  };
+  draw();
 }
 function exportClients() {
   const rows = [["name", "email", "role", "joined", "state", "stocks_pct", "funded", "control", "paused", "practice_value", "today"]];

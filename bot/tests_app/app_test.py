@@ -253,6 +253,19 @@ async def main():
         rec = json.load(open(await (await dl.value).path())); assert rec["clients"] and rec["complaints"] and "audit" in rec
         print("EXPORT:", {k: len(v) for k, v in rec.items() if isinstance(v, list)})
         for sel in ("#ove", "#ovs", "#ovm", "#ovg", "#ovk"): assert "Loading" not in await pg.inner_text(sel), sel + " should load"
+        # --- profits for every client, and every move one client's bot made, starting portfolio first
+        await pg.evaluate("""() => { const S = window.__mockDB(), port = S.portfolios.find(x => x.id === 'client_x'), sn = port.snapshot;
+            sn.deposits = 20000; sn.plan.equity = 21500; sn.start = {date: '2026-11-02', equity: 20000, cash: 20000, positions: {}};
+            localStorage.MOCKDB = JSON.stringify(S); }""")
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        await pg.evaluate("document.querySelector('#ovp').open = true")
+        ovp = await pg.inner_text("#ovp"); assert "+$1,500 (+7.5%)" in ovp, "Profits should show worth-now minus put-in: " + ovp[:200]
+        await pg.click("[data-hist]"); await pg.wait_for_timeout(1200)
+        hist = await pg.inner_text("#chist"); print("HISTORY:", hist[:240].replace("\n", " | "))
+        assert "Starting portfolio" in hist and "Started all in cash" in hist and "Every move" in hist and "Bought" in hist
+        await pg.click('[data-hf="money"]'); await pg.wait_for_timeout(300)
+        assert "Bought" not in await pg.inner_text("#chist"), "the Money filter should hide trades"
+        await pg.locator("#cdetail").screenshot(path=os.path.join(HERE, "admin_every_move.png"))
         await pg.screenshot(path=os.path.join(HERE, "admin_oversight.png"), full_page=True)
         print("ERRORS:", errs)
         await b.close()

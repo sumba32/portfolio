@@ -239,3 +239,19 @@ class GlideTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _first_check_records_the_start(self):
+        """Owners can see what an account held on its first day (Admin -> a client -> Every move)."""
+        prof = self.write()
+        R.check(prof, self.store)
+        start = self.store.load_state().get("start")
+        self.assertIsNotNone(start)
+        self.assertEqual(start["equity"], 10000)
+        self.assertEqual(start["cash"], 10000)
+        self.assertEqual(start["positions"], {})
+        R.check(prof, self.store)        # a later check never overwrites the starting record
+        self.assertEqual(self.store.load_state()["start"]["date"], start["date"])
+
+
+EndToEnd.test_first_check_records_the_start = _first_check_records_the_start
