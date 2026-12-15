@@ -1,0 +1,20 @@
+{
+  "welcome": {
+    "title": "Welcome to the Ballastline test group",
+    "body": "Thanks for trying Ballastline early. Everything here uses practice money, so nothing you do can cost you anything. Use it the way you would for real, and tell us anything that's confusing or doesn't work.",
+    "try": [
+      "Answer the questions and look at your plan",
+      "Check Home after your bot's first weekday morning check",
+      "Approve or decline a trade with \"Ask me first\"",
+      "Send us one thing that confused you"
+    ]
+  },
+  "questions": [
+    {"id": "ease", "type": "scale", "label": "How easy was Ballastline to use?", "low": "Very hard", "high": "Very easy"},
+    {"id": "where", "type": "choice", "label": "Which part is this about?", "options": ["Signing up", "The questions and my plan", "Home", "Trades and Activity", "Documents", "Settings", "Something else"]},
+    {"id": "confusing", "type": "text", "label": "What was confusing or didn't work?"},
+    {"id": "wish", "type": "text", "label": "What's one thing you'd add or change?"},
+    {"id": "followup", "type": "yes", "label": "You can contact me about this"}
+  ],
+  "notes": []
+}
