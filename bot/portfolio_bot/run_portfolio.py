@@ -196,6 +196,9 @@ def check(profile, store, dry_run=False, force_execute=False):
     if state["started"] is None:
         state["started"] = today.isoformat()
         state["deposits"] = equity
+        # what the account held on day one, so the owners can see the starting portfolio later
+        state["start"] = {"date": today.isoformat(), "equity": round(equity, 2), "cash": round(cash, 2),
+                          "positions": {s: {"shares": round(q, 6), "price": prices.get(s)} for s, q in pos.items() if q}}
     # "lazy twin": the same money put in the same target mix on day one and never touched again.
     # Comparing against it shows what the bot itself adds (rebalancing + tax savings), not just the market.
     if broker.kind != "shadow" and not dry_run:
@@ -449,7 +452,9 @@ def copy_from(profile, store, src_name):
               open(store.p("sim_account.json"), "w"), indent=1)
     st = store.load_state()
     st.update({"lots": lots_to(lots), "started": today.isoformat(), "deposits": equity,
-               "twin": {"units": dict(pos), "cash": cash, "deposits": equity}, "copied_from": src_name})
+               "twin": {"units": dict(pos), "cash": cash, "deposits": equity}, "copied_from": src_name,
+               "start": {"date": today.isoformat(), "equity": round(equity, 2), "cash": round(cash, 2),
+                         "positions": {s: {"shares": round(q, 6), "price": prices.get(s)} for s, q in pos.items() if q}}})
     store.save_state(st)
     store.log(f"Practice account reset to a COPY of {src_name}'s real holdings: ${equity:,.2f} "
               f"({len(pos)} holdings, ${cash:,.2f} cash). Twin = keep exactly these, never trade.")

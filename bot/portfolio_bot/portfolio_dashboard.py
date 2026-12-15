@@ -278,7 +278,7 @@ def data():
         plan = json.load(open(os.path.join(d, "plan.json"))) if os.path.exists(os.path.join(d, "plan.json")) else None
         state = json.load(open(os.path.join(d, "state.json"))) if os.path.exists(os.path.join(d, "state.json")) else {}
         snaps = read_csv(os.path.join(d, "snapshots.csv"))
-        trades = read_csv(os.path.join(d, "trades.csv"))[-50:]
+        trades = read_csv(os.path.join(d, "trades.csv"))[-3000:]     # the whole history (owners see every move)
         log_all = []
         if os.path.exists(os.path.join(d, "bot.log")):
             log_all = open(os.path.join(d, "bot.log"), encoding="utf-8").read().splitlines()
@@ -330,6 +330,9 @@ def data():
             "months": X.statement_months(d),
             "billing": X.billing(d, prof.get("billing")),
             "trades": trades[::-1], "log": log[::-1],
+            "start": state.get("start") or ({"date": state.get("started") or snaps[0]["date"], "equity": float(snaps[0]["equity"]),
+                                             "cash": float(snaps[0]["cash"]), "positions": None} if snaps else None),
+            "deposits": round(float(state.get("deposits") or 0), 2),
             "harvested_total": state.get("harvested_total", 0), "est_tax_total": state.get("est_tax_total", 0),
             "long_term_soon": sorted([l for l in lots if 300 <= (date.today() - date.fromisoformat(l["bought"])).days <= 365],
                                      key=lambda l: l["bought"])[:10],
