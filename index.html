@@ -327,7 +327,7 @@ h2{font-size:21px}
 .mixList i{border-radius:50%}
 .mixList b{font-weight:800}
 .balance{padding-bottom:clamp(98px,12vw,165px)}
-.balance::after{content:"";position:absolute;inset:auto 0 0;height:clamp(90px,11vw,150px);background:var(--harbor) 50% 63%/cover no-repeat;z-index:-1;mask-image:linear-gradient(transparent,#000 30%)}
+.balance::after{content:"";position:absolute;inset:auto 0 0;height:clamp(90px,11vw,150px);background:var(--harbor) center bottom/auto 100% no-repeat,linear-gradient(transparent 67%,#59bdd1 67%);z-index:-1;max-width:clamp(243px,29.73vw,405px);margin:auto;mask-image:linear-gradient(90deg,transparent,#000 20% 90%,transparent)}
 .balance .mixBox{background:var(--panel);border:1px solid var(--line);padding:12px 20px;border-radius:18px}
 .balance h1{color:var(--dim);font-weight:700}
 .strip,.prog,[data-theme=light] .strip,[data-theme=light] .prog{background:var(--track);border-radius:20px}
@@ -399,7 +399,7 @@ nav.tabs a[aria-current=page]{color:var(--cy);background:var(--wash)}
   .brand::before{width:37px;height:36px}
   #view:has(>.intro) .k:not(:last-child)::after{left:42px;width:0;top:100%;height:28px;border:0;border-left:4px dotted var(--line2)}
   .balance{padding-bottom:86px}
-  .balance::after{height:80px}
+  .balance::after{height:80px;max-width:216px}
   .mixBox{gap:12px}
   .mixList>div{padding-block:7px;font-size:13px}
   .mixList i{width:8px;height:8px}
