@@ -84,7 +84,18 @@ async def main():
         await pg.click("#go"); await pg.wait_for_timeout(600)
         await pg.goto(B+"#code"); await pg.wait_for_timeout(700); await pg.fill("#c","123456"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(1000)
         await pg.goto(B+"#admin"); await pg.wait_for_timeout(1200); await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
-        await check_tabs()
+        assert await pg.locator("#tabs").is_hidden()
+        assert await pg.locator("#workspaceLink").get_attribute("href") == "#home"
+        for w in (320,375,390,430,844,1024,1440):
+            await pg.set_viewport_size({"width":w, "height":844})
+            assert await pg.evaluate("""() => [...document.querySelectorAll('.top,#atabs,#atabs button')].every(el=>el.scrollWidth<=el.clientWidth+1 && el.getBoundingClientRect().right<=innerWidth+1)"""), ("staff",w)
+        await pg.set_viewport_size({"width":390,"height":844})
+        await pg.click("#workspaceLink")
+        await pg.wait_for_selector('#workspaceLink[href="#admin"]')
+        await pg.click("#workspaceLink")
+        await pg.wait_for_selector("#atabs")
+        await pg.wait_for_timeout(1200)
+        await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
         # Admin tabs: five tabs, one showing at a time, remembered in the address
         assert await pg.locator("[data-atab]").count() == 5 and await pg.locator(".apane:not([hidden])").count() == 1, "Admin should show one tab at a time"
         print("SYSTEM:", (await pg.inner_text("#sys"))[:260].replace("\n"," | "))
@@ -140,6 +151,22 @@ async def main():
         await pg.evaluate("window.__mockAddClientPortfolio('jake@x.com'); window.__mockAlert('jake@x.com','Plan ready'); window.__mockAlert('owner@example.com','not for jake')")
         await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1500)
         await check_tabs()
+        assert await pg.locator("#tabs a").all_inner_texts() == ["Home","Plan","Learn","Activity","Profile"]
+        assert not await pg.locator("#workspaceLink").count()
+        await pg.goto(B+"#admin")
+        await pg.wait_for_url("**/#home")
+        assert not await pg.locator(".admin").count()
+        await pg.click('#tabs a[href="#profile"]')
+        await pg.wait_for_selector(".profilePage")
+        await check_appearance(".profilePage")
+        await pg.click("#profileTheme")
+        await pg.click("#profileTheme")
+        await pg.click('.profileLinks a[href="#documents"]')
+        await pg.wait_for_selector('#tabs a[href="#profile"][aria-current="page"]')
+        await pg.click('#tabs a[href="#profile"]')
+        await pg.click('.profileLinks a[href="#settings/notifications"]')
+        await pg.wait_for_selector("#notificationPrefs:focus")
+        await pg.click('#tabs a[href="#home"]')
         await check_appearance(".balance")
         if await pg.locator("#ch").count():
             await pg.locator("#compare").uncheck()
