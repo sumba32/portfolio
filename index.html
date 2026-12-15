@@ -1320,7 +1320,7 @@ function welcome() {
 }
 function feeText(f) {
   return f.model === "flat" ? `<p><b class="mono" style="font-size:22px">${usd(f.flat_monthly)}</b> a month, flat, whatever your balance.</p>`
-    : `<p><b class="mono" style="font-size:22px">${f.annual_pct}%</b> a year of your balance${f.cap_annual ? `, never more than <b>${usd(f.cap_annual)}</b> a year` : ""}. On $50,000 that's ${usd(Math.min(50000 * f.annual_pct / 100, f.cap_annual || 1e9))} a year.</p>
+    : `<p><b class="mono" style="font-size:22px">${esc(f.annual_pct)}%</b> a year of your balance${f.cap_annual ? `, never more than <b>${usd(f.cap_annual)}</b> a year` : ""}. On $50,000 that's ${usd(Math.min(50000 * f.annual_pct / 100, f.cap_annual || 1e9))} a year.</p>
        <p class="dim" style="font-size:14px">Charged ${esc(f.schedule)} ${f.timing === "arrears" ? "after each quarter ends" : "at the start of each quarter"}, with an itemized invoice every time. No trading fees, no fees to withdraw.</p>`;
 }
 function signup() {
@@ -1416,7 +1416,7 @@ function quiz(i) {
     <p class="dim" style="font-size:14px">Question ${i + 1} of ${QUIZ.length}</p><div class="prog"><i style="width:${(i + 1) / QUIZ.length * 100}%"></i></div>
     <h1 style="font-size:clamp(24px,5vw,32px)">${esc(Q.q)}</h1>${Q.opts && Q.hint ? `<p class="dim" style="margin-top:-4px">${esc(Q.hint)}</p>` : ""}
     ${Q.opts ? `<div class="opts">${Q.opts.map(([k, t, s]) => `<button class="opt" type="button" data-v="${k}" aria-pressed="${v === k}"><span><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ""}</span></button>`).join("")}</div>`
-      : `<form id="nf"><input id="num" type="number" inputmode="numeric" min="${Q.min}" max="${Q.max}" value="${v ?? ""}" aria-label="${esc(Q.q)}">${Q.hint ? `<p class="note">${esc(Q.hint)}</p>` : ""}
+      : `<form id="nf"><input id="num" type="number" inputmode="numeric" min="${Q.min}" max="${Q.max}" value="${esc(v ?? "")}" aria-label="${esc(Q.q)}">${Q.hint ? `<p class="note">${esc(Q.hint)}</p>` : ""}
          <div style="margin-top:14px"><button class="btn go full" type="submit">Next</button></div></form>`}
     <div class="row" style="margin-top:14px">${i ? `<a class="btn alt" href="#quiz/${i - 1}">Back</a>` : ""}</div>`;
   const next = val => { ME.quiz[Q.k] = val; save(); location.hash = i + 1 < QUIZ.length ? `#quiz/${i + 1}` : "#plan"; };
@@ -1443,7 +1443,7 @@ function ageCheck() {
 function planView() {
   const q = ME.quiz || {};
   if (QUIZ.some(Q => q[Q.k] === undefined)) { location.hash = "#quiz/" + QUIZ.findIndex(Q => q[Q.k] === undefined); return; }
-  const adjust = ME.planAdjust || 0, [m, fin] = finalMix(q, adjust), c = conflicts(q, m), p = nearestPilot(m);
+  const adjust = Number(ME.planAdjust) || 0, [m, fin] = finalMix(q, adjust), c = conflicts(q, m), p = nearestPilot(m);
   $("#view").innerHTML = `<ol class="journey" aria-label="Plan setup"><li class="past"><span aria-hidden="true">✓</span>Questions</li><li aria-current="step"><span aria-hidden="true">2</span>Plan</li><li><span aria-hidden="true">3</span>Agreements</li><li><span aria-hidden="true">4</span>Funding</li><li><span aria-hidden="true">5</span>First check</li></ol>
     <h1>Your plan</h1>
     <p class="lede">${m.toRetire > 0 ? `You're ${m.age}, about ${m.toRetire} years from retiring.` : `You're ${m.age} and retired.`} Here's the mix the bot will run for you, and how it changes over time.</p>
@@ -1519,7 +1519,7 @@ function fund() {
     const m = b.dataset.m;
     const qa = +(ME.quiz || {}).amount >= 100 ? +(ME.quiz || {}).amount : 10000;
     $("#fx").innerHTML = m === "demo" ? `<div class="card"><p>Your practice account starts with <b>${usd(qa)}</b> of practice money${+(ME.quiz || {}).amount >= 100 ? ", the amount from your answers" : ""}.</p><button class="btn go full" id="done">Start the demo</button></div>`
-      : `<div class="card"><label class="f" for="amt">${m === "transfer" ? "About how much is in that account?" : "Amount"}</label><input id="amt" type="number" inputmode="decimal" min="0" value="${(ME.quiz || {}).amount || ""}">
+      : `<div class="card"><label class="f" for="amt">${m === "transfer" ? "About how much is in that account?" : "Amount"}</label><input id="amt" type="number" inputmode="decimal" min="0" value="${esc((ME.quiz || {}).amount || "")}">
          ${m === "transfer" ? `<label class="f" for="frm">From which firm?</label><input id="frm" type="text"><label class="check"><input type="checkbox" id="ss"> It holds individual stocks</label>` : `<label class="check"><input type="checkbox" id="mo"> Repeat every month</label>`}
          <p class="note">${CFG.mode === "live" ? "This connects your bank securely and starts the transfer at the brokerage." : "Practice only: nothing connects to your bank or another firm, and no money moves."}</p>
          <button class="btn go full" id="done" style="margin-top:12px">Continue</button></div>`;
@@ -1804,7 +1804,7 @@ function goals() {
       <p class="dim" style="flex:1;min-width:200px;font-size:15px">Taking ${usd(L.spend || 0)}/month for ${L.years} years, tested against every year of the US market since 1871. Middle outcome: <b class="mono">${usd(L.p50[L.p50.length - 1])}</b> left. ${L.safe_spend ? `Up to <b class="mono">${usd(L.safe_spend)}/month</b> lasted in 9 of 10 futures.` : ""}</p></div>` : `<p class="dim">Shows after the first check.</p>`}</div>
     <div class="card"><h2>Retirement paycheck</h2><p class="dim" style="font-size:14px">A set amount sent to your bank each month, selling the least-taxed shares first. In the test version this is practice money: nothing is sent.</p>
       <label class="check"><input type="checkbox" id="pon" ${pc.on ? "checked" : ""}> Turn on the paycheck</label>
-      <div class="grid2"><div><label class="f" for="pamt">Monthly amount</label><input id="pamt" type="number" inputmode="decimal" min="0" value="${pc.amount || ""}"></div>
+      <div class="grid2"><div><label class="f" for="pamt">Monthly amount</label><input id="pamt" type="number" inputmode="decimal" min="0" value="${esc(pc.amount || "")}"></div>
       <div><label class="f" for="pst">Starting month</label><input id="pst" type="text" placeholder="2040-07" value="${esc(pc.start || "")}"></div></div>
       <p class="note" id="prate" aria-live="polite"></p>
       <label class="check"><input type="checkbox" id="pflex" ${pc.flex || (pc.flex === undefined && !pc.on) ? "checked" : ""}> Flexible paycheck (recommended): once a year it can go up 10% after good years or down 10% after bad ones, never below 80% of what you start with</label>
@@ -1929,7 +1929,7 @@ function settings() {
       ${((ME.quiz || {}).account || "taxable") !== "taxable" ? `<p class="note">Your account is a retirement account (IRA or Roth), so selling doesn't create a tax bill. You can skip this.</p>` : ""}
       <label class="f" for="cap">Yearly limit on taxable profit</label>
       <p class="dim" style="font-size:14px;margin:2px 0 8px">To keep your mix on track, the bot sometimes sells something that has gone up. That profit is taxed. Set a limit and, once the bot has sold that much profit in a calendar year, it stops selling at a profit until January. New deposits fix the mix in the meantime. Leave it at <b>0</b> for no limit. Either way, the bot sells things that are down first and avoids the higher short-term tax.</p>
-      <input id="cap" type="number" inputmode="decimal" min="0" step="100" value="${S.taxCap || 0}" aria-describedby="capx">
+      <input id="cap" type="number" inputmode="decimal" min="0" step="100" value="${esc(S.taxCap || 0)}" aria-describedby="capx">
       <p class="note" id="capx"></p>
       <label class="f" for="keep">Investments never to sell</label>
       <p class="dim" style="font-size:14px;margin:2px 0 8px">Ticker symbols, separated by commas (for example AAPL, MSFT). Only matters if you move in an account that already holds them: the bot leaves these alone.</p>
@@ -3413,7 +3413,7 @@ function siteFooter() {
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
-const ROUTES = {status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, profile, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id), recap: y => recap(y), waitlist, talk, resign, rewards};
+const ROUTES = new Map(Object.entries({status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, profile, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id), recap: y => recap(y), waitlist, talk, resign, rewards}));
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 let ROUTED = null;                                   // the hash the page on screen was drawn for (page-change animation)
 function route() {
@@ -3439,7 +3439,7 @@ function route() {
   $("#who").textContent = ME.profile && ME.profile.name ? `${["Good morning", "Good afternoon", "Good evening"][new Date().getHours() < 12 ? 0 : new Date().getHours() < 18 ? 1 : 2]}, ${ME.profile.name.split(" ")[0]}` : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
-  const shown = Promise.resolve((ROUTES[r] || welcome)(arg)).then(() => {
+  const shown = Promise.resolve((ROUTES.get(r) || welcome)(arg)).then(() => {
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
   document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";

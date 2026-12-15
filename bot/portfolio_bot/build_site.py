@@ -150,11 +150,37 @@ VIEW_CSP = ("default-src 'self'; script-src 'self' {hashes}; style-src 'self' 'u
             "worker-src 'self'; manifest-src 'self'")
 
 
+from html.parser import HTMLParser as _HTMLParser
+
+
+class _ScriptHashes(_HTMLParser):
+    """Hash the literal text of complete inline scripts for the browser policy."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.hashes = []
+        self.body = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "script" and not any(key == "src" for key, _ in attrs):
+            self.body = []
+
+    def handle_data(self, data):
+        if self.body is not None:
+            self.body.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "script" and self.body is not None:
+            digest = _hl.sha256("".join(self.body).encode("utf-8")).digest()
+            self.hashes.append("'sha256-" + _b64.b64encode(digest).decode() + "'")
+            self.body = None
+
+
 def _script_hashes(html):
-    out = []
-    for body in _re.findall(r"<script>(.*?)</script>", html, flags=_re.S):
-        out.append("'sha256-" + _b64.b64encode(_hl.sha256(body.encode("utf-8")).digest()).decode() + "'")
-    return out
+    parser = _ScriptHashes()
+    parser.feed(html)
+    parser.close()
+    return parser.hashes
 
 
 def harden(folder):

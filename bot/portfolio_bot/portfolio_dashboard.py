@@ -119,6 +119,15 @@ def profiles():
     return sorted(f[:-5] for f in os.listdir(d) if f.endswith(".json"))
 
 
+def requested_profile(query):
+    """Only return a canonical local profile, never a path from the request."""
+    requested = (query.get("profile") or [""])[0]
+    for configured in profiles():
+        if configured == requested and re.fullmatch(r"[A-Za-z0-9_-]+", configured):
+            return configured
+    return None
+
+
 def read_csv(path):
     if not os.path.exists(path):
         return []
@@ -380,8 +389,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, json.dumps(data(), default=str))
         if u.path == "/api/plan":
             q = parse_qs(u.query)
-            name = (q.get("profile") or [""])[0]
-            if name not in profiles():
+            name = requested_profile(q)
+            if name is None:
                 return self._send(400, '{"error":"unknown profile"}')
             prof = glide.apply(json.load(open(os.path.join(HERE, "profiles", name + ".json"))))
             pp = os.path.join(ROOT, "logs", "portfolio", name, "plan.json")
@@ -399,8 +408,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, json.dumps(mc(name, targets, managed_value(plan), spend, years, add, guard, income, income_in)))
         if u.path == "/api/taxreport":
             q = parse_qs(u.query)
-            name = (q.get("profile") or [""])[0]
-            if name not in profiles():
+            name = requested_profile(q)
+            if name is None:
                 return self._send(400, '{"error":"unknown profile"}')
             try:
                 yr = int((q.get("year") or [str(date.today().year)])[0])
@@ -417,9 +426,9 @@ class H(BaseHTTPRequestHandler):
             return
         if u.path == "/api/statement":
             q = parse_qs(u.query)
-            name = (q.get("profile") or [""])[0]
+            name = requested_profile(q)
             month = (q.get("month") or [""])[0]
-            if name not in profiles() or not re.fullmatch(r"\d{4}-\d{2}", month):
+            if name is None or not re.fullmatch(r"\d{4}-\d{2}", month):
                 return self._send(400, '{"error":"bad profile or month"}')
             title = {"dad": "Live portfolio", "dad_practice": "Practice portfolio"}.get(name, name.replace("_", " ").title())
             html = X.monthly_statement(os.path.join(ROOT, "logs", "portfolio", name), month, title)
@@ -438,8 +447,8 @@ class H(BaseHTTPRequestHandler):
                               "application/manifest+json")
         if u.path == "/api/withdraw":
             q = parse_qs(u.query)
-            name = (q.get("profile") or [""])[0]
-            if name not in profiles():
+            name = requested_profile(q)
+            if name is None:
                 return self._send(400, '{"error":"unknown profile"}')
             try:
                 amount = max(0.0, min(1e8, float((q.get("amount") or ["0"])[0])))
@@ -480,8 +489,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(403, '{"error":"local only"}')
         u = urlparse(self.path)
         q = parse_qs(u.query)
-        name = (q.get("profile") or [""])[0]
-        if name not in profiles():
+        name = requested_profile(q)
+        if name is None:
             return self._send(400, '{"error":"unknown profile"}')
         path = os.path.join(ROOT, "logs", "portfolio", name, "plan.json")
         if u.path in ("/api/approve", "/api/reject"):
