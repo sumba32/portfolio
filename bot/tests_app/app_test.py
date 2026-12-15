@@ -161,6 +161,8 @@ async def main():
         assert not await pg.locator(".admin").count()
         await pg.click('#tabs a[href="#profile"]')
         await pg.wait_for_selector(".profilePage")
+        assert await pg.evaluate("""() => [...document.querySelectorAll('#tabs a')].every(a =>
+            a.offsetHeight >= 24 && a.offsetWidth >= 24)""")
         await check_appearance(".profilePage")
         await pg.click("#profileTheme")
         await pg.click("#profileTheme")
@@ -381,6 +383,7 @@ async def main():
         assert await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.learn && r.data.learn.read && r.data.learn.read['stocks-bonds'])"), "a finished lesson should be remembered"
         await pg.goto(B+"#learn"); await pg.wait_for_timeout(500)
         assert "1 of 4 badges" in await pg.inner_text("#lbadges"), "the right answer + reading should earn the first badge"
+        assert await pg.locator("a.card.lesson.done").count() == 1 and await pg.locator('a.card.lesson.done[href="#learn/stocks-bonds"]').count() == 1, "the lesson route should mark the read lesson as done"
         # --- rewards (#144): every lesson with its quick check right earns the course reward
         for lid in [l["id"] for l in json.load(open(os.path.join(REPO, "learn.json")))["lessons"]][1:]:
             ans = [l for l in json.load(open(os.path.join(REPO, "learn.json")))["lessons"] if l["id"] == lid][0]["check"]["answer"]
