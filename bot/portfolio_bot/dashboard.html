@@ -288,6 +288,29 @@ body,[data-theme=light] body{background:var(--bg);color:var(--ink);font-family:v
 .tabs button,#themeSwitch,.top .viewbtn,.top .stop,.who button,#periods button{min-height:44px;font-family:var(--head);font-weight:700}
 body :focus-visible{outline:3px solid var(--cy);outline-offset:2px}
 @media(max-width:560px){.summary{padding:18px}.top{align-items:center}.summary .allocation{gap:14px}.top .viewbtn{padding-inline:12px}.summary .amt{font-size:clamp(28px,8vw,40px)}}
+/* type, texture and motion matching the app (Ethan): Bricolage Grotesque for headlines and big numbers (self-hosted,
+   SIL Open Font License), the sea-chart lines behind the page, readable status chips, and cards that rise in on load */
+@font-face{font-family:"Bricolage Grotesque";src:url("../vendor/fonts/bricolage-grotesque-latin.woff2") format("woff2");font-weight:200 800;font-stretch:75% 100%;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Bricolage Grotesque";src:url("../vendor/fonts/bricolage-grotesque-latin-ext.woff2") format("woff2");font-weight:200 800;font-stretch:75% 100%;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{--display:"Bricolage Grotesque",var(--head);--spring:cubic-bezier(.2,.8,.2,1)}
+body{background:url("../sea-chart-dark.svg") right -140px top -90px/1400px auto no-repeat fixed,var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+:root[data-theme=light] body{background:url("../sea-chart-light.svg") right -140px top -90px/1400px auto no-repeat fixed,var(--bg)}
+h1,h2,.brand,.summary .amt,.headline,.tabs button,.viewbtn,.stat b{font-family:var(--display);font-optical-sizing:auto}
+h2{font-weight:760;letter-spacing:-.03em}
+.brand{font-weight:800;font-stretch:92%;letter-spacing:-.05em}
+.summary .amt{font-size:clamp(44px,6.2vw,86px);font-weight:800;font-stretch:88%;letter-spacing:-.035em;line-height:.95;white-space:nowrap;font-variant-numeric:tabular-nums}
+.summary .headline{font-weight:760;letter-spacing:-.02em}
+.stat b{font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.chip,.checked{font-family:var(--head);font-size:12.5px;font-variant-numeric:tabular-nums}
+.chip b{font-weight:750}
+.chip.ok i,.chip.warn i,.chip.bad i{box-shadow:none}
+td,.r{font-variant-numeric:tabular-nums}
+::selection{background:color-mix(in srgb,var(--cy) 26%,transparent)}
+.summary,main .card{animation:rise .7s var(--spring) both}
+main .card:nth-child(2){animation-delay:.06s} main .card:nth-child(3){animation-delay:.12s} main .card:nth-child(4){animation-delay:.18s} main .card:nth-child(n+5){animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+.tabs button,.viewbtn,#themeSwitch{transition:transform .16s var(--spring)} .tabs button:active,.viewbtn:active{transform:scale(.96)}
+@media(max-width:560px){.summary .amt{font-size:clamp(40px,12vw,56px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
