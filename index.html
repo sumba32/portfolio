@@ -929,12 +929,12 @@ body footer.site a{display:inline-flex;align-items:center;min-height:36px}
 </head>
 <body>
 <div id="splash" role="status" aria-label="Loading"><div class="in"><img src="view/icon-192.png?v=1" width="88" height="88" fetchpriority="high" alt=""><b>Ballastline</b><span>Steady, automated long-term investing</span><div class="bar"><i></i></div></div></div>
-<div class="demo" id="demo">Demo: practice money only. Nothing here opens a real account or moves real money.</div>
+<div class="demo" id="demo" role="region" aria-label="Test version notice">Demo: practice money only. Nothing here opens a real account or moves real money.</div>
 <div class="wrap">
-  <div class="top"><a class="brand" href="#" style="text-decoration:none"><img src="view/icon-192.png?v=1" width="44" height="44" alt=""> Ballastline</a><span class="who" id="who"></span><button type="button" class="viewbtn" id="appearance">
+  <header class="top"><a class="brand" href="#" style="text-decoration:none"><img src="view/icon-192.png?v=1" width="44" height="44" alt=""> Ballastline</a><span class="who" id="who"></span><button type="button" class="viewbtn" id="appearance">
       <svg class="day" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
       <svg class="night" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg>
-      <span id="themeText"></span></button></div>
+      <span id="themeText"></span></button></header>
   <main id="view"><p class="dim">Loading…</p></main>
 </div>
 <nav class="tabs" id="tabs" aria-label="Main" hidden></nav>
@@ -996,7 +996,7 @@ $("#appearance").onclick = () => {
 updateAppearance();
 window.addEventListener("resize", () => { if ($("#ch")) repaintChart?.(); });
 
-function problem(e, fallback = "We couldn’t confirm that change. Refresh to check before trying again.") {
+function plainProblem(e, fallback = "We couldn’t confirm that change. Refresh to check before trying again.") {
   const m = String(e?.message || "");
   if (/invalid login credentials/i.test(m)) return "Check your email and password, or reset your password.";
   if (/rate limit|too many requests/i.test(m)) return "Too many attempts. Wait a few minutes and try again.";
@@ -1006,7 +1006,12 @@ function problem(e, fallback = "We couldn’t confirm that change. Refresh to ch
   if (/permission denied|row-level security/i.test(m)) return "Your account can’t do that. Check which account is signed in or contact support.";
   return fallback;
 }
-function toast(t) { const el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
+// Staff need the real reason to fix things; clients get the plain message only.
+function problem(e, fallback) {
+  const out = plainProblem(e, fallback), m = String(e?.message || "").trim();
+  return m && USER && isAdmin() ? `${out} (For staff: ${m.slice(0, 160)})` : out;
+}
+function toast(t) { const el = document.createElement("div"); el.className = "toast"; el.dataset.at = Date.now(); el.setAttribute("role", "status"); el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
 
 /* ======================================================= data: the client's own records */
 // demo: kept in this browser. test/live: kept in the database, each person sees only their own (enforced by the database).
@@ -1615,7 +1620,7 @@ function goalMeter(r) {
 }
 function alertRows(list, n) {
   const L = list.slice(0, n), col = {good: "var(--up)", warn: "var(--amber)", error: "var(--hot)", info: "var(--cy)"};
-  return L.length ? L.map(a => `<div style="padding:9px 0;border-top:1px solid var(--line)"><div class="row" style="gap:8px;align-items:baseline">${a.seen ? "" : `<span aria-label="new" style="width:8px;height:8px;border-radius:50%;background:${col[a.level] || col.info};display:inline-block"></span>`}<b style="font-size:15px">${esc(a.title)}</b>
+  return L.length ? L.map(a => `<div style="padding:9px 0;border-top:1px solid var(--line)"><div class="row" style="gap:8px;align-items:baseline">${a.seen ? "" : `<span role="img" aria-label="new" style="width:8px;height:8px;border-radius:50%;background:${col[a.level] || col.info};display:inline-block"></span>`}<b style="font-size:15px">${esc(a.title)}</b>
       <span class="dim" style="font-size:12.5px;margin-left:auto">${esc(new Date(a.created_at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</span></div>
       ${a.body ? `<div class="dim" style="font-size:13.5px;white-space:pre-line">${esc(a.body.slice(0, 400))}</div>` : ""}</div>`).join("") : `<p class="dim empty">Nothing yet. Trades, plans that need you, and weekly summaries show up here.</p>`;
 }
@@ -1692,13 +1697,13 @@ function ownCard(d) {
   const row = x => { const info = FUND_INFO[x.symbol] || [x.class || x.symbol, ""], now = tot ? +x.value / tot * 100 : 0, cost = +x.value * (FUND_COST[x.class] || 0.04) / 100;
     return `<div class="ownRow" style="padding:12px 0;border-top:1px solid var(--line)">
       <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><i aria-hidden="true" style="width:10px;height:10px;border-radius:50%;background:${COLORS[x.class] || "var(--dim)"};display:inline-block;flex:none;transform:translateY(-1px)"></i>
-        <b>${esc(x.symbol)}</b><span style="flex:1;min-width:160px">${esc(info[0])}</span><b class="mono">${usd(+x.value, 2)}</b></div>
+        <b>${esc(x.symbol)}</b><span style="flex:1;min-width:160px">${esc(info[0])}</span><b class="amt">${usd(+x.value, 2)}</b></div>
       ${info[1] ? `<div class="dim" style="font-size:14px;margin:2px 0 0 20px">${esc(info[1])}</div>` : ""}
       <div class="dim" style="font-size:13px;margin:4px 0 0 20px">${nf.format(+x.shares)} shares at ${usd(+x.price, 2)} · <b style="color:var(--ink)">${now.toFixed(1)}%</b> of your account${t[x.class] != null ? ` (target ${esc(String(t[x.class]))}% for ${esc(x.class)})` : ""} · fund cost about ${usd(cost, 2)} a year</div></div>`; };
   return `<div class="card" id="owncard"><h2>What you own</h2>
     <p class="dim" style="font-size:14px;margin-top:0">Your money is in ${h.length} low-cost fund${h.length === 1 ? "" : "s"}. Each share holds a small slice of everything in that fund.</p>
     ${h.map(row).join("")}
-    ${cash > 0.5 ? `<div style="padding:12px 0;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap"><b style="flex:1">Cash</b><b class="mono">${usd(cash, 2)}</b>
+    ${cash > 0.5 ? `<div style="padding:12px 0;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap"><b style="flex:1">Cash</b><b class="amt">${usd(cash, 2)}</b>
       <div class="dim" style="font-size:13px;width:100%;margin-left:0">${(tot ? cash / tot * 100 : 0).toFixed(1)}% of your account, kept for trades (a small cushion, never more than $1,000)</div></div>` : ""}
     <p class="note" style="margin-bottom:0">${priceNote(pl)} The bot trades back toward your targets when a group drifts too far.</p></div>`;
 }
@@ -1956,7 +1961,7 @@ function billing() {
   $("#view").innerHTML = `<h1>Billing</h1>
     <div class="card"><h2>Your price</h2>${feeText(f)}</div>
     ${est ? `<div class="card"><h2>This quarter so far</h2><div class="amt" style="font-size:34px">${usd(est.fee, 2)}</div><p class="dim" style="font-size:14px">${esc(est.formula)}. Full-quarter estimate: ${usd(est.full_quarter_estimate, 2)}.</p></div>` : ""}
-    <div class="card"><h2>Invoices</h2>${inv.length ? `<table><thead><tr><th>Quarter</th><th>Period</th><th class="r">Fee</th><th></th></tr></thead><tbody>${inv.map(i => `<tr><td class="mono">${esc(i.number)}</td><td class="dim">${esc(i.start)} to ${esc(i.end)}</td><td class="r">${usd(i.fee, 2)}</td><td><span class="tag">${esc(i.status)}</span></td></tr><tr><td></td><td colspan="3" class="dim" style="border-top:0;padding-top:0;font-size:13px">${esc(i.formula)}</td></tr>`).join("")}</tbody></table>`
+    <div class="card"><h2>Invoices</h2>${inv.length ? `<table><thead><tr><th>Quarter</th><th>Period</th><th class="r">Fee</th><th><span class="sr">Download</span></th></tr></thead><tbody>${inv.map(i => `<tr><td class="mono">${esc(i.number)}</td><td class="dim">${esc(i.start)} to ${esc(i.end)}</td><td class="r">${usd(i.fee, 2)}</td><td><span class="tag">${esc(i.status)}</span></td></tr><tr><td></td><td colspan="3" class="dim" style="border-top:0;padding-top:0;font-size:13px">${esc(i.formula)}</td></tr>`).join("")}</tbody></table>`
       : `<p class="dim">Your first invoice comes after your first full quarter.</p>`}
       <p class="note">Every invoice shows the formula, your average account value and the dates, so you can check the math.</p></div>
     <div class="card"><h2>How you pay</h2><div class="opts">
@@ -2993,7 +2998,7 @@ function renderOversight() {
   // profits: every real client, worth now vs. put in
   const P = (ADM.people || []).filter(p => p.role === "client").map(p => [p, portOf(p.id)]).filter(([, pt]) => pt && !pt.id.startsWith("test_")).map(([p, pt]) => [p, profitOf(pt)]).filter(([, g]) => g).sort((a, b) => b[1].pct - a[1].pct);
   const tot = P.reduce((a, [, g]) => ({put: a.put + g.put, eq: a.eq + g.eq}), {put: 0, eq: 0}), totG = tot.put ? {gain: tot.eq - tot.put, pct: (tot.eq - tot.put) / tot.put * 100} : null;
-  set("ovp", P.length ? `${P.length} client(s)${totG ? ", total " + (totG.gain >= 0 ? "+" : "−") + usd(Math.abs(totG.gain)) : ""}` : "no funded clients yet", P.length ? `<div style="overflow-x:auto"><table class="ledger"><thead><tr><th>Client</th><th class="r">Put in</th><th class="r">Worth now</th><th class="r">Profit</th><th>Since</th><th></th></tr></thead><tbody>${P.map(([p, g]) => `<tr><td data-key="Client" style="font-size:13.5px">${esc(p.full_name || p.email)}</td><td data-key="Put in" class="r mono">${usd(g.put)}</td><td data-key="Worth now" class="r mono">${usd(g.eq)}</td><td data-key="Profit" class="r mono" style="white-space:nowrap">${gainTxt(g)}</td><td data-key="Since" class="dim" style="font-size:12.5px;white-space:nowrap">${g.since ? esc(niceDate(g.since)) : ""}</td><td data-key=""><button type="button" class="btn alt" data-hist="${esc(p.id)}" style="min-height:28px;padding:0 9px;font-size:12px">Every move</button></td></tr>`).join("")}</tbody>
+  set("ovp", P.length ? `${P.length} client(s)${totG ? ", total " + (totG.gain >= 0 ? "+" : "−") + usd(Math.abs(totG.gain)) : ""}` : "no funded clients yet", P.length ? `<div tabindex="0" style="overflow-x:auto"><table class="ledger"><thead><tr><th>Client</th><th class="r">Put in</th><th class="r">Worth now</th><th class="r">Profit</th><th>Since</th><th><span class="sr">Open</span></th></tr></thead><tbody>${P.map(([p, g]) => `<tr><td data-key="Client" style="font-size:13.5px">${esc(p.full_name || p.email)}</td><td data-key="Put in" class="r mono">${usd(g.put)}</td><td data-key="Worth now" class="r mono">${usd(g.eq)}</td><td data-key="Profit" class="r mono" style="white-space:nowrap">${gainTxt(g)}</td><td data-key="Since" class="dim" style="font-size:12.5px;white-space:nowrap">${g.since ? esc(niceDate(g.since)) : ""}</td><td data-key=""><button type="button" class="btn alt" data-hist="${esc(p.id)}" style="min-height:28px;padding:0 9px;font-size:12px">Every move</button></td></tr>`).join("")}</tbody>
     ${totG ? `<tfoot><tr><td data-key="Client"><b>All clients</b></td><td data-key="Put in" class="r mono">${usd(tot.put)}</td><td data-key="Worth now" class="r mono">${usd(tot.eq)}</td><td data-key="Profit" class="r mono">${gainTxt(totG)}</td><td data-key="Since"></td><td data-key=""></td></tr></tfoot>` : ""}</table></div>
     <p class="note">Practice money. Profit = worth now minus money put in (after withdrawals). Each started on a different day, so compare percentages with care.</p>` : `<p class="dim">Account totals appear here once clients add practice money.</p>`);
   document.querySelectorAll("[data-hist]").forEach(b => b.onclick = () => { openClient(b.dataset.hist); clientHistory(b.dataset.hist); $("#cdetail").scrollIntoView({behavior: CALM.matches ? "instant" : "smooth"}); });
@@ -3004,7 +3009,7 @@ function renderOversight() {
   const open7 = cdays.filter(d => d < today() && Date.now() - new Date(d + "T12:00") < 8 * 864e5 && !done.has(d)).length;
   set("ovt", ov.missing ? "needs setup" : open7 ? `${open7} day(s) waiting` : "all reviewed", (ov.missing ? ovNeedsSql() : "") + (days.length ? `
     <div class="row"><label class="f" for="ovday" style="margin:0">Day</label><select id="ovday" style="width:auto">${days.slice(0, 30).map(d => `<option value="${d}" ${d === day ? "selected" : ""}>${esc(niceDate(d))}${done.has(d) ? " ✓" : ""}</option>`).join("")}</select></div>
-    <div style="overflow-x:auto;margin-top:10px"><table class="ledger"><thead><tr><th>Who</th><th>Trade</th><th class="r">Amount</th><th>Why</th></tr></thead><tbody>${dayT.map(t => `<tr><td data-key="Who" style="font-size:13.5px">${esc(t.who)}${t.test ? ' <span class="tag">test</span>' : t.demo ? ' <span class="tag">example</span>' : ""}</td><td data-key="Trade"><span class="${t.side === "buy" ? "pos" : "neg"}">${t.side === "buy" ? "Buy" : "Sell"}</span> <span class="mono">${esc(t.symbol)}</span></td><td data-key="Amount" class="r mono">${usd(+t.dollars)}</td><td data-key="Why" class="dim" style="font-size:13px">${esc(t.reason || "")}${+t.est_tax > 0 ? ` · tax ~${usd(+t.est_tax)}` : ""}</td></tr>`).join("")}</tbody></table></div>
+    <div tabindex="0" style="overflow-x:auto;margin-top:10px"><table class="ledger"><thead><tr><th>Who</th><th>Trade</th><th class="r">Amount</th><th>Why</th></tr></thead><tbody>${dayT.map(t => `<tr><td data-key="Who" style="font-size:13.5px">${esc(t.who)}${t.test ? ' <span class="tag">test</span>' : t.demo ? ' <span class="tag">example</span>' : ""}</td><td data-key="Trade"><span class="${t.side === "buy" ? "pos" : "neg"}">${t.side === "buy" ? "Buy" : "Sell"}</span> <span class="mono">${esc(t.symbol)}</span></td><td data-key="Amount" class="r mono">${usd(+t.dollars)}</td><td data-key="Why" class="dim" style="font-size:13px">${esc(t.reason || "")}${+t.est_tax > 0 ? ` · tax ~${usd(+t.est_tax)}` : ""}</td></tr>`).join("")}</tbody></table></div>
     <p class="dim" style="font-size:14px">${dayT.length} trade(s), ${usd(sumD(dayT.filter(t => t.side === "buy")))} bought, ${usd(sumD(dayT.filter(t => t.side === "sell")))} sold.${dayT.length && dayT.every(t => t.test || t.demo) ? " Only the example portfolio or test clients traded this day, so it doesn't need a sign-off." : ""}</p>
     ${rv ? `<p class="pos" style="font-size:14px">Reviewed by ${esc(rv.reviewer_email || "staff")} on ${esc(new Date(rv.reviewed_at).toLocaleString())}.${rv.note ? " Note: " + esc(rv.note) : ""}</p>`
       : ov.missing ? "" : `<label class="f" for="ovnote">Note (optional)</label><input id="ovnote" type="text" maxlength="300" placeholder="Anything unusual?"><button class="btn go" id="ovok" style="${sm};margin-top:8px">Mark ${esc(niceDate(day))} reviewed</button>`}` : `<p class="dim">No trades are waiting for review. Check again after the next trading day.</p>`));
@@ -3037,7 +3042,7 @@ function renderOversight() {
     const {error} = await DB.from("complaints").update({status: "closed", action: act.trim().slice(0, 2000)}).eq("id", +b.dataset.close); toast(error ? problem(error) : "Closed."); await oversightData(); renderOversight(); });
   // emails
   const E = ov.emails || [], bad = E.filter(m => m.ok === false);
-  set("ovm", ov.missing ? "needs setup" : `${E.length} recent${bad.length ? `, ${bad.length} failed` : ""}`, ov.missing ? ovNeedsSql() : E.length ? `<div style="overflow-x:auto"><table class="ledger"><thead><tr><th>When</th><th>To</th><th>Email</th><th></th></tr></thead><tbody>${E.map(m => `<tr><td data-key="When" class="dim" style="white-space:nowrap;font-size:13px">${esc(new Date(m.sent_at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</td><td data-key="To" style="font-size:13px;overflow-wrap:anywhere">${esc(m.to_email || "")}</td><td data-key="Email" style="font-size:13px">${esc(m.subject || m.kind || "")}${m.error ? `<div class="neg" style="font-size:12px">${esc(m.error)}</div>` : ""}</td><td data-key="Status">${m.ok ? '<span class="tag ok">sent</span>' : '<span class="tag" style="color:var(--hot)">failed</span>'}</td></tr>`).join("")}</tbody></table></div>
+  set("ovm", ov.missing ? "needs setup" : `${E.length} recent${bad.length ? `, ${bad.length} failed` : ""}`, ov.missing ? ovNeedsSql() : E.length ? `<div tabindex="0" style="overflow-x:auto"><table class="ledger"><thead><tr><th>When</th><th>To</th><th>Email</th><th><span class="sr">Status</span></th></tr></thead><tbody>${E.map(m => `<tr><td data-key="When" class="dim" style="white-space:nowrap;font-size:13px">${esc(new Date(m.sent_at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</td><td data-key="To" style="font-size:13px;overflow-wrap:anywhere">${esc(m.to_email || "")}</td><td data-key="Email" style="font-size:13px">${esc(m.subject || m.kind || "")}${m.error ? `<div class="neg" style="font-size:12px">${esc(m.error)}</div>` : ""}</td><td data-key="Status">${m.ok ? '<span class="tag ok">sent</span>' : '<span class="tag" style="color:var(--hot)">failed</span>'}</td></tr>`).join("")}</tbody></table></div>
       <p class="note">"535 Username and Password not accepted" means the Gmail app password in GitHub secrets is wrong or expired.</p>` : `<p class="dim">No emails recorded yet. They show here from the next bot run.</p>`);
   // growth
   const cl = (ADM.people || []).filter(p => p.role === "client"), cd = id => ADM.cdata[id] || {};
@@ -3162,7 +3167,7 @@ function portfolioDetail(s) {
   const log = Array.isArray(s.log) ? s.log.slice(-20) : [];
   return `<h3>Their portfolio</h3><div class="grid2">${cell("Value", usd(eq))}${cell("Put in", dep ? usd(dep) : "–")}
       ${cell("Gain", dep ? `<span class="${gain < 0 ? "neg" : "pos"}">${usd(gain)} (${(gain / dep * 100).toFixed(1)}%)</span>` : "–")}${cell("Cash", usd(+pl.cash || 0))}</div>
-    ${h.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Fund</th><th>Type</th><th class="r">Shares</th><th class="r">Value</th><th class="r">Share</th></tr></thead><tbody>${h.map(x => `<tr><td class="mono">${esc(x.symbol)}</td><td class="dim">${esc(x.class || "")}</td>
+    ${h.length ? `<div tabindex="0" style="overflow-x:auto"><table><thead><tr><th>Fund</th><th>Type</th><th class="r">Shares</th><th class="r">Value</th><th class="r">Share</th></tr></thead><tbody>${h.map(x => `<tr><td class="mono">${esc(x.symbol)}</td><td class="dim">${esc(x.class || "")}</td>
       <td class="r">${(+x.shares || 0).toFixed(2)}</td><td class="r">${usd(+x.value || 0)}</td><td class="r">${tot ? ((+x.value || 0) / tot * 100).toFixed(1) + "%" : "–"}</td></tr>`).join("")}</tbody></table></div>
       ${Object.keys(t).length ? `<p class="note">Targets: ${Object.keys(t).map(c => `${esc(c)} ${t[c]}%`).join(" · ")}${s.band ? ` · rebalances past ±${esc(s.band)} pts` : ""}</p>` : ""}` : `<p class="dim">Holdings appear here after the first purchase.</p>`}
     ${(pl.orders || []).length ? `<h3>Latest plan (${esc(pl.date || "")}, ${esc(pl.status || "")})</h3><table><tbody>${pl.orders.map(o => `<tr><td class="mono">${esc(o.side)} ${esc(o.symbol)}</td><td class="r">${usd(+o.dollars || 0)}</td><td class="dim" style="font-size:13px">${esc(o.reason || "")}</td></tr>`).join("")}</tbody></table>` : ""}
@@ -3228,7 +3233,7 @@ async function clientLegal(uid) {
     return `<tr><td style="font-size:13.5px">${esc(t)}</td><td class="dim" style="font-size:12.5px;white-space:nowrap">${when ? esc(new Date(when).toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"})) : "not signed"}</td>
       <td class="mono" style="font-size:12px">${v ? esc(v) : "–"}${sha ? ` <span class="dim" title="${esc(sha)}">${esc(sha.slice(0, 10))}…</span>` : ""}<div style="font-size:12.5px;font-family:inherit">${!when ? "" : !sha ? '<span class="dim">no fingerprint (signed before it was recorded)</span>' : changed ? '<span style="color:var(--amber)">changed since; ask them to sign the new version</span>' : '<span class="pos">matches today\'s text</span>'}</div></td></tr>`; }).join("");
   box.innerHTML = `${hold ? `<p class="msg warn" style="font-size:14px"><b>On legal hold</b> since ${esc(niceDate(hold.placed_at.slice(0, 10)))} (${esc(hold.placed_by_email || "staff")}): ${esc(hold.reason)}<br>Keep everything. The database won't delete this client's account or data until the hold is released.</p>` : ""}
-    <div style="overflow-x:auto"><table><thead><tr><th>Document</th><th>Signed</th><th>Version and check</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div tabindex="0" style="overflow-x:auto"><table><thead><tr><th>Document</th><th>Signed</th><th>Version and check</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${A.signature ? `<p class="dim" style="font-size:13px">Typed name: ${esc(A.signature)}${A.log ? ` · signature log ${esc(A.log)}` : ""}</p>` : ""}
     ${setup ? `<p class="msg warn" style="font-size:13px">Run <b>bot/supabase_records.sql</b> in Supabase to turn on the signature log and legal holds. Until then, signatures shown come from the client's own saved data.</p>` : ""}
     <div class="row" style="margin-top:8px"><button class="btn alt" id="cfile" style="${sm}">Download their complete file</button>
@@ -3345,7 +3350,7 @@ async function clientHistory(uid) {
         : `<p class="dim" style="font-size:14px">Started all in cash. The first trades below are how the bot invested it.</p>`}` : `<p class="dim">Not recorded yet. It's saved from the bot's next run.</p>`}
       <h3>Every move (${ev.length}; ${nT} trades)</h3>
       <div class="row" style="gap:6px">${kinds.map(([k, t]) => `<button type="button" class="btn ${ADM.histFilter === k ? "go" : "alt"}" data-hf="${k}" style="min-height:30px;padding:0 10px;font-size:12.5px">${t}</button>`).join("")}<button type="button" class="btn alt" id="hcsv" style="min-height:30px;padding:0 10px;font-size:12.5px;margin-left:auto">Download</button></div>
-      <div style="max-height:520px;overflow:auto;margin-top:8px">${L.length ? `<table style="width:100%"><tbody>${L.map(([t, k, x, m]) => `<tr><td class="dim" style="white-space:nowrap;font-size:12px;vertical-align:top;padding-right:6px">${esc(String(t || "").slice(2, 10))}</td><td style="font-size:13.5px;overflow-wrap:anywhere">${esc(x)}</td><td class="r mono" style="font-size:12.5px;white-space:nowrap;vertical-align:top">${m == null ? "" : `<span class="${m >= 0 ? "pos" : "neg"}">${m >= 0 ? "+" : "−"}${usd(Math.abs(m))}</span>`}</td></tr>`).join("")}</tbody></table>` : `<p class="dim">No activity for this selection. Try another filter.</p>`}</div>
+      <div tabindex="0" style="max-height:520px;overflow:auto;margin-top:8px">${L.length ? `<table style="width:100%"><tbody>${L.map(([t, k, x, m]) => `<tr><td class="dim" style="white-space:nowrap;font-size:12px;vertical-align:top;padding-right:6px">${esc(String(t || "").slice(2, 10))}</td><td style="font-size:13.5px;overflow-wrap:anywhere">${esc(x)}</td><td class="r mono" style="font-size:12.5px;white-space:nowrap;vertical-align:top">${m == null ? "" : `<span class="${m >= 0 ? "pos" : "neg"}">${m >= 0 ? "+" : "−"}${usd(Math.abs(m))}</span>`}</td></tr>`).join("")}</tbody></table>` : `<p class="dim">No activity for this selection. Try another filter.</p>`}</div>
       <p class="note">Money column: cash into the account is +, cash spent or taken out is −. Trades show the cash side (a buy spends cash).</p>`;
     document.querySelectorAll("[data-hf]").forEach(b => b.onclick = () => { ADM.histFilter = b.dataset.hf; draw(); });
     $("#hcsv").onclick = () => { const rows = [["time", "kind", "what", "cash"]].concat(ev.map(e => [e[0], e[1], e[2], e[3] == null ? "" : e[3].toFixed(2)]));
@@ -3500,6 +3505,7 @@ const ROUTES = new Map(Object.entries({status, welcome, signup, signin, reset, n
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 let ROUTED = null;                                   // the hash the page on screen was drawn for (page-change animation)
 function route() {
+  document.querySelectorAll(".toast").forEach(t => { if (Date.now() - (+t.dataset.at || 0) > 1500) t.remove(); });   // old messages don't follow you to the next page
   if (sessionBlocked || ending) return;
   ROUTED = location.hash;
   let h = location.hash.slice(1); if (/access_token|error_description|type=/.test(h)) h = "";

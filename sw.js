@@ -4,7 +4,7 @@ const scope = self.registration.scope;
 self.addEventListener("install", e => e.waitUntil(self.skipWaiting()));
 self.addEventListener("activate", e => e.waitUntil((async () => {
   const keys = await caches.keys();
-  await Promise.all(keys.filter(k => k !== C && (k.startsWith(scope + "static-") || /^pf-v\d+$/.test(k))).map(k => caches.delete(k)));
+  await Promise.all(keys.filter(k => k !== C && (k.startsWith(scope + "static-") || /^pf-v64\d+$/.test(k))).map(k => caches.delete(k)));
   await self.clients.claim();
 })()));
 self.addEventListener("fetch", e => {

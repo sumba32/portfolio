@@ -106,6 +106,7 @@ async def main():
         # Admin tabs: five tabs, one showing at a time, remembered in the address
         assert await pg.locator("[data-atab]").count() == 5 and await pg.locator(".apane:not([hidden])").count() == 1, "Admin should show one tab at a time"
         print("SYSTEM:", (await pg.inner_text("#sys"))[:260].replace("\n"," | "))
+        assert await pg.evaluate("problem({message: 'policy xyz blocked'}).includes('For staff: policy xyz blocked')"), "staff should see the real reason an action failed"
         await at("tools"); assert pg.url.endswith("#admin/tools"), "the address should keep the tab"
         await pg.fill("#nt","Markets closed Thursday for the holiday."); await pg.check("#na"); await pg.select_option("#nl","warn"); await pg.click("#ns"); await pg.wait_for_timeout(500)
         await pg.select_option("#smode","invite"); await pg.click("#ssave"); await pg.wait_for_timeout(500)
