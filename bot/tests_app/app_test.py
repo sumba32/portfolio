@@ -386,14 +386,45 @@ async def main():
         assert pg.url.endswith("#learn/rebalancing"), "Next lesson should open the second lesson"
         assert await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.learn && r.data.learn.read && r.data.learn.read['stocks-bonds'])"), "a finished lesson should be remembered"
         await pg.goto(B+"#learn"); await pg.wait_for_timeout(500)
-        assert "1 of 4 read" in await pg.inner_text("main")
+        assert "1 of 4 badges" in await pg.inner_text("#lbadges"), "the right answer + reading should earn the first badge"
         assert await pg.locator("a.card.lesson.done").count() == 1 and await pg.locator('a.card.lesson.done[href="#learn/stocks-bonds"]').count() == 1, "the lesson route should mark the read lesson as done"
+        # --- rewards (#144): every lesson with its quick check right earns the course reward
+        for lid in [l["id"] for l in json.load(open(os.path.join(REPO, "learn.json")))["lessons"]][1:]:
+            ans = [l for l in json.load(open(os.path.join(REPO, "learn.json")))["lessons"] if l["id"] == lid][0]["check"]["answer"]
+            await pg.goto(B+"#learn/"+lid); await pg.wait_for_timeout(400)
+            await pg.click(f'#lcheck [data-k="{ans}"]'); await pg.wait_for_timeout(120); await pg.click("#ldone"); await pg.wait_for_timeout(400)
+        await pg.goto(B+"#learn"); await pg.wait_for_timeout(500)
+        lb = await pg.inner_text("#lbadges"); print("BADGES:", lb.replace("\n", " | ")[:200])
+        assert "Investing basics: done" in lb and "3 fee-free months" in lb, "finishing every lesson should earn the course reward"
+        await pg.screenshot(path=os.path.join(HERE, "phone_badges.png"), full_page=True)
+        await pg.goto(B+"#rewards"); await pg.wait_for_timeout(700)
+        rw = await pg.inner_text("#rwbox"); print("REWARDS:", rw.replace("\n", " | ")[:220])
+        assert "3" in rw and "From the Learn lessons: 3" in rw, "the rewards page should count the lesson months"
+        jake_link = await pg.input_value("#rwlink"); jake_code = jake_link.split("ref=")[1]
+        assert len(jake_code) == 8, "there should be an invite link with a code"
+        await pg.screenshot(path=os.path.join(HERE, "phone_rewards.png"), full_page=True)
         await pg.goto(B+"#settings"); await pg.wait_for_timeout(400)
         async with pg.expect_download() as dl: await pg.click("#exp")
         mine = json.load(open(await (await dl.value).path())); assert mine.get("agreed", {}).get("docs"), "Download my data should be a real file with what they signed"
         await pg.click("#out1"); await pg.wait_for_timeout(600)
         await pg.goto(B+"#learn/taxes"); await pg.wait_for_timeout(600)
         assert "The one-year line" in await pg.inner_text("main"), "lessons should open without signing in"
+        # --- invite link: the friend sees who pays whom, signs up, and the invite is recorded once
+        await pg.goto(B.split("#")[0].split("?")[0] + "?ref=" + jake_code + "#signup"); await pg.wait_for_timeout(700)
+        assert "?ref=" not in pg.url, "the invite code should be tidied out of the address bar"
+        note = await pg.inner_text("#refnote"); assert "A friend invited you" in note and "not someone we hire" in note, "the friend should see the invite and that the inviter is rewarded"
+        await pg.evaluate("() => { const S = window.__mockDB(); S.app_settings.find(r => r.key === 'signup_mode').value = 'open'; localStorage.setItem('MOCKDB', JSON.stringify(S)); }")
+        await pg.fill("#nm","Lee Friend"); await pg.fill("#em","lee@x.com"); await pg.fill("#st","Ohio"); await pg.fill("#pw","friendpass2026!")
+        await pg.click("#go"); await pg.wait_for_timeout(1200)
+        refs = await pg.evaluate("window.__mockDB().referrals || []")
+        assert len(refs) == 1, f"joining with an invite should be recorded once, got {refs}"
+        assert await pg.evaluate("localStorage.getItem('pf_ref')") is None, "the code should be cleared once used"
+        await pg.evaluate("""() => { const S = window.__mockDB(), u = S.users.find(x => x.email === 'lee@x.com'), r = S.client_data.find(x => x.user_id === u.id);
+          r.data = Object.assign({}, r.data, {agreed: {date: '2026-12-15'}, funded: {amount: 1000}}); localStorage.setItem('MOCKDB', JSON.stringify(S)); }""")
+        await pg.goto(B+"#rewards"); await pg.reload(); await pg.wait_for_timeout(900)
+        fr = await pg.inner_text("main"); print("FRIEND REWARDS:", fr.replace("\n", " | ")[:200])
+        assert "Jake's invite: 6" in fr, "the friend should get their 6 months once set up"
+        await pg.evaluate("() => { const S = window.__mockDB(); S.session = null; localStorage.setItem('MOCKDB', JSON.stringify(S)); }"); await pg.reload(); await pg.wait_for_timeout(500)
         # --- waitlist (#49): signed out, a bad email is refused, a good one is saved once, a second try still says thanks
         await pg.goto(B+"#waitlist"); await pg.wait_for_timeout(500)
         await pg.fill("#wle", "not-an-email"); await pg.check("#wlok"); await pg.click("#wlf button[type=submit]"); await pg.wait_for_timeout(300)
