@@ -135,8 +135,11 @@ nav.tabs svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1
   .admin [data-pane=clients] .asplit>.card:first-child{position:sticky;top:76px;max-height:calc(100dvh - 96px);overflow:auto}}
 @media(min-width:1000px){body:has(#tabs:not([hidden])) .wrap:has(.admin){max-width:1240px}}
 .viewas{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:0 16px 40px}
-.viewas-bar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 4px;margin:0 -16px 14px;padding-left:16px;padding-right:16px;background:var(--amber);color:#fff;font-size:14px}
-.viewas-bar span{flex:1;min-width:180px}
+.viewas-bar{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:14px;margin-bottom:16px;background:#ffdf92;color:#322407;border:1px solid #ad751a;border-radius:16px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.viewas-bar span{grid-column:1;font-size:13px;color:inherit}
+.viewas-bar #vaclose{grid-area:1/2/3/3;min-height:44px!important;background:#322407;color:#fff4d8;border-color:#322407}
+.viewas-bar #vaclose:focus-visible{outline:3px solid #322407;outline-offset:3px}
+@media(max-height:440px){.viewas-bar{position:static}}
 .viewas-body{max-width:720px;margin:0 auto;pointer-events:none;user-select:text}
 @media(prefers-reduced-motion:reduce){.admin details.card>summary::after{transition:none}}
 @media(max-width:520px){.admin .atabs button{padding:0 9px;font-size:13.5px;gap:5px;min-height:40px}.admin .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}.admin .grid2 .k{padding:11px 12px;min-width:0}.admin .grid2 .k b{font-size:16px;overflow-wrap:anywhere}}
@@ -3011,7 +3014,7 @@ function viewAs(uid) {
   finally { ME = keep.ME; LIVE = keep.LIVE; ALERTS = keep.ALERTS; VIEW_AS = null; stage.remove(); real.id = "view"; }
   html = html.replace(/\sid="/g, ' data-vid="');   // nothing in the copy can be found and filled in by other code
   const box = document.createElement("div"); box.className = "viewas"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "What this client sees");
-  box.innerHTML = `<div class="viewas-bar"><b>Viewing as ${esc(p.full_name || p.email || "client")}</b><span>Read-only. Nothing here can be clicked or changed.</span><button class="btn alt" id="vaclose" style="min-height:34px;padding:0 14px;font-size:13px">Close</button></div><div class="viewas-body" inert>${html}</div>`;
+  box.innerHTML = `<div class="viewas-bar"><b>Viewing as ${esc(p.full_name || p.email || "client")}</b><span>Read-only preview. Changes are disabled.</span><button class="btn alt" id="vaclose" style="min-height:34px;padding:0 14px;font-size:13px">Close</button></div><div class="viewas-body" inert>${html}</div>`;
   document.body.appendChild(box); $("#vaclose").focus();
   const close = () => { box.remove(); document.removeEventListener("keydown", onKey); }, onKey = e => { if (e.key === "Escape") close(); };
   $("#vaclose").onclick = close; document.addEventListener("keydown", onKey);
