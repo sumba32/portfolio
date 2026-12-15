@@ -444,6 +444,29 @@ nav.tabs{backdrop-filter:none}
 nav.tabs a:focus-visible{outline-offset:-3px}
 @media(min-width:1000px){nav.tabs a:focus-visible{outline-color:white}}
 @media(prefers-reduced-motion:reduce){body :is(.btn,.opt,#appearance,.sample>a){transform:none!important}}
+/* Welcome */
+.practiceTag{display:inline-flex;align-items:center;gap:8px;border-radius:40px;padding:7px 12px;background:var(--panel);color:var(--cy);font-size:13px;font-weight:750}
+.practiceTag::before{content:"";background:currentColor;width:8px;height:8px;border-radius:50%}
+.intro h1{max-width:15ch}
+.intro h1 span{white-space:nowrap}
+.intro .go::after,.invitation .go::after{content:" →";margin-left:6px}
+.intro .sample{position:relative;justify-self:center;width:min(100%,364px);padding:46px 20px 28px;border:7px solid #102f31;border-radius:40px;outline:1px solid #74938a;box-shadow:0 15px 28px #12392c16}
+.intro .sample::before,.intro .sample::after{content:"";position:absolute;left:50%;transform:translateX(-50%);background:#102f31;width:27%;height:15px;top:10px;border-radius:24px}
+.intro .sample::after{top:auto;bottom:9px;height:4px;background:var(--line2)}
+.intro .sample .mixBox{gap:12px}
+.intro .sample .mixList>div{font-size:14px}
+.intro .sample .amt{font-size:clamp(30px,8vw,38px)}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:28px 0;color:var(--dim);font-size:15px}
+.facts div{padding:4px 8px}
+.facts div+div{border-left:1px solid var(--line2)}
+.facts b{display:block;font-size:clamp(28px,4vw,42px);color:var(--cy);line-height:1.15}
+.stepsTitle,.welcomeQuestions h2{font-size:clamp(24px,3vw,34px);margin:6px 0 14px}
+#view:has(>.intro)>.welcomeQuestions.card{grid-column:1/-1;padding:24px}
+.invitation{background:#084b40;color:white;padding:clamp(24px,4vw,44px);display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-radius:20px}
+.invitation h2{font-size:clamp(23px,3vw,32px);margin:0;color:white}
+.invitation a.btn.go{background:#ffc94a;color:#12352b;box-shadow:0 3px #cb9222}
+@media(max-width:999px){.intro>div:first-child::after{background-size:contain}.facts{margin-block:36px}.intro .sample{margin-inline:auto}}
+@media(max-width:420px){.facts{font-size:13px}.intro .sample{padding-inline:14px}.intro .sample .mixList>div{font-size:12px;gap:4px}.intro .sample .mixWheel{width:29%}.intro .sample .mixWheel b{font-size:11px}}
 </style>
 </head>
 <body>
@@ -701,11 +724,11 @@ function welcome() {
   $("#view").innerHTML = `
     <section class="intro">
       <div>
-        <div class="kicker">Plan for retirement</div>
-        <h1>When do you want<br><span>to retire?</span></h1>
-        <p class="lede">See what a mix of stocks and bonds could look like for your retirement date. Try it with practice money.</p>
+        <div class="practiceTag">Practice money, real prices</div>
+        <h1>When do you want <span>to retire?</span></h1>
+        <p class="lede">Choose a retirement date. See how your savings could be split between stocks and bonds.</p>
         <div class="row"><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">See my plan</a><a class="btn alt" href="#signin">Sign in</a></div>
-        ${DB ? `<p class="note">Answer ${QUIZ.length} questions and see your plan first. No account needed.</p>` : ""}
+        ${DB ? `<p class="note">Practice money only. No account needed.</p>` : ""}
       </div>
       <aside class="sample">
         <div class="kicker">Practice portfolio</div>
@@ -715,15 +738,24 @@ function welcome() {
         `<h2>Explore an example plan</h2><p class="dim">An illustrative mix of stocks and bonds, using practice money.</p>${targetMix({"US stocks":40,"World stocks":20,"Bonds":40})}<a href="view/">Explore the portfolio</a>`}
       </aside>
     </section>
-    <div class="card"><h2>How it works</h2>
+    <div class="facts">
+      <div><b>${QUIZ.length}</b>Questions</div><div><b>3</b>Investment groups</div><div><b>2</b>Trading modes</div>
+    </div>
+    <div class="card"><div class="kicker">How it works</div><h2 class="stepsTitle">From questions to a plan</h2>
       <div class="grid2" style="margin-top:10px">
-        <div class="k"><span>Step 1</span><b style="font:600 16px var(--head)">Answer ${QUIZ.length} questions</b><span>Tell us when you want to retire and how comfortable you are with market swings.</span></div>
-        <div class="k"><span>Step 2</span><b style="font:600 16px var(--head)">See your investment mix</b><span>See how much of your plan goes into US stocks, international stocks and bonds.</span></div>
-        <div class="k"><span>Step 3</span><b style="font:600 16px var(--head)">Choose how trades happen</b><span>Review trades yourself or let the app adjust your practice portfolio on weekdays.</span></div>
+        <div class="k"><span>Step 1</span><b style="font:600 16px var(--head)">Answer ${QUIZ.length} questions</b><span>Tell us your timeline and how you feel about market swings.</span></div>
+        <div class="k"><span>Step 2</span><b style="font:600 16px var(--head)">See your investment mix</b><span>Compare US stocks, international stocks and bonds.</span></div>
+        <div class="k"><span>Step 3</span><b style="font:600 16px var(--head)">Choose how trades happen</b><span>Review each change or let the app adjust your practice mix.</span></div>
       </div></div>
     <div class="card"><h2>What it costs</h2>${feeText(f)}<p class="note">The index funds also charge about 0.03% to 0.05% a year.</p></div>
     <div class="card"><h2>Good to know</h2>
-      <p class="dim" style="font-size:14px">Investing involves risk, including losing money. Past results don't guarantee future ones. Your money is held at an independent brokerage in your own name, not by us. ${esc(CFG.states)}.</p></div>`;
+      <p class="dim" style="font-size:14px">Investing involves risk, including losing money. Past results don't guarantee future ones. Your money is held at an independent brokerage in your own name, not by us. ${esc(CFG.states)}.</p></div>
+    <section class="faq card welcomeQuestions"><h2>Common questions</h2>
+      <details><summary>Do I need an account to start?</summary><p>${DB ? "You can see your plan first. Create an account to save it." : "Start with a practice profile on this device."}</p></details>
+      <details><summary>Will I be investing real money?</summary><p>No. The test version uses practice money. No real account is opened and no money moves.</p></details>
+      <details><summary>Can I review trades first?</summary><p>Yes. Choose “Ask me first” to review proposed changes before they happen.</p></details>
+    </section>
+    <section class="invitation"><h2>What could your mix look like?</h2><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Get started</a></section>`;
 }
 function feeText(f) {
   return f.model === "flat" ? `<p><b class="mono" style="font-size:22px">${usd(f.flat_monthly)}</b> a month, flat, whatever your balance.</p>`
