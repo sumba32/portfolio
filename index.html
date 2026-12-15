@@ -28,6 +28,9 @@
 <meta name="apple-mobile-web-app-title" content="Ballastline">
 <meta name="theme-color" content="#05090E">
 <script>
+// Never run inside another site's frame (stops "clickjacking": a hidden copy of the app under a fake page).
+// GitHub Pages can't send the header that normally does this, so the app checks for itself.
+if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} }
 (() => {
   let choice;
   try { choice = localStorage.getItem("ballastline.theme"); } catch {}

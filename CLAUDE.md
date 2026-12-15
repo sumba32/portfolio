@@ -56,6 +56,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `docs/PLAYBOOK.md`, `docs/ETHAN_SETUP.md` | The owners' plain-words team playbook and Ethan's setup guide. Keep them true when the process changes. |
 | `DECISIONS.md`, `SECURITY.md` | Owners' decisions (don't undo without asking); how to report a security problem. |
 | `.github/workflows/token-check.yml` | Daily: warns the owners (phone ping + one `owner-action` issue) 14 and 3 days before a token expires, then daily (#62). `PORTFOLIO_GH_TOKEN`'s date comes from GitHub; for the wake token and the Claude key, set repository variables `WAKE_TOKEN_EXPIRES` / `CLAUDE_TOKEN_EXPIRES` (YYYY-MM-DD). |
+| `.github/workflows/codeql.yml`, `bot/security_check.sql`, `docs/SECURITY_CHECKLIST.md` | Security: GitHub code scanning on every pull request and weekly; a read-only database self-check the owners run monthly; the settings only owners can turn on. The site build (`build_site.harden`) swaps `'unsafe-inline'` in the app's script rule for fingerprints of its own inline scripts and adds a policy to `view/`, and the app test runs again on that built site. **Never add inline `onclick=` handlers or `eval`: they're blocked on the live site.** |
 | `.github/workflows/keep-current.yml` | Brings waiting pull requests up to date with `main` so they're retested. |
 
 ## Key facts
