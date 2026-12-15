@@ -445,7 +445,9 @@ async def main():
         assert len(refs) == 1, f"joining with an invite should be recorded once, got {refs}"
         assert await pg.evaluate("localStorage.getItem('pf_ref')") is None, "the code should be cleared once used"
         await pg.evaluate("""() => { const S = window.__mockDB(), u = S.users.find(x => x.email === 'lee@x.com'), r = S.client_data.find(x => x.user_id === u.id);
-          r.data = Object.assign({}, r.data, {agreed: {date: '2026-12-15'}, funded: {amount: 1000}}); localStorage.setItem('MOCKDB', JSON.stringify(S)); }""")
+          // Give this test client a plan too, so they have finished onboarding and can open Settings.
+          const plan = S.client_data.find(row => row.data && row.data.plan).data.plan;
+          r.data = Object.assign({}, r.data, {plan, agreed: {date: '2026-12-15'}, funded: {amount: 1000}}); localStorage.setItem('MOCKDB', JSON.stringify(S)); }""")
         await pg.goto(B+"#rewards"); await pg.reload(); await pg.wait_for_timeout(900)
         fr = await pg.inner_text("main"); print("FRIEND REWARDS:", fr.replace("\n", " | ")[:200])
         assert "Jake's invite: 6" in fr, "the friend should get their 6 months once set up"
