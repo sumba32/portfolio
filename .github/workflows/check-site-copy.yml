@@ -9,14 +9,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stage: [4,5]
+        stage: [0,1,2,3,4,5]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-          ref: ${{ fromJSON('["ec90a5207ff8f6b2438b698c2f244022bbf77c34","c6542a7114b8b1c9f1570ba3e6f0163dba666439","da8dc40538b85315f9026a156957f5e28bfb6255","f3a84a5b5055ec0585646bf464c552c7c3a1775c","f090ad978f5efa0b21b59577003845f281b0ee96","34f22e3fbd3679b1a8bc4a15851dcb5284cefcee"]')[matrix.stage] }}
+          ref: ${{ fromJSON('["5503e36d15a057fba43cb76813c032053b97b837","a8b69ef4e9f25598059a0db5372ba391ea2c89a9","b70e93438a382c1736b7f8c82b94d6b5e53d81fb","ecf8e38e7186b17862e99762d2404884ccbfdeca","c8c00f7d84afb1d4730767ccde915eaa85da95d7","72fca554299c09487a1cccf450d4aaedd0c7bfd7"]')[matrix.stage] }}
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -34,7 +34,16 @@ jobs:
                       from PIL import Image
                       import io,base64
                       await pg.wait_for_timeout(500)
-                      for w in (390,1440):
+                      if name in ("signup","signin"):
+                          for width,height in ((320,345),(375,380),(390,460),(430,500)):
+                              await pg.set_viewport_size({"width":width,"height":height})
+                              for field in await pg.locator('#f input').all():
+                                  await field.focus()
+                                  await field.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+                                  assert await field.evaluate("el=>el.getBoundingClientRect().top>=0&&el.getBoundingClientRect().bottom<=innerHeight&&parseFloat(getComputedStyle(el).fontSize)>=16")
+                              await pg.evaluate("document.activeElement.blur()")
+                              print("FORM",name,width,height,"OK")
+                      for w in (320,375,390,430,1440):
                           await pg.set_viewport_size({"width":w,"height":844 if w==390 else 960})
                           for mode in ("light","dark"):
                               if await pg.evaluate("document.documentElement.dataset.theme")!=mode:
@@ -45,7 +54,7 @@ jobs:
                               print("LAYOUT",name,w,mode,await pg.evaluate("""() => [document.documentElement.scrollWidth-innerWidth,...[...document.querySelectorAll('.intro,.sample,.card,.balance,.summary,.accessIntro,.journey,.facts')].filter(e=>e.scrollWidth>e.clientWidth+2 || e.getBoundingClientRect().right>innerWidth+1).map(e=>e.className)]"""))
                               path=f"preview-{name}-{w}-{mode}.png"
                               await pg.screenshot(path=path,full_page=True,animations="disabled",mask=[pg.locator('#who')] if name=="home" else [],mask_color="#708379")
-                              if (w,mode) in [(390,"dark"),(1440,"light")]:
+                              if (w,mode) in [(390,"dark"),(1440,"light"),(375,"light")]:
                                   im=Image.open(path).convert("RGB")
                                   im=im.crop((0,0,w,min(im.height,1060)))
                                   im.thumbnail((690,620)); out=io.BytesIO(); im.save(out,"JPEG",quality=65)
