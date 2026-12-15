@@ -99,6 +99,11 @@ Three AIs can work at the same time: **Sam's Claude Code**, **Ethan's Claude Cod
 share a branch, so one can't break another's work in progress. Everything meets only in a pull request, where the
 automatic checks and a review happen before anything reaches `main`.
 
+**Who am I talking to?** If the person says they're Ethan (or "the partner"), you are Ethan's Claude Code: use
+`claude-partner/<task>` branches and the `claude-partner` label, and his own projects are the open issues titled
+"Ethan's project: …" (suggest the most important one and wait for his OK). If it's Sam, you are Sam's Claude Code
+(`claude-sam/<task>`). If you can't tell, ask once. Nobody needs to paste a special starting message.
+
 Who does what by default (anyone can do anything, but this avoids collisions):
 | Who | Main job | Branch names |
 |---|---|---|
