@@ -1509,9 +1509,9 @@ async function oversightData() {
     DB.from("complaints").select("id, received_on, client, from_text, summary, action, status, closed_on, created_at").order("id", {ascending: false}).limit(300),
     DB.from("email_log").select("id, sent_at, client, to_email, kind, subject, ok, error").order("id", {ascending: false}).limit(80),
     DB.rpc("access_review")]);
-  ADM.ov = {missing: !!(RV.error || CP.error || EM.error), reviews: RV.data || [], complaints: CP.data || [], emails: EM.data || [], access: AC && !AC.error ? (AC.data || []) : null};
+  ADM.ov = {missing: !!(RV.error || CP.error || EM.error), why: [RV, CP, EM, AC].map(r => r && r.error && r.error.message).filter(Boolean)[0] || "", reviews: RV.data || [], complaints: CP.data || [], emails: EM.data || [], access: AC && !AC.error ? (AC.data || []) : null};
 }
-const ovNeedsSql = () => `<p class="msg warn">Run <b>bot/supabase_oversight.sql</b> in Supabase (SQL Editor) to turn this on.</p>`;
+const ovNeedsSql = () => `<p class="msg warn">Run <b>bot/supabase_oversight.sql</b> in Supabase (SQL Editor) to turn this on.${ADM.ov && ADM.ov.why ? `<br><span class="dim" style="font-size:12.5px">Database said: ${esc(ADM.ov.why)}</span>` : ""}</p>`;
 const personName = id => { const p = (ADM.people || []).find(x => x.id === id); return p ? (p.full_name || p.email) : null; };
 const portName = p => personName(p.client) || (p.is_demo ? "Example portfolio" : p.label || p.id);
 function allTrades() {
@@ -1620,7 +1620,9 @@ function renderOversight() {
   set("ovk", "recurring", `<table><tbody>${cal.map(([w, t, n]) => `<tr><td style="white-space:nowrap;font-size:13.5px"><b>${w}</b></td><td style="font-size:13.5px">${t}</td><td class="dim" style="white-space:nowrap;font-size:13px">${n}</td></tr>`).join("")}</tbody></table>`);
 }
 async function exportRecords() {
-  const from = $("#xfrom").value || "1970-01-01", to = $("#xto").value || today(), inR = t => { const d = String(t || "").slice(0, 10); return d >= from && d <= to; };
+  const from = $("#xfrom").value || "1970-01-01", to = $("#xto").value || today();
+  // the database dates things in UTC, a few hours ahead of California, so the last day runs one day long to catch evening records
+  const toUtc = new Date(new Date(to + "T12:00Z").getTime() + 864e5).toISOString().slice(0, 10), inR = t => { const d = String(t || "").slice(0, 10); return d >= from && d <= toUtc; };
   $("#xgo").disabled = true;
   const [AU, RQ, EM, CM] = await Promise.all([DB.from("audit").select("at, actor_email, action, target, detail").order("id", {ascending: false}).limit(10000),
     DB.from("requests").select("id, user_id, kind, amount, note, status, created_at").order("id", {ascending: false}).limit(5000),

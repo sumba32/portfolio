@@ -95,3 +95,15 @@ language sql stable security definer set search_path = public, auth as $$
 $$;
 revoke all on function public.access_review() from public, anon;
 grant execute on function public.access_review() to authenticated;
+
+-- ---------------------------------------------------------------- permissions (this project doesn't give new tables to signed-in users automatically)
+-- Row-level security above still decides WHICH rows; these grants only allow the kind of access.
+grant select, insert on public.reviews to authenticated;
+grant select, insert, update on public.complaints to authenticated;
+grant select on public.email_log to authenticated;
+grant usage, select on sequence public.reviews_id_seq, public.complaints_id_seq to authenticated;
+-- the bot (secret key) writes the email log
+grant all on public.reviews, public.complaints, public.email_log to service_role;
+grant usage, select on sequence public.reviews_id_seq, public.complaints_id_seq, public.email_log_id_seq to service_role;
+-- nobody signed out can touch any of it
+revoke all on public.reviews, public.complaints, public.email_log from anon;
