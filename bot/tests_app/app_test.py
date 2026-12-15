@@ -311,6 +311,8 @@ async def main():
         ms = await pg.inner_text("main"); assert "Milestones" in ms and "You started" in ms and "Next" in ms, "Plan should list milestones, done and next"
         await pg.screenshot(path=os.path.join(HERE, "phone_milestones.png"), full_page=True)
         # --- flexible retirement paycheck: guidance on the amount, saved with the flexible choice
+        assert await pg.locator(".historyMix .lowPoint").count() == 3
+        assert "$100" in await pg.inner_text(".historyMix")
         print("PAYCHECK CARD:", await pg.locator("#pamt").count())
         if await pg.locator("#pamt").count():
             assert await pg.is_checked("#pflex"), "flexible should be the default for a new paycheck"
