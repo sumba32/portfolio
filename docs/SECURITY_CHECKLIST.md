@@ -8,8 +8,10 @@ Monday of each month.
 - **Every connection is encrypted** (HTTPS/TLS 1.2 or 1.3) between phones, the website, the database and the bot.
   Supabase also encrypts the stored data on disk.
 - **Each client can only see their own data**, enforced by the database itself (row-level security), not by the app.
-- **Staff powers need a two-step code**, staff are signed out after 30 idle minutes, clients after 2 hours, and
-  every staff action is logged.
+- **Staff powers need a two-step code**, and every staff action is logged. Everyone is signed out after 2 idle hours.
+  After 30 idle minutes, Admin asks staff for the 2-step code again before it opens (decided Dec 15, 2026; staff
+  used to be signed out at 30 minutes). That 30-minute lock is enforced by the app: the database still accepts the
+  staff session until it signs out. Making the database require a recent code too is an owner SQL change (see DECISIONS.md).
 - **Scripts are locked down on the live site:** the site only runs our own scripts (checked by fingerprint). An
   injected script is refused by the browser. This is tested on every pull request.
 - **The app refuses to run inside another site's frame** (stops "clickjacking").

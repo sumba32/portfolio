@@ -5,6 +5,7 @@ its own (format: date, decision, why, who decided). Changing one of these needs 
 
 | Date | Decision | Why | Decided by |
 |---|---|---|---|
+| 2026-12-15 | Everyone is signed out after 2 idle hours; after 30 idle minutes, Admin asks staff for the 2-step code again (instead of signing staff out) | Staff were signed out every 30 minutes, e.g. while waiting for an update to go live. The lock is in the app; a database-side check (is_admin() requiring a recent code) is a possible owner SQL change | Ethan (Sam to review) |
 | 2026-12-13 | Changes merge by themselves when tests pass; the owner check (PR #4) turns on before real money | Fast while it's practice money; a person's OK once clients' money is real | Sam |
 | 2026-12-13 | Supabase's scheduler starts the bot runs | GitHub's own timer never fired on this repository | Sam |
 | 2026-12-13 | Client accounts keep 1% as cash (at most $1,000) | A flat $1,000 left small accounts uninvested | Sam |

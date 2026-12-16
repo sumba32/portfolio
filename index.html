@@ -1282,7 +1282,28 @@ function weakPassword(pw, email, name) {
   return "";
 }
 // Share only the activity time across tabs. A page refresh is not activity.
-const IDLE_KEY = "ballastline.activity.v1";
+// Idle rules (Ethan, Dec 15, 2026; docs/SECURITY_CHECKLIST.md): everyone is signed out after 2 idle hours. Staff stay
+// signed in like clients, but after 30 idle minutes Admin asks for the 2-step code again before it opens (staff were
+// being signed out every 30 minutes, e.g. while waiting for an update). The lock is kept on this device, so a refresh
+// doesn't skip it. It is enforced by the app; the database still accepts the staff session until it signs out.
+const IDLE_KEY = "ballastline.activity.v1", STAFF_KEY = "ballastline.staffcheck.v1", IDLE_LIMIT = 120 * 60000, STAFF_IDLE = 30 * 60000;
+let STAFF_LOCK = false;
+function staffLocked() {
+  if (!USER || !isAdmin()) return false;
+  if (STAFF_LOCK) return true;
+  try { const e = JSON.parse(localStorage.getItem(STAFF_KEY)); return !!(e && e.uid === USER.id && e.locked); } catch { return false; }
+}
+function setStaffLock(on) {
+  STAFF_LOCK = on;
+  try { if (on) localStorage.setItem(STAFF_KEY, JSON.stringify({uid: USER.id, locked: true, at: Date.now()})); else localStorage.removeItem(STAFF_KEY); } catch {}
+}
+function lockStaff() {
+  if (staffLocked()) return;
+  setStaffLock(true);
+  clearInterval(ADM.timer);
+  document.querySelectorAll(".viewas").forEach(el => el.remove());   // a client's screen previewed from Admin closes too
+  if (ROUTED !== null && /^#admin/.test(location.hash)) location.hash = "#code";
+}
 let lastActivity = 0, ending = false, sessionBlocked = false, needsCode = false;
 function sharedTime() {
   try {
@@ -1328,7 +1349,8 @@ async function endSession(scope, idle = false) {
     if (!idle) await pushForget(scope === "global");
     const {error} = await DB.auth.signOut({scope});
     if (error) throw error;
-    try { localStorage.removeItem(IDLE_KEY); } catch {}
+    try { localStorage.removeItem(IDLE_KEY); localStorage.removeItem(STAFF_KEY); } catch {}
+    if (idle) try { sessionStorage.setItem("ballastline.signedout", "idle"); } catch {}
     clearSession(scope === "global" || idle ? "#signin" : "#welcome");
   } catch {
     ending = false;
@@ -1343,10 +1365,11 @@ function checkIdle(active = false) {
   const now = Date.now();
   if (active && now - lastActivity < 1000) return;
   lastActivity = Math.max(lastActivity, sharedTime());
-  if (now - lastActivity >= (isAdmin() ? 30 : 120) * 60000) {
+  if (now - lastActivity >= IDLE_LIMIT) {
     endSession("local", true);
     return true;
   }
+  if (isAdmin() && now - lastActivity >= STAFF_IDLE) lockStaff();
   if (active) recordActivity();
 }
 ["pointerdown","keydown","touchstart","wheel"].forEach(ev => addEventListener(ev, e => {
@@ -1630,7 +1653,8 @@ function signup() {
 function signin() {
   if (!DB) { if (ME.profile) location.hash = "#home"; else $("#view").innerHTML = `<h1>Sign in</h1><p class="lede">In the demo there are no passwords: your account lives in this browser.</p><a class="btn go" href="#signup">Create account</a>`; return; }
   if (USER) { location.hash = "#home"; return; }
-  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Welcome back</div><h1>Sign in</h1><p class="lede">Pick up where you left off.</p></header><form id="f" class="card accessForm" novalidate><div id="oauthbox"></div>
+  let why = ""; try { why = sessionStorage.getItem("ballastline.signedout") || ""; sessionStorage.removeItem("ballastline.signedout"); } catch {}
+  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Welcome back</div><h1>Sign in</h1><p class="lede">Pick up where you left off.</p></header>${why === "idle" ? `<p class="msg warn" id="idlenote" role="status">You were signed out after 2 hours without activity, to keep your account safe. Sign in to continue.</p>` : ""}<form id="f" class="card accessForm" novalidate><div id="oauthbox"></div>
       <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required>
       <label class="f" for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
       <div style="margin-top:14px"><button class="btn go full" type="submit" id="go">Sign in</button></div>
@@ -1666,12 +1690,12 @@ function newpass() {
 async function code() {
   const {data: f} = await DB.auth.mfa.listFactors(); const verified = (f && f.totp || []).filter(x => x.status === "verified");
   if (verified.length) {
-    $("#view").innerHTML = `<h1>Enter your code</h1><p class="lede">Open your authenticator app and type the 6-digit code for Ballastline.</p>
+    $("#view").innerHTML = `<h1>Enter your code</h1><p class="lede">${staffLocked() ? "For safety, Admin asks for your code again after 30 minutes without activity. " : ""}Open your authenticator app and type the 6-digit code for Ballastline.</p>
       <form id="f" class="card"><input id="c" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6-digit code">
       <div style="margin-top:14px"><button class="btn go full" type="submit">Verify</button></div></form>`;
     $("#c").focus();
     $("#f").onsubmit = async e => { e.preventDefault(); const {error} = await DB.auth.mfa.challengeAndVerify({factorId: verified[0].id, code: $("#c").value.trim()});
-      if (error) { toast("That code didn't work. Try the newest one."); return; } await loadSession(); toast("Verified."); location.hash = isAdmin() ? "#admin" : "#home"; };
+      if (error) { toast("That code didn't work. Try the newest one."); return; } if (USER) { setStaffLock(false); recordActivity(); } await loadSession(); toast("Verified."); location.hash = isAdmin() ? "#admin" : "#home"; };
     return;
   }
   for (const x of (f && f.all || []).filter(x => x.status !== "verified")) await DB.auth.mfa.unenroll({factorId: x.id});
@@ -4000,6 +4024,7 @@ function route() {
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
   else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "talk" && r !== "rewards") r = st;     // clients finish onboarding first
   if (r === "admin" && !(USER && isAdmin())) { location.hash = "#home"; return; }
+  if (r === "admin" && staffLocked()) { location.hash = "#code"; return; }
   workspaceLink(r);
   $("#tabs").hidden = r === "admin" || !inApp.includes(r) || (DB && !USER);
   if ($("#tabs").hidden) $("#tabs").replaceChildren();

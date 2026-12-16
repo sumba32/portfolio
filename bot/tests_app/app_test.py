@@ -164,15 +164,30 @@ async def main():
         # A fresh deployment must restore an active session but respect a real idle timeout.
         await pg.reload(wait_until="networkidle")
         await pg.wait_for_selector(".admin")
-        await pg.evaluate("""() => {
-            const key = "ballastline.activity.v1", t = JSON.parse(localStorage.getItem(key));
-            t.at = Date.now() - 31*60000;
-            localStorage.setItem(key, JSON.stringify(t));
-        }""")
+        # 30+ idle minutes: staff stay signed in, but Admin asks for the 2-step code again (a refresh doesn't skip it)
+        idle = """m => { const key = "ballastline.activity.v1", t = JSON.parse(localStorage.getItem(key)); t.at = Date.now() - m * 60000; localStorage.setItem(key, JSON.stringify(t)); }"""
+        await pg.evaluate(idle, 31)
+        await pg.reload(wait_until="networkidle"); await pg.wait_for_timeout(1200)
+        assert "#code" in pg.url and await pg.locator("#c").count() == 1, "after 30 idle minutes, Admin should ask for the 2-step code: " + pg.url
+        assert "30 minutes without activity" in await pg.inner_text("main") and await pg.evaluate("!!window.__mockDB().session"), "staff should still be signed in, with the reason shown"
+        await pg.goto(B+"#admin"); await pg.wait_for_timeout(600)
+        assert "#code" in pg.url, "Admin must stay locked until the code is entered"
+        await pg.reload(wait_until="networkidle"); await pg.wait_for_timeout(1000)
+        assert "#code" in pg.url, "a refresh must not skip the code"
+        await pg.fill("#c", "123456"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(1200)
+        assert "#admin" in pg.url and await pg.locator(".admin").count() == 1, "the code should open Admin again"
+        # Admin left open for 30+ minutes closes itself and asks for the code (no refresh needed)
+        await pg.evaluate("(() => { const real = Date.now; Date.now = () => real() + 31 * 60000; document.dispatchEvent(new Event('visibilitychange')); Date.now = real; })()"); await pg.wait_for_timeout(1000)
+        assert "#code" in pg.url and await pg.locator(".admin").count() == 0, "an idle Admin screen should close and ask for the code"
+        await pg.fill("#c", "123456"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(1200)
+        assert "#admin" in pg.url, "the code should open Admin again"
+        # 2+ idle hours: signed out, and the sign-in page says why
+        await pg.evaluate(idle, 121)
         await pg.reload(wait_until="commit")
         await pg.wait_for_url("**/#signin")
         await pg.wait_for_selector("#pw")
         assert await pg.evaluate("window.__mockDB().lastScope === 'local' && !window.__mockDB().session")
+        assert "2 hours without activity" in await pg.inner_text("main"), "the sign-in page should say why you were signed out"
         await pg.goto(B+"#welcome"); await pg.wait_for_timeout(800)
         await pg.goto(B+"#status"); await pg.wait_for_timeout(500)
         assert "Example practice portfolio" in await pg.inner_text("main"), "status page should work signed out"
