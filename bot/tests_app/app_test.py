@@ -4,7 +4,7 @@ It serves the repo on localhost, swaps the Supabase library for tests_app/sbmock
 owner sign-up + two-step code, Admin (notice, invite-only sign-ups, invite code, CSV export, test clients, pause-all,
 terminal), a client blocked without an invite then signing up with one, the 17 questions, funding, Home, updates,
 approving trades, and the admin client view + practice cash. It prints ERRORS: [] when the page threw nothing."""
-import asyncio, json, os, subprocess, sys, time
+import asyncio, datetime, json, os, subprocess, sys, time
 from playwright.async_api import async_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.environ.get("APP_ROOT") or os.path.dirname(os.path.dirname(HERE))   # APP_ROOT: test the built, hardened site
 B = "http://localhost:8811/"
@@ -676,11 +676,13 @@ async def main():
             await pg.click(f'#lcheck [data-k="{ans}"]'); await pg.wait_for_timeout(120); await pg.click("#ldone"); await pg.wait_for_timeout(400)
         await pg.goto(B+"#learn"); await pg.wait_for_timeout(500)
         lb = await pg.inner_text("#lbadges"); print("BADGES:", lb.replace("\n", " | ")[:200])
-        assert "Investing basics: done" in lb and "3 fee-free months" in lb, "finishing every lesson should earn the course reward"
+        OLD_RW = datetime.date.today().isoformat() < "2027-01-15"   # rewards got smaller from Jan 15, 2027; earlier ones keep the old amounts
+        assert "Investing basics: done" in lb and ("3 fee-free months" if OLD_RW else "1 fee-free month") in lb, "finishing every lesson should earn the course reward"
         await pg.screenshot(path=os.path.join(HERE, "phone_badges.png"), full_page=True)
         await pg.goto(B+"#rewards"); await pg.wait_for_timeout(700)
         rw = await pg.inner_text("#rwbox"); print("REWARDS:", rw.replace("\n", " | ")[:220])
-        assert "3" in rw and "From the Learn lessons: 3" in rw, "the rewards page should count the lesson months"
+        assert ("From the Learn lessons: 3" if OLD_RW else "From the Learn lessons: 1") in rw, "the rewards page should count the lesson months"
+        assert "Invite a friend: 1 fee-free month each" in rw.replace("\n", " ") or "Invite a friend: 1 fee-free month each" in await pg.inner_text("main"), "the rewards page should show the new, smaller invite reward"
         jake_link = await pg.input_value("#rwlink"); jake_code = jake_link.split("ref=")[1]
         assert len(jake_code) == 8, "there should be an invite link with a code"
         await pg.screenshot(path=os.path.join(HERE, "phone_rewards.png"), full_page=True)
@@ -708,7 +710,7 @@ async def main():
           r.data = Object.assign({}, r.data, {plan, agreed: {date: '2026-12-15'}, funded: {amount: 1000}}); localStorage.setItem('MOCKDB', JSON.stringify(S)); }""")
         await pg.goto(B+"#rewards"); await pg.reload(); await pg.wait_for_timeout(900)
         fr = await pg.inner_text("main"); print("FRIEND REWARDS:", fr.replace("\n", " | ")[:200])
-        assert "Jake's invite: 6" in fr, "the friend should get their 6 months once set up"
+        assert ("Jake's invite: 6" if OLD_RW else "Jake's invite: 1") in fr, "the friend should get their months once set up"
         await pg.goto(B+"#settings")
         await pg.click("#outall")
         await pg.wait_for_url("**/#signin")
