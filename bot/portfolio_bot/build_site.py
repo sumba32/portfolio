@@ -50,11 +50,32 @@ self.addEventListener("fetch", e => {
 """
 
 
+def public_copy(d):
+    """The public page shows what the practice portfolio holds and how the bot works, never how it has done.
+    Returns, gains, comparisons with the S&P 500 or a fund, and backtested averages are performance claims:
+    for an adviser they're advertising that the law limits (testimonials-and-performance rules), and a stranger
+    could read them as a promise. They stay inside the signed-in app. Risk facts (worst drops) stay public."""
+    d["growth"], d["twin"] = [], []
+    d["bench"] = {"label": (d.get("bench") or {}).get("label", "")}
+    if isinstance(d.get("last"), dict):
+        d["last"] = {k: v for k, v in d["last"].items() if k not in ("deposits", "gain", "return")}
+    ins = d.get("insights")
+    if isinstance(ins, dict):
+        ins.pop("record", None)
+    for p in d.get("pilots") or []:
+        for k in ("cagr", "up10", "median", "growth", "final"):
+            if k in p:
+                p[k] = None
+    d["public"] = True
+    return d
+
+
 def build(out, profiles=None):
     data = [d for d in PD.data() if d.get("enabled", True) and (not profiles or d["name"] in profiles)]
     for d in data:                                   # nothing private or internal leaves the PC
         d.pop("log", None)
         d["log"] = [l for l in PD_log_lines(d["name"])]
+        public_copy(d)
     html = open(os.path.join(HERE, "dashboard.html"), encoding="utf-8").read()
     stamp = datetime.now().strftime("%b %d, %Y %I:%M %p").replace(" 0", " ")
     blob = json.dumps({"updated": stamp, "data": data}, default=str).replace("</", "<\\/")

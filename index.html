@@ -1768,7 +1768,7 @@ function welcome() {
       <a href="#help/safety">How we protect your account →</a></div>
       <aside class="sample">
         <div class="kicker">Practice portfolio</div>
-        ${P?.plan ? `<div class="amt">${usd(P.plan.equity,2)}</div><p class="dim">Practice money at real market prices</p>
+        ${P?.plan ? `<p class="dim">Practice money at real market prices</p>
         ${targetMix(P.targets)}
         <a href="view/">Explore the portfolio</a><p class="note">Updated ${esc(LIVE.updated)}</p>` :
         `<h2>Explore an example plan</h2><p class="dim">An illustrative mix of stocks and bonds, using practice money.</p>${targetMix({"US stocks":40,"World stocks":20,"Bonds":40})}<a href="view/">Explore the portfolio</a>`}
@@ -1785,7 +1785,7 @@ function welcome() {
       </div></div>
     <div class="card"><h2>Example costs</h2><p>Practice money only. No real fees are collected here.</p>${feeText(f)}<p class="note">The index funds also charge about 0.03% to 0.05% a year.</p></div>
     <div class="card"><h2>Good to know</h2>
-      <p class="dim" style="font-size:14px">Investing involves risk, including losing money. Past results don't guarantee future ones. This practice version opens no brokerage account and moves no real money. ${esc(CFG.states)}.</p></div>
+      <p class="dim" style="font-size:14px">Investing involves risk, including losing money. Past results don't guarantee future ones. This practice version opens no brokerage account and moves no real money. Your practice plan is for trying the app, not personal investment advice: don't use it to make decisions about real money. ${esc(CFG.states)}.</p></div>
     <section class="faq card welcomeQuestions"><h2>Common questions</h2>
       <details><summary>Do I need an account to start?</summary><p>${DB ? "You can see your plan first. Create an account to save it." : "Start with a practice profile on this device."}</p></details>
       <details><summary>Will I be investing real money?</summary><p>No. The test version uses practice money. No real account is opened and no money moves.</p></details>
@@ -2026,16 +2026,15 @@ function planView() {
       <h3>Why this mix</h3><p class="dim" style="font-size:14px">Your timeline alone points to about <b class="mono">${m.need}%</b> stocks.${m.limiter ? ` We set it at <b class="mono">${m.stocks}%</b> because ${esc(m.limiter)}. We always use the most careful of your timeline, what you can afford to lose, and what you're comfortable with.` : " Nothing in your answers called for less, so the plan follows your timeline."}${q.experience === "none" ? " New to investing? A drop of 20% or more happens every several years; the plan is built so you can sit through it." : ""}</p>
       <label class="f" for="adj">Want it a bit safer or bolder? <b id="adjv" class="mono">${adjust > 0 ? "+" : ""}${adjust} pts stocks</b></label>
       <input id="adj" type="range" min="-10" max="10" step="5" value="${adjust}" style="width:100%;accent-color:var(--cy)">
-      ${p ? `<h3>Mixes like this, on real markets since 2000</h3><div class="grid2">
-        <div class="k"><span>Average per year</span><b>${pct(p.cagr)}</b></div><div class="k"><span>Worst drop</span><b class="neg">${pct(p.worst_crash, 0)}</b></div>
-        <div class="k"><span>10-year stretches that made money</span><b>${Math.round(p.up10 * 100)}%</b></div></div>
-        <p class="note">Closest ready-made mix: ${esc(p.name)}. Past results don't guarantee future ones.</p>` : ""}
+      ${p ? `<h3>How far a mix like this has fallen</h3><div class="grid2">
+        <div class="k"><span>Worst drop since 2000</span><b class="neg">${pct(p.worst_crash, 0)}</b></div></div>
+        <p class="note">Expect drops like this along the way. Closest ready-made mix: ${esc(p.name)}. Past results don't guarantee future ones.</p>` : ""}
     </div>
     ${m.goalCheck ? `<div class="card"><h2>Will it reach your goal?</h2>${m.goalCheck.ok
         ? `<p>On track. At this mix, ${usd(+q.amount || 0)} plus ${usd(+q.monthly || 0)} a month could grow to about <b class="mono">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b> in today's dollars, above your ${usd(q.target)} goal.</p>`
         : `<p>At this mix it could grow to about <b class="mono">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b>, short of your ${usd(q.target)} goal.${m.goalCheck.needStocks ? ` Reaching it by investing alone would take about ${m.goalCheck.needStocks}% stocks, more risk than your answers support, so we won't do that.` : ""}</p>
            <p class="dim" style="font-size:14px">What would close the gap: saving about <b class="mono">${usd(m.goalCheck.monthlyNeeded)}</b> a month instead of ${usd(+q.monthly || 0)}, retiring a few years later, or a smaller goal. You can change your answers any time.</p>`}
-      <p class="note">Rough estimate, after inflation, assuming stocks earn about 5% a year and bonds about 1.5% over long periods. Real results vary a lot.</p></div>` : ""}
+      <p class="note">Rough estimate, after inflation, assuming stocks earn about 5% a year and bonds about 1.5% over long periods. Real results vary a lot, and you could lose money.</p></div>` : ""}
     <div class="card"><h2>What the bot does for you</h2><ul class="dim" style="font-size:15px;margin:0;padding-left:20px">
       <li>Checks every weekday morning and rebalances only when the mix drifts too far</li><li>Sells the least-taxed shares first and harvests losses to cut your tax bill</li>
       <li>Moves out of single stocks you already own gradually, spreading the tax over 3 years</li><li>Never sells more than a set amount in a day without asking you</li></ul></div>
@@ -3579,9 +3578,9 @@ function help(topic) {
     return;
   }
   const QA = [
-    ["What happens if the market crashes?", "Nothing is sold in a panic. The bot keeps your mix on target, which means buying a little of what fell. Every past crash recovered; selling at the bottom is what locks in losses."],
-    ["Can I take money out any time?", "Yes. Request it in Plan. There are no withdrawal fees; the bot sells what costs you the least tax."],
-    ["Who holds my money?", "An independent brokerage, in an account in your name. We can trade it; we can't withdraw it to ourselves. Brokerage accounts are protected by SIPC up to its limits if the brokerage fails (not against market losses)."],
+    ["What happens if the market crashes?", "Nothing is sold in a panic. The bot keeps your mix on target, which means buying a little of what fell. Past US crashes have recovered, some only after many years, and there's no guarantee the next one will. Selling at the bottom is what locks in a loss."],
+    ["Can I take money out any time?", "Yes. In the test version that means practice money. Once real accounts open, you request it in Plan, there are no withdrawal fees, and the bot tries to sell what costs you the least tax."],
+    ["Who holds my money?", "Right now nobody: the test version uses practice money and opens no real account. Once real accounts open, an independent brokerage will hold your money in an account in your name. We'll be able to trade it but not withdraw it to ourselves. Brokerage accounts are protected by SIPC up to its limits if the brokerage fails, not against market losses."],
     ["Is this FDIC insured?", "No. Investments aren't bank deposits and can lose value."],
     ["What does \"points\" mean?", "A point is one percentage point of your whole account. If your plan is 60% stocks and stocks grow to 70% of the account, they're 10 points over plan. Your bot only trades when a part is 10 or more points off, so small daily moves don't cause trades or taxes."],
     ["How do you choose the funds?", "Low-cost index funds covering the whole US market, the rest of the world, and high-quality bonds. Fund fees are about 0.03% to 0.05% a year."],
