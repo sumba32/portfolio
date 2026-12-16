@@ -187,6 +187,15 @@ async def main():
         await pg.click("#trob"); await pg.wait_for_timeout(400); await pg.click("#treport"); await pg.wait_for_timeout(400)
         vals = await pg.evaluate("window.__mockDB().commands.map(c => c.value)")
         assert "tests:robots" in vals and "tests:report" in vals, f"robot tester and report card buttons should ask the bot, got {vals}"
+        await pg.evaluate("""() => { const S = window.__mockDB(); S.commands.push({id: S.seq++, portfolio_id: '_push_all', action: 'mode', value: JSON.stringify({title: 'Hello', body: 'x'}),
+          status: 'refused', result: 'one message to all clients per day', requested_email: 'sam@x.com', requested_at: new Date().toISOString()}); localStorage.MOCKDB = JSON.stringify(S); }""")
+        await at("today"); await at("bots"); await pg.wait_for_timeout(500); await pg.click("#cmdall"); await pg.wait_for_timeout(900)
+        cm = await pg.inner_text("#ctl")
+        assert "Recent commands" in cm and "Add 20 robot testers" in cm and "Message to every client: Hello" in cm and "Not done" in cm, cm[:600]
+        assert "tests:robots" not in cm and '{"title"' not in cm, "commands should read in plain words, not code"
+        await pg.click("#cmdall"); await pg.wait_for_timeout(700)
+        assert "Only this account" not in await pg.inner_text("#ctl"), "the toggle should switch back to this account"
+        await pg.evaluate("() => { const S = window.__mockDB(); S.commands = S.commands.filter(c => c.portfolio_id !== '_push_all'); localStorage.MOCKDB = JSON.stringify(S); }")
         await pg.evaluate("""() => { const S = window.__mockDB(), snap = JSON.parse(JSON.stringify(window.__SNAP));
           snap.plan.equity = 104000; snap.start = {date: '2026-12-16', equity: 100000}; snap.log = ['   Trend rule: VXUS is below its 10-month average, so World stocks (30%) waits in Bonds.'];
           S.portfolios.push({id: 'test_lab_trend', label: 'Lab: trend rule', is_demo: false, client: null, snapshot: snap, heartbeat: new Date().toISOString(), updated_at: new Date().toISOString()}); localStorage.setItem('MOCKDB', JSON.stringify(S)); }""")
