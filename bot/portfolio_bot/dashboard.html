@@ -339,6 +339,7 @@ const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"]
 const LABEL = n => ({dad: "Live", dad_practice: "Practice"}[n] || n.replace(/_/g, " ").replace(/^./, c => c.toUpperCase()));
 const MODE = {sim: "Practice run: pretend money, real prices.", alpaca_paper: "Alpaca paper account (pretend money).", shadow: "Reads the real holdings. Read-only: it suggests, it can't trade."};
 const STATIC = window.STATIC_DATA || null;
+const isPublic = d => !!(d && d.public);   // public copy: holdings and how it works, no returns (build_site.public_copy)
 let DATA = [], cur = null, SIMPLE = false, TAB = "overview";
 try { cur = localStorage.getItem("pf_who"); SIMPLE = (localStorage.getItem("pf_simple") ?? (STATIC ? "1" : "0")) === "1"; TAB = localStorage.getItem("pf_tab") || "overview"; } catch (e) {}
 const TABS = [
@@ -558,13 +559,17 @@ function sysBar(d) {
   ].join("");
 }
 function kpis(d) {
-  const p = d.plan, g = d.growth, a = g.length ? g[g.length - 1] : null, value = p ? p.equity : 0;
+  const p = d.plan, g = d.growth || [], a = g.length ? g[g.length - 1] : null, value = p ? p.equity : 0;
   const gain = d.last ? value - +d.last.deposits : 0;
   const vsSpy = a ? (a.bot - a.spy) : null;
   const vsTdf = d.bench && d.bench.value && p ? value - d.bench.value : null;
   const classes = Object.keys(d.targets);
   const drift = p ? Math.max(0, ...classes.map(c => Math.abs((p.drift || {})[c] || 0))) : 0;
   const tile = (label, val, cls, sub) => `<div class="kpi"><span>${label}</span><b class="${cls || ""}">${val}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
+  if (isPublic(d)) return `<div class="kpis">
+    ${tile("Cash", usd(p ? p.cash : 0), "", value ? ((p.cash / value) * 100).toFixed(1) + "% of total" : "")}
+    ${tile("Largest drift", drift.toFixed(1) + " pts", drift >= d.band ? "neg" : "", `trades at ${d.band} pts`)}
+  </div>`;
   return `<div class="kpis">
     ${tile("Gain / loss", (gain >= 0 ? "+" : "") + usd(gain), gain >= 0 ? "pos" : "neg", a ? pct(a.bot - 1) + " time-weighted" : "")}
     ${tile("vs S&amp;P 500", vsSpy == null ? "–" : pct(vsSpy), vsSpy == null ? "" : vsSpy >= 0 ? "pos" : "neg", "difference in return")}
@@ -799,7 +804,7 @@ function summaryPanel(d) {
     <div>
       <div class="eyebrow">Portfolio value</div>
       <div class="amt" id="amt">${p ? usd(p.equity, 2) : "—"}</div>
-      <div class="result">${Number.isFinite(gain) ? `<b class="${gain >= 0 ? "pos" : "neg"}">${gain > 0 ? "+" : ""}${usd(gain, 2)}</b> since the start` : "Waiting for account history"}</div>
+      <div class="result">${isPublic(d) ? "Practice money at real market prices" : Number.isFinite(gain) ? `<b class="${gain >= 0 ? "pos" : "neg"}">${gain > 0 ? "+" : ""}${usd(gain, 2)}</b> since the start` : "Waiting for account history"}</div>
       <div class="mode">${esc(MODE[d.mode] || d.mode)}</div>
       <h1 class="headline ${warning || d.paused || p?.status === "pending approval" ? "attn" : ""}">${esc(head)}</h1>
       <div class="timing">${d.last_run ? "Last check " + esc(d.last_run) : "No checks yet"}${d.run_time ? " · Weekdays at " + esc(d.run_time) : ""}</div>
@@ -815,6 +820,7 @@ function summaryPanel(d) {
 
 let period = "All", compareMarket = true;
 function performanceCard(d) {
+  if (isPublic(d)) return `<section class="card performance"><h2>Results</h2><p class="lede">This public page shows what the practice portfolio holds and how the bot works. It doesn't show returns: practice results aren't a promise of real ones, and they can't show how your own money would do.</p></section>`;
   return `<section class="card performance">
     <div class="chartTop"><h2>Investment return</h2><div id="periods" role="group" aria-label="Time range"></div></div>
     <p class="lede">Deposits and withdrawals don’t count as returns.</p>
