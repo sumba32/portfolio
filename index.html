@@ -2830,7 +2830,8 @@ function paySums(pd, onISO) {
 }
 function payDefaults(pd, withheld) {
   const q = ME.quiz || {}, s = paySums(pd), full = +pd.cushGoal > 0 && s.cush >= +pd.cushGoal, p = pd.pct || {};
-  return {tax: withheld ? 0 : (p.tax ?? 30), cush: full ? 0 : (p.cush ?? (q.emergency === "no" || q.income === "unsure" ? 10 : 5)), inv: p.inv ?? 15};
+  const n = (x, dflt) => { const v = Number(x ?? dflt); return Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v * 100) / 100)) : dflt; };   // saved values are only ever numbers on screen
+  return {tax: withheld ? 0 : n(p.tax, 30), cush: full ? 0 : n(p.cush, q.emergency === "no" || q.income === "unsure" ? 10 : 5), inv: n(p.inv, 15)};
 }
 const isCA = st => /^\s*(ca|calif\.?|california)\s*$/i.test(String(st || ""));
 function paydayCard() {
@@ -2855,9 +2856,9 @@ function payday() {
         <label class="check"><input type="radio" name="pdw" value="no" checked> No: cash, tips, 1099 work or my own business</label>
         <label class="check"><input type="radio" name="pdw" value="yes"> Yes: a regular paycheck with taxes taken out</label></fieldset>
       <div class="grid2 pdpct">
-        <div><label class="f" for="pdt">Taxes %</label><input id="pdt" type="number" inputmode="decimal" min="0" max="60" step="1" value="${d0.tax}"></div>
-        <div><label class="f" for="pdc">Cushion for slow months %</label><input id="pdc" type="number" inputmode="decimal" min="0" max="100" step="1" value="${d0.cush}"></div>
-        <div><label class="f" for="pdi">Invest %</label><input id="pdi" type="number" inputmode="decimal" min="0" max="100" step="1" value="${d0.inv}"></div>
+        <div><label class="f" for="pdt">Taxes %</label><input id="pdt" type="number" inputmode="decimal" min="0" max="60" step="1" value="${Number(d0.tax)}"></div>
+        <div><label class="f" for="pdc">Cushion for slow months %</label><input id="pdc" type="number" inputmode="decimal" min="0" max="100" step="1" value="${Number(d0.cush)}"></div>
+        <div><label class="f" for="pdi">Invest %</label><input id="pdi" type="number" inputmode="decimal" min="0" max="100" step="1" value="${Number(d0.inv)}"></div>
         <div><span class="f">Yours to spend</span><b id="pdsp" class="mono" style="display:block;font-size:20px;padding-top:6px">—</b></div>
       </div>
       <div id="pdout" aria-live="polite"></div>
@@ -2872,8 +2873,8 @@ function payday() {
       <p class="note" style="margin-bottom:0">With phone notifications on, we remind you a week before each date you've set money aside for. <a href="#settings/notifications">Notification settings</a></p></div>
     <div class="card"><h2>Cushion for slow months</h2>
       <p style="margin:0">Saved so far: <b class="mono" style="font-size:20px">${usd(s.cush, 2)}</b>${+pd.cushGoal ? ` of your ${usd(+pd.cushGoal)} goal` : ""}</p>
-      <div class="grid2"><div><label class="f" for="pdg">Cushion goal</label><input id="pdg" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${+pd.cushGoal || ""}" placeholder="For example 12000"></div>
-        <div><label class="f" for="pds">Already saved before</label><input id="pds" type="number" inputmode="decimal" min="0" max="10000000" step="1" value="${+pd.cushStart || ""}" placeholder="0"></div></div>
+      <div class="grid2"><div><label class="f" for="pdg">Cushion goal</label><input id="pdg" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(pd.cushGoal) || ""}" placeholder="For example 12000"></div>
+        <div><label class="f" for="pds">Already saved before</label><input id="pds" type="number" inputmode="decimal" min="0" max="10000000" step="1" value="${Number(pd.cushStart) || ""}" placeholder="0"></div></div>
       <p class="dim" style="font-size:14px">A common goal is 3 to 6 months of your costs, nearer 6 when pay is uneven. Keep it in a savings account, not invested, so it's there in a slow month. Once it's full, the cushion share drops to 0%.</p>
       <button class="btn alt" id="pdgs" type="button">Save cushion goal</button></div>
     ${s.n ? `<div class="card"><h2>Your splits</h2><p class="dim" style="font-size:14px;margin-top:0">Invested through Payday Split so far: <b class="mono">${usd(s.inv, 2)}</b></p>${pd.log.slice(0, 12).map(e => `<div class="pdrow"><span>${esc(niceDate(e.d))}</span><b class="mono">${usd(+e.amt, 2)}</b><small class="dim">taxes ${usd(+e.tax)} · cushion ${usd(+e.cush)} · invest ${usd(+e.inv)}${e.added ? " (added)" : ""} · spend ${usd(+e.spend)}</small></div>`).join("")}</div>` : ""}`;
