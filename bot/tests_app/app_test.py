@@ -199,6 +199,16 @@ async def main():
         await at("bots"); await pg.fill("#cmd","health"); await pg.press("#cmd","Enter"); await pg.wait_for_timeout(300)
         print("TERM:", (await pg.inner_text("#out"))[-260:].replace("\n"," | "))
         await at("today"); await pg.screenshot(path=os.path.join(HERE, "admin1.png"), full_page=True)
+        # accessibility in Admin too (#168), light and dark: staff buttons are compact by design, so only the 24px minimum applies here
+        for theme_pass in range(2):
+            for tab in ("today", "clients", "bots", "oversight", "tools"):
+                await at(tab); await pg.wait_for_timeout(300)
+                await pg.evaluate("document.querySelectorAll('.admin details').forEach(d => d.open = true)"); await pg.wait_for_timeout(250)
+                o = await pg.evaluate(A11Y_JS)
+                tiny = [x for x in o["small"] if min(int(n) for n in x.split(" ")[0].split("x")) < 24]
+                bad = [f"contrast: {x}" for x in o["contrast"]] + [f"unlabeled: {x}" for x in o["unlabeled"]] + [f"noname: {x}" for x in o["noname"]] + [f"small: {x}" for x in tiny] + ([f"sideways scroll {o['wide']}px"] if o["wide"] > 0 else [])
+                assert not bad, f"accessibility problems in Admin → {tab}: {bad[:6]}"
+            await pg.click("#appearance"); await pg.wait_for_timeout(300)
         # A fresh deployment must restore an active session but respect a real idle timeout.
         await pg.reload(wait_until="networkidle")
         await pg.wait_for_selector(".admin")
