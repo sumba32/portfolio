@@ -1360,7 +1360,10 @@ const PREV_KEY = "bl_preview";
    what each person has earned (bot/supabase_rewards.sql, my_rewards); keep these numbers in step with it and with
    legal/rewards.html. An invite link is the app's address with ?ref=CODE: the code is kept on this device until the
    friend has an account, then claim_referral records who invited them (once, never your own code). */
-const REWARDS = {friend: 6, yearCap: 12, lessons: 3};
+// Smaller from Jan 15, 2027 (owners' decision, Dec 15, 2026): anything finished before that keeps the old amounts in "before".
+const REWARDS = {friend: 1, yearCap: 6, lessons: 1, from: "2027-01-15", before: {friend: 6, yearCap: 12, lessons: 3}};
+const rwMo = n => `${n} fee-free month${n === 1 ? "" : "s"}`;
+const lessonMonths = d => d && String(d) < REWARDS.from ? REWARDS.before.lessons : REWARDS.lessons;
 const REF_KEY = "pf_ref";
 const refCode = c => /^[A-F0-9]{8}$/.test(String(c || "").toUpperCase()) ? String(c).toUpperCase() : "";
 (function keepInviteCode() {
@@ -1370,7 +1373,7 @@ const refCode = c => /^[A-F0-9]{8}$/.test(String(c || "").toUpperCase()) ? Strin
 })();
 const pendingRef = () => { try { return refCode(localStorage.getItem(REF_KEY)); } catch (e) { return ""; } };
 const dropRef = () => { try { localStorage.removeItem(REF_KEY); } catch (e) { /* nothing to drop */ } };
-const inviteNote = () => pendingRef() ? `<div class="card" id="refnote" style="border-color:var(--cy)"><p style="margin:0"><b>A friend invited you.</b> Sign up and finish setting up, and you each get <b>${REWARDS.friend} fee-free months</b> once real accounts open.</p>
+const inviteNote = () => pendingRef() ? `<div class="card" id="refnote" style="border-color:var(--cy)"><p style="margin:0"><b>A friend invited you.</b> Sign up and finish setting up, and you each get <b>${rwMo(REWARDS.friend)}</b> once real accounts open.</p>
   <p class="note" style="margin:6px 0 0">The person who invited you is a Ballastline tester, not someone we hire. We give them fee-free months when you finish setting up, so they have a reason to recommend us. <a href="legal/rewards.html" target="_blank" rel="noopener">How rewards work</a></p></div>` : "";
 async function claimInvite() {
   if (!DB || !USER || VIEW_AS) return;
@@ -1379,7 +1382,7 @@ async function claimInvite() {
   const {data, error} = await DB.rpc("claim_referral", {ref_code: c});
   if (error) return;                                     // not set up yet, or offline: try again next time
   dropRef(); ME.refDone = data || "done"; save();
-  if (data === "ok") toast(`You joined with a friend's invite. Finish setting up and you both get ${REWARDS.friend} fee-free months.`);
+  if (data === "ok") toast(`You joined with a friend's invite. Finish setting up and you both get ${rwMo(REWARDS.friend)}.`);
 }
 function readPreview() { try { return JSON.parse(localStorage.getItem(PREV_KEY)) || {}; } catch (e) { return {}; } }
 function adoptPreview() {
@@ -3104,8 +3107,8 @@ async function learn(id) {
       ${mine ? `<div class="card" id="lbadges"><h2>${course ? "Investing basics: done" : "Your badges"}</h2>
         <div class="badges" role="list">${L.map(l => `<span class="badge${got(l) ? " got" : ""}" role="listitem"><b aria-hidden="true">${got(l) ? "★" : "☆"}</b>${esc(l.title)}<span class="sr">${got(l) ? ": earned" : ": not earned yet"}</span></span>`).join("")}</div>
         <div class="lbar" aria-hidden="true"><span style="width:${Math.round(aced / L.length * 100)}%"></span></div>
-        <p class="dim" style="font-size:14px;margin:6px 0 0">${course ? `You earned <b>${REWARDS.lessons} fee-free months</b>, kept for when real accounts open. <a href="#rewards">Your rewards</a>`
-          : `${aced} of ${L.length} badges. Read every lesson and get its quick check right to earn <b>${REWARDS.lessons} fee-free months</b> for when real accounts open.`}</p></div>` : ""}
+        <p class="dim" style="font-size:14px;margin:6px 0 0">${course ? `You earned <b>${rwMo(lessonMonths(course))}</b>, kept for when real accounts open. <a href="#rewards">Your rewards</a>`
+          : `${aced} of ${L.length} badges. Read every lesson and get its quick check right to earn <b>${rwMo(REWARDS.lessons)}</b> for when real accounts open.`}</p></div>` : ""}
       <div class="lessons">${L.map((l, k) => `<a class="card lesson${read[l.id] ? " done" : ""}" href="#learn/${encodeURIComponent(l.id)}"><span class="num" aria-hidden="true">${got(l) ? "★" : read[l.id] ? "✓" : k + 1}</span>
         <span><b>${esc(l.title)}</b><small>${esc(l.summary || "")}</small><small class="dim">${+l.minutes || 3} min${got(l) ? " · Badge earned" : read[l.id] ? " · Read, quick check still to get right" : ""}</small></span></a>`).join("")}</div>${foot}`;
     return;
@@ -3126,14 +3129,14 @@ async function learn(id) {
   $("#ldone").onclick = () => {
     if (mine && !read[l.id]) { const m = ME.learn = ME.learn || {}; m.read = Object.assign({}, m.read, {[l.id]: today()}); save(); }
     if (mine) { const m = ME.learn = ME.learn || {}, rd = m.read || {}, ok = m.right || {};
-      if (!m.course && L.every(x => rd[x.id] && (!x.check || ok[x.id]))) { m.course = today(); save(); toast(`All ${L.length} badges! You earned ${REWARDS.lessons} fee-free months for when real accounts open.`); } }
+      if (!m.course && L.every(x => rd[x.id] && (!x.check || ok[x.id]))) { m.course = today(); save(); toast(`All ${L.length} badges! You earned ${rwMo(lessonMonths(m.course))} for when real accounts open.`); } }
     location.hash = next ? "#learn/" + encodeURIComponent(next.id) : "#learn"; };
 }
 async function rewards() {
   const intro = `<h1>Rewards and invites</h1><p class="lede">Earn fee-free months by learning the basics and by inviting friends. They're kept for when real accounts open: the test version doesn't charge fees.</p>`;
   const how = `<div class="card"><h2 class="ico ico-gift">How to earn</h2><ul class="steps">
-      <li><b>Invite a friend: ${REWARDS.friend} fee-free months each.</b> When someone signs up with your link and finishes setting up, you both get ${REWARDS.friend} months. Up to ${REWARDS.yearCap} months a year from invites.</li>
-      <li><b>Finish the Learn lessons: ${REWARDS.lessons} fee-free months.</b> Read every lesson and get its quick check right. <a href="#learn">Go to Learn</a></li></ul>
+      <li><b>Invite a friend: ${rwMo(REWARDS.friend)} each.</b> When someone signs up with your link and finishes setting up, you both get ${rwMo(REWARDS.friend)}. Up to ${REWARDS.yearCap} months a year from invites. Once real accounts open, an invite counts when your friend funds a real account.</li>
+      <li><b>Finish the Learn lessons: ${rwMo(REWARDS.lessons)}.</b> Read every lesson and get its quick check right. <a href="#learn">Go to Learn</a></li></ul>
     <p class="note">Fee-free months have no cash value and are worth at most $1,000 in fees a year. They're used once real accounts open, if they do. <a href="legal/rewards.html" target="_blank" rel="noopener">How rewards work</a></p></div>`;
   if (!DB || !USER) { $("#view").innerHTML = intro + how; return; }
   $("#view").innerHTML = intro + `<div class="card" id="rwbox"><p class="dim" style="margin:0">Loading your rewards…</p></div>` + how;
@@ -3141,7 +3144,7 @@ async function rewards() {
   const box = $("#rwbox"); if (!box) return;
   if (error || !r) { box.innerHTML = `<p class="dim" style="margin:0">Rewards aren't switched on yet. Check back soon.</p>`; return; }
   const link = refCode(code) ? location.origin + location.pathname + "?ref=" + refCode(code) : "";
-  const msg = `I'm testing Ballastline, an investing app that uses practice money for now. Sign up with my link and finish setting up, and we each get ${REWARDS.friend} fee-free months when real accounts open: ${link}`;
+  const msg = `I'm testing Ballastline, an investing app that uses practice money for now. Sign up with my link and finish setting up, and we each get ${rwMo(REWARDS.friend)} when real accounts open: ${link}`;
   box.innerHTML = `<div class="grid2"><div class="k"><span>Fee-free months earned</span><b class="mono" style="font-size:28px">${+r.months || 0}</b></div>
       <div class="k"><span>Friends who joined</span><b class="mono" style="font-size:28px">${+r.joined || 0}</b><span>${+r.finished || 0} finished setting up</span></div></div>
     <ul class="steps" style="margin-top:10px">

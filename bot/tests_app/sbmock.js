@@ -107,7 +107,9 @@ const client = {
       const uid = fn === "my_rewards" ? u.id : a.uid; if (uid !== u.id && !admin()) return {error: {message: "Only your own rewards"}};
       const mine = S.referrals.filter(r => r.referrer === uid), fin = mine.filter(r => done(r.friend)).length, inv = S.referrals.find(r => r.friend === uid);
       const by = inv ? ((S.profiles.find(p => p.id === inv.referrer) || {}).full_name || "a friend").split(" ")[0] : null;
-      const lessons = ((S.client_data.find(r => r.user_id === uid) || {}).data || {}).learn?.course ? 3 : 0, fromInv = Math.min(6 * fin, 12), bonus = inv && done(uid) ? 6 : 0;
+      // same rules as rewards_for: smaller from 2027-01-15, older ones keep the old amounts (finish date = today here)
+      const old = new Date().toISOString().slice(0, 10) < "2027-01-15", course = ((S.client_data.find(r => r.user_id === uid) || {}).data || {}).learn?.course;
+      const lessons = course ? (String(course) < "2027-01-15" ? 3 : 1) : 0, fromInv = old ? Math.min(6 * fin, 12) : Math.min(fin, 6), bonus = inv && done(uid) ? (old ? 6 : 1) : 0;
       return {data: {joined: mine.length, finished: fin, from_invites: fromInv, invited_by: by, invited_bonus: bonus, lessons, months: fromInv + bonus + lessons}, error: null}; }
     if (fn !== "set_role") return {error: {message: "no fn"}};
     if (!(prof() && prof().role === "owner" && S.session.aal === "aal2")) return {error: {message: "Only the owner, signed in with a two-step code, can change roles."}};

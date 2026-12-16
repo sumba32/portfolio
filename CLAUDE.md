@@ -56,7 +56,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `crews()` in `index.html`, `bot/supabase_crews.sql` | "A retirement plan for your crew" (#191), public page `#crews`: explains California's rule (every employer with 1+ employee offers a plan or uses CalSavers) and collects interested shop owners on the waitlist (`kind` = `crew`, business, crew size, what they do now). Nothing is offered: no plan exists yet. Building one needs SEP/SIMPLE IRA support from the broker (Alpaca's docs confirm only Traditional and Roth), payroll links and a lawyer's OK. No "free" wording (#193). |
 | `IDEAS.md` | The shared ideas list (owners + all AIs). Ideas aren't decisions: build one only when an owner says so, make it an issue first, and **delete its line in the same pull request that finishes it** (or when an owner drops it). Not published on the site. |
 | `docs/BRAND.md` | Brand and launch kit (#49): bios, colors, social account setup, what we post and never post, the waitlist. |
-| `REWARDS` in `index.html`, `bot/supabase_rewards.sql`, `legal/rewards.html` | Rewards (#145): 6 fee-free months each when an invited friend finishes setting up (max 12 a year from invites), 3 for finishing every Learn lesson with its quick check right. Kept for when real accounts open. The database works out what's earned (`my_rewards`, `rewards_for`); invites are recorded only by `claim_referral`. Keep the three in step; changing the amounts is an owner decision. |
+| `REWARDS` in `index.html`, `bot/supabase_rewards.sql`, `legal/rewards.html` | Rewards (#145): 1 fee-free month each when an invited friend finishes setting up (max 6 a year from invites; at launch only once the friend funds a real account), 1 for finishing every Learn lesson with its quick check right. Smaller from 2027-01-15; anything finished earlier keeps the old 6/12/3 (`REWARDS.before`). Kept for when real accounts open. The database works out what's earned (`my_rewards`, `rewards_for`); invites are recorded only by `claim_referral`. Keep the three in step; changing the amounts is an owner decision. |
 | `learn.json` | The Learn tab's lessons (#48), in plain words: Ethan picks topics and tone. Education only, no promises about returns. Each lesson: `id`, `title`, `minutes`, `summary`, `parts` (heading + paragraphs; `**bold**`, lines starting `- ` become a list) and an optional one-question `check`. |
 | `beta.json`, `docs/TESTERS.md` | Tester program (#51): the welcome card, feedback questions and monthly "what we changed because of you" note (words only, Ethan owns them), and how to run the test group. |
 | `docs/NOTIFICATIONS.md` | Phone notifications (web push): what gets one, the wording, where devices are saved, what the bot sends. |
@@ -209,6 +209,18 @@ The workflow, every time:
 - Supabase free plan: built-in email allows 2/hour; that's why custom Gmail SMTP is set up.
 - **Changing the logo:** replace `bot/portfolio_bot/icon.png`, then raise `ICON_V` in `index.html` and the `?v=` on the icon links (`index.html` head, `app.webmanifest`). Android updates the home-screen icon by itself within a day or two; iPhones never do, so the app shows iPhone users installed with an older icon a "re-add the app" card. Everything inside the app updates on its own.
 - Yahoo prices can fail from cloud servers; the bot retries, then uses Alpaca if those secrets exist, else waits a run.
+- **The app refreshes itself** (`refreshLive` in `index.html`): while visible it re-reads the client's own portfolio and
+  alerts every 5 minutes (every minute while the account is being set up) and when the app comes back to the front, and
+  redraws Home or Activity only if something changed and nobody is typing. It's an `async function`, so it isn't reachable
+  from a test's `page.evaluate`; the app test moves `Date.now` forward and fires `visibilitychange` instead.
+- **Accessibility checks live in the app test** (`A11Y_JS`, #168): client screens and every Admin tab, light and dark.
+  Text contrast 4.5:1 (3:1 large), labels, button names, tap targets (24px; main client buttons 44px; Admin buttons are
+  compact by design) and sideways scrolling. A design change that fails them goes red like any other test.
+- **Values typed by a client and shown again** (inputs saved in `ME`, even numbers) must go through `esc(...)` before
+  `innerHTML`; CodeQL flags it (`js/xss-through-dom`), and CodeQL isn't a required check, so a pull request can merge with it.
+- **Client data added in Dec 2026** (all in `client_data`, nothing new in the database): `ME.match` (free money at work,
+  #174), `ME.pause` ("Decide tomorrow" in the stay-the-course pause, #175), `ME.reviews` / `ME.reviewFrom` /
+  `ME.checkupHint` (plan check-ups with what changed, #166; shown in Admin → Clients), `ME.settings.saveMore` (#160).
 
 ## What's next (ideas, not commitments)
 - Phone notifications (web push, #53) are built end to end: app side (Settings → Notifications, `#install`, `sw.js`),
