@@ -1038,6 +1038,37 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 .feed[data-f=trade] .fday:not(:has(.k-trade)),.feed[data-f=update] .fday:not(:has(.k-update)),.feed[data-f=change] .fday:not(:has(.k-change)){display:none}
 .feed[data-f]:not([data-f=all]) .fi::after{display:none}
 @media(prefers-reduced-motion:reduce){.botPulse i,.ownMix span,.ownBar i{animation:none}}
+/* Plan page in the Home style (Dec 15, round 5): icon badges on every card, "Right now" as rows with the plan's tick,
+   "What if" answers in a callout, and no typewriter font for the numbers. */
+.ico-mix{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203v18M12%204l7%2011H12%27%2F%3E%3Cpath%20d%3D%27M12%208l-6%207h6%27%2F%3E%3Cpath%20d%3D%27M4%2019h16%27%2F%3E%3C%2Fsvg%3E")}
+.ico-flag{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%2021V4%27%2F%3E%3Cpath%20d%3D%27M5%204h11l-2%204%202%204H5%27%2F%3E%3C%2Fsvg%3E")}
+.ico-gauge{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27%2F%3E%3Cpath%20d%3D%27M12%2012l4-5%27%2F%3E%3Cpath%20d%3D%27M12%203v2M21%2012h-2M3%2012h2%27%2F%3E%3C%2Fsvg%3E")}
+.ico-sliders{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%207h10M18%207h2M4%2017h4M12%2017h8%27%2F%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%277%27%20r%3D%272%27%2F%3E%3Ccircle%20cx%3D%2710%27%20cy%3D%2717%27%20r%3D%272%27%2F%3E%3C%2Fsvg%3E")}
+.ico-stairs{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%2020h5v-5h5v-5h5V5h3%27%2F%3E%3C%2Fsvg%3E")}
+.ico-hourglass{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M7%203h10M7%2021h10M8%203c0%205%208%205%208%209s-8%204-8%209M16%203c0%205-8%205-8%209%27%2F%3E%3C%2Fsvg%3E")}
+.ico-pay{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273%27%20y%3D%276%27%20width%3D%2718%27%20height%3D%2713%27%20rx%3D%273%27%2F%3E%3Cpath%20d%3D%27M3%2010h18M7%2015h4%27%2F%3E%3C%2Fsvg%3E")}
+.ico-out{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2015V3M8%207l4-4%204%204%27%2F%3E%3Cpath%20d%3D%27M5%2013v6a2%202%200%200%200%202%202h10a2%202%200%200%200%202-2v-6%27%2F%3E%3C%2Fsvg%3E")}
+.legend b{font-weight:750;font-variant-numeric:tabular-nums}
+.driftRows{display:grid;gap:16px;margin:6px 0 4px}
+.driftRow{display:grid;gap:7px}
+.driftTop{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.driftTop span{display:inline-flex;align-items:center;gap:9px;font-weight:650;font-size:15px}
+.driftTop i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.driftTop b{font:800 20px/1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.driftRow small{font-size:13px;color:var(--dim)}
+.driftRow .ownBar{height:8px}
+#wiout{display:grid;gap:4px;margin-top:14px;padding:16px 18px;border-radius:18px;background:var(--wash);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cy) 20%,transparent)}
+.wiLabel{font-size:14px;color:var(--dim)}
+.wiBig{font:800 clamp(30px,8vw,40px)/1.05 var(--display);font-stretch:90%;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.wiMore{font-size:14.5px}
+.wiGoal{height:8px;margin-top:8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.wiGoal i{display:block;height:100%;border-radius:inherit;background:var(--cy);transition:width .45s var(--spring)}
+.wiPct{font-size:12.5px;color:var(--dim)}
+.whatIf input[type=range]{height:28px}
+/* rings: the words fit inside the circle, and the number uses the headline font instead of the typewriter one */
+.ring b{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
+.ring:not(.sm) span{font-size:11.5px;line-height:1.25;max-width:86px;margin-top:3px}
+@media(prefers-reduced-motion:reduce){.wiGoal i{transition:none}}
 </style>
 </head>
 <body>
@@ -1381,7 +1412,7 @@ function nearestPilot(m) {
 /* a mix share as a safe number 0-100: a client's saved plan is their own data, so it never goes into the page as text */
 const pctNum = v => Math.max(0, Math.min(100, Math.round(+v || 0)));
 const stripHtml = m => `<div class="strip">${["US stocks", "World stocks", "Bonds"].map(c => `<span style="width:${pctNum(m[c])}%;background:${COLORS[c]}"></span>`).join("")}</div>
-  <div class="legend">${["US stocks", "World stocks", "Bonds"].map(c => `<span style="--c:${COLORS[c]}">${c} <b class="mono">${pctNum(m[c])}%</b></span>`).join("")}</div>`;
+  <div class="legend">${["US stocks", "World stocks", "Bonds"].map(c => `<span style="--c:${COLORS[c]}">${c} <b>${pctNum(m[c])}%</b></span>`).join("")}</div>`;
 
 /* ======================================================= onboarding */
 const QUIZ = [
@@ -1951,7 +1982,7 @@ function saveMoreSetup() {
   const q = ME.quiz || {}; if (!(q.born > 0) || !(q.retire > 0)) return "";
   const m = mixFor(q); if (m.toRetire <= 0) return "";
   const s = (ME.settings || {}).saveMore || {}, step = SM_STEPS.includes(s.step) ? s.step : 25;
-  return `<div class="card saveMore" id="smcard"><h2>Save a little more each year</h2>
+  return `<div class="card saveMore" id="smcard"><h2 class="ico ico-stairs">Save a little more each year</h2>
     <p class="dim" style="font-size:15px;margin-top:0">Pick a small raise now. Once a year, Home asks if you want to add it to what you put in each month. You decide each time, can skip a year, and can turn this off whenever you like.</p>
     ${s.on ? `<p class="smOn"><b>On:</b> ${usd(s.step)} more a month, once a year. Home asks next on ${esc(niceDate(s.next))}.</p>` : ""}
     <label class="f" for="smnow">You add each month now</label><input id="smnow" type="number" inputmode="decimal" min="0" max="1000000" step="1" value="${+q.monthly || 0}">
@@ -2065,7 +2096,7 @@ function activity() {
 function downturns(stocks) {
   if (!Number.isFinite(stocks) || stocks < 0 || stocks > 100) return "";
   const windows = [[1929,4,[[-8.3,4.2],[-25.12,4.54],[-43.84,-2.56],[-8.64,8.79],[49.98,1.86],[-1.19,7.96],[46.74,4.47],[31.94,5.02],[-35.34,1.38],[29.28,4.21],[-1.1,4.41],[-10.67,5.4],[-12.77,-2.02],[19.17,2.29],[25.06,2.49],[19.03,2.58]]],[2008,1,[[-36.55,20.1],[25.94,-11.12],[14.82,8.46],[2.1,16.04],[15.89,2.97]]],[2022,1,[[-18.04,-17.83],[26.06,3.88],[24.88,-1.64],[17.78,7.8]]]];
-  return `<section class="card historyMix"><h2>How long did recovery take?</h2>
+  return `<section class="card historyMix"><h2 class="ico ico-wave">How long did recovery take?</h2>
     <p>Imagine starting each period with $100 split between ${pctNum(stocks)}% US stocks and ${pctNum(100-stocks)}% bonds. Here’s how much remained at the lowest year-end.</p>
     ${windows.map(([year,span,returns]) => {
       let value=100, low=100, bottom=-1;
@@ -2084,17 +2115,17 @@ function goals() {
   const d = P(), L = d && d.insights && d.insights.last, S = ME.settings || {}, pc = S.paycheck || {};
   const succ = L ? Math.round(L.success * 100) : null, mix = (ME.plan || {}).mix;
   $("#view").innerHTML = `<h1>Your plan</h1>
-    ${mix ? `<div class="card"><h2>${pctNum(mix.stocks)}% stocks, ${pctNum(mix.Bonds)}% bonds</h2>${stripHtml(mix)}<p class="note">From your answers on ${esc(niceDate(ME.plan.made))}. <a href="#quiz/0">Retake the questions</a> if your life changes.</p></div>` : ""}
+    ${mix ? `<div class="card"><h2 class="ico ico-mix">${pctNum(mix.stocks)}% stocks, ${pctNum(mix.Bonds)}% bonds</h2>${stripHtml(mix)}<p class="note">From your answers on ${esc(niceDate(ME.plan.made))}. <a href="#quiz/0">Retake the questions</a> if your life changes.</p></div>` : ""}
     ${mix ? downturns(mix.stocks) : ""}
     ${milestonesCard(d)}
-    ${d && d.plan ? `<div class="card"><h2>Right now</h2>${stripHtml(Object.fromEntries(Object.keys(d.targets).map(c => [c, d.targets[c] + ((d.plan.drift || {})[c] || 0)])))}
+    ${d && d.plan ? `<div class="card"><h2 class="ico ico-gauge">Right now</h2>${driftRows(d)}
       <p class="note">Markets move the mix a little every day. When any part drifts ${d.band} points from the plan, your bot rebalances it.</p>${pointsHelp(d.band)}</div>` : ""}
     ${whatIfCard()}
     ${saveMoreSetup()}
     ${ME.quiz && ME.quiz.target > 0 ? `<p class="note" style="margin:0 2px 12px">Goal estimates use long-run returns after inflation (stocks about 5% a year, bonds about 1.5%). Markets don't move in straight lines.</p>` : ""}
-    <div class="card"><h2>Will the money last?</h2>${L ? `<div class="row" style="gap:18px"><div class="ring" style="--p:${succ};--rc:${succ >= 85 ? "var(--cy)" : succ >= 70 ? "var(--amber)" : "var(--hot)"}"><div><b>${succ}%</b><span>of futures<br>never ran out</span></div></div>
-      <p class="dim" style="flex:1;min-width:200px;font-size:15px">Taking ${usd(L.spend || 0)}/month for ${L.years} years, tested against every year of the US market since 1871. Middle outcome: <b class="mono">${usd(L.p50[L.p50.length - 1])}</b> left. ${L.safe_spend ? `Up to <b class="mono">${usd(L.safe_spend)}/month</b> lasted in 9 of 10 futures.` : ""}</p></div>` : `<p class="dim">Shows after the first check.</p>`}</div>
-    <div class="card"><h2>Retirement paycheck</h2><p class="dim" style="font-size:14px">A set amount sent to your bank each month, selling the least-taxed shares first. In the test version this is practice money: nothing is sent.</p>
+    <div class="card"><h2 class="ico ico-hourglass">Will the money last?</h2>${L ? `<div class="row" style="gap:18px"><div class="ring" style="--p:${succ};--rc:${succ >= 85 ? "var(--cy)" : succ >= 70 ? "var(--amber)" : "var(--hot)"}"><div><b>${succ}%</b><span>of futures<br>never ran out</span></div></div>
+      <p class="dim" style="flex:1;min-width:200px;font-size:15px">Taking ${usd(L.spend || 0)}/month for ${L.years} years, tested against every year of the US market since 1871. Middle outcome: <b>${usd(L.p50[L.p50.length - 1])}</b> left. ${L.safe_spend ? `Up to <b>${usd(L.safe_spend)}/month</b> lasted in 9 of 10 futures.` : ""}</p></div>` : `<p class="dim">Shows after the first check.</p>`}</div>
+    <div class="card"><h2 class="ico ico-pay">Retirement paycheck</h2><p class="dim" style="font-size:14px">A set amount sent to your bank each month, selling the least-taxed shares first. In the test version this is practice money: nothing is sent.</p>
       <label class="check"><input type="checkbox" id="pon" ${pc.on ? "checked" : ""}> Turn on the paycheck</label>
       <div class="grid2"><div><label class="f" for="pamt">Monthly amount</label><input id="pamt" type="number" inputmode="decimal" min="0" value="${esc(pc.amount || "")}"></div>
       <div><label class="f" for="pst">Starting month</label><input id="pst" type="text" placeholder="2040-07" value="${esc(pc.start || "")}"></div></div>
@@ -2103,7 +2134,7 @@ function goals() {
       <div id="payRange" class="payRange"></div>
       <p class="dim" style="font-size:13px;margin-top:4px">Why: in every 30-year stretch of US history since 1871, a flexible paycheck starting at 4.5% a year never ran out, and typically paid about 25% more than a fixed 4% one. Past results don't guarantee future ones.</p>
       <button class="btn go" id="psave" style="margin-top:12px">Save paycheck</button></div>
-    <div class="card"><h2>Take money out</h2><p class="dim" style="font-size:14px">The bot sells what costs you the least tax and keeps your mix on target. With real accounts, money arrives in 2 to 3 business days. In the test version this is practice money: nothing is sent.</p>
+    <div class="card"><h2 class="ico ico-out">Take money out</h2><p class="dim" style="font-size:14px">The bot sells what costs you the least tax and keeps your mix on target. With real accounts, money arrives in 2 to 3 business days. In the test version this is practice money: nothing is sent.</p>
       <label class="f" for="wamt">Amount</label><input id="wamt" type="number" inputmode="decimal" min="0">
       <button class="btn alt" id="wgo" style="margin-top:12px">Request withdrawal</button>
       ${(ME.requests || []).length ? `<h3>Requests</h3><table><tbody>${ME.requests.map(r => `<tr><td class="dim">${esc(r.date)}</td><td class="r">${usd(r.amount)}</td><td><span class="tag wait">${esc(r.status)}</span></td></tr>`).join("")}</tbody></table>` : ""}</div>`;
@@ -2126,14 +2157,22 @@ function goals() {
     if (DB) { const {error} = await DB.from("requests").insert({kind: "withdraw", amount: a}); if (error) { toast(problem(error)); return; } }
     (ME.requests = ME.requests || []).unshift({date: today(), amount: a, status: DB ? "sent to us" : "demo only"}); logChange(`Requested withdrawal of ${usd(a)}`); goals(); toast(DB ? "Request sent. Practice money: nothing is actually paid out." : "Requested (demo only)."); }); };
 }
+// "Right now" on the Plan page: each group's share today, with a tick at the plan and how far off it is
+function driftRows(d) {
+  const t = d.targets || {}, dr = (d.plan && d.plan.drift) || {};
+  return `<div class="driftRows">${Object.keys(t).map(c => { const off = +dr[c] || 0, now = +t[c] + off, a = Math.abs(off).toFixed(1);
+    return `<div class="driftRow" style="--c:${COLORS[c] || "var(--dim)"}"><div class="driftTop"><span><i aria-hidden="true"></i>${esc(c)}</span><b>${pctNum(now)}%</b></div>
+      <div class="ownBar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, now)).toFixed(1)}%"></i><s style="left:${Math.min(100, Math.max(0, +t[c]))}%"></s></div>
+      <small>Plan ${pctNum(t[c])}% · ${Math.abs(off) < 0.05 ? "right on plan" : `${a} ${a === "1.0" ? "point" : "points"} ${off > 0 ? "over" : "under"}`}</small></div>`; }).join("")}</div>`;
+}
 // "what if" sliders: retire later, add more each month (same long-run return assumptions as the goal check)
 function whatIfCard() {
   const q = ME.quiz || {}; if (!(q.born > 0) || !(q.retire > 0)) return "";
   const m = mixFor(q); if (m.toRetire <= 0) return "";
-  return `<div class="card"><h2>What if...</h2>
+  return `<div class="card whatIf"><h2 class="ico ico-sliders">What if...</h2>
     <label class="f" for="wiy">Retire <b id="wiyv">at ${esc(q.retire)}</b></label><input id="wiy" type="range" min="-5" max="10" step="1" value="0" style="width:100%;accent-color:var(--cy)">
     <label class="f" for="wim">Add <b id="wimv">${usd(+q.monthly || 0)}</b> a month</label><input id="wim" type="range" min="0" max="3000" step="25" value="${Math.min(3000, +q.monthly || 0)}" style="width:100%;accent-color:var(--cy)">
-    <p id="wiout" style="font-size:15px;margin:12px 0 0"></p>
+    <div id="wiout" aria-live="polite"></div>
     <p class="note">In today's dollars, assuming stocks earn about 5% a year and bonds about 1.5% after inflation. Real results vary a lot.</p></div>`;
 }
 function whatIfWire() {
@@ -2144,7 +2183,10 @@ function whatIfWire() {
     const base = grow(start, +q.monthly || 0, m.toRetire, realReturn(m.stocks)), now = grow(start, mo, yrs, realReturn(m.stocks));
     $("#wiyv").textContent = "at " + (+q.retire + dy); $("#wimv").textContent = usd(mo);
     const diff = now - base;
-    $("#wiout").innerHTML = `At retirement you'd have about <b class="mono">${usd(now)}</b>${Math.abs(diff) >= 1 ? `, <b class="${diff > 0 ? "pos" : "neg"}">${diff > 0 ? "+" : "−"}${usd(Math.abs(diff))}</b> compared with your current plan` : ""}.${q.target > 0 ? ` Your goal is ${usd(q.target)}.` : ""}`;
+    const toGoal = q.target > 0 ? Math.max(0, Math.min(1, now / q.target)) : 0;
+    $("#wiout").innerHTML = `<span class="wiLabel">At retirement you'd have about</span><b class="wiBig">${usd(now)}</b>
+      <span class="wiMore">${Math.abs(diff) >= 1 ? `<b class="${diff > 0 ? "pos" : "neg"}">${diff > 0 ? "+" : "−"}${usd(Math.abs(diff))}</b> compared with your current plan.` : "The same as your current plan."}${q.target > 0 ? ` Your goal is ${usd(q.target)}.` : ""}</span>
+      ${q.target > 0 ? `<div class="wiGoal" aria-hidden="true"><i style="width:${(toGoal * 100).toFixed(1)}%"></i></div><small class="wiPct">${toGoal >= 1 ? "Reaches your goal" : `${Math.floor(toGoal * 100)}% of your goal`}</small>` : ""}`;
   };
   $("#wiy").oninput = draw; $("#wim").oninput = draw; draw();
 }
@@ -2677,7 +2719,7 @@ function wireMilestones(again) {
 function milestonesCard(d) {
   const list = trackMilestones(d); if (!list.length) return "";
   const M = ME.milestones || {}, done = list.filter(x => x[3]), next = list.filter(x => !x[3]).slice(0, 3), y = recapYear();
-  return `<div class="card"><h2>Milestones</h2><p class="dim" style="font-size:14px;margin-top:-4px">For saving and sticking with your plan.</p>
+  return `<div class="card"><h2 class="ico ico-flag">Milestones</h2><p class="dim" style="font-size:14px;margin-top:-4px">For saving and sticking with your plan.</p>
     <ul class="mslist">${done.map(([id, t]) => `<li class="done"><span aria-hidden="true">✓</span><b>${esc(t)}</b><small>${esc(niceDate((M[id] || {}).at))}</small></li>`).join("")}${next.map(([, t]) => `<li><span aria-hidden="true"></span>${esc(t)}<small>Next</small></li>`).join("")}</ul>
     ${y && recapData(d, y) ? `<p class="note" style="margin-bottom:0"><a href="#recap/${y}">Your ${y} with Ballastline</a></p>` : ""}</div>`;
 }
