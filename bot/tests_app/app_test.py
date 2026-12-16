@@ -244,6 +244,8 @@ async def main():
         assert "#agree" in pg.url, "after signing up, the plan made before sign-up should be kept and go straight to the agreements"
         assert "before signing up" in await pg.evaluate("JSON.stringify(window.__mockDB().client_data)"), "the preview plan should be saved to the new account"
         for cb in await pg.query_selector_all("[data-k]"): await cb.check()
+        agree_text = await pg.inner_text("main")
+        assert "relationship summary (Form CRS)" in agree_text and "(Form ADV Part 2)" in agree_text, "official form names should stay capitalized in the agree labels"
         await pg.fill("#sig","Jake Client"); await pg.click("#sign"); await pg.wait_for_timeout(1200)
         # proof of signing: one log row per document, with its version and a SHA-256 fingerprint of the exact text
         sg = await pg.evaluate("window.__mockDB().signatures")
