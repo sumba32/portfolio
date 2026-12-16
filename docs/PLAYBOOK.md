@@ -62,6 +62,10 @@ Not sure? Ask your Claude "explain PR #__ in plain words" before you add the lab
 - [ ] Phone: GitHub app + ntfy app. Add the ntfy topic as secret `PORTFOLIO_NTFY_TOPIC`.
 - [ ] In the Ballastline app: make Ethan an admin (**Admin** → **Tools** → **Team**).
 - [ ] Calendar reminders for when the 2 GitHub tokens expire.
+- [ ] Let approved database changes run by themselves: in Supabase click **Connect** (top of the project) → **Session pooler** →
+  copy the connection string and put your database password where it says `[YOUR-PASSWORD]`. Then GitHub → **Settings** →
+  **Secrets and variables** → **Actions** → **New repository secret**, name `PORTFOLIO_DB_URL`, paste, **Add secret**.
+  Never paste it in a chat.
 
 ## Ethan's projects
 
