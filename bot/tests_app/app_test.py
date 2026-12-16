@@ -330,8 +330,16 @@ async def main():
         assert "Yearly check-in" not in await pg.inner_text("main"), "check-in card should go away after 'Nothing changed'"
         await pg.goto(B+"#activity"); await pg.wait_for_timeout(500); await pg.click("details.trade summary"); await pg.wait_for_timeout(200)
         assert "lower your taxes" in await pg.inner_text("main"), "tapping a trade should explain why"
-        days = await pg.locator(".log .logdate").all_inner_texts()
-        assert days and days[0].strip().lower() == "today" and await pg.locator(".log .logday li time").count() >= 1, f"Your changes should be grouped by day, newest first, with times: {days[:3]}"
+        days = await pg.locator(".feed .fdate").all_inner_texts()
+        assert "today" in [x.strip().lower() for x in days] and await pg.locator(".feed .k-change time").count() >= 1, f"Activity should be grouped by day, with times on your changes: {days[:3]}"
+        stamps = await pg.evaluate("[...document.querySelectorAll('.feed .fday')].map(g => { const t = g.querySelector('time'); return t ? t.dateTime : null; }).filter(Boolean)")
+        assert stamps == sorted(stamps, reverse=True), f"days should be newest first: {stamps}"
+        kinds = await pg.evaluate("[...document.querySelectorAll('.feed .fi')].map(e => e.className.match(/k-(\\w+)/)[1])")
+        assert {"trade", "change"} <= set(kinds), f"the feed should mix trades and the client's changes: {set(kinds)}"
+        await pg.click('.feedFilters [data-f="trade"]'); await pg.wait_for_timeout(150)
+        vis = await pg.evaluate("[...document.querySelectorAll('.feed .fi')].filter(e => e.offsetParent).map(e => e.className.match(/k-(\\w+)/)[1])")
+        assert vis and set(vis) == {"trade"}, f"the Trades filter should show only trades: {set(vis)}"
+        await pg.click('.feedFilters [data-f="all"]'); await pg.wait_for_timeout(150)
         await pg.screenshot(path=os.path.join(HERE, "phone_activity_busy.png"), full_page=True)
         await pg.goto(B+"#status"); await pg.wait_for_timeout(500)
         assert "Your bot" in await pg.inner_text("main"); await pg.screenshot(path=os.path.join(HERE, "phone_status.png"), full_page=True)
