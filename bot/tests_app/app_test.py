@@ -345,6 +345,9 @@ async def main():
         assert "Your bot" in await pg.inner_text("main"); await pg.screenshot(path=os.path.join(HERE, "phone_status.png"), full_page=True)
         await pg.goto(B+"#goals"); await pg.wait_for_timeout(500); await pg.fill("#wim", "500"); await pg.dispatch_event("#wim", "input")
         assert "At retirement you'd have about" in await pg.inner_text("#wiout")
+        assert await pg.locator("#wiout .wiBig").count() == 1 and "of your goal" in (await pg.inner_text("#wiout")).lower() or "reaches your goal" in (await pg.inner_text("#wiout")).lower(), "What if should show the big amount and how far it gets toward the goal"
+        rows = await pg.locator(".driftRow").all_inner_texts()
+        assert len(rows) == 3 and all("Plan" in r for r in rows), f"Right now should show one row per group against the plan: {rows}"
         # --- save a little more each year (#136): pick a raise, see the steps, turn it on; a year later Home asks
         mo0 = float(await pg.input_value("#smnow"))
         await pg.click('#smcard [data-step="50"]'); await pg.wait_for_timeout(150)
