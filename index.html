@@ -892,7 +892,8 @@ body :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range]){b
 :root[data-theme=light] body :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range]){border-color:#67827d}
 body :is(input,textarea)::placeholder{color:var(--faint);opacity:1}
 body :is(input[type=checkbox],input[type=radio]){width:24px;height:24px;min-width:24px;flex-shrink:0}
-body :is(button,summary,a[href],input,textarea,select){min-width:24px;min-height:24px;scroll-margin-block:92px 112px}
+/* a floor, not a size: :where() has no specificity, so components' own larger sizes (buttons are 46px) still win */
+:where(button,summary,a[href],input,textarea,select){min-width:24px;min-height:24px;scroll-margin-block:92px 112px}
 body :is(button,summary,[tabindex],a[href],input,textarea,select):focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px var(--bg)}
 body nav.tabs a:focus-visible{outline:3px solid currentColor;outline-offset:-5px}
 body footer.site a{display:inline-flex;align-items:center;min-height:36px}
@@ -923,6 +924,24 @@ body footer.site a{display:inline-flex;align-items:center;min-height:36px}
 .smPath.anim>div:nth-child(2) i{animation-delay:.07s}.smPath.anim>div:nth-child(3) i{animation-delay:.14s}.smPath.anim>div:nth-child(4) i{animation-delay:.21s}
 @keyframes smrise{from{transform:scaleY(0)}}
 @media(prefers-reduced-motion:reduce){.smPath.anim i{animation:none}}
+/* fixes from the Dec 15 audit: the picked option in a row of choices uses the theme's paired action colors, so its
+   text stays readable in dark mode (white on mint was 1.7:1) */
+.scale button[aria-pressed=true]{background:var(--action);border-color:var(--action);color:var(--on-action)}
+/* Activity: "Your changes" is a log on a dotted line, grouped by day */
+.log,.log ol{list-style:none;margin:0;padding:0}
+.logday{position:relative;padding:0 0 10px 24px}
+.logday::before{content:"";position:absolute;left:5px;top:14px;bottom:-4px;border-left:2px dashed color-mix(in srgb,var(--cy) 38%,transparent)}
+.logday:last-child::before{bottom:22px}
+.logdate{position:relative;margin:4px 0 4px;font:750 12.5px/1.4 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--cy)}
+.logdate::before{content:"";position:absolute;left:-24px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--cy);box-shadow:0 0 0 4px var(--panel)}
+.logday li{display:grid;grid-template-columns:4.6em 1fr;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px;line-height:1.4}
+.logday li:first-child{border-top:0}
+.logday time{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums;padding-top:1px;white-space:nowrap}
+/* messages ("Saved.", "Done...") show how long they'll stay: a thin line that shrinks until they go */
+.toast{overflow:hidden;padding-bottom:13px}
+.toast::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--cy);opacity:.55;transform-origin:left;animation:toastbar 2.6s linear forwards}
+@keyframes toastbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){.toast::after{animation:none;display:none}}
 /* Keep provider and email options together, including when providers load late. */
 .accessIntro>.lede{margin:0;max-width:40ch;color:var(--dim);font-size:17px;line-height:1.5;text-wrap:pretty}
 #view:has(>.accessForm) .accessIntro h1{margin-bottom:10px;text-wrap:balance}
@@ -1938,10 +1957,23 @@ function home() {
   docChanges().then(l => { if ($("#docupd")) $("#docupd").innerHTML = docChangeCard(l); }).catch(() => {});
   setTimeout(markSeen, 4000);
 }
+// "Your changes" as a log: grouped by day (Today, Yesterday, Dec 12), each change with its time
+function changeLog(H) {
+  const now = new Date(), yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1), groups = [];
+  for (const h of H) {
+    const d = new Date(h.at), ok = !isNaN(d), key = ok ? d.toDateString() : "?";
+    if (!groups.length || groups[groups.length - 1].key !== key) groups.push({key, d: ok ? d : null, items: []});
+    groups[groups.length - 1].items.push({h, d: ok ? d : null});
+  }
+  const day = d => !d ? "Earlier" : d.toDateString() === now.toDateString() ? "Today" : d.toDateString() === yest.toDateString() ? "Yesterday"
+    : d.toLocaleDateString([], {month: "short", day: "numeric", ...(d.getFullYear() === now.getFullYear() ? {} : {year: "numeric"})});
+  return `<ol class="log">${groups.map(g => `<li class="logday"><h3 class="logdate">${esc(day(g.d))}</h3><ol>${g.items.map(({h, d}) =>
+    `<li>${d ? `<time datetime="${esc(d.toISOString())}">${esc(d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}))}</time>` : "<time></time>"}<span>${esc(h.what)}</span></li>`).join("")}</ol></li>`).join("")}</ol>`;
+}
 function activity() {
   const H = ME.history || [];
   $("#view").innerHTML = `<h1>Activity</h1>${DB ? `<div class="card"><h2>Latest updates</h2>${alertRows(ALERTS, 30)}</div>` : ""}<div class="card"><h2>Trades</h2><p class="note" style="margin-top:0">Tap a trade to see why it happened.</p>${tradeList(50)}</div>
-    <div class="card"><h2>Your changes</h2>${H.length ? `<table><tbody>${H.slice(0, 40).map(h => `<tr><td class="dim">${esc(new Date(h.at).toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"}))}</td><td>${esc(h.what)}</td></tr>`).join("")}</tbody></table>` : `<p class="dim">Changes to your plan and settings will appear here.</p>`}
+    <div class="card"><h2>Your changes</h2>${H.length ? changeLog(H.slice(0, 40)) : `<p class="dim">Changes to your plan and settings will appear here.</p>`}
       <p class="note">Every change you make is recorded with the time, for your protection and ours.</p></div>`;
 }
 // Annual US stock total returns and 10-year Treasury returns in percent, NYU Stern.
