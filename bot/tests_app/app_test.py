@@ -79,7 +79,7 @@ async def main():
                                 && items.every(el => el.scrollWidth <= el.clientWidth+1 &&
                                     el.getBoundingClientRect().right <= innerWidth+1);
                         }"""), ("welcome features", width)
-                        if width in (390,1440):
+                        if width in (375,390,1440):
                             await pg.locator(".intro").screenshot(path=os.path.join(HERE, f"preview_{width}_{before}.png"))
                             await pg.locator(".whyUs").screenshot(path=os.path.join(HERE, f"welcome_{width}_{before}.png"))
                             await pg.evaluate("scrollTo(0,0)")
@@ -94,17 +94,20 @@ async def main():
         assert await pg.evaluate("""() => problem({message: 'invalid login credentials'}).includes('reset')
             && problem({message:'failed to fetch'}).includes('Reconnect')
             && !problem({message:'raw backend message'}).includes('raw backend message')""")
+        assert "Investing for uneven paychecks" in await pg.text_content(".intro h1")
+        await pg.click('.intro [href="#payday"]')
+        assert await pg.evaluate("document.activeElement.id") == "tryPay"
+        await pg.fill("#tryPay", "1200")
+        assert await pg.locator("#splitResult b").all_text_contents() == ["$360.00", "$60.00", "$180.00", "$600.00"]
+        await pg.fill("#tryPay", "")
+        assert "Enter" in await pg.inner_text("#splitResult")
+        await pg.fill("#tryPay", "800")
         assert await pg.inner_text("#saveTotal") == "$84,000"
         await pg.fill("#saveAge","65")
         assert "later" in await pg.inner_text("#saveBreak")
         await pg.fill("#saveAge","64")
         await pg.press("#saveCash","ArrowRight")
         assert await pg.inner_text("#saveTotal") == "$2,700"
-        await pg.press("#saveRate","ArrowLeft")
-        assert "loss" in await pg.inner_text("#saveBreak")
-        await pg.press("#saveRate","ArrowRight")
-        await pg.press("#saveRate","ArrowRight")
-        assert await pg.inner_text("#saveTotal") == "$2,706"
         await pg.fill("#saveAge","30")
         await check_appearance(".intro")
         await pg.click("#appearance")
@@ -113,7 +116,7 @@ async def main():
         assert await pg.evaluate("document.documentElement.dataset.theme") == saved
         await pg.click("#appearance")
         # --- owner signs up, two-step, admin
-        assert await pg.locator("text=See my plan").count(), "welcome should offer the plan preview"
+        assert await pg.locator(".intro [href=\"#quiz/0\"]").count(), "welcome should offer the plan preview"
         async def check_access(page):
             await pg.wait_for_selector("#f [data-oauth=google]")
             await pg.wait_for_timeout(500)
@@ -220,7 +223,7 @@ async def main():
         assert "Example practice portfolio" in await pg.inner_text("main"), "status page should work signed out"
         # --- plan preview: answer the questions and see the plan with no account
         await pg.goto(B+"#welcome")
-        await pg.click(".saveLab .go")
+        await pg.click('.intro [href="#quiz/0"]')
         await pg.wait_for_url("**/#quiz/0")
         await pg.wait_for_timeout(400)
         A={"born":"1990","retire":"65","goal":"retire","amount":"20000","monthly":"500","target":"900000","lump":"never","share":"half","pension":"half","emergency":"yes","debt":"no","income":"steady","drop":"hold","past":"held","swing":"growth","experience":"some","account":"roth"}

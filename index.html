@@ -1227,7 +1227,6 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 .labSummary strong{font:800 clamp(28px,4vw,44px)/1.1 var(--display);letter-spacing:-.04em;overflow-wrap:anywhere}
 .labSummary span{display:inline-block;margin-left:8px;color:var(--dim)}
 #saveBreak,.saveLab .labNote,.saveLab details p{font-size:14px;color:var(--dim);line-height:1.45;margin:6px 0}
-.savePlot{width:100%;height:76px;color:var(--cy);display:block;margin:8px 0 12px}
 .labAges{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .saveLab label{margin:0;font-size:15px;color:var(--ink);font-weight:650;min-width:0}
 .labAges input{margin:4px 0 0;width:100%;min-width:0;min-height:44px;font-size:17px;padding:8px 12px}
@@ -1254,8 +1253,41 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
   .tour .sample{padding:14px}
   .tour .sample .mixList>div{font-size:13px;gap:4px}
   .tour .sample .mixWheel{width:30%}
-  .savePlot{height:54px}
 }
+.splitLab #tryPay{margin:8px 0 0;width:100%;font:750 28px var(--head);color:var(--ink);padding:10px 14px;border:1px solid var(--dim)}
+.splitBar{display:flex;gap:3px;height:12px;border-radius:10px;overflow:hidden;margin:20px 0 10px}
+.splitLab :nth-child(1){--slice:#e7ad46}
+.splitLab :nth-child(2){--slice:#8d8ae7}
+.splitLab :nth-child(3){--slice:#379fe2}
+.splitLab :nth-child(4){--slice:#29b688}
+.splitBar i,#splitResult>div:before{background:var(--slice)}
+#splitResult{min-height:176px;font-variant-numeric:tabular-nums}
+#splitResult>div{display:flex;align-items:center;gap:9px;min-height:44px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#splitResult>div:before{content:"";width:10px;height:10px;border-radius:50%}
+#splitResult small{color:var(--dim);margin-left:4px}
+#splitResult b{margin-left:auto}
+.splitLab .labNote{margin:14px 0 0}
+.miniProof,.payFacts{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--panel2);padding:12px 14px;border-radius:12px;font-size:14px;margin-top:14px}
+.miniProof b{color:var(--cy)}
+.benefit:first-child .miniProof b{background:var(--panel);padding:3px 10px;border-radius:24px}
+.benefit:nth-child(2) .miniProof:before{content:"";width:100%;height:7px;border-radius:6px;background:linear-gradient(to right,#e7ad46 30%,#8d8ae7 30% 35%,#379fe2 35% 50%,#29b688 50%)}
+.benefit:nth-child(3) .miniProof b{border:1px solid currentColor;padding:3px 9px;border-radius:9px}
+.benefit:nth-child(4) .miniProof{border-left:4px solid var(--cy)}
+.payFacts,.payTrust{padding:clamp(18px,3vw,32px);border-radius:22px;margin:20px 0;gap:20px}
+.payFacts h2,.payTrust h2{margin:0;font-size:21px}
+.payFacts span{flex:1 1 145px;line-height:1.45;font-size:16px}
+.payTrust{background:var(--panel);border:1px solid var(--line)}
+.payTrust a{display:inline-block;margin:6px 24px 6px 0}
+.intro .row .btn{white-space:normal;text-align:center}
+@media(max-width:999px){
+ #view>.intro>div:first-child{background:none;border:none;box-shadow:none;padding:0;overflow:visible}
+}
+@media(max-width:520px){
+ .intro .row{grid-template-columns:1fr;gap:8px}
+ .intro .row .btn{min-height:44px}
+ .payFacts{display:grid;gap:12px}
+}
+@media(prefers-reduced-motion:reduce){#view:has(.intro) *{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -1696,76 +1728,59 @@ function welcome() {
     <section class="intro">
       <div>
         <div class="practiceTag">Practice money, real prices</div>
-        <h1>What could you <span>save by retirement?</span></h1>
-        <p class="lede">Try a monthly amount, then explore a mix of stocks and bonds that fits your timeline.</p>
-        ${DB ? inviteNote() : ""}<div class="row"><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">See my plan</a><a class="btn alt" href="#signin">Sign in</a></div>
-        ${DB ? `<p class="note">Practice money only. No account needed.</p>` : ""}
+        <h1>Investing for <span>uneven paychecks</span></h1>
+        <p class="lede">From tips to contract work, split each payment as it comes in. Turn on “Ask me first” to approve every practice trade.</p>
+        ${DB ? inviteNote() : ""}<div class="row"><a class="btn go" href="#payday">Split a payment</a><a class="btn alt" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a></div>
+        ${DB ? `<p class="note">No account needed. Already a member? <a href="#signin">Sign in</a></p>` : ""}
       </div>
-      <section class="saveLab" aria-labelledby="saveTitle">
-        <h2 class="kicker" id="saveTitle">Retirement preview</h2>
-        <div class="labSummary" aria-live="polite" aria-atomic="true">
-          <strong id="saveTotal"></strong><span id="saveBy"></span>
-          <div id="saveBreak"></div>
-        </div>
-        <svg class="savePlot" viewBox="0 0 320 78" preserveAspectRatio="none" aria-hidden="true">
-          <defs><linearGradient id="saveWash" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".32"/><stop offset="1" stop-color="currentColor" stop-opacity=".02"/></linearGradient></defs>
-          <path d="M4 20H316 M4 46H316 M4 73H316" stroke="var(--line)" fill="none"/>
-          <path id="saveFill" fill="url(#saveWash)"/>
-          <path id="saveBase" stroke="var(--dim)" stroke-dasharray="4 4" fill="none"/>
-          <path id="saveLine" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>
-          <circle id="saveDot" cx="315" r="4" fill="currentColor"/>
-        </svg>
-        <div class="labAges">
-          <label>Age now<input id="saveAge" type="number" inputmode="numeric" min="1" max="99" value="30" required></label>
-          <label>Retire at<input id="saveEnd" type="number" inputmode="numeric" min="2" max="100" value="65" required></label>
-        </div>
-        <label class="labRange" for="saveCash">Monthly savings <b id="saveCashText"></b></label>
-        <input id="saveCash" type="range" min="0" max="3000" step="25" value="200">
-        <label class="labRange" for="saveRate">Example annual rate <b id="saveRateText"></b></label>
-        <input id="saveRate" type="range" min="-5" max="10" step=".5" value="0">
-        <p class="labNote">Illustration only. You could lose money. These numbers stay on this page.</p>
-        <details><summary>How this works</summary><p>Start at $0 and add the same amount at each month’s end. The example uses a constant annual rate divided by 12, compounded monthly. The dashed line shows deposits alone. At 0%, the lines overlap. Taxes, fees and inflation are excluded. Actual returns vary. The plan questions start separately.</p></details>
-        <a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a>
+      <section class="saveLab splitLab" aria-labelledby="splitTitle">
+        <h2 class="kicker" id="splitTitle">Try Payday Split</h2>
+        <label for="tryPay">Payment before taxes ($)</label>
+        <input id="tryPay" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" autocomplete="off" value="800" required aria-describedby="splitHint">
+        <div class="splitBar" aria-hidden="true"></div>
+        <div id="splitResult" aria-live="polite" aria-atomic="true"></div>
+        <p class="labNote" id="splitHint">Assumes no tax was withheld. Rules of thumb, not tax advice. Nothing is saved.</p>
       </section>
     </section>
     <section class="whyUs" aria-labelledby="whyTitle">
       <div class="kicker">Why Ballastline</div>
-      <h2 id="whyTitle" class="stepsTitle">Built for real paychecks</h2>
+      <h2 id="whyTitle" class="stepsTitle">What you control</h2>
       <div class="benefits">
         <div class="benefit">
           <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
             <rect width="40" height="40" rx="13" fill="#a4ebc7"/>
             <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 7h14v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 7V4h8v3M9 13l2 2 5-5"/></g>
           </svg>
-          <div><h3>You OK every move</h3><p>Turn on “Ask me first” to review each practice trade before it happens.</p></div>
+          <div><h3>You OK every move</h3><p>Turn on “Ask me first” to review each practice trade before it happens.</p><div class="miniProof" aria-hidden="true">Ask me first <b>✓ On</b></div></div>
         </div>
         <div class="benefit">
           <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
             <rect width="40" height="40" rx="13" fill="#ffda81"/>
             <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v6M5 20v-6a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v6M12 9v11M2 17l3 3 3-3m8 0 3 3 3-3"/></g>
           </svg>
-          <div><h3>Split uneven paychecks</h3><p>Payday Split helps you budget each payment for taxes, slow months and investing. Get reminders before estimated taxes are due.</p></div>
+          <div><h3>Split uneven paychecks</h3><p>Payday Split helps you budget each payment for taxes, slow months and investing. Get reminders before estimated taxes are due.</p><div class="miniProof" aria-hidden="true">Taxes · Cushion · Invest · Spend</div></div>
         </div>
         <div class="benefit">
           <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
             <rect width="40" height="40" rx="13" fill="#a9dff5"/>
             <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5l5 6 4-3 4 5"/><circle cx="16" cy="15" r="6" fill="#a9dff5"/><path d="M14.5 13v4m3-4v4"/></g>
           </svg>
-          <div><h3>Pause before selling</h3><p>When the market drops 10% or more, see how past downturns played out before you decide whether to sell.</p></div>
+          <div><h3>Pause before selling</h3><p>When the market drops 10% or more, see how past downturns played out before you decide whether to sell.</p><div class="miniProof" aria-hidden="true">Before you sell <b>Review history</b></div></div>
         </div>
         <div class="benefit">
           <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
             <rect width="40" height="40" rx="13" fill="#d8ccff"/>
             <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9h7m-7 4h4"/></g>
           </svg>
-          <div><h3>Know why a trade happens</h3><p>Every trade comes with a short explanation. If you’d like to talk it through, you can request a call.</p></div>
+          <div><h3>Know why a trade happens</h3><p>Every trade comes with a short explanation. If you’d like to talk it through, you can request a call.</p><div class="miniProof" aria-hidden="true">Reason <b>Restore target mix</b></div></div>
         </div>
       </div>
     </section>
+    <section class="payFacts"><h2>Built for uneven pay</h2><span>No fixed monthly deposit</span><span>No minimum to start</span><span>Estimated tax dates for self-employed workers</span></section>
     <section class="tour">
       <div><div class="kicker">Inside Ballastline</div><h2>See a plan in action</h2>
       <p>Explore a practice portfolio at real market prices. See what it holds and how the mix changes over time.</p>
-      <a href="#help/safety">How we protect your account →</a></div>
+      </div>
       <aside class="sample">
         <div class="kicker">Practice portfolio</div>
         ${P?.plan ? `<p class="dim">Practice money at real market prices</p>
@@ -1774,15 +1789,30 @@ function welcome() {
         `<h2>Explore an example plan</h2><p class="dim">An illustrative mix of stocks and bonds, using practice money.</p>${targetMix({"US stocks":40,"World stocks":20,"Bonds":40})}<a href="view/">Explore the portfolio</a>`}
       </aside>
     </section>
-    <div class="facts">
-      <div><b>${QUIZ.length}</b>Questions</div><div><b>3</b>Steps</div><div><b>2</b>Types of investment</div>
-    </div>
     <div class="card"><div class="kicker">How it works</div><h2 class="stepsTitle">From questions to a plan</h2>
       <div class="grid2" style="margin-top:10px">
         <div class="k"><span>Step 1</span><b style="font:600 16px var(--head)">Answer ${QUIZ.length} questions</b><span>Tell us your timeline and how you feel about market swings.</span></div>
         <div class="k"><span>Step 2</span><b style="font:600 16px var(--head)">See your investment mix</b><span>Compare US stocks, international stocks and bonds.</span></div>
         <div class="k"><span>Step 3</span><b style="font:600 16px var(--head)">Choose how trades happen</b><span>Choose how much control you want over practice trades.</span></div>
       </div></div>
+    <div class="tour"><div><div class="kicker">Plan ahead</div><h2>What could you put away?</h2><p>Try a monthly amount to see how your deposits add up by retirement. Skip a month or change the amount whenever you need to.</p></div>
+      <section class="saveLab" aria-labelledby="saveTitle">
+        <h2 class="kicker" id="saveTitle">Retirement deposits</h2>
+        <div class="labSummary" aria-live="polite" aria-atomic="true">
+          <strong id="saveTotal"></strong><span id="saveBy"></span>
+          <div id="saveBreak"></div>
+        </div>
+
+        <div class="labAges">
+          <label>Age now<input id="saveAge" type="number" inputmode="numeric" min="1" max="99" value="30" required></label>
+          <label>Retire at<input id="saveEnd" type="number" inputmode="numeric" min="2" max="100" value="65" required></label>
+        </div>
+        <label class="labRange" for="saveCash">Monthly savings <b id="saveCashText"></b></label>
+        <input id="saveCash" type="range" min="0" max="3000" step="25" value="200">
+        <p class="labNote">Monthly amount × 12 × years until retirement. This counts only what you put in. It leaves out market changes, fees, taxes and inflation.</p>
+        <a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a>
+      </section>
+    </div>
     <div class="card"><h2>Example costs</h2><p>Practice money only. No real fees are collected here.</p>${feeText(f)}<p class="note">The index funds also charge about 0.03% to 0.05% a year.</p></div>
     <div class="card"><h2>Good to know</h2>
       <p class="dim" style="font-size:14px">Investing involves risk, including losing money. Past results don't guarantee future ones. This practice version opens no brokerage account and moves no real money. Your practice plan is for trying the app, not personal investment advice: don't use it to make decisions about real money. ${esc(CFG.states)}.</p></div>
@@ -1791,44 +1821,56 @@ function welcome() {
       <details><summary>Will I be investing real money?</summary><p>No. The test version uses practice money. No real account is opened and no money moves.</p></details>
       <details><summary>Can I review trades first?</summary><p>Yes. Choose “Ask me first” to review proposed changes before they happen.</p></details>
     </section>
+    <section class="payTrust"><h2>Test version · Practice money only</h2>
+      <p>Two-step sign-in is available. You can leave the test at any time. Ballastline is not a registered adviser.</p>
+      <a href="#help/safety">How we protect your account →</a>
+      <a href="#crews">Own a shop? Explore the crew plan →</a></section>
     <section class="invitation"><h2>What could your mix look like?</h2><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Get started</a></section>`;
   welcomePreview();
 }
 
 // Local illustration only. Never copy example values into a client's plan.
 function welcomePreview() {
-  const box = $(".saveLab");
+  const input = $("#tryPay"), {tax, cush, inv} = payDefaults({}, false, {});
+  const parts = [["Taxes", tax], ["Cushion", cush], ["Invest", inv], ["Spend", 100-tax-cush-inv]];
+  $(".splitBar").innerHTML = parts.map(([,pct]) => `<i style="flex:${pct}"></i>`).join("");
+  function split() {
+    const amount = input.valueAsNumber;
+    if (!input.validity.valid) {
+      $("#splitResult").textContent = "Enter $0.01 to $1,000,000 with up to two decimal places.";
+      return;
+    }
+    let left = Math.round(amount * 100);
+    $("#splitResult").innerHTML = parts.map(([label,pct], i) => {
+      const cents = i === 3 ? left : Math.round(amount * pct);
+      left -= cents;
+      return `<div><span>${label} <small>${pct}%</small></span><b>${usd(cents/100, 2)}</b></div>`;
+    }).join("");
+  }
+  $(".intro [href='#payday']").addEventListener("click", event => {
+    event.preventDefault();
+    input.focus();
+    input.scrollIntoView({block:"center"});
+  });
+  input.addEventListener("input", split);
+  split();
+  const box = $("#saveAge").closest(".saveLab");
   function render() {
     const age = $("#saveAge"), end = $("#saveEnd");
     const years = end.valueAsNumber - age.valueAsNumber;
-    const cash = $("#saveCash").valueAsNumber, rate = $("#saveRate").valueAsNumber;
+    const cash = $("#saveCash").valueAsNumber;
     $("#saveCashText").textContent = usd(cash);
-    $("#saveRateText").textContent = rate + "%";
     $("#saveCash").setAttribute("aria-valuetext", usd(cash) + " per month");
-    $("#saveRate").setAttribute("aria-valuetext", rate + " percent");
     const valid = age.validity.valid && end.validity.valid && years > 0;
-    $(".savePlot").style.visibility = valid ? "visible" : "hidden";
     if (!valid) {
       $("#saveTotal").textContent = "—";
       $("#saveBy").textContent = "";
       $("#saveBreak").textContent = "Enter whole ages from 1 to 100. Retirement must come later.";
       return;
     }
-    const values = [0], deposits = years * 12 * cash;
-    let total = 0;
-    for (let month = 1; month <= years * 12; month++) {
-      total = total * (1 + rate / 1200) + cash;
-      if (month % 12 === 0) values.push(total);
-    }
-    $("#saveTotal").textContent = usd(total);
-    $("#saveBy").textContent = "at age " + end.valueAsNumber;
-    $("#saveBreak").textContent = usd(deposits) + " deposited · " + usd(Math.abs(total-deposits)) + (total < deposits ? " loss" : " growth");
-    const y = v => 73 - 66 * v / Math.max(1, total, deposits);
-    const line = "M" + values.map((v,i) => (5 + 310*i/years) + " " + y(v)).join(" L");
-    $("#saveLine").setAttribute("d", line);
-    $("#saveFill").setAttribute("d", line + " L315 73 Z");
-    $("#saveBase").setAttribute("d", "M5 73 L315 " + y(deposits));
-    $("#saveDot").setAttribute("cy", y(total));
+    $("#saveTotal").textContent = usd(years * 12 * cash);
+    $("#saveBy").textContent = "by age " + end.valueAsNumber;
+    $("#saveBreak").textContent = usd(cash) + " a month for " + years * 12 + " months.";
   }
   box.addEventListener("input", render);
   render();
@@ -3406,8 +3448,8 @@ function paySums(pd, onISO) {
   return {t, tax: (pd.paid || {})[t.due] ? 0 : log.filter(e => e.d >= t.from && e.d <= t.to).reduce((s, e) => s + (+e.tax || 0), 0),
     cush: (+pd.cushStart || 0) + log.reduce((s, e) => s + (+e.cush || 0), 0), inv: log.reduce((s, e) => s + (+e.inv || 0), 0), n: log.length};
 }
-function payDefaults(pd, withheld) {
-  const q = ME.quiz || {}, s = paySums(pd), full = +pd.cushGoal > 0 && s.cush >= +pd.cushGoal, p = pd.pct || {};
+function payDefaults(pd, withheld, q = ME.quiz || {}) {
+  const s = paySums(pd), full = +pd.cushGoal > 0 && s.cush >= +pd.cushGoal, p = pd.pct || {};
   const n = (x, dflt) => { const v = Number(x ?? dflt); return Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v * 100) / 100)) : dflt; };   // saved values are only ever numbers on screen
   return {tax: withheld ? 0 : n(p.tax, 30), cush: full ? 0 : n(p.cush, q.emergency === "no" || q.income === "unsure" ? 10 : 5), inv: n(p.inv, 15)};
 }
