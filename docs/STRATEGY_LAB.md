@@ -1,6 +1,7 @@
 # Strategy Lab (admins only, practice money)
 
-**What it is:** three practice accounts with $100,000 each, all 90% stocks, run three ways on live prices.
+**What it is:** six practice accounts with $100,000 each, run side by side on live prices. Four are 90% stocks run
+different ways; two try a different mix (all-weather, and a small bitcoin slice).
 Admin → Bots → **Start the Strategy Lab**. Only staff can see them (they're `test_lab_*` accounts, like test
 clients, and "Remove all test clients" removes them too). Nothing here is offered to clients, and no result here
 is a promise or an advertisement.
@@ -10,6 +11,13 @@ is a promise or an advertisement.
 | Lab: standard | The same plan clients get (60% US, 30% world, 10% bonds, 10-point band) | The yardstick |
 | Lab: trend rule | Same mix, but a stock group waits in bonds while its main fund is below its 10-month average (`bot/portfolio_bot/lab.py`) | History says it cuts crashes a lot; the extra return is uncertain |
 | Lab: small-value tilt | Part of each stock group in small, cheap companies (AVUV, AVDV) | Academic research finds small "value" companies have earned more over long periods, with long dry spells |
+| Lab: dual momentum | Each month, all the stock money goes to US or world stocks, whichever gained more over the last 12 months, but only if that beat cash (BIL); otherwise it waits in bonds | Gary Antonacci's published rule; like the trend rule it aims to dodge long crashes, and it also leans into the stronger market |
+| Lab: all-weather mix | 30% US stocks, 40% long Treasuries, 15% mid Treasuries, 7.5% gold, 7.5% commodities | Ray Dalio's idea of a mix that holds up in any economy. Expect smaller drops and a lower long-run return than 90% stocks |
+| Lab: standard + 5% bitcoin | The standard plan with 5% in a spot bitcoin fund (IBIT) | Tests whether a small, very volatile slice helps or hurts. Bitcoin has fallen more than 70% several times |
+
+The trend and momentum rules can move most of an account in one day, so lab accounts (only) have the daily sell
+limit and per-order limit raised to 100%. Otherwise the normal safety limits (35% a day, 60% an order) would hold
+those trades for a human look forever. Client accounts keep the normal limits.
 
 ## What the history test found (Dec 15, 2026)
 `bot/research/rebalance_test.py` and `bot/research/trend_test.py`, US stocks and bonds 1871–2026, every 30-year

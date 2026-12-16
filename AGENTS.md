@@ -27,7 +27,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | Path | What it is |
 |---|---|
 | `index.html` | The whole client + admin app. One file, no build step. Uses `vendor/supabase-*.js`. |
-| `sw.js` | Offline cache. **Bump `pf-vN` every time you change the app**, or phones keep the old version. |
+| `sw.js` | Offline cache. **Bump `pf-vN` every time you change the app** (`python bot/bump_sw.py` does it safely: main's number + 1, only on the version line), or phones keep the old version. |
 | `app.webmanifest`, `view/icon*.png` | App name and icon for "Add to Home Screen". |
 | `view/` | Read-only public dashboard of the example practice portfolio. Rebuilt by the bot. |
 | `bot/portfolio_bot/cloud_run.py` | One bot run (the entry point GitHub calls). |

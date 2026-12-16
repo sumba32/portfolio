@@ -2868,7 +2868,7 @@ async function admin(tab) {
     const {error} = await DB.from("commands").insert({portfolio_id: "_test_clients", action: "mode", value: v});
     toast(error ? problem(error) : "Sent. The bots do it " + PICKUP() + "."); adminData(true); };
   $("#tmake").onclick = () => testCmd("tests:create", "Create 10 test clients with practice money? They trade at the next weekday check.");
-  $("#tlab").onclick = () => testCmd("tests:lab", "Start the Strategy Lab? It makes 3 practice accounts with $100,000 each (standard plan, trend rule, small-value tilt), visible only to staff. They invest at the next weekday check.");
+  $("#tlab").onclick = () => testCmd("tests:lab", "Start the Strategy Lab? It makes 6 practice accounts with $100,000 each (standard plan, trend rule, small-value tilt, dual momentum, all-weather mix, 5% bitcoin), visible only to staff. If some already exist, only the missing ones are added. They invest at the next weekday check.");
   const bcount = () => { $("#btn_c").textContent = $("#bt").value.length + "/40"; $("#bbn").textContent = $("#bb").value.length + "/140"; };
   $("#bt").oninput = bcount; $("#bb").oninput = bcount;
   $("#bsend").onclick = async () => { const title = $("#bt").value.trim(), body = $("#bb").value.trim();
@@ -3393,7 +3393,7 @@ async function clientRewards(uid) {
 function labBoard(ports) {
   if (!ports.length) return `<div class="card" style="margin:10px 0"><h3 style="margin-top:0">Strategy Lab (staff only)</h3><p class="dim" style="font-size:14px">Test ideas that might earn more or lose less on practice money with live prices, side by side with the standard plan, before anything reaches clients. Start it with the button below.</p></div>`;
   const rows = ports.map(p => { const sn = p.snapshot || {}, now = (sn.plan || {}).equity || 0, st = (sn.start || {}).equity || 100000, since = (sn.start || {}).date || "";
-    return {label: p.label || p.id, now, chg: st ? now / st - 1 : 0, since, note: ((sn.log || []).filter(l => /Trend rule/.test(l)).slice(-1)[0] || "").trim()}; })
+    return {label: p.label || p.id, now, chg: st ? now / st - 1 : 0, since, note: ((sn.log || []).filter(l => /Trend rule|Momentum rule/.test(l)).slice(-1)[0] || "").trim()}; })
     .sort((a, b) => b.chg - a.chg);
   return `<div class="card" style="margin:10px 0"><h3 style="margin-top:0">Strategy Lab (staff only)</h3>
     <table><thead><tr><th>Account</th><th class="r">Value</th><th class="r">Since start</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.label)}${r.note ? `<br><span class="dim" style="font-size:12.5px">${esc(r.note)}</span>` : ""}</td><td class="r amt">${usd(r.now)}</td><td class="r amt ${r.chg >= 0 ? "pos" : "neg"}">${(r.chg * 100).toFixed(2)}%</td></tr>`).join("")}</tbody></table>

@@ -33,8 +33,33 @@ def test_lab_accounts_are_made_once(tmp_path, monkeypatch):
     (tmp_path / "profiles" / "dad_practice.json").write_text(json.dumps(tpl))
     monkeypatch.setattr(PD, "HERE", str(tmp_path)); monkeypatch.setattr(PD, "ROOT", str(tmp_path))
     monkeypatch.setattr(PD, "save_profile", lambda n, p: (tmp_path / "profiles" / (n + ".json")).write_text(json.dumps(p)))
-    assert CS.make_lab() == 3 and CS.make_lab() == 0
+    assert CS.make_lab() == len(CS.LAB) == 6 and CS.make_lab() == 0
     t = json.loads((tmp_path / "profiles" / "test_lab_trend.json").read_text())
     v = json.loads((tmp_path / "profiles" / "test_lab_value.json").read_text())
     assert t["trend"]["months"] == 10 and t["sim_start_cash"] == 100000 and t["test"] and t["account_type"] == "ira"
     assert sum(c["target"] for c in v["classes"].values()) == 100 and v["classes"]["US small value"]["funds"][0] == "AVUV"
+    for key, *_ in CS.LAB:
+        q = json.loads((tmp_path / "profiles" / ("test_lab_" + key + ".json")).read_text())
+        assert sum(c["target"] for c in q["classes"].values()) == 100, key
+        assert q["limits"]["max_sell_pct_per_day"] == 100
+    old = json.loads((tmp_path / "profiles" / "test_lab_control.json").read_text())      # a lab account from before
+    old["limits"] = {"max_sell_pct_per_day": 35, "max_order_pct": 60}
+    (tmp_path / "profiles" / "test_lab_control.json").write_text(json.dumps(old))
+    assert CS.make_lab() == 0
+    assert json.loads((tmp_path / "profiles" / "test_lab_control.json").read_text())["limits"]["max_order_pct"] == 100
+
+
+def test_dual_momentum_picks_the_leader_or_waits_in_bonds():
+    prof = {"trend": {"kind": "dual_momentum", "months": 12}, "classes": {
+        "US stocks": {"target": 60, "funds": ["VTI"]}, "World stocks": {"target": 30, "funds": ["VXUS"]}, "Bonds": {"target": 10, "funds": ["BND"]}}}
+    line = lambda a, b: [a + (b - a) * i / 12 for i in range(13)]
+    tg = lambda out: {c: v["target"] for c, v in out["classes"].items()}
+    up = {"VTI": line(100, 110), "VXUS": line(100, 125), "BIL": line(100, 104)}
+    out, notes = L.apply_trend(prof, closes_fn=lambda s, t: up[s])
+    assert tg(out) == {"US stocks": 0, "World stocks": 90, "Bonds": 10} and "World stocks gained most" in notes[0]
+    down = {"VTI": line(100, 102), "VXUS": line(100, 95), "BIL": line(100, 104)}
+    out, notes = L.apply_trend(prof, closes_fn=lambda s, t: down[s])
+    assert tg(out) == {"US stocks": 0, "World stocks": 0, "Bonds": 100} and "beat cash" in notes[0]
+    out, notes = L.apply_trend(prof, closes_fn=lambda s, t: [1.0, 2.0])
+    assert tg(out) == {"US stocks": 60, "World stocks": 30, "Bonds": 10} and "not enough" in notes[0]
+    assert prof["classes"]["World stocks"]["target"] == 30
