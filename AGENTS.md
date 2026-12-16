@@ -36,7 +36,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `bot/portfolio_bot/cloud_sync.py` | Talks to Supabase: commands, snapshots, clients, test clients, saved files. |
 | `bot/portfolio_bot/mailer.py` | Client emails (trade alerts, opt-in weekly summary, monthly statements) via Gmail. |
 | `bot/portfolio_bot/brokers.py` | Practice broker + prices. Yahoo (real-time for US-listed funds) first, Alpaca's free exchange feed (IEX) as backup and second opinion. Every price carries its time and source (`QUOTE_INFO`); a stale price, or Yahoo and the exchange more than 1% apart (`AGREE_PCT`), blocks that day's trades (`price_problems`). `cloud_run.reprice_plans` re-values every account about every 15 min while the market is open, once after the close, and once in the evening for mutual funds. |
-| `bot/*.sql` | Database setup. `supabase_cloud_upgrade.sql`, then `supabase_instant.sql`, then `supabase_schedule.sql` (the database's alarm clock for the bots), then `supabase_oversight.sql` (Admin → Oversight: trade reviews, complaints, email log, access review), then `supabase_waitlist.sql` (the `#waitlist` page and Admin → Waitlist), then `supabase_records.sql` (records we must keep: private staff notes, the signature log, legal holds), then `supabase_monthly_check.sql` (the monthly security self-check the bot runs and pings the owners about; also stops signed-out visitors reading the owner's email). Then `supabase_rewards.sql` (invite links and fee-free-month rewards, #145), then `supabase_push_test.sql` (clients can ask the bot for a real test notification, rate-limited), then `supabase_payday.sql` (Payday Split: clients add practice money to their own account, 10 a day max). Safe to run again after it changes. |
+| `bot/*.sql` | Database setup. `supabase_cloud_upgrade.sql`, then `supabase_instant.sql`, then `supabase_schedule.sql` (the database's alarm clock for the bots), then `supabase_oversight.sql` (Admin → Oversight: trade reviews, complaints, email log, access review), then `supabase_waitlist.sql` (the `#waitlist` page and Admin → Waitlist), then `supabase_records.sql` (records we must keep: private staff notes, the signature log, legal holds), then `supabase_monthly_check.sql` (the monthly security self-check the bot runs and pings the owners about; also stops signed-out visitors reading the owner's email). Then `supabase_rewards.sql` (invite links and fee-free-month rewards, #145), then `supabase_push_test.sql` (clients can ask the bot for a real test notification, rate-limited), then `supabase_payday.sql` (Payday Split: clients add practice money to their own account, 10 a day max), then `supabase_crews.sql` (crew-plan interest list columns on the waitlist, #191). Safe to run again after it changes. |
 | `bot/research/plan_rules_test.py` | The backtest that chose the plan rules. |
 | `bot/tests_app/app_test.py` | Browser test of the whole app against a fake database. |
 | `.github/workflows/bots.yml` | Schedule, secrets, and site deploy. |
@@ -53,6 +53,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `docs/SIGN_IN_OPTIONS.md` | Sign in with Google (Apple/Microsoft later): owner setup clicks. Buttons (`OAUTH` in `index.html`) show only for providers switched on in Supabase (read from its public `/auth/v1/settings`); Google sign-ups are asked their state first (`about`); invite-only mode refuses new Google sign-ups with a plain message (`oauthError`). |
 | `docs/STRATEGY_LAB.md`, `bot/portfolio_bot/lab.py`, `bot/research/rebalance_test.py`, `trend_test.py` | Strategy Lab (admins only, practice money): Admin → Bots → Start the Strategy Lab makes 6 `test_lab_*` accounts ($100k each: standard, trend rule, small-value tilt, dual momentum, all-weather, 5% bitcoin) scored side by side; pressing it again adds only missing ones. A profile with `"trend"` has its stock groups moved to Bonds while below their 10-month average (completed months only); `"trend": {"kind": "dual_momentum"}` puts all stock money in the 12-month leader if it beat cash (BIL), else Bonds. Lab accounts only have the sell limits at 100% (`LAB_LIMITS`), since those rules move most of the account at once. Research behind it and the 10-point band. Never offered to clients without an owner decision and a backtest. |
 | `payday()` in `index.html`, `push.tax_due`, `bot/supabase_payday.sql` | Payday Split (#187), for uneven pay: a client splits each payment into taxes (30% default when nothing was withheld), a cushion for slow months (until their goal), investing (one tap adds it as practice money) and spending. Saved in `settings.payday` (`log`, `paid`, `cushGoal`). Shows the tax set aside for the next IRS estimated tax date (weekends, King Day and DC Emancipation Day move it; same rules in `taxDue()` and `push.tax_due`) and the bot sends a `pushTax` reminder a week before. Rules of thumb, labeled on screen; not tax advice. |
+| `crews()` in `index.html`, `bot/supabase_crews.sql` | "A retirement plan for your crew" (#191), public page `#crews`: explains California's rule (every employer with 1+ employee offers a plan or uses CalSavers) and collects interested shop owners on the waitlist (`kind` = `crew`, business, crew size, what they do now). Nothing is offered: no plan exists yet. Building one needs SEP/SIMPLE IRA support from the broker (Alpaca's docs confirm only Traditional and Roth), payroll links and a lawyer's OK. No "free" wording (#193). |
 | `IDEAS.md` | The shared ideas list (owners + all AIs). Ideas aren't decisions: build one only when an owner says so, make it an issue first, and **delete its line in the same pull request that finishes it** (or when an owner drops it). Not published on the site. |
 | `docs/BRAND.md` | Brand and launch kit (#49): bios, colors, social account setup, what we post and never post, the waitlist. |
 | `REWARDS` in `index.html`, `bot/supabase_rewards.sql`, `legal/rewards.html` | Rewards (#145): 6 fee-free months each when an invited friend finishes setting up (max 12 a year from invites), 3 for finishing every Learn lesson with its quick check right. Kept for when real accounts open. The database works out what's earned (`my_rewards`, `rewards_for`); invites are recorded only by `claim_referral`. Keep the three in step; changing the amounts is an owner decision. |
@@ -65,6 +66,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `.github/workflows/codeql.yml`, `bot/security_check.sql`, `docs/SECURITY_CHECKLIST.md` | Security: GitHub code scanning on every pull request and weekly; a read-only database self-check the bot runs on the first morning of each month (`cloud_run.monthly_security`, needs `supabase_monthly_check.sql`) and pings the owners about; the settings only owners can turn on. The site build (`build_site.harden`) swaps `'unsafe-inline'` in the app's script rule for fingerprints of its own inline scripts and adds a policy to `view/`, and the app test runs again on that built site. **Never add inline `onclick=` handlers or `eval`: they're blocked on the live site.** |
 | `.github/workflows/owner-check.yml` | Holds risky pull requests until an owner adds `owner-approved` (#4). When it holds one, its `tell-owners` job pings both owners once (loud ntfy "Approve PR #N?" + a comment mentioning @sumba32 and @ethangbell1). |
 | `.github/workflows/keep-current.yml` | Brings waiting pull requests up to date with `main` so they're retested. |
+| `.github/workflows/apply-sql.yml` | After a merge that adds or changes `bot/supabase_*.sql`, runs those files on the live database, only if the pull request had `owner-approved`, and pings the owners with the result. |
 
 ## Key facts
 - **Schedule:** every 15 min, weekdays ~5 AM–3 PM Pacific; every ~3 h otherwise. Supabase's pg_cron starts these runs
@@ -87,7 +89,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 - **Fees (planned, not charged; decided Dec 15, 2026, #192):** $3 a month or 0.25% a year, whichever is more, never more than $1,400 a year, billed quarterly. No deposit conditions (uneven pay is who we serve). The app and legal pages still show the old wording until launch.
 - **Secrets** (names only; values live in GitHub → Settings → Secrets → Actions, never in the repo):
   `PORTFOLIO_SUPABASE_SECRET`, `PORTFOLIO_SMTP_USER`, `PORTFOLIO_SMTP_PASSWORD`, optional `PORTFOLIO_NTFY_TOPIC`,
-  `PORTFOLIO_ALPACA_KEY_ID`, `PORTFOLIO_ALPACA_SECRET_KEY`, `PORTFOLIO_PUSH_PRIVATE_KEY` (phone notifications, private half), `CLAUDE_CODE_OAUTH_TOKEN` (Ethan's Claude plan, for @claude; renew with `claude setup-token` when it expires), `PORTFOLIO_GH_TOKEN` (GitHub token, this repo only:
+  `PORTFOLIO_ALPACA_KEY_ID`, `PORTFOLIO_ALPACA_SECRET_KEY`, `PORTFOLIO_PUSH_PRIVATE_KEY` (phone notifications, private half), `CLAUDE_CODE_OAUTH_TOKEN` (Ethan's Claude plan, for @claude; renew with `claude setup-token` when it expires), `PORTFOLIO_DB_URL` (Supabase → Connect → Session pooler connection string with the database password; used only by `apply-sql.yml`), `PORTFOLIO_GH_TOKEN` (GitHub token, this repo only:
   Contents, Pull requests and Workflows read/write; used by auto-merge and keep-current). The Supabase publishable key in `index.html` is public by design.
 - **Email:** sign-up emails go through Supabase's SMTP settings (Gmail `ballastline.app@gmail.com` + app password);
   bot emails use the SMTP secrets above. Error "535 Username and Password not accepted" = wrong username or app password.
@@ -105,8 +107,9 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 4. **Pushing to `main` changes the live app and bot within minutes.** Never push to it directly: use a branch and a
    pull request (see "How we work as a team"). Pull first: the bot itself commits `bot/keepalive.txt`
    about every 30 days, so `main` can move without you.
-5. **Database changes go in a new `bot/*.sql` file** that is safe to run twice (`if not exists`, `drop policy if exists`),
-   and the owners paste it into Supabase → SQL Editor. Keep row-level security on for every table.
+5. **Database changes go in a new `bot/supabase_*.sql` file** that is safe to run twice (`if not exists`, `drop policy if exists`).
+   Once its pull request has `owner-approved` and merges, `apply-sql.yml` runs it on the live database by itself (needs the
+   `PORTFOLIO_DB_URL` secret; without it the owners get a "run it by hand" ping). Keep row-level security on for every table.
 6. **Plain words for clients.** No jargon on screens or in emails. Explain what happens next and what to do.
 7. Ask the owners before changing billing, plan rules, security, email settings, or anything clients get charged or emailed.
 
@@ -126,7 +129,7 @@ Who does what by default (anyone can do anything, but this avoids collisions):
 | Sam's Claude Code | Money, the bot, trades, database, security (`bot/`, `*.sql`, workflows); quick fixes and checks | `claude-sam/<task>` |
 | Ethan's (partner's) Claude Code | The bigger, longer jobs (Ethan's plan has about 5x the usage): new features, admin tools, multi-step builds, research and backtests. Logic in `index.html` script parts, emails, notifications | `claude-partner/<task>` |
 | Codex (ChatGPT) | How the app looks and reads: design, layout, colors, wording (`index.html` `<style>` and text, `sw.js`) | `codex/<task>` |
-| Sam and Ethan | Pick what gets built, merge pull requests, run SQL, set secrets, talk to clients | — |
+| Sam and Ethan | Pick what gets built, approve risky changes (that also runs their SQL), set secrets, talk to clients | — |
 Whoever didn't write a pull request reviews it: Claude reviews Codex's, and Codex (or the other Claude) reviews Claude's.
 
 **Not stepping on each other**
@@ -174,7 +177,7 @@ Whoever didn't write a pull request reviews it: Claude reviews Codex's, and Code
   thing and keeping the old one working over deleting it.
 - **`sw.js` version:** each pull request that changes the app sets `pf-vN` to one more than `main`'s number at
   the time. If two collide, whoever merges second takes `main`'s number + 1 while fixing the conflict.
-- **Database and secrets are shared and live.** Only one SQL change in flight at a time, and only the owners run it.
+- **Database and secrets are shared and live.** Only one SQL change in flight at a time; it runs only after an owner approves it.
   Never change the live database, secrets, or the running bot from an AI session.
 
 The workflow, every time:
