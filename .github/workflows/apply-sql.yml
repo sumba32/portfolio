@@ -59,13 +59,31 @@ jobs:
           fi
 
           command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          # 1) can we reach the database at all? Say why not in plain words (the log hides the secret itself)
+          case "$DB_URL" in postgres://*|postgresql://*) ;; *)
+            ping "SQL not run: bad database address" "PORTFOLIO_DB_URL should start with postgresql:// . Copy it again from Supabase → Connect → Direct → Session pooler."; exit 1;; esac
+          if printf '%s' "$DB_URL" | grep -q 'YOUR-PASSWORD'; then
+            ping "SQL not run: password missing" "PORTFOLIO_DB_URL still says [YOUR-PASSWORD]. Put the database password in its place."; exit 1; fi
+          if ! psql "$DB_URL" -v ON_ERROR_STOP=1 -tAc "select 1" > /tmp/conn.txt 2>&1; then
+            e=$(cat /tmp/conn.txt)
+            case "$e" in
+              *"password authentication failed"*) why="the password in PORTFOLIO_DB_URL is wrong (or was reset after saving).";;
+              *"Network is unreachable"*|*"could not translate host"*|*"timeout"*) why="GitHub couldn't reach that address. Use the Session pooler string (it ends in pooler.supabase.com:5432/postgres), not the direct one.";;
+              *"invalid"*|*"missing"*|*"URI"*|*"port"*) why="the address is malformed. If the password has symbols like @ # / : ? or %, reset it to letters and numbers only and save the string again.";;
+              *"Tenant or user not found"*) why="the user name is wrong. Copy the Session pooler string again; the user looks like postgres.auuej…";;
+              *) why="it couldn't connect ($(head -c 120 /tmp/conn.txt | tr '\n' ' '))";;
+            esac
+            echo "::error::Can't connect: $why"
+            ping "SQL not run: can't connect (PR #$pr)" "Nothing changed. Reason: $why Then ask your Claude to run $(echo $files)."
+            exit 1
+          fi
           for f in $files; do
             echo "== $f"
             if psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$f" > /tmp/out.txt 2>&1; then
               echo "OK"
             else
               tail -20 /tmp/out.txt  # GitHub hides the secret's value in logs
-              ping "SQL failed (PR #$pr)" "$f stopped with an error. Nothing after it ran. Ask your Claude to look."
+              ping "SQL failed (PR #$pr)" "$f stopped: $(grep -m1 -i error /tmp/out.txt | head -c 160). Nothing after it ran. Ask your Claude to look."
               exit 1
             fi
           done
