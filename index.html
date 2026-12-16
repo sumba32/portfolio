@@ -1199,6 +1199,25 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 .setupSteps li.now::before{border-color:var(--cy);background:var(--wash);box-shadow:0 0 0 0 color-mix(in srgb,var(--cy) 50%,transparent);animation:pulse 2.4s ease-out infinite}
 .setupSteps b{font-size:15.5px}.setupSteps span{font-size:14px;color:var(--dim)}
 @media(prefers-reduced-motion:reduce){.setupSteps li.now::before{animation:none}}
+/* Independent benefits, separate from the numbered walkthrough. */
+#view>.whyUs{grid-column:1/-1;margin:0;min-width:0;padding:12px 0 0}
+.whyUs .stepsTitle{margin:5px 0 20px;text-wrap:balance}
+.benefits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.benefit{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:16px;
+  padding:clamp(18px,2vw,26px);border:1px solid var(--line);border-radius:20px;background:var(--panel)}
+.benefit h3{font:750 clamp(18px,1.6vw,22px)/1.22 var(--display);letter-spacing:-.025em;color:var(--ink);margin:1px 0 7px;text-wrap:balance}
+.benefit p{margin:0;color:var(--dim);font-size:16px;line-height:1.5;text-wrap:pretty}
+@media(max-width:720px){
+  #view>.whyUs{padding-top:22px}
+  .whyUs .stepsTitle{margin-bottom:10px}
+  .benefits{grid-template-columns:minmax(0,1fr);gap:0}
+  .benefit{padding:18px 0;gap:12px;border:0;border-radius:0;background:none}
+  .benefit+.benefit{border-top:1px solid var(--line)}
+  .benefit svg{width:38px;height:38px}
+  .benefit h3{margin:0 0 5px}
+  .benefit p{font-size:15px}
+  .whyUs+.facts{margin-top:18px}
+}
 </style>
 </head>
 <body>
@@ -1649,13 +1668,40 @@ function welcome() {
         `<h2>Explore an example plan</h2><p class="dim">An illustrative mix of stocks and bonds, using practice money.</p>${targetMix({"US stocks":40,"World stocks":20,"Bonds":40})}<a href="view/">Explore the portfolio</a>`}
       </aside>
     </section>
-    <div class="card whyUs"><div class="kicker">Why Ballastline</div><h2 class="stepsTitle">Built for real paychecks</h2>
-      <div class="grid2" style="margin-top:10px">
-        <div class="k"><span>Your call</span><b style="font:600 16px var(--head)">You OK every move</b><span>Turn on "Ask me first" and nothing trades until you say yes.</span></div>
-        <div class="k"><span>Uneven pay</span><b style="font:600 16px var(--head)">Split every payment</b><span>Paid by the job, in tips or for 1099 work? Payday Split sets aside taxes and a cushion for slow months, invests a slice, and reminds you before estimated taxes are due.</span></div>
-        <div class="k"><span>Rough markets</span><b style="font:600 16px var(--head)">A pause before you sell</b><span>When the market is down 10% or more, we show you how past drops played out before you sell. You still decide.</span></div>
-        <div class="k"><span>Plain words</span><b style="font:600 16px var(--head)">A reason for every trade, and a real person</b><span>Each trade comes with a one-line reason. Want to talk it through? Ask for a call.</span></div>
-      </div></div>
+    <section class="whyUs" aria-labelledby="whyTitle">
+      <div class="kicker">Why Ballastline</div>
+      <h2 id="whyTitle" class="stepsTitle">Built for real paychecks</h2>
+      <div class="benefits">
+        <div class="benefit">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="13" fill="#a4ebc7"/>
+            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 7h14v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 7V4h8v3M9 13l2 2 5-5"/></g>
+          </svg>
+          <div><h3>You OK every move</h3><p>Turn on “Ask me first” to review each practice trade before it happens.</p></div>
+        </div>
+        <div class="benefit">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="13" fill="#ffda81"/>
+            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v6M5 20v-6a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v6M12 9v11M2 17l3 3 3-3m8 0 3 3 3-3"/></g>
+          </svg>
+          <div><h3>Split uneven paychecks</h3><p>Payday Split helps you budget each payment for taxes, slow months and investing. Get reminders before estimated taxes are due.</p></div>
+        </div>
+        <div class="benefit">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="13" fill="#a9dff5"/>
+            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5l5 6 4-3 4 5"/><circle cx="16" cy="15" r="6" fill="#a9dff5"/><path d="M14.5 13v4m3-4v4"/></g>
+          </svg>
+          <div><h3>Pause before selling</h3><p>When the market drops 10% or more, see how past downturns played out before you decide whether to sell.</p></div>
+        </div>
+        <div class="benefit">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="13" fill="#d8ccff"/>
+            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9h7m-7 4h4"/></g>
+          </svg>
+          <div><h3>Know why a trade happens</h3><p>Every trade comes with a short explanation. If you’d like to talk it through, you can request a call.</p></div>
+        </div>
+      </div>
+    </section>
     <div class="facts">
       <div><b>${QUIZ.length}</b>Questions</div><div><b>3</b>Steps</div><div><b>2</b>Types of investment</div>
     </div>
