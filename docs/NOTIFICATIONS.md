@@ -28,6 +28,7 @@ setting is `false`**. Send only to clients who have at least one device in `sett
 | `pushStatement` | When the monthly statement is emailed (`send_emails`) | Your {Month} statement is ready | Your account record for {Month} is in Documents. | `#documents` | `statement` |
 | `pushMilestones` | The client's first trades are placed (once) | Your practice account is invested | Your bot placed its first trades on your plan. | `#activity` | `milestone` |
 | `pushMilestones` | One year after the plan was made or last checked (`checkin`, else `plan.made`), once | Time for your yearly check-in | Has anything changed? It takes a minute. | `#home` | `milestone` |
+| `pushTax` | A week before an IRS estimated tax date, if the client set money aside for it in Payday Split and hasn't marked it paid (`push.tax_due`, once per date) | Estimated tax due {Mon D} | You set money aside for it with Payday Split. Tap to see your total. | `#payday` | `tax` |
 | `pushNews` | An owner sends it: Admin → Tools → Talk to clients (at most one a day; no dollar amounts or percentages) | The owner's title | The owner's message (up to 140 characters) | `#home` | `news` |
 
 The weekly summary stays email-and-app only (no notification), to keep things quiet.

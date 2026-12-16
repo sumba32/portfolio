@@ -159,3 +159,46 @@ def test_failed_sends_are_reported_once_a_day():
     assert CR.push_failures(meta, now, 0, ping=lambda t, b: pings.append((t, b))) and len(pings) == 1   # once a day
     P.FAILS.clear()
     assert CR.push_failures(meta, now, 3) is None
+
+
+class TaxReminder(unittest.TestCase):
+    """Payday Split: a week before an estimated tax date, one reminder to clients who set money aside for it."""
+    def setUp(self):
+        self.sent = []
+        self.sender = lambda d, m: (self.sent.append(m), "ok")[1]
+
+    def test_due_dates_follow_the_irs_periods_and_skip_weekends(self):
+        from datetime import date
+        self.assertEqual(P.tax_due(date(2026, 12, 15)), (date(2027, 1, 15), date(2026, 9, 1), date(2026, 12, 31)))
+        self.assertEqual(P.tax_due(date(2027, 1, 16))[0], date(2027, 4, 15))
+        self.assertEqual(P.tax_due(date(2027, 5, 1))[0], date(2027, 6, 15))
+        self.assertEqual(P.tax_due(date(2027, 7, 1))[0], date(2027, 9, 15))
+        self.assertEqual(P.tax_due(date(2028, 1, 10))[0], date(2028, 1, 18))     # Sat Jan 15, then King Day Mon 17
+        # past IRS dates that holidays moved: Jan 16 2024 (King Day), Apr 18 2022 and 2023 (Emancipation Day)
+        self.assertEqual(P.tax_due(date(2024, 1, 2))[0], date(2024, 1, 16))
+        self.assertEqual(P.tax_due(date(2022, 4, 1))[0], date(2022, 4, 18))
+        self.assertEqual(P.tax_due(date(2023, 4, 1))[0], date(2023, 4, 18))
+
+    def test_reminds_once_without_dollar_amounts_only_if_money_was_set_aside(self):
+        pay = {"log": [{"d": "2026-11-03", "amt": 1200, "tax": 360}, {"d": "2026-08-20", "amt": 500, "tax": 150}]}
+        cloud = Cloud({"u1": {"settings": {"pushDevices": [DEV], "payday": pay}},
+                       "u2": {"settings": {"pushDevices": [DEV], "payday": {"log": [{"d": "2026-08-20", "tax": 150}]}}},   # earlier period
+                       "u3": {"settings": {"pushDevices": [DEV]}}})
+        meta = {}
+        self.assertEqual(P.send_all(cloud, [], meta, datetime(2027, 1, 2, 8), self.sender), 0)     # 13 days out: too early
+        self.assertEqual(P.send_all(cloud, [], meta, datetime(2027, 1, 8, 8), self.sender), 1)
+        self.assertEqual(P.send_all(cloud, [], meta, datetime(2027, 1, 9, 8), self.sender), 0)     # once per due date
+        self.assertEqual(self.sent[0]["title"], "Estimated tax due Jan 15")
+        self.assertEqual(self.sent[0]["url"], "#payday")
+        self.assertNotIn("$", json.dumps(self.sent[0]))
+
+    def test_marked_paid_or_switched_off_means_no_reminder(self):
+        pay = {"log": [{"d": "2026-11-03", "tax": 360}], "paid": {"2027-01-15": "2027-01-05"}}
+        off = {"pushDevices": [DEV], "pushTax": False, "payday": {"log": [{"d": "2026-11-03", "tax": 360}]}}
+        cloud = Cloud({"u1": {"settings": {"pushDevices": [DEV], "payday": pay}}, "u2": {"settings": off}})
+        self.assertEqual(P.send_all(cloud, [], {}, datetime(2027, 1, 10, 8), self.sender), 0)
+
+    def test_bad_log_entries_are_skipped(self):
+        from datetime import date
+        pay = {"log": [{"d": "2026-11-03", "tax": "oops"}, None, {"d": "2026-10-01", "tax": 100}]}
+        self.assertEqual(P.tax_set_aside(pay, date(2027, 1, 15), date(2026, 9, 1), date(2026, 12, 31)), 100.0)
