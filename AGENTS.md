@@ -63,7 +63,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `DECISIONS.md`, `SECURITY.md` | Owners' decisions (don't undo without asking); how to report a security problem. |
 | `.github/workflows/token-check.yml` | Daily: warns the owners (phone ping + one `owner-action` issue) 14 and 3 days before a token expires, then daily (#62). `PORTFOLIO_GH_TOKEN`'s date comes from GitHub; for the wake token and the Claude key, set repository variables `WAKE_TOKEN_EXPIRES` / `CLAUDE_TOKEN_EXPIRES` (YYYY-MM-DD). |
 | `.github/workflows/codeql.yml`, `bot/security_check.sql`, `docs/SECURITY_CHECKLIST.md` | Security: GitHub code scanning on every pull request and weekly; a read-only database self-check the bot runs on the first morning of each month (`cloud_run.monthly_security`, needs `supabase_monthly_check.sql`) and pings the owners about; the settings only owners can turn on. The site build (`build_site.harden`) swaps `'unsafe-inline'` in the app's script rule for fingerprints of its own inline scripts and adds a policy to `view/`, and the app test runs again on that built site. **Never add inline `onclick=` handlers or `eval`: they're blocked on the live site.** |
-| `.github/workflows/owner-check.yml` | Holds risky pull requests until an owner adds `owner-approved` (#4). |
+| `.github/workflows/owner-check.yml` | Holds risky pull requests until an owner adds `owner-approved` (#4). When it holds one, its `tell-owners` job pings both owners once (loud ntfy "Approve PR #N?" + a comment mentioning @sumba32 and @ethangbell1). |
 | `.github/workflows/keep-current.yml` | Brings waiting pull requests up to date with `main` so they're retested. |
 | `.github/workflows/apply-sql.yml` | After a merge that adds or changes `bot/supabase_*.sql`, runs those files on the live database, only if the pull request had `owner-approved`, and pings the owners with the result. |
 
@@ -85,7 +85,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
   emergency fund, unsteady income, "keep what I have") and comfort caps (crash answers). The lowest wins. A third of
   stocks are international. Re-figured from the client's age each time they open the app. Chosen by testing 84 paths
   on 1871–2026 data; **re-run the backtest before changing them** and explain the result in plain numbers.
-- **Fees (planned, not charged):** 0.25%/yr capped at $1,400, quarterly. A flat monthly fee is an option in billing.
+- **Fees (planned, not charged; decided Dec 15, 2026, #192):** $3 a month or 0.25% a year, whichever is more, never more than $1,400 a year, billed quarterly. No deposit conditions (uneven pay is who we serve). The app and legal pages still show the old wording until launch.
 - **Secrets** (names only; values live in GitHub → Settings → Secrets → Actions, never in the repo):
   `PORTFOLIO_SUPABASE_SECRET`, `PORTFOLIO_SMTP_USER`, `PORTFOLIO_SMTP_PASSWORD`, optional `PORTFOLIO_NTFY_TOPIC`,
   `PORTFOLIO_ALPACA_KEY_ID`, `PORTFOLIO_ALPACA_SECRET_KEY`, `PORTFOLIO_PUSH_PRIVATE_KEY` (phone notifications, private half), `CLAUDE_CODE_OAUTH_TOKEN` (Ethan's Claude plan, for @claude; renew with `claude setup-token` when it expires), `PORTFOLIO_DB_URL` (Supabase → Connect → Session pooler connection string with the database password; used only by `apply-sql.yml`), `PORTFOLIO_GH_TOKEN` (GitHub token, this repo only:
