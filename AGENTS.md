@@ -66,6 +66,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `.github/workflows/codeql.yml`, `bot/security_check.sql`, `docs/SECURITY_CHECKLIST.md` | Security: GitHub code scanning on every pull request and weekly; a read-only database self-check the bot runs on the first morning of each month (`cloud_run.monthly_security`, needs `supabase_monthly_check.sql`) and pings the owners about; the settings only owners can turn on. The site build (`build_site.harden`) swaps `'unsafe-inline'` in the app's script rule for fingerprints of its own inline scripts and adds a policy to `view/`, and the app test runs again on that built site. **Never add inline `onclick=` handlers or `eval`: they're blocked on the live site.** |
 | `.github/workflows/owner-check.yml` | Holds risky pull requests until an owner adds `owner-approved` (#4). When it holds one, its `tell-owners` job pings both owners once (loud ntfy "Approve PR #N?" + a comment mentioning @sumba32 and @ethangbell1). |
 | `.github/workflows/keep-current.yml` | Brings waiting pull requests up to date with `main` so they're retested. |
+| `bot/portfolio_bot/team_board.py`, Admin → Team | The team board: right before each site upload, `bots.yml` writes `team.json` (open pull requests and where each stands, what's waiting on the owners, this week, queue by worker, ideas, milestones with progress, recently shipped, releases) with GitHub's read-only token; `renderTeam()` shows it in Admin → Team. Milestones: 1 · Testing phase (to Mar 31, 2027), 2 · Ready to launch, 3 · Real money. Put each new issue in a milestone when it clearly belongs to one. |
 | `.github/workflows/apply-sql.yml` | After a merge that adds or changes `bot/supabase_*.sql`, runs those files on the live database, only if the pull request had `owner-approved`, and pings the owners with the result. |
 
 ## Key facts
@@ -209,6 +210,18 @@ The workflow, every time:
 - Supabase free plan: built-in email allows 2/hour; that's why custom Gmail SMTP is set up.
 - **Changing the logo:** replace `bot/portfolio_bot/icon.png`, then raise `ICON_V` in `index.html` and the `?v=` on the icon links (`index.html` head, `app.webmanifest`). Android updates the home-screen icon by itself within a day or two; iPhones never do, so the app shows iPhone users installed with an older icon a "re-add the app" card. Everything inside the app updates on its own.
 - Yahoo prices can fail from cloud servers; the bot retries, then uses Alpaca if those secrets exist, else waits a run.
+- **The app refreshes itself** (`refreshLive` in `index.html`): while visible it re-reads the client's own portfolio and
+  alerts every 5 minutes (every minute while the account is being set up) and when the app comes back to the front, and
+  redraws Home or Activity only if something changed and nobody is typing. It's an `async function`, so it isn't reachable
+  from a test's `page.evaluate`; the app test moves `Date.now` forward and fires `visibilitychange` instead.
+- **Accessibility checks live in the app test** (`A11Y_JS`, #168): client screens and every Admin tab, light and dark.
+  Text contrast 4.5:1 (3:1 large), labels, button names, tap targets (24px; main client buttons 44px; Admin buttons are
+  compact by design) and sideways scrolling. A design change that fails them goes red like any other test.
+- **Values typed by a client and shown again** (inputs saved in `ME`, even numbers) must go through `esc(...)` before
+  `innerHTML`; CodeQL flags it (`js/xss-through-dom`), and CodeQL isn't a required check, so a pull request can merge with it.
+- **Client data added in Dec 2026** (all in `client_data`, nothing new in the database): `ME.match` (free money at work,
+  #174), `ME.pause` ("Decide tomorrow" in the stay-the-course pause, #175), `ME.reviews` / `ME.reviewFrom` /
+  `ME.checkupHint` (plan check-ups with what changed, #166; shown in Admin → Clients), `ME.settings.saveMore` (#160).
 
 ## What's next (ideas, not commitments)
 - Phone notifications (web push, #53) are built end to end: app side (Settings → Notifications, `#install`, `sw.js`),

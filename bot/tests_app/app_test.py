@@ -168,7 +168,7 @@ async def main():
         await pg.wait_for_timeout(1200)
         await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
         # Admin tabs: five tabs, one showing at a time, remembered in the address
-        assert await pg.locator("[data-atab]").count() == 5 and await pg.locator(".apane:not([hidden])").count() == 1, "Admin should show one tab at a time"
+        assert await pg.locator("[data-atab]").count() == 6 and await pg.locator(".apane:not([hidden])").count() == 1, "Admin should show one tab at a time"
         print("SYSTEM:", (await pg.inner_text("#sys"))[:260].replace("\n"," | "))
         assert await pg.evaluate("problem({message: 'policy xyz blocked'}).includes('For staff: policy xyz blocked')"), "staff should see the real reason an action failed"
         await at("tools"); assert pg.url.endswith("#admin/tools"), "the address should keep the tab"
@@ -183,6 +183,19 @@ async def main():
         await at("bots"); await pg.click("#tmake"); await pg.wait_for_timeout(500)
         assert "Strategy Lab" in await pg.inner_text("#labbox"); await pg.click("#tlab"); await pg.wait_for_timeout(500)
         assert await pg.evaluate("window.__mockDB().commands.some(c => c.value === 'tests:lab')"), "the Strategy Lab button should ask the bot to start it"
+        TEAM = {"made": "2026-12-16T15:00+00:00", "repo": "sumba32/portfolio", "errors": [], "ideas_count": 1, "releases": [],
+                "prs": [{"n": 243, "title": "Robot testers", "url": "https://github.com/x/pull/243", "who": "Sam's Claude", "status": "Needs an owner's OK"}],
+                "waiting": [{"n": 243, "title": "Robot testers <b>", "url": "https://github.com/x/pull/243", "who": "Sam's Claude", "why": "Add the owner-approved label"}],
+                "this_week": [], "queue": {"Codex": [{"n": 231, "title": "Homepage", "url": "https://github.com/x/issues/231", "who": "Codex"}]},
+                "ideas": [{"n": 9, "title": "An idea", "url": "https://github.com/x/issues/9", "who": "Codex"}],
+                "milestones": [{"title": "Testing phase", "url": "https://github.com/x/milestone/1", "open": 3, "closed": 1, "due": "2027-03-31", "about": ""}],
+                "shipped": [{"n": 228, "title": "Lower liability", "url": "https://github.com/x/pull/228", "when": "2026-12-16", "who": "Sam's Claude"}]}
+        await pg.route("**/team.json*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(TEAM)))
+        await at("team"); await pg.wait_for_timeout(500)
+        tb = await pg.inner_text("#teamb")
+        assert "Waiting on you" in tb and "Needs an owner's OK" in tb and "Testing phase" in tb and "1 of 4 done" in tb and "Homepage" in tb, tb[:400]
+        assert await pg.evaluate("!document.querySelector('#teamb b')") or "Robot testers <b>" in tb, "titles must be escaped"
+        await at("bots")
         await pg.evaluate("""() => { const S = window.__mockDB(), snap = JSON.parse(JSON.stringify(window.__SNAP));
           snap.plan.equity = 104000; snap.start = {date: '2026-12-16', equity: 100000}; snap.log = ['   Trend rule: VXUS is below its 10-month average, so World stocks (30%) waits in Bonds.'];
           S.portfolios.push({id: 'test_lab_trend', label: 'Lab: trend rule', is_demo: false, client: null, snapshot: snap, heartbeat: new Date().toISOString(), updated_at: new Date().toISOString()}); localStorage.setItem('MOCKDB', JSON.stringify(S)); }""")
