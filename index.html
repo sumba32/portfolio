@@ -2830,7 +2830,7 @@ async function admin(tab) {
       <form id="tf" autocomplete="off" style="display:flex;gap:8px;align-items:center;background:#03070B;border-top:1px solid var(--line);padding:8px 14px">
         <label for="cmd" class="mono" style="color:var(--cy);font-size:13px">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off" style="flex:1;background:transparent;border:0;min-height:40px;padding:0;font:16px var(--mono);color:var(--ink)"></form></div></details>
       ${fold("", "Test clients", "10 pretend clients", `<p class="dim" style="font-size:14px;margin-top:12px">10 pretend clients with different situations (young saver, nervous beginner, retiree with a paycheck…), each with its own practice bot, so you can watch plans, approvals and trades across every type. They have no logins, get no emails, and real clients never see them.</p>
-        <p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="${sm}">Create 10 test clients</button><button class="btn warn" id="tdel" style="${sm}">Remove all test clients</button><button class="btn alt" id="apush" style="${sm}">Send a test notification to my phone</button></div>`)}`)}
+        <div id="labbox"></div><p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="${sm}">Create 10 test clients</button><button class="btn warn" id="tdel" style="${sm}">Remove all test clients</button><button class="btn alt" id="apush" style="${sm}">Send a test notification to my phone</button><button class="btn alt" id="tlab" style="${sm}">Start the Strategy Lab</button></div>`)}`)}
     ${pane("oversight", `<p class="dim" style="font-size:14px;margin:0 2px 12px">What a registered adviser checks. The line next to each one says where it stands; tap to open.</p>
       ${[["ovp", "Profits", "every client, best to worst"], ["ovt", "Trade review", "sign off on each day's trades"], ["ove", "Exceptions", "anything that looks off"], ["ovs", "Suitability", "plans that may not fit"],
          ["ovc", "Complaints", "log and close"], ["ovm", "Emails", "what the bot sent"], ["ovg", "Growth", "sign-ups and money"],
@@ -2868,6 +2868,7 @@ async function admin(tab) {
     const {error} = await DB.from("commands").insert({portfolio_id: "_test_clients", action: "mode", value: v});
     toast(error ? problem(error) : "Sent. The bots do it " + PICKUP() + "."); adminData(true); };
   $("#tmake").onclick = () => testCmd("tests:create", "Create 10 test clients with practice money? They trade at the next weekday check.");
+  $("#tlab").onclick = () => testCmd("tests:lab", "Start the Strategy Lab? It makes 3 practice accounts with $100,000 each (standard plan, trend rule, small-value tilt), visible only to staff. They invest at the next weekday check.");
   const bcount = () => { $("#btn_c").textContent = $("#bt").value.length + "/40"; $("#bbn").textContent = $("#bb").value.length + "/140"; };
   $("#bt").oninput = bcount; $("#bb").oninput = bcount;
   $("#bsend").onclick = async () => { const title = $("#bt").value.trim(), body = $("#bb").value.trim();
@@ -2969,6 +2970,7 @@ async function adminData(quiet) {
   const aum = ADM.ports.filter(p => !isTest(p)).reduce((a, p) => a + ((p.snapshot && p.snapshot.plan && p.snapshot.plan.equity) || 0), 0);
   const nt = ADM.ports.filter(isTest).length;
   if ($("#tcount")) $("#tcount").textContent = nt ? `${nt} test client(s) running.` : "No test clients right now.";
+  if ($("#labbox")) $("#labbox").innerHTML = labBoard(ADM.ports.filter(p => p.id.startsWith("test_lab_")));
   const k = (l, v, c) => `<div class="k" style="${c ? "border-left-color:" + c : ""}"><span>${l}</span><b>${v}</b></div>`;
   const sm = "min-height:36px;padding:0 12px;font-size:13px";
   // system
@@ -3386,6 +3388,16 @@ async function clientRewards(uid) {
   if (!box || ADM.client !== uid) return;
   box.innerHTML = error || !r ? `<p class="dim">Not available yet (run bot/supabase_rewards.sql).</p>`
     : `<p class="dim" style="font-size:14px">${+r.months || 0} fee-free months earned: ${+r.from_invites || 0} from invites (${+r.joined || 0} joined, ${+r.finished || 0} finished), ${+r.invited_bonus || 0} for joining with ${r.invited_by ? esc(r.invited_by) + "'s" : "an"} invite, ${+r.lessons || 0} from lessons. Used once real accounts open.</p>`;
+}
+// Strategy Lab (admins only, practice money): the same money run three ways, scored side by side. See docs/STRATEGY_LAB.md.
+function labBoard(ports) {
+  if (!ports.length) return `<div class="card" style="margin:10px 0"><h3 style="margin-top:0">Strategy Lab (staff only)</h3><p class="dim" style="font-size:14px">Test ideas that might earn more or lose less on practice money with live prices, side by side with the standard plan, before anything reaches clients. Start it with the button below.</p></div>`;
+  const rows = ports.map(p => { const sn = p.snapshot || {}, now = (sn.plan || {}).equity || 0, st = (sn.start || {}).equity || 100000, since = (sn.start || {}).date || "";
+    return {label: p.label || p.id, now, chg: st ? now / st - 1 : 0, since, note: ((sn.log || []).filter(l => /Trend rule/.test(l)).slice(-1)[0] || "").trim()}; })
+    .sort((a, b) => b.chg - a.chg);
+  return `<div class="card" style="margin:10px 0"><h3 style="margin-top:0">Strategy Lab (staff only)</h3>
+    <table><thead><tr><th>Account</th><th class="r">Value</th><th class="r">Since start</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.label)}${r.note ? `<br><span class="dim" style="font-size:12.5px">${esc(r.note)}</span>` : ""}</td><td class="r amt">${usd(r.now)}</td><td class="r amt ${r.chg >= 0 ? "pos" : "neg"}">${(r.chg * 100).toFixed(2)}%</td></tr>`).join("")}</tbody></table>
+    <p class="note">Practice money. A few months tells you almost nothing; judge over years, and by how far each falls in a bad stretch, not only by the total. Nothing here is offered to clients.</p></div>`;
 }
 async function clientAccount(uid) {
   const box = $("#cacct"); if (!box) return;
