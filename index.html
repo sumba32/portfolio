@@ -1017,7 +1017,6 @@ h2.ico::after{content:"";position:absolute;left:9px;top:50%;width:20px;height:20
 /* Activity feed */
 .feedFilters{display:flex;gap:8px;overflow-x:auto;margin:0 -2px 14px;padding:2px;scrollbar-width:none}
 .feedFilters::-webkit-scrollbar{display:none}
-@media(max-width:520px){.feedFilters{padding-right:44px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}}
 .feedFilters button{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line2);background:var(--panel);color:var(--ink);font:700 14.5px var(--display);cursor:pointer}
 .feedFilters button span{font:700 12px var(--head);min-width:22px;padding:2px 6px;border-radius:99px;background:var(--soft);color:var(--dim);text-align:center}
 .feedFilters button[aria-pressed=true]{background:var(--action);border-color:var(--action);color:var(--on-action)}
@@ -1092,7 +1091,7 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 @media(max-width:999px){
   body:has(#tabs:not([hidden])){padding-bottom:calc(80px + env(safe-area-inset-bottom))}
   body nav.tabs#tabs{
-    --glass:rgba(12,30,38,.76);--lens:rgba(119,245,202,.18);--accent:#9dffda;
+    --glass:rgba(12,30,38,.86);--lens:rgba(119,245,202,.18);--accent:#9dffda;
     --rim:#ffffff38;--glint:#ffffff63;
     inset:auto 0 0;max-width:none;margin:0;touch-action:pan-y pinch-zoom;
     user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
@@ -1102,7 +1101,7 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
     box-shadow:inset 0 1px 0 var(--glint),0 -4px 18px #051e2010;
   }
   [data-theme=light] body nav.tabs#tabs{
-    --glass:rgba(249,255,252,.73);--lens:rgba(24,147,110,.17);--accent:#00543c;
+    --glass:rgba(249,255,252,.85);--lens:rgba(24,147,110,.17);--accent:#00543c;
     --rim:#ffffffbf;--glint:white
   }
   @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
@@ -1288,6 +1287,49 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
  .payFacts{display:grid;gap:12px}
 }
 @media(prefers-reduced-motion:reduce){#view:has(.intro) *{animation:none!important;transition:none!important}}
+/* Shared reading rhythm, secondary navigation and compact screens. */
+#view>h1,.accessIntro h1,.admin h1{font-stretch:98%;letter-spacing:-.035em;line-height:1.13;text-wrap:balance}
+#view .card h2,.admin h2{letter-spacing:-.022em;line-height:1.24;text-wrap:pretty}
+#view :is(.list,.card,.lede,.note,footer.site) {overflow-wrap:anywhere}
+#view>.journey~h1::after{display:none}
+#view>.journey~h1{margin:18px 0 16px}
+#view>.journey~.row:empty{display:none}
+#view>.journey~#nf input{min-height:50px;font-size:18px;font-variant-numeric:tabular-nums}
+#view>.journey~.opts .opt small{line-height:1.45}
+body .accessIntro~#f a{min-height:44px}
+body .admin .chips button{min-height:40px}
+body .feedFilters button{min-height:44px}
+body .feedFilters button:disabled{opacity:.78}
+@media(max-width:580px){
+ .feedFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible;margin:0 0 16px;padding:0}
+ .feedFilters button{justify-content:space-between;white-space:normal;text-align:left;min-width:0;padding:6px 12px;gap:4px;font-size:14px;line-height:1.2}
+ .feedFilters button:last-child:nth-child(odd){grid-column:1/-1}
+ .feedFilters button span{flex:none}
+ body .admin .chips button{min-height:44px}
+ .accessIntro~#f .row{flex-wrap:wrap;row-gap:2px}
+ .accessIntro~#f :is(input,select){font-size:16px}
+}
+#view .helpContact a[href^="mailto:"]{display:inline-flex;align-items:center;min-height:44px;color:var(--cy);font-weight:650;text-underline-offset:4px}
+#view .helpContact .list a{flex-wrap:wrap;gap:6px 12px}
+@media(min-width:960px){
+ #view:has(>.helpContact){display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);grid-template-rows:auto auto 1fr auto;gap:18px;align-items:start}
+ #view:has(>.helpContact)>:is(h1,footer,.helpLegal){grid-column:1/-1}
+ #view:has(>.helpContact)>.card{margin:0;min-width:0}
+ #view:has(>.helpContact)>.faq{grid-row:2/4;grid-column:1}
+ #view>.helpContact,#view>.helpLinks{grid-column:2}
+ #view>.helpLegal p{max-width:85ch;line-height:1.6}
+}
+body footer.site{margin-top:32px;padding:24px 0 4px}
+body footer.site nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin:0}
+footer.site .footLinks{display:flex;flex-direction:column;align-items:flex-start}
+footer.site .footLinks h2{font:750 15px/1.35 var(--head);color:var(--ink);letter-spacing:0;margin:0 0 6px}
+body footer.site .footLinks a{color:var(--dim);font-size:14px;min-height:38px;line-height:1.35;padding:5px 0}
+body footer.site .footLinks a:hover{color:var(--cy);text-decoration:underline;text-underline-offset:4px}
+body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:13px;line-height:1.6;color:var(--dim);text-wrap:pretty}
+@media(max-width:760px){
+ body footer.site nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+ body footer.site .footLinks a{min-height:44px}
+}
 </style>
 </head>
 <body>
@@ -3629,9 +3671,9 @@ function help(topic) {
     ["How do I complain or report a problem?", "Contact support first. You can also contact your state securities regulator or the SEC."],
   ];
   $("#view").innerHTML = `<h1>How can we help?</h1><div class="card faq">${QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
-    <div class="card"><h2 class="ico ico-chat">Contact</h2><p class="dim">${esc(CFG.support)}</p><div class="list"><a href="#talk">Talk to a person<span class="dim">15-minute call</span></a></div></div>
-    <div class="card"><div class="list"><a href="#learn">Learn: short lessons in plain words<span class="dim">›</span></a><a href="#install">Add Ballastline to your home screen<span class="dim">›</span></a></div></div>
-    <div class="card"><h2 class="ico ico-doc">Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p><div class="list"><a href="legal/" target="_blank" rel="noopener">Agreements and disclosures (drafts)<span class="dim">›</span></a></div></div>`;
+    <div class="card helpContact"><h2 class="ico ico-chat">Contact</h2><a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a><div class="list"><a href="#talk">Talk to a person<span class="dim">15-minute call</span></a></div></div>
+    <div class="card helpLinks"><h2>Quick links</h2><div class="list"><a href="#learn">Browse short lessons<span class="dim">›</span></a><a href="#install">Add Ballastline to your home screen<span class="dim">›</span></a></div></div>
+    <div class="card helpLegal"><h2 class="ico ico-doc">Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p><div class="list"><a href="legal/" target="_blank" rel="noopener">Agreements and disclosures (drafts)<span class="dim">›</span></a></div></div>`;
 }
 function approve() {
   const p = P() && P().plan;
@@ -4471,7 +4513,12 @@ function status() {
     ${notice()}`;
 }
 function siteFooter() {
-  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#learn">Learn</a><a href="#waitlist">Waitlist</a><a href="#crews">For your crew</a><a href="#help">Help</a><a href="#help/safety">Account safety</a><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a><a href="#status">Status</a><a href="view/">Live practice portfolio</a></nav>
+  return `<footer class="site"><nav aria-label="Footer">
+    <div class="footLinks"><h2>Explore</h2><a href="#welcome">How it works</a><a href="view/">Practice portfolio</a><a href="#learn">Learn</a></div>
+    <div class="footLinks"><h2>Get involved</h2><a href="#waitlist">Join the waitlist</a><a href="#crews">For your crew</a></div>
+    <div class="footLinks"><h2>Support</h2><a href="#help">Help</a><a href="#help/safety">Account safety</a><a href="#status">System status</a></div>
+    <div class="footLinks"><h2>Legal</h2><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a></div>
+  </nav>
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */

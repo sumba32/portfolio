@@ -86,6 +86,18 @@ async def main():
             await pg.set_viewport_size({"width": 390, "height": 844})
             print("Appearance OK", selector, "both themes across seven widths")
 
+        assert await pg.locator("footer.site .footLinks a").count() == 10
+        await pg.click('footer.site a[href="#help"]')
+        await pg.wait_for_selector(".helpContact")
+        for width in (320, 375, 1024, 1440):
+            await pg.set_viewport_size({"width": width, "height": 844})
+            assert await pg.evaluate("""() => {
+                const faq = document.querySelector('.faq').getBoundingClientRect();
+                const contact = document.querySelector('.helpContact').getBoundingClientRect();
+                return document.documentElement.scrollWidth <= innerWidth + 1 &&
+                    (innerWidth >= 960 ? contact.left >= faq.right - 1 : contact.top >= faq.bottom - 1);
+            }"""), ("help layout", width)
+        await pg.set_viewport_size({"width": 390, "height": 844})
         await pg.click('footer.site a[href="#help/safety"]')
         await pg.wait_for_selector('main h1:has-text("How we keep your account safe")')
         assert "Authorized staff" in await pg.inner_text("main")
@@ -473,6 +485,15 @@ async def main():
         assert stamps == sorted(stamps, reverse=True), f"days should be newest first: {stamps}"
         kinds = await pg.evaluate("[...document.querySelectorAll('.feed .fi')].map(e => e.className.match(/k-(\\w+)/)[1])")
         assert {"trade", "change"} <= set(kinds), f"the feed should mix trades and the client's changes: {set(kinds)}"
+        for width in (320, 375, 430):
+            await pg.set_viewport_size({"width": width, "height": 844})
+            assert await pg.evaluate("""() => {
+                const filters = document.querySelector('.feedFilters');
+                return filters.scrollWidth <= filters.clientWidth + 1 &&
+                    [...filters.querySelectorAll('button')].every(b => b.offsetHeight >= 44 &&
+                        b.scrollWidth <= b.clientWidth + 1);
+            }"""), ("activity filters", width)
+        await pg.set_viewport_size({"width": 390, "height": 844})
         await pg.click('.feedFilters [data-f="trade"]'); await pg.wait_for_timeout(150)
         vis = await pg.evaluate("[...document.querySelectorAll('.feed .fi')].filter(e => e.offsetParent).map(e => e.className.match(/k-(\\w+)/)[1])")
         assert vis and set(vis) == {"trade"}, f"the Trades filter should show only trades: {set(vis)}"
