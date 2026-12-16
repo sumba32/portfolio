@@ -234,7 +234,11 @@ async def main():
         fund_text = await pg.inner_text("main"); print("FUND:", fund_text[:120].replace("\n"," | ")); assert "no real account is opened" in fund_text and "opened in your name" not in fund_text
         await pg.click('[data-m="bank"]'); await pg.wait_for_timeout(200); await pg.fill("#amt","20000"); await pg.click("#done"); await pg.wait_for_timeout(900)
         print("SETTING UP:", (await pg.inner_text("main"))[:330].replace("\n"," | "))
+        assert "This page updates by itself" in await pg.inner_text("main") and await pg.locator(".setupSteps li").count() == 3, "setting up should show what happens next"
         await pg.evaluate("window.__mockAddClientPortfolio('jake@x.com'); window.__mockAlert('jake@x.com','Plan ready'); window.__mockAlert('owner@example.com','not for jake')")
+        # the page notices the new bot by itself (no reload) and switches to the account
+        await pg.evaluate("(() => { const real = Date.now; Date.now = () => real() + 61000; document.dispatchEvent(new Event('visibilitychange')); Date.now = real; })()"); await pg.wait_for_timeout(1500)
+        assert await pg.locator(".balance").count() == 1, "once the bot exists, Home should show the account without a reload"
         await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1500)
         await check_tabs()
         assert await pg.locator("#tabs a").all_inner_texts() == ["Home","Plan","Learn","Activity","Profile"]
