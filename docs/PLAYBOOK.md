@@ -38,8 +38,9 @@ You ask, the AI builds, a robot checks, it goes live. You don't click anything.
 **The only time you act:** your phone pings that a change *needs you* (for example: paste something into Supabase).
 
 **Risky changes wait for you (Owner check).** Anything that touches money, trades, fees, emails, notifications,
-sign-in, the database or legal pages doesn't go live by itself. Your phone pings, the pull request shows a red
-**Owner check**, and the description says what it does. To let it go live:
+sign-in, the database or legal pages doesn't go live by itself. Both owners get a loud "Approve PR #__?" ping
+(ntfy) plus a GitHub notification that mentions you, once per pull request. It shows a red **Owner check**, and the
+description says what it does. Either owner can approve. To let it go live:
 1. Open the pull request and read the description (the "What changed" and "Risky?" parts).
 2. On the right, click **Labels** → tick **owner-approved**.
 3. That's it: the check turns green and it goes live a few minutes later.
@@ -62,6 +63,10 @@ Not sure? Ask your Claude "explain PR #__ in plain words" before you add the lab
 - [ ] Phone: GitHub app + ntfy app. Add the ntfy topic as secret `PORTFOLIO_NTFY_TOPIC`.
 - [ ] In the Ballastline app: make Ethan an admin (**Admin** → **Tools** → **Team**).
 - [ ] Calendar reminders for when the 2 GitHub tokens expire.
+- [ ] Let approved database changes run by themselves: in Supabase click **Connect** (top of the project) → **Session pooler** →
+  copy the connection string and put your database password where it says `[YOUR-PASSWORD]`. Then GitHub → **Settings** →
+  **Secrets and variables** → **Actions** → **New repository secret**, name `PORTFOLIO_DB_URL`, paste, **Add secret**.
+  Never paste it in a chat.
 
 ## Ethan's projects
 

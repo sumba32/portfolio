@@ -69,6 +69,17 @@ async def main():
                         return [...nodes].every(el => el.scrollWidth <= el.clientWidth + 1 &&
                             el.getBoundingClientRect().right <= innerWidth + 1);
                     }""", selector), (selector, width)
+                    if selector == ".intro":
+                        assert await pg.evaluate("""() => {
+                            const items = [...document.querySelectorAll('.whyUs .benefit')];
+                            const cols = getComputedStyle(document.querySelector('.benefits')).gridTemplateColumns.split(' ');
+                            return items.length === 4 && cols.length === (innerWidth > 720 ? 2 : 1)
+                                && items.every(el => el.scrollWidth <= el.clientWidth+1 &&
+                                    el.getBoundingClientRect().right <= innerWidth+1);
+                        }"""), ("welcome features", width)
+                        if width in (390,1440):
+                            await pg.locator(".whyUs").screenshot(path=os.path.join(HERE, f"welcome_{width}_{before}.png"))
+                            await pg.evaluate("scrollTo(0,0)")
             await pg.set_viewport_size({"width": 390, "height": 844})
             print("Appearance OK", selector, "both themes across seven widths")
 
@@ -223,7 +234,11 @@ async def main():
         fund_text = await pg.inner_text("main"); print("FUND:", fund_text[:120].replace("\n"," | ")); assert "no real account is opened" in fund_text and "opened in your name" not in fund_text
         await pg.click('[data-m="bank"]'); await pg.wait_for_timeout(200); await pg.fill("#amt","20000"); await pg.click("#done"); await pg.wait_for_timeout(900)
         print("SETTING UP:", (await pg.inner_text("main"))[:330].replace("\n"," | "))
+        assert "This page updates by itself" in await pg.inner_text("main") and await pg.locator(".setupSteps li").count() == 3, "setting up should show what happens next"
         await pg.evaluate("window.__mockAddClientPortfolio('jake@x.com'); window.__mockAlert('jake@x.com','Plan ready'); window.__mockAlert('owner@example.com','not for jake')")
+        # the page notices the new bot by itself (no reload) and switches to the account
+        await pg.evaluate("(() => { const real = Date.now; Date.now = () => real() + 61000; document.dispatchEvent(new Event('visibilitychange')); Date.now = real; })()"); await pg.wait_for_timeout(1500)
+        assert await pg.locator(".balance").count() == 1, "once the bot exists, Home should show the account without a reload"
         await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1500)
         await check_tabs()
         assert await pg.locator("#tabs a").all_inner_texts() == ["Home","Plan","Learn","Activity","Profile"]
@@ -706,6 +721,16 @@ async def main():
         await pg.fill("#wle", "future.client@example.com"); await pg.check("#wlok"); await pg.click("#wlf button[type=submit]"); await pg.wait_for_timeout(500)
         assert "You're on the list" in await pg.inner_text("#wlbox"), "joining twice should still say thanks"
         assert await pg.evaluate("window.__mockDB().waitlist.length") == 1, "an email should only be on the list once"
+        # --- crew plan interest list (#191): signed out, needs a team size, saves to the waitlist as kind "crew"
+        await pg.goto(B+"#crews"); await pg.wait_for_timeout(500)
+        t = await pg.inner_text("main"); assert "CalSavers" in t and "Nothing is offered yet" in t and "free" not in t.lower(), "the crews page should explain the rule without promises"
+        await pg.fill("#cre", "Future.Client@Example.com"); await pg.check("#crok"); await pg.click("#crewf button[type=submit]"); await pg.wait_for_timeout(300)
+        assert await pg.locator("#crewf").count() == 1, "a crew sign-up needs a team size"
+        await pg.fill("#crb", "Pat's Detailing <b>"); await pg.fill("#crs", "4"); await pg.select_option("#crp", "none"); await pg.click("#crewf button[type=submit]"); await pg.wait_for_timeout(500)
+        assert "on the list" in await pg.inner_text("#crewbox"), "joining the crew list should say thanks"
+        assert await pg.evaluate("window.__mockDB().waitlist.length") == 2, "the same email can be on both lists once"
+        assert await pg.evaluate("window.__mockDB().waitlist.some(w => w.kind === 'crew' && w.crew_size === 4 && w.has_plan === 'none')"), "crew details should be saved"
+        await pg.screenshot(path=os.path.join(HERE, "phone_crews.png"), full_page=True)
         # --- a client's saved plan is their own data: a booby-trapped mix must not run code on the admin screen
         await pg.evaluate("""() => { const S = window.__mockDB(), j = S.profiles.find(p => p.email === 'jake@x.com'), r = S.client_data.find(x => x.user_id === j.id);
             const bad = '"><img src=x onerror="window.__pwned=1">'; r.data.plan.mix.stocks = bad; r.data.plan.mix['US stocks'] = bad; localStorage.MOCKDB = JSON.stringify(S); }""")
@@ -732,7 +757,7 @@ async def main():
         assert "The chart labels were small" in fb and "4/5" in fb, "Admin should list tester feedback"
         assert not await pg.evaluate("window.__pwned2") and not await pg.locator("#betabox img").count(), "tester feedback ran code on the admin screen"
         assert "asked for a call" in await pg.inner_text("#needs") and "(555) 123-4567" in await pg.inner_text("#needs"), "Needs you should list the call request"
-        wl = await pg.inner_text("#wla"); assert "future.client@example.com" in wl and "1 person" in wl, "Admin should list the waitlist"
+        wl = await pg.inner_text("#wla"); assert "future.client@example.com" in wl and "2 people" in wl and "Crew plan: Pat's Detailing <b>, 4 people, nothing yet" in wl, "Admin should list the waitlist, crews included"
         await pg.locator("#ovb").screenshot(path=os.path.join(HERE, "admin_feedback.png"))
         await at("clients")
         # legal and records: what they signed matches today's documents; a legal hold; their complete file

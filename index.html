@@ -1184,6 +1184,40 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 .crashHist li{display:grid;grid-template-columns:5.2em 1fr auto;gap:10px;font-size:14px;font-variant-numeric:tabular-nums}
 .crashHist li span:first-child{font-weight:700}.crashHist li span:last-child{color:var(--dim)}
 .pauseCard{border-color:var(--amber)}
+/* the remaining pages get icon badges; setting up shows what happens next as steps */
+.ico-chat{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%2017V6q0-2%202-2h12q2%200%202%202v10q0%202-2%202H9l-5%203z%27%2F%3E%3C%2Fsvg%3E")}
+.ico-phone{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%277%27%20y%3D%272%27%20width%3D%2710%27%20height%3D%2720%27%20rx%3D%273%27%2F%3E%3Cpath%20d%3D%27M11%2018h2%27%2F%3E%3C%2Fsvg%3E")}
+.ico-laptop{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%274%27%20y%3D%275%27%20width%3D%2716%27%20height%3D%2711%27%20rx%3D%272%27%2F%3E%3Cpath%20d%3D%27M2%2019h20%27%2F%3E%3C%2Fsvg%3E")}
+.ico-check{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27%2F%3E%3Cpath%20d%3D%27M8%2012.5l2.5%202.5L16%209.5%27%2F%3E%3C%2Fsvg%3E")}
+.ico-link{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M10%2014a4%204%200%200%200%205.7%200l3-3a4%204%200%200%200-5.7-5.7l-1%201%27%2F%3E%3Cpath%20d%3D%27M14%2010a4%204%200%200%200-5.7%200l-3%203a4%204%200%200%200%205.7%205.7l1-1%27%2F%3E%3C%2Fsvg%3E")}
+.ico-sparkle{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203l1.8%205.2L19%2010l-5.2%201.8L12%2017l-1.8-5.2L5%2010l5.2-1.8z%27%2F%3E%3Cpath%20d%3D%27M19%2016l.8%202.2L22%2019l-2.2.8L19%2022l-.8-2.2L16%2019l2.2-.8z%27%2F%3E%3C%2Fsvg%3E")}
+.setupSteps{list-style:none;margin:14px 0 4px;padding:0}
+.setupSteps li{position:relative;padding:0 0 16px 34px;display:grid;gap:2px}
+.setupSteps li:not(:last-child)::after{content:"";position:absolute;left:10px;top:24px;bottom:2px;border-left:2px dashed color-mix(in srgb,var(--cy) 35%,transparent)}
+.setupSteps li::before{content:"";position:absolute;left:2px;top:3px;width:18px;height:18px;border-radius:50%;box-sizing:border-box;border:2px solid var(--line2);background:var(--panel)}
+.setupSteps li.done::before{border-color:var(--action);background:var(--action)}
+.setupSteps li.now::before{border-color:var(--cy);background:var(--wash);box-shadow:0 0 0 0 color-mix(in srgb,var(--cy) 50%,transparent);animation:pulse 2.4s ease-out infinite}
+.setupSteps b{font-size:15.5px}.setupSteps span{font-size:14px;color:var(--dim)}
+@media(prefers-reduced-motion:reduce){.setupSteps li.now::before{animation:none}}
+/* Independent benefits, separate from the numbered walkthrough. */
+#view>.whyUs{grid-column:1/-1;margin:0;min-width:0;padding:12px 0 0}
+.whyUs .stepsTitle{margin:5px 0 20px;text-wrap:balance}
+.benefits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.benefit{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:16px;
+  padding:clamp(18px,2vw,26px);border:1px solid var(--line);border-radius:20px;background:var(--panel)}
+.benefit h3{font:750 clamp(18px,1.6vw,22px)/1.22 var(--display);letter-spacing:-.025em;color:var(--ink);margin:1px 0 7px;text-wrap:balance}
+.benefit p{margin:0;color:var(--dim);font-size:16px;line-height:1.5;text-wrap:pretty}
+@media(max-width:720px){
+  #view>.whyUs{padding-top:22px}
+  .whyUs .stepsTitle{margin-bottom:10px}
+  .benefits{grid-template-columns:minmax(0,1fr);gap:0}
+  .benefit{padding:18px 0;gap:12px;border:0;border-radius:0;background:none}
+  .benefit+.benefit{border-top:1px solid var(--line)}
+  .benefit svg{width:38px;height:38px}
+  .benefit h3{margin:0 0 5px}
+  .benefit p{font-size:15px}
+  .whyUs+.facts{margin-top:18px}
+}
 </style>
 </head>
 <body>
@@ -1485,6 +1519,37 @@ async function loadLive() {
   CFG.fees = Object.assign({}, DEFAULT_FEES, DEMO && DEMO.d && DEMO.d.billing ? DEMO.d.billing.config : {}, ME.fees || {});
 }
 
+/* Fresh numbers without a reload (Dec 15, 2026). The account used to load once, so an app left open (a phone keeps it
+   for days) showed old numbers. While the app is visible it now checks every 5 minutes (every minute while the
+   account is still being set up) and when you come back to it. It redraws Home or Activity only when something
+   changed, and never while you're typing or a pop-up is open. */
+const FRESH = {at: Date.now(), busy: false};
+async function refreshLive(force) {
+  if (!DB || !USER || FRESH.busy || document.hidden || sessionBlocked || ending || VIEW_AS) return;
+  const settingUpNow = !LIVE || !LIVE.d;
+  if (!force && Date.now() - FRESH.at < (settingUpNow ? 60e3 : 5 * 60e3)) return;
+  FRESH.busy = true;
+  try {
+    const [{data, error}, al] = await Promise.all([
+      DB.from("portfolios").select("id, label, snapshot, heartbeat, updated_at").eq("client", USER.id).limit(1),
+      DB.from("alerts").select("id, created_at, level, title, body, seen").eq("client", USER.id).order("id", {ascending: false}).limit(30)]);
+    if (error) return;
+    FRESH.at = Date.now();
+    const row = data && data[0], sig = l => l ? `${l.updated}|${l.heartbeat || ""}` : "", aSig = L => (L || []).map(a => a.id + ":" + a.seen).join();
+    const next = row ? {id: row.id, updated: new Date(row.updated_at).toLocaleString(), d: row.snapshot, heartbeat: row.heartbeat, own: true} : null;
+    const nextAlerts = (al && !al.error && al.data) || ALERTS;
+    if (sig(next) === sig(LIVE) && aSig(nextAlerts) === aSig(ALERTS)) return;
+    LIVE = next; ALERTS = nextAlerts;
+    const page = (location.hash || "#home").split("/")[0];
+    if (!["#home", "#activity", "", "#"].includes(page)) return;
+    if ((document.activeElement && document.activeElement.matches("input, textarea, select")) || document.querySelector("dialog[open], .viewas")) return;
+    const y = scrollY;
+    await Promise.resolve(route()); scrollTo(0, y);
+    if (settingUpNow && LIVE && LIVE.d && page !== "#activity") toast("Your bot is ready. Here's your account.");
+  } catch (e) { /* offline or busy: try again next time */ } finally { FRESH.busy = false; }
+}
+setInterval(() => refreshLive(false), 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshLive(false); });
 /* ======================================================= the plan: same rules as the bot's age-based mix */
 /* Three separate checks, never averaged (Kitces / CFA Institute):
    1) need: the age-based path (90% stocks until 20 years out, 60% at retirement, back up to 80% over the first 10 retired years)
@@ -1606,13 +1671,40 @@ function welcome() {
         `<h2>Explore an example plan</h2><p class="dim">An illustrative mix of stocks and bonds, using practice money.</p>${targetMix({"US stocks":40,"World stocks":20,"Bonds":40})}<a href="view/">Explore the portfolio</a>`}
       </aside>
     </section>
-    <div class="card whyUs"><div class="kicker">Why Ballastline</div><h2 class="stepsTitle">Built for real paychecks</h2>
-      <div class="grid2" style="margin-top:10px">
-        <div class="k"><span>Your call</span><b style="font:600 16px var(--head)">You OK every move</b><span>Turn on "Ask me first" and nothing trades until you say yes.</span></div>
-        <div class="k"><span>Uneven pay</span><b style="font:600 16px var(--head)">Split every payment</b><span>Paid by the job, in tips or for 1099 work? Payday Split sets aside taxes and a cushion for slow months, invests a slice, and reminds you before estimated taxes are due.</span></div>
-        <div class="k"><span>Rough markets</span><b style="font:600 16px var(--head)">A pause before you sell</b><span>When the market is down 10% or more, we show you how past drops played out before you sell. You still decide.</span></div>
-        <div class="k"><span>Plain words</span><b style="font:600 16px var(--head)">A reason for every trade, and a real person</b><span>Each trade comes with a one-line reason. Want to talk it through? Ask for a call.</span></div>
-      </div></div>
+    <section class="whyUs" aria-labelledby="whyTitle">
+      <div class="kicker">Why Ballastline</div>
+      <h2 id="whyTitle" class="stepsTitle">Built for real paychecks</h2>
+      <div class="benefits">
+        <div class="benefit">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="13" fill="#a4ebc7"/>
+            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 7h14v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 7V4h8v3M9 13l2 2 5-5"/></g>
+          </svg>
+          <div><h3>You OK every move</h3><p>Turn on “Ask me first” to review each practice trade before it happens.</p></div>
+        </div>
+        <div class="benefit">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="13" fill="#ffda81"/>
+            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v6M5 20v-6a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v6M12 9v11M2 17l3 3 3-3m8 0 3 3 3-3"/></g>
+          </svg>
+          <div><h3>Split uneven paychecks</h3><p>Payday Split helps you budget each payment for taxes, slow months and investing. Get reminders before estimated taxes are due.</p></div>
+        </div>
+        <div class="benefit">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="13" fill="#a9dff5"/>
+            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5l5 6 4-3 4 5"/><circle cx="16" cy="15" r="6" fill="#a9dff5"/><path d="M14.5 13v4m3-4v4"/></g>
+          </svg>
+          <div><h3>Pause before selling</h3><p>When the market drops 10% or more, see how past downturns played out before you decide whether to sell.</p></div>
+        </div>
+        <div class="benefit">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="13" fill="#d8ccff"/>
+            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9h7m-7 4h4"/></g>
+          </svg>
+          <div><h3>Know why a trade happens</h3><p>Every trade comes with a short explanation. If you’d like to talk it through, you can request a call.</p></div>
+        </div>
+      </div>
+    </section>
     <div class="facts">
       <div><b>${QUIZ.length}</b>Questions</div><div><b>3</b>Steps</div><div><b>2</b>Types of investment</div>
     </div>
@@ -1920,9 +2012,13 @@ function settingUp() {
     <ol class="journey" aria-label="Plan setup"><li class="past"><span aria-hidden="true">✓</span>Questions</li><li class="past"><span aria-hidden="true">✓</span>Plan</li><li class="past"><span aria-hidden="true">✓</span>Agreements</li><li class="past"><span aria-hidden="true">✓</span>Funding</li><li aria-current="step"><span aria-hidden="true">5</span>First check</li></ol>
     <h1>Your account is being set up</h1>${notice()}${betaCards()}
     <div class="card"><h2>${usd(Math.min(amt, 1e7))} practice money</h2>${mix.stocks ? stripHtml(mix) : ""}
-      <p class="dim" style="font-size:15px;margin-top:12px">Your own bot is being created with your plan. It appears here ${RUNNER() !== "cloud" ? "within about 5 minutes" : APPSET.wake === true ? "within a minute or two" : "within about 15 minutes (a few hours on weekends)"}, then makes its first trades at the next weekday morning check (7:15 AM Pacific). ${((ME.settings || {}).control || "approve") === "approve" ? "You chose <b>Ask me first</b>, so you'll approve those first trades here." : ""}</p>
+      <ol class="setupSteps">
+        <li class="done"><b>Your plan and practice money</b><span>Ready.</span></li>
+        <li class="now"><b>Your own bot is being created</b><span>It appears here ${RUNNER() !== "cloud" ? "within about 5 minutes" : APPSET.wake === true ? "within a minute or two" : "within about 15 minutes (a few hours on weekends)"}. This page updates by itself.</span></li>
+        <li><b>First trades</b><span>At the next weekday morning check (7:15 AM Pacific).${((ME.settings || {}).control || "approve") === "approve" ? " You chose <b>Ask me first</b>, so you'll approve them here." : ""}</span></li>
+      </ol>
       <p class="note">Practice money with real prices. Nothing real is bought or sold.</p></div>
-    <div class="card"><h2>Meanwhile</h2><div class="list"><a href="#goals">Your plan<span class="dim">›</span></a><a href="#learn">Learn the basics<span class="dim">short lessons</span></a><a href="#settings">Settings<span class="dim">›</span></a>${isTester() ? `<a href="#feedback">Send feedback<span class="dim">test group</span></a>` : ""}<a href="view/">See the example practice portfolio<span class="dim">›</span></a></div></div>`;
+    <div class="card"><h2 class="ico ico-sparkle">Meanwhile</h2><div class="list"><a href="#goals">Your plan<span class="dim">›</span></a><a href="#learn">Learn the basics<span class="dim">short lessons</span></a><a href="#settings">Settings<span class="dim">›</span></a>${isTester() ? `<a href="#feedback">Send feedback<span class="dim">test group</span></a>` : ""}<a href="view/">See the example practice portfolio<span class="dim">›</span></a></div></div>`;
   wireBeta(settingUp);
 }
 function notice() {
@@ -2755,27 +2851,27 @@ function wirePush() {
 // the friendly "Add to your home screen" guide (no app store needed); the client's own kind of device comes first
 function install() {
   const cards = {
-    ios: `<div class="card"><h2>iPhone or iPad</h2><ol class="steps">
+    ios: `<div class="card"><h2 class="ico ico-phone">iPhone or iPad</h2><ol class="steps">
       <li>Open this page in <b>Safari</b>.</li>
       <li>Tap the <b>Share</b> button: a square with an arrow pointing up. On newer iPhones it can be inside the <b>•••</b> menu.</li>
       <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
       <li>From now on, open Ballastline from its icon on your home screen.</li></ol>
       <p class="note">Notifications need iOS 16.4 or newer. To check, open Settings, then General, then About.</p></div>`,
-    and: `<div class="card"><h2>Android</h2><ol class="steps">
+    and: `<div class="card"><h2 class="ico ico-phone">Android</h2><ol class="steps">
       <li>Open this page in <b>Chrome</b>.</li>
       <li>Tap the menu (<b>⋮</b>) at the top right.</li>
       <li>Tap <b>Add to Home screen</b> or <b>Install app</b>, then <b>Install</b>.</li>
       <li>From now on, open Ballastline from its icon.</li></ol></div>`,
-    pc: `<div class="card"><h2>Computer</h2><ol class="steps">
+    pc: `<div class="card"><h2 class="ico ico-laptop">Computer</h2><ol class="steps">
       <li><b>Chrome or Edge:</b> click the install icon at the right end of the address bar. If you don't see it, open the browser's menu and look for <b>Install</b>.</li>
       <li><b>Safari on a Mac:</b> choose <b>File</b>, then <b>Add to Dock</b>.</li></ol></div>`};
   const order = PUSH.ios() ? ["ios", "and", "pc"] : PUSH.android() ? ["and", "ios", "pc"] : ["pc", "ios", "and"], done = PUSH.installed();
   $("#view").innerHTML = `<h1>Add Ballastline to your home screen</h1>
     <p class="lede">It opens like an app, full screen, and can send you notifications. No app store needed, and it takes about 20 seconds.</p>
-    ${done ? `<div class="card"><h2>You're all set</h2><p style="margin:0">Ballastline is on your home screen.</p></div>` : ""}
+    ${done ? `<div class="card"><h2 class="ico ico-check">You're all set</h2><p style="margin:0">Ballastline is on your home screen.</p></div>` : ""}
     ${INSTALL_EVT && !done ? `<div class="card"><p>Your browser can add it for you.</p><button class="btn go" id="inst" type="button">Add to home screen</button></div>` : ""}
     ${done ? "" : order.map(k => cards[k]).join("")}
-    <div class="card"><h2>Then turn on notifications</h2><p>${done ? "" : "Open Ballastline from your home screen and sign in. "}Go to <b>Settings</b>, then <b>Notifications</b>. You'll only hear about your savings and plan, like trades waiting for your OK or a new monthly statement.</p>${USER ? `<a class="btn alt" href="#settings">Go to Settings</a>` : ""}</div>`;
+    <div class="card"><h2 class="ico ico-bell">Then turn on notifications</h2><p>${done ? "" : "Open Ballastline from your home screen and sign in. "}Go to <b>Settings</b>, then <b>Notifications</b>. You'll only hear about your savings and plan, like trades waiting for your OK or a new monthly statement.</p>${USER ? `<a class="btn alt" href="#settings">Go to Settings</a>` : ""}</div>`;
   if ($("#inst")) $("#inst").onclick = async () => {
     const ev = INSTALL_EVT; INSTALL_EVT = null; ev.prompt();
     const c = await ev.userChoice.catch(() => null);
@@ -2831,8 +2927,8 @@ function feedback() {
       <p class="note">Only the Ballastline team sees this. Please don't include passwords or account numbers.</p>
       <button class="btn go" type="submit" style="margin-top:6px">Send feedback</button></form></div>
     <div class="card">${notes.length ? noteHtml(notes[0]) + (notes.length > 1 ? `<details><summary class="dim" style="cursor:pointer;font-size:14px">Earlier months</summary>${notes.slice(1).map(n => `<div style="margin-top:12px">${noteHtml(n)}</div>`).join("")}</details>` : "")
-      : `<h2>What we changed because of you</h2><p class="dim" style="margin:0">Each month, we'll post here what we changed because of what testers told us.</p>`}</div>
-    ${past.length ? `<div class="card"><h2>What you've sent</h2>${past.map(f => `<div style="padding:9px 0;border-top:1px solid var(--line)"><span class="dim" style="font-size:13px">${esc(niceDate(f.at))}</span><p style="margin:2px 0 0;font-size:14px">${esc(feedbackText(f))}</p></div>`).join("")}</div>` : ""}`;
+      : `<h2 class="ico ico-sparkle">What we changed because of you</h2><p class="dim" style="margin:0">Each month, we'll post here what we changed because of what testers told us.</p>`}</div>
+    ${past.length ? `<div class="card"><h2 class="ico ico-chat">What you've sent</h2>${past.map(f => `<div style="padding:9px 0;border-top:1px solid var(--line)"><span class="dim" style="font-size:13px">${esc(niceDate(f.at))}</span><p style="margin:2px 0 0;font-size:14px">${esc(feedbackText(f))}</p></div>`).join("")}</div>` : ""}`;
   document.querySelectorAll(".scale button").forEach(b => b.onclick = () => document.querySelectorAll(`.scale [data-q="${b.dataset.q}"]`).forEach(x => x.setAttribute("aria-pressed", String(x === b))));
   $("#ff").onsubmit = e => {
     e.preventDefault();
@@ -2930,7 +3026,7 @@ async function learn(id) {
 }
 async function rewards() {
   const intro = `<h1>Rewards and invites</h1><p class="lede">Earn fee-free months by learning the basics and by inviting friends. They're kept for when real accounts open: the test version doesn't charge fees.</p>`;
-  const how = `<div class="card"><h2>How to earn</h2><ul class="steps">
+  const how = `<div class="card"><h2 class="ico ico-gift">How to earn</h2><ul class="steps">
       <li><b>Invite a friend: ${rwMo(REWARDS.friend)} each.</b> When someone signs up with your link and finishes setting up, you both get ${rwMo(REWARDS.friend)}. Up to ${REWARDS.yearCap} months a year from invites. Once real accounts open, an invite counts when your friend funds a real account.</li>
       <li><b>Finish the Learn lessons: ${rwMo(REWARDS.lessons)}.</b> Read every lesson and get its quick check right. <a href="#learn">Go to Learn</a></li></ul>
     <p class="note">Fee-free months have no cash value and are worth at most $1,000 in fees a year. They're used once real accounts open, if they do. <a href="legal/rewards.html" target="_blank" rel="noopener">How rewards work</a></p></div>`;
@@ -3037,8 +3133,8 @@ function recap(arg) {
     <p class="lede">The parts you control: saving, and sticking with your plan.</p>
     <div class="grid2">${tile("On your plan", `${r.months} month${r.months === 1 ? "" : "s"}`, `in ${y}`)}${tile("Money you've put in", usd(r.put), "so far, in practice money")}
       ${tile("Kept on plan", `${r.kept} time${r.kept === 1 ? "" : "s"}`, "your bot invested new cash or rebalanced")}${r.harvested > 0 ? tile("Losses used to lower taxes", usd(r.harvested), "so far, in practice money") : tile("Lessons read", String(r.lessons), `in ${y}`)}</div>
-    <div class="card" style="margin-top:14px"><h2>Milestones you reached</h2>${r.ms.length ? `<ul class="mslist">${r.ms.map(t => `<li class="done"><span aria-hidden="true">✓</span><b>${esc(t)}</b></li>`).join("")}</ul>` : `<p class="dim" style="margin:0">None this year. They're for saving and sticking with your plan.</p>`}</div>
-    <div class="card"><h2>Next year</h2><p style="margin:0">${r.checkin ? "You did your yearly check-in." : "Do your yearly check-in when Home asks, so your plan keeps fitting your life."} Keep adding money when you can, and let your plan do its job.</p></div>
+    <div class="card" style="margin-top:14px"><h2 class="ico ico-flag">Milestones you reached</h2>${r.ms.length ? `<ul class="mslist">${r.ms.map(t => `<li class="done"><span aria-hidden="true">✓</span><b>${esc(t)}</b></li>`).join("")}</ul>` : `<p class="dim" style="margin:0">None this year. They're for saving and sticking with your plan.</p>`}</div>
+    <div class="card"><h2 class="ico ico-cal">Next year</h2><p style="margin:0">${r.checkin ? "You did your yearly check-in." : "Do your yearly check-in when Home asks, so your plan keeps fitting your life."} Keep adding money when you can, and let your plan do its job.</p></div>
     <p class="note">This recap leaves out gains and losses on purpose: they change with the market, and what you control is saving and sticking with your plan. Your monthly statements in Documents have the numbers.</p>`;
 }
 /* ======================================================= waitlist for real accounts (issue #49)
@@ -3048,7 +3144,7 @@ function recap(arg) {
 const WL_DONE = "bl_waitlist";
 function waitlist() {
   let done = false; try { done = localStorage.getItem(WL_DONE) === "1"; } catch (e) {}
-  const thanks = `<h2>You're on the list</h2><p style="margin:0">We'll email you once when real accounts open. To be removed, email <a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a>.</p>`;
+  const thanks = `<h2 class="ico ico-check">You're on the list</h2><p style="margin:0">We'll email you once when real accounts open. To be removed, email <a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a>.</p>`;
   $("#view").innerHTML = `<h1>Join the waitlist</h1>
     <p class="lede">Ballastline is a test version today: practice money with real prices. Real accounts come later, after ${esc(CFG.firm)} is registered as an investment adviser and connected to a brokerage. There's no date yet.</p>
     <div class="card" id="wlbox">${done ? thanks : `<form id="wlf" novalidate>
@@ -3058,7 +3154,7 @@ function waitlist() {
       <label class="check"><input type="checkbox" id="wlok"> Email me once when real accounts open. Nothing else, and I can ask to be removed any time.</label>
       <button class="btn go" type="submit" style="margin-top:6px">Join the waitlist</button>
       <p class="note">We only use your email for this. See the <a href="legal/privacy.html">privacy notice</a>.</p></form>`}</div>
-    <div class="card"><h2>Meanwhile</h2><div class="list"><a href="#quiz/0">See your plan<span class="dim">no account needed</span></a><a href="#learn">Learn the basics<span class="dim">short lessons</span></a><a href="view/">The live practice portfolio<span class="dim">›</span></a></div></div>`;
+    <div class="card"><h2 class="ico ico-sparkle">Meanwhile</h2><div class="list"><a href="#crews">Own a business with a crew?<span class="dim">a retirement plan for your team</span></a><a href="#quiz/0">See your plan<span class="dim">no account needed</span></a><a href="#learn">Learn the basics<span class="dim">short lessons</span></a><a href="view/">The live practice portfolio<span class="dim">›</span></a></div></div>`;
   if (!$("#wlf")) return;
   $("#wlf").onsubmit = async e => {
     e.preventDefault();
@@ -3073,24 +3169,73 @@ function waitlist() {
     btn.disabled = false;
     if (!error || /duplicate|unique/i.test(error.message || "") || error.code === "23505") { ok(); return; }
     if (/does not exist|schema cache|permission denied|violates row-level/i.test(error.message || "")) {
-      $("#wlbox").innerHTML = `<h2>Almost ready</h2><p style="margin:0">The waitlist opens soon. For now, email <a href="mailto:${esc(CFG.support)}?subject=Waitlist">${esc(CFG.support)}</a> and we'll add you.</p>`; return; }
+      $("#wlbox").innerHTML = `<h2 class="ico ico-cal">Almost ready</h2><p style="margin:0">The waitlist opens soon. For now, email <a href="mailto:${esc(CFG.support)}?subject=Waitlist">${esc(CFG.support)}</a> and we'll add you.</p>`; return; }
     toast(problem(error,"We couldn’t add you to the waitlist. Check your email address and try again."));
   };
 }
+/* "A retirement plan for your crew" (#191): California shop owners say they're interested. Nothing is offered yet.
+   Facts checked Dec 15, 2026: since Dec 31, 2025 every California employer with 1+ employee must offer a plan
+   (401(k), SEP IRA, SIMPLE IRA, auto-enroll payroll IRA) or register with CalSavers (Gov. Code 100032);
+   fines $250 per eligible employee 90 days after a notice, $500 more at 180 days. Saved to the waitlist with
+   kind "crew" (bot/supabase_crews.sql). No "free" claims and no promises: see #193. */
+const CREW_DONE = "bl_crews";
+function crews() {
+  let done = false; try { done = localStorage.getItem(CREW_DONE) === "1"; } catch (e) {}
+  const thanks = `<h2>Thanks, you're on the list</h2><p style="margin:0">We'll email you once if we build this. To be removed, email <a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a>.</p>`;
+  $("#view").innerHTML = `<h1>A retirement plan for your crew</h1>
+    <p class="lede">Run a shop, a crew or a small business in California? We're looking at building a simple retirement plan for small teams. Nothing is offered yet. This list tells us whether it's worth building.</p>
+    <div class="card"><h2>Why it matters now</h2>
+      <p style="margin-top:0">Since the end of 2025, every California employer with even one employee must either offer a retirement plan or sign their team up for the state's program, CalSavers.</p>
+      <ul><li>Plans that count include a 401(k), a SEP IRA, a SIMPLE IRA, or a payroll IRA that signs people up automatically.</li>
+      <li>Ignoring it can cost $250 per employee after a notice, and $500 more per employee if it goes on.</li>
+      <li>Self-employed with no employees? The rule doesn't apply to you. <a href="#payday">Payday Split</a> may help instead.</li></ul>
+      <p class="note" style="margin-bottom:0">General information, not legal or tax advice. The state's own site is <a href="https://www.calsavers.com" rel="noopener">calsavers.com</a>.</p></div>
+    <div class="card" id="crewbox">${done ? thanks : `<form id="crewf" novalidate>
+      <label class="f" for="cre">Email</label><input id="cre" type="email" autocomplete="email" inputmode="email" maxlength="200" required>
+      <label class="f" for="crn">Your first name <span class="dim" style="font-weight:400">(optional)</span></label><input id="crn" type="text" autocomplete="given-name" maxlength="80">
+      <label class="f" for="crb">Business name <span class="dim" style="font-weight:400">(optional)</span></label><input id="crb" type="text" autocomplete="organization" maxlength="120">
+      <label class="f" for="crs">How many people work for you?</label><input id="crs" type="number" inputmode="numeric" min="1" max="500" step="1" placeholder="For example 4">
+      <label class="f" for="crp">What do you do now?</label><select id="crp"><option value="none">Nothing yet</option><option value="calsavers">We signed up for CalSavers</option><option value="plan">We have another plan</option><option value="unsure" selected>Not sure</option></select>
+      <div aria-hidden="true" style="position:absolute;left:-9999px"><label for="crc">Website</label><input id="crc" type="text" tabindex="-1" autocomplete="off"></div>
+      <label class="check"><input type="checkbox" id="crok"> Email me once if Ballastline builds this. Nothing else, and I can ask to be removed any time.</label>
+      <button class="btn go" type="submit" style="margin-top:6px">Tell me if you build it</button>
+      <p class="note">We only use this to see who's interested and to email you once. See the <a href="legal/privacy.html">privacy notice</a>.</p></form>`}</div>`;
+  if (!$("#crewf")) return;
+  $("#crewf").onsubmit = async e => {
+    e.preventDefault();
+    const em = $("#cre").value.trim().toLowerCase(), nm = $("#crn").value.trim().slice(0, 80), biz = $("#crb").value.trim().slice(0, 120);
+    const size = Math.round(Number($("#crs").value)), plan = $("#crp").value;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || em.length > 200) { toast("Enter a valid email address."); return; }
+    if (!(size >= 1 && size <= 500)) { toast("Enter how many people work for you (1 to 500)."); return; }
+    if (!$("#crok").checked) { toast("Tick the box so we know it's OK to email you."); return; }
+    const ok = () => { try { localStorage.setItem(CREW_DONE, "1"); } catch (err) {} $("#crewbox").innerHTML = thanks; };
+    if ($("#crc").value) { ok(); return; }
+    if (!DB) { ok(); return; }
+    const btn = $("#crewf button[type=submit]"); btn.disabled = true;
+    const {error} = await DB.from("waitlist").insert({email: em, name: nm || null, kind: "crew", business: biz || null, crew_size: size, has_plan: plan});
+    btn.disabled = false;
+    if (!error || /duplicate|unique/i.test(error.message || "") || error.code === "23505") { ok(); return; }
+    if (/does not exist|schema cache|column|permission denied|violates row-level/i.test(error.message || "")) {
+      $("#crewbox").innerHTML = `<h2>Almost ready</h2><p style="margin:0">This list opens soon. For now, email <a href="mailto:${esc(CFG.support)}?subject=Crew%20plan">${esc(CFG.support)}</a> with your business and team size.</p>`; return; }
+    toast(problem(error, "We couldn't add you. Check your email address and try again."));
+  };
+}
+const CREW_PLAN = {none: "nothing yet", calsavers: "CalSavers", plan: "has a plan", unsure: "not sure"};
 // Admin: who's on the waitlist (newest first), with CSV and remove (for removal requests)
 async function renderWaitlist() {
   const box = $("#wlbox-a"); if (!box || !DB) return;
-  const {data, error} = await DB.from("waitlist").select("id, email, name, created_at").order("created_at", {ascending: false}).limit(2000);
+  let {data, error} = await DB.from("waitlist").select("id, email, name, created_at, kind, business, crew_size, has_plan").order("created_at", {ascending: false}).limit(2000);
+  if (error && /column|schema cache/i.test(error.message || "")) ({data, error} = await DB.from("waitlist").select("id, email, name, created_at").order("created_at", {ascending: false}).limit(2000));   // before supabase_crews.sql
   if (error) { box.innerHTML = `<p class="dim" style="font-size:14px">Needs the database setup: an owner runs <b>bot/supabase_waitlist.sql</b> in Supabase, SQL Editor. Until then, the waitlist page asks people to email ${esc(CFG.support)}.</p>`; if ($("#wl-s")) $("#wl-s").textContent = "needs setup"; return; }
   const L = data || [], sm = "min-height:34px;padding:0 10px;font-size:12.5px";
   if ($("#wl-s")) $("#wl-s").textContent = `${L.length} ${L.length === 1 ? "person" : "people"}`;
-  box.innerHTML = `${L.length ? `<table><tbody>${L.slice(0, 200).map(w => `<tr><td>${esc(w.email)}</td><td class="dim">${esc(w.name || "")}</td><td class="dim" style="white-space:nowrap">${esc(niceDate(w.created_at))}</td><td class="r"><button class="btn alt" data-wl="${+w.id}" type="button" style="${sm}">Remove</button></td></tr>`).join("")}</tbody></table>
+  box.innerHTML = `${L.length ? `<table><tbody>${L.slice(0, 200).map(w => `<tr><td>${esc(w.email)}</td><td class="dim">${esc(w.name || "")}${w.kind === "crew" ? `<br><b>Crew plan</b>: ${esc(w.business || "a business")}, ${esc(String(w.crew_size || "?"))} people, ${esc(CREW_PLAN[w.has_plan] || "not sure")}` : ""}</td><td class="dim" style="white-space:nowrap">${esc(niceDate(w.created_at))}</td><td class="r"><button class="btn alt" data-wl="${+w.id}" type="button" style="${sm}">Remove</button></td></tr>`).join("")}</tbody></table>
     <button class="btn alt" id="wlcsv" type="button" style="min-height:36px;padding:0 12px;font-size:13px;margin-top:10px">Download CSV</button>` : `<p class="dim">Nobody yet. The page is at <a href="#waitlist">#waitlist</a>, linked from the site footer.</p>`}
     <p class="note">These people asked for one email when real accounts open. Emailing them is an owners' decision (CLAUDE.md rule 7).</p>`;
   box.querySelectorAll("[data-wl]").forEach(b => b.onclick = async () => { if (!confirmBox("Remove this person from the waitlist?")) return;
     const {error: er} = await DB.from("waitlist").delete().eq("id", +b.dataset.wl); toast(er ? problem(er) : "Removed."); renderWaitlist(); });
   if ($("#wlcsv")) $("#wlcsv").onclick = () => { const cell = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[["email", "name", "joined"]].concat(L.map(w => [w.email, w.name, String(w.created_at).slice(0, 10)])).map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[["email", "name", "joined", "list", "business", "crew size", "plan now"]].concat(L.map(w => [w.email, w.name, String(w.created_at).slice(0, 10), w.kind || "person", w.business, w.crew_size, w.kind === "crew" ? CREW_PLAN[w.has_plan] || "" : ""])).map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
     a.download = `waitlist-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove(); toast("Waitlist downloaded."); };
 }
 /* ======================================================= "talk to a person" (#108)
@@ -3100,11 +3245,11 @@ function talk() {
   const link = /^https:\/\/[^\s"<>]+$/.test(CFG.callLink || "") ? CFG.callLink : "", mine = DB && USER, asks = mine ? (ME.talk || []).slice(0, 5) : [];
   const mail = `mailto:${CFG.support}?subject=${encodeURIComponent("A 15-minute call")}`;
   $("#view").innerHTML = `<h1>Talk to a person</h1><p class="lede">Ask for a 15-minute call with one of the people building ${esc(CFG.firm)}.</p>
-    <div class="card"><h2>What a call can help with</h2><ul class="steps"><li>How ${esc(CFG.firm)} works and what your bot is doing</li><li>Help with the app or your account</li><li>How your plan was put together from your answers</li></ul>
+    <div class="card"><h2 class="ico ico-chat">What a call can help with</h2><ul class="steps"><li>How ${esc(CFG.firm)} works and what your bot is doing</li><li>Help with the app or your account</li><li>How your plan was put together from your answers</li></ul>
       <p class="note" style="margin-bottom:0">While ${esc(CFG.firm)} is a test version, we can't give personal investment, tax or legal advice on a call.</p></div>
-    <div class="card" id="talkbox">${link ? `<h2>Pick a time</h2><p>Choose a time that works for you on our booking page.</p><a class="btn go" href="${esc(link)}" target="_blank" rel="noopener">Pick a time</a>`
-      : !mine ? `<h2>Ask for a call</h2><p style="margin:0">Email <a href="${esc(mail)}">${esc(CFG.support)}</a> with a couple of times that work for you, or <a href="#signin">sign in</a> and ask here.</p>`
-      : `<h2>Ask for a call</h2><form id="tf2" novalidate>
+    <div class="card" id="talkbox">${link ? `<h2 class="ico ico-cal">Pick a time</h2><p>Choose a time that works for you on our booking page.</p><a class="btn go" href="${esc(link)}" target="_blank" rel="noopener">Pick a time</a>`
+      : !mine ? `<h2 class="ico ico-phone">Ask for a call</h2><p style="margin:0">Email <a href="${esc(mail)}">${esc(CFG.support)}</a> with a couple of times that work for you, or <a href="#signin">sign in</a> and ask here.</p>`
+      : `<h2 class="ico ico-phone">Ask for a call</h2><form id="tf2" novalidate>
         <fieldset class="fq"><legend class="f">How should we reach you?</legend>
           <label class="check"><input type="radio" name="how" value="email" checked> Email me at ${esc(USER.email)}</label>
           <label class="check"><input type="radio" name="how" value="phone"> Call or text me</label></fieldset>
@@ -3113,7 +3258,7 @@ function talk() {
         <label class="f" for="tabout">What's it about? <span class="dim" style="font-weight:400">(optional)</span></label><textarea id="tabout" rows="3" maxlength="500" style="width:100%"></textarea>
         <button class="btn go" type="submit" style="margin-top:10px">Ask for a call</button>
         <p class="note">Only the ${esc(CFG.firm)} team sees this. Please don't include passwords or account numbers.</p></form>`}</div>
-    ${asks.length ? `<div class="card"><h2>You asked</h2>${asks.map(t => `<div style="padding:8px 0;border-top:1px solid var(--line);font-size:14px"><b>${esc(niceDate(t.at))}</b> · ${t.how === "phone" ? "by phone" : "by email"}${t.when ? " · " + esc(t.when) : ""}</div>`).join("")}<p class="note" style="margin-bottom:0">We'll reach out to set a time. Need it sooner? Email ${esc(CFG.support)}.</p></div>` : ""}`;
+    ${asks.length ? `<div class="card"><h2 class="ico ico-check">You asked</h2>${asks.map(t => `<div style="padding:8px 0;border-top:1px solid var(--line);font-size:14px"><b>${esc(niceDate(t.at))}</b> · ${t.how === "phone" ? "by phone" : "by email"}${t.when ? " · " + esc(t.when) : ""}</div>`).join("")}<p class="note" style="margin-bottom:0">We'll reach out to set a time. Need it sooner? Email ${esc(CFG.support)}.</p></div>` : ""}`;
   if (!$("#tf2")) return;
   document.querySelectorAll('[name="how"]').forEach(r => r.onchange = () => { $("#tphw").hidden = document.querySelector('[name="how"]:checked').value !== "phone"; });
   $("#tf2").onsubmit = e => {
@@ -3191,18 +3336,18 @@ function payday() {
       <button class="btn go" type="submit" style="margin-top:12px">Save this split</button>
       <p class="note">Rules of thumb, not tax advice. People who are self-employed often set aside 25–30% for taxes: that covers the 15.3% self-employment tax (Social Security and Medicare) plus income tax, which depends on your income and state. A tax preparer can give you your real number.${practice ? " Practice money: nothing leaves your bank." : ""}</p>
     </form>
-    <div class="card" id="pdtax"><h2>Taxes</h2>
+    <div class="card" id="pdtax"><h2 class="ico ico-tax">Taxes</h2>
       <p style="margin:0">Set aside for the estimated tax payment due <b>${esc(niceDate(s.t.due))}</b> (money you were paid ${esc(niceDate(s.t.from))} to ${esc(niceDate(s.t.to))}): <b class="mono" style="font-size:20px">${usd(s.tax, 2)}</b></p>
       <p class="dim" style="font-size:14px">The IRS wants estimated tax four times a year: April 15, June 15, September 15 and January 15. If a date lands on a weekend or holiday, the next business day counts.${ca ? " California uses the same dates but different shares of the year's state tax: 30%, 40%, nothing in September, then 30%." : ""} Not sure if you need to pay? A tax preparer can tell you.</p>
       ${s.tax > 0 ? `<button class="btn alt" id="pdpaid" type="button">I've paid this one</button>` : ""}
       <p class="note" style="margin-bottom:0">With phone notifications on, we remind you a week before each date you've set money aside for. <a href="#settings/notifications">Notification settings</a></p></div>
-    <div class="card"><h2>Cushion for slow months</h2>
+    <div class="card"><h2 class="ico ico-shield">Cushion for slow months</h2>
       <p style="margin:0">Saved so far: <b class="mono" style="font-size:20px">${usd(s.cush, 2)}</b>${+pd.cushGoal ? ` of your ${usd(+pd.cushGoal)} goal` : ""}</p>
       <div class="grid2"><div><label class="f" for="pdg">Cushion goal</label><input id="pdg" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(pd.cushGoal) || ""}" placeholder="For example 12000"></div>
         <div><label class="f" for="pds">Already saved before</label><input id="pds" type="number" inputmode="decimal" min="0" max="10000000" step="1" value="${Number(pd.cushStart) || ""}" placeholder="0"></div></div>
       <p class="dim" style="font-size:14px">A common goal is 3 to 6 months of your costs, nearer 6 when pay is uneven. Keep it in a savings account, not invested, so it's there in a slow month. Once it's full, the cushion share drops to 0%.</p>
       <button class="btn alt" id="pdgs" type="button">Save cushion goal</button></div>
-    ${s.n ? `<div class="card"><h2>Your splits</h2><p class="dim" style="font-size:14px;margin-top:0">Invested through Payday Split so far: <b class="mono">${usd(s.inv, 2)}</b></p>${pd.log.slice(0, 12).map(e => `<div class="pdrow"><span>${esc(niceDate(e.d))}</span><b class="mono">${usd(+e.amt, 2)}</b><small class="dim">taxes ${usd(+e.tax)} · cushion ${usd(+e.cush)} · invest ${usd(+e.inv)}${e.added ? " (added)" : ""} · spend ${usd(+e.spend)}</small></div>`).join("")}</div>` : ""}`;
+    ${s.n ? `<div class="card"><h2 class="ico ico-own">Your splits</h2><p class="dim" style="font-size:14px;margin-top:0">Invested through Payday Split so far: <b class="mono">${usd(s.inv, 2)}</b></p>${pd.log.slice(0, 12).map(e => `<div class="pdrow"><span>${esc(niceDate(e.d))}</span><b class="mono">${usd(+e.amt, 2)}</b><small class="dim">taxes ${usd(+e.tax)} · cushion ${usd(+e.cush)} · invest ${usd(+e.inv)}${e.added ? " (added)" : ""} · spend ${usd(+e.spend)}</small></div>`).join("")}</div>` : ""}`;
   const num = id => Math.max(0, +$(id).value || 0), withheld = () => document.querySelector('[name="pdw"]:checked').value === "yes";
   const calc = () => {
     const amt = Math.min(num("#pda"), 1e6), t = num("#pdt"), c = num("#pdc"), i = num("#pdi"), over = t + c + i > 100;
@@ -3314,12 +3459,12 @@ function help(topic) {
     document.title = "Account safety · Ballastline";
     $("#view").innerHTML = `<h1>How we keep your account safe</h1>
       <p class="dim">These protections apply while you’re using practice money, too.</p>
-      <div class="card"><h2>Who can see your information?</h2>
+      <div class="card"><h2 class="ico ico-lock">Who can see your information?</h2>
         <p>The database checks which account you’re signed in to. Other clients can’t read your records. Authorized staff can access records to support you. Staff access requires a second sign-in step.</p>
         <h3>When you sign in</h3><p>A two-step code adds a check after your password. Keep these codes private, even if someone says they work here.</p>
         <h3>When your data travels</h3><p>Encryption scrambles information on its way between your device and our services. Our database provider also encrypts the data it stores on disk.</p>
         <h3>When you open the site</h3><p>The live site tells your browser which scripts it can run. This helps block code someone else tries to add.</p></div>
-      <div class="card"><h2>See something unfamiliar?</h2><p>Choose “Sign out everywhere” in Settings and contact us if you see activity you don’t recognize.</p>
+      <div class="card"><h2 class="ico ico-shield">See something unfamiliar?</h2><p>Choose “Sign out everywhere” in Settings and contact us if you see activity you don’t recognize.</p>
       <div class="list">${USER ? '<a href="#settings">Open Settings <span>›</span></a>' : '<a href="#signin">Sign in <span>›</span></a>'}
       <a href="#talk">Talk to a person <span>›</span></a><a href="legal/privacy.html">Read the privacy notice <span>›</span></a></div></div>`;
     return;
@@ -3334,9 +3479,9 @@ function help(topic) {
     ["How do I complain or report a problem?", "Contact support first. You can also contact your state securities regulator or the SEC."],
   ];
   $("#view").innerHTML = `<h1>How can we help?</h1><div class="card faq">${QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
-    <div class="card"><h2>Contact</h2><p class="dim">${esc(CFG.support)}</p><div class="list"><a href="#talk">Talk to a person<span class="dim">15-minute call</span></a></div></div>
+    <div class="card"><h2 class="ico ico-chat">Contact</h2><p class="dim">${esc(CFG.support)}</p><div class="list"><a href="#talk">Talk to a person<span class="dim">15-minute call</span></a></div></div>
     <div class="card"><div class="list"><a href="#learn">Learn: short lessons in plain words<span class="dim">›</span></a><a href="#install">Add Ballastline to your home screen<span class="dim">›</span></a></div></div>
-    <div class="card"><h2>Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p><div class="list"><a href="legal/" target="_blank" rel="noopener">Agreements and disclosures (drafts)<span class="dim">›</span></a></div></div>`;
+    <div class="card"><h2 class="ico ico-doc">Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p><div class="list"><a href="legal/" target="_blank" rel="noopener">Agreements and disclosures (drafts)<span class="dim">›</span></a></div></div>`;
 }
 function approve() {
   const p = P() && P().plan;
@@ -4169,14 +4314,14 @@ function status() {
   const mine = DB && USER && LIVE && LIVE.own ? LIVE : null, d = mine && mine.d;
   const ex = DEMO && DEMO.d && DEMO.d.system;
   $("#view").innerHTML = `<h1>Status</h1><p class="lede">Is the bot running? It checks in every 15 minutes on weekdays during market hours, and every few hours otherwise.</p>
-    ${mine ? `<div class="card"><h2>Your bot</h2>${line(fresh(mine.heartbeat), fresh(mine.heartbeat) ? "Running normally" : "Running late", `Last checked in ${esc(ago(mine.heartbeat))}.${d && d.last_run ? ` Last daily check: ${esc(niceDate(d.last_run))}.` : ""} Next daily check: ${esc(nextAt(d))}.`)}
+    ${mine ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2>${line(fresh(mine.heartbeat), fresh(mine.heartbeat) ? "Running normally" : "Running late", `Last checked in ${esc(ago(mine.heartbeat))}.${d && d.last_run ? ` Last daily check: ${esc(niceDate(d.last_run))}.` : ""} Next daily check: ${esc(nextAt(d))}.`)}
       <p class="note">If it's late, GitHub (where the bot runs) is usually just busy. Nothing is lost: a late check catches up on the next run.</p></div>`
-      : DB && USER ? `<div class="card"><h2>Your bot</h2><p class="dim">Your bot is made at the next run after you fund your practice account.</p></div>` : ""}
-    <div class="card"><h2>Example practice portfolio</h2>${DEMO ? line(!!(ex ? ex.alive : true), ex && ex.alive === false ? "Not checking in" : "Running", `Last updated ${esc(DEMO.updated || "recently")}.${ex && ex.next_check ? ` Next daily check: ${esc(nextAt(DEMO.d))}.` : ""}`) : `<p class="dim">Couldn't load right now. Try again in a minute.</p>`}</div>
+      : DB && USER ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2><p class="dim">Your bot is made at the next run after you fund your practice account.</p></div>` : ""}
+    <div class="card"><h2 class="ico ico-own">Example practice portfolio</h2>${DEMO ? line(!!(ex ? ex.alive : true), ex && ex.alive === false ? "Not checking in" : "Running", `Last updated ${esc(DEMO.updated || "recently")}.${ex && ex.next_check ? ` Next daily check: ${esc(nextAt(DEMO.d))}.` : ""}`) : `<p class="dim">Couldn't load right now. Try again in a minute.</p>`}</div>
     ${notice()}`;
 }
 function siteFooter() {
-  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#learn">Learn</a><a href="#waitlist">Waitlist</a><a href="#help">Help</a><a href="#help/safety">Account safety</a><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a><a href="#status">Status</a><a href="view/">Live practice portfolio</a></nav>
+  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#learn">Learn</a><a href="#waitlist">Waitlist</a><a href="#crews">For your crew</a><a href="#help">Help</a><a href="#help/safety">Account safety</a><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a><a href="#status">Status</a><a href="view/">Live practice portfolio</a></nav>
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
@@ -4208,6 +4353,7 @@ function showPage(page, arg) {
     case "learn": return learn(arg);
     case "recap": return recap(arg);
     case "waitlist": return waitlist(arg);
+    case "crews": return crews(arg);
     case "talk": return talk(arg);
     case "resign": return resign(arg);
     case "rewards": return rewards(arg);
@@ -4224,29 +4370,29 @@ function route() {
   ROUTED = location.hash;
   let h = location.hash.slice(1); if (/error_description|[&?]?error=/.test(h) && oauthError(h)) h = "signup"; if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about", "payday"];
-  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk", "rewards"];
+  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about", "payday", "crews"];
+  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk", "rewards", "crews"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (USER && (name === "signin" || name === "signup")) r = st;
   if (USER && needsCode && name !== "newpass") r = "code";
   if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
-  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "talk" && r !== "rewards") r = st;     // clients finish onboarding first
+  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "crews" && r !== "talk" && r !== "rewards") r = st;     // clients finish onboarding first
   if (r === "admin" && !(USER && isAdmin())) { location.hash = "#home"; return; }
   if (r === "admin" && staffLocked()) { location.hash = "#code"; return; }
   workspaceLink(r);
   $("#tabs").hidden = r === "admin" || !inApp.includes(r) || (DB && !USER);
   if ($("#tabs").hidden) $("#tabs").replaceChildren();
   else tabs(["billing","documents","settings","help","status","install","feedback","talk"].includes(r) ? "profile" :
-    ({recap:"goals",waitlist:"home",resign:"home",approve:"home",payday:"goals"}[r] || r));
+    ({recap:"goals",waitlist:"home",crews:"home",resign:"home",approve:"home",payday:"goals"}[r] || r));
   $("#who").textContent = ME.profile && ME.profile.name ? `${["Good morning", "Good afternoon", "Good evening"][new Date().getHours() < 12 ? 0 : new Date().getHours() < 18 ? 1 : 2]}, ${ME.profile.name.split(" ")[0]}` : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
   const shown = Promise.resolve(showPage(r, arg)).then(() => {
-    if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
+    if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "crews", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
-  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
+  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
   window.scrollTo(0, 0);
   if (r === "settings" && arg === "notifications") {
     $("#notificationPrefs").focus({preventScroll:true});

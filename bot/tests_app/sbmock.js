@@ -34,8 +34,10 @@ Q.prototype.run = function(){
   const T = S[this.t], u = me();
   if (this.op === "insert" && this.t === "waitlist") {   // anyone may join (bot/supabase_waitlist.sql); one entry per email
     const em = String(this.row.email || "").toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return {error: {message: "new row violates check constraint"}};
-    if (T.some(r => r.email.toLowerCase() === em)) return {error: {code: "23505", message: "duplicate key value violates unique constraint \"waitlist_email_once\""}};
-    T.push({id: S.seq++, email: em, name: this.row.name || null, created_at: new Date().toISOString()}); persist(); return {data: null, error: null}; }
+    const kind = this.row.kind || "person", row = this.row;   // bot/supabase_crews.sql: one entry per email per list, crew fields checked
+    if (!["person", "crew"].includes(kind) || (row.crew_size != null && !(row.crew_size >= 1 && row.crew_size <= 500)) || (row.has_plan != null && !["none", "calsavers", "plan", "unsure"].includes(row.has_plan)) || (row.business && row.business.length > 120)) return {error: {message: "new row violates check constraint \"waitlist_crew_fields\""}};
+    if (T.some(r => r.email.toLowerCase() === em && (r.kind || "person") === kind)) return {error: {code: "23505", message: "duplicate key value violates unique constraint \"waitlist_email_kind_once\""}};
+    T.push({id: S.seq++, email: em, name: row.name || null, created_at: new Date().toISOString(), kind, business: row.business || null, crew_size: row.crew_size ?? null, has_plan: row.has_plan || null}); persist(); return {data: null, error: null}; }
   if (!u) return {data: null, error: {message: "not signed in"}};
   if (this.op === "upsert") { if (this.row.user_id !== u.id) return {error: {message: "new row violates row-level security policy"}}; const i = T.findIndex(r => r.user_id === this.row.user_id); if (i >= 0) T[i] = this.row; else T.push(this.row); audit("client update", u.id, ""); persist(); return {data: null, error: null}; }
   if (this.op === "insert") {
