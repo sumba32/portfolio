@@ -257,6 +257,16 @@ def live_prices(symbols):
     return out, prev
 
 
+class AlreadySent(Exception):
+    """This order's ID number was used before: it was NOT sent again. Carries how the first one filled."""
+    def __init__(self, qty, price):
+        super().__init__("already sent")
+        self.qty, self.price = qty, price
+
+
+KEEP_IDS = 500          # how many past payment and order IDs a practice account remembers
+
+
 class SimBroker:
     kind = "sim"
 
@@ -281,12 +291,31 @@ class SimBroker:
     def account(self):
         return self.acct["cash"], {s: q for s, q in self.acct["positions"].items() if q > 1e-9}
 
-    def add_cash(self, dollars):
-        self.acct["cash"] += dollars
-        self._save()
+    def _remember(self, kind, key, value):
+        """Saved in the same file (and the same write) as the money it belongs to, so the two can't disagree."""
+        if key:
+            seen = self.acct.setdefault(kind, {})
+            seen[key] = value
+            for old in list(seen)[:-KEEP_IDS]:
+                del seen[old]
 
-    def place_order(self, symbol, side, dollars, qty, price):
-        """Fills instantly at `price` worsened by the spread. Returns (filled_qty, fill_price)."""
+    def has_payment(self, pay_id):
+        return bool(pay_id) and pay_id in self.acct.get("payments", {})
+
+    def add_cash(self, dollars, pay_id=None):
+        """Returns False (and changes nothing) if this payment's ID number was already used."""
+        if self.has_payment(pay_id):
+            return False
+        self.acct["cash"] += dollars
+        self._remember("payments", pay_id, round(dollars, 2))
+        self._save()
+        return True
+
+    def place_order(self, symbol, side, dollars, qty, price, order_id=None):
+        """Fills instantly at `price` worsened by the spread. Returns (filled_qty, fill_price).
+        An order_id that was used before raises AlreadySent instead of trading again."""
+        if order_id and order_id in self.acct.get("orders", {}):
+            raise AlreadySent(*self.acct["orders"][order_id])
         price = price * (1 + self.slip) if side == "buy" else price * (1 - self.slip)
         if side == "buy":
             if qty:                                    # whole-share order
@@ -302,6 +331,7 @@ class SimBroker:
             q = min(qty if qty else dollars / price, have)
             self.acct["positions"][symbol] = have - q
             self.acct["cash"] += q * price
+        self._remember("orders", order_id, [q, price])
         self._save()
         return q, price
 
@@ -409,16 +439,47 @@ class AlpacaBroker:
         """Dividends a real account would hold as cash that Alpaca paper never paid (counted in value, not spendable)."""
         return float(self.ledger.get("unpaid_dividends", 0.0))
 
-    def place_order(self, symbol, side, dollars, qty, price):
+    def _find(self, order_id):
+        """The order with this ID number, or None if Alpaca never got it."""
+        r = requests.get(PAPER_URL + "/v2/orders:by_client_order_id", headers=self.h,
+                         params={"client_order_id": order_id}, timeout=20)
+        if r.status_code == 404:
+            return None
+        r.raise_for_status()
+        return r.json()
+
+    def place_order(self, symbol, side, dollars, qty, price, order_id=None):
+        """Alpaca refuses a second order with the same client_order_id, so a retry can never trade twice.
+        If it was sent on an earlier try, this waits for that one and raises AlreadySent with how it filled."""
         body = {"symbol": symbol, "side": side, "type": "market", "time_in_force": "day"}
+        if order_id:
+            body["client_order_id"] = order_id
         if qty:
             body["qty"] = f"{qty:.6f}".rstrip("0").rstrip(".")
         else:
             body["notional"] = f"{dollars:.2f}"
-        r = requests.post(PAPER_URL + "/v2/orders", headers=self.h, json=body, timeout=20)
-        if r.status_code >= 300:
-            raise RuntimeError(f"Alpaca refused {side} {symbol}: {r.text[:200]}")
-        oid = r.json()["id"]
+        earlier = False
+        try:
+            r = requests.post(PAPER_URL + "/v2/orders", headers=self.h, json=body, timeout=20)
+        except requests.RequestException:          # no answer: it may have arrived, so look before giving up
+            sent = self._find(order_id) if order_id else None
+            if not sent:
+                raise
+            oid = sent["id"]
+        else:
+            if r.status_code >= 300:
+                sent = self._find(order_id) if order_id and r.status_code == 422 else None   # 422 also means "ID already used"
+                if not sent:
+                    raise RuntimeError(f"Alpaca refused {side} {symbol}: {r.text[:200]}")
+                earlier, oid = True, sent["id"]
+            else:
+                oid = r.json()["id"]
+        q, px = self._wait_for_fill(oid, side, symbol)
+        if earlier:
+            raise AlreadySent(q, px)
+        return q, px
+
+    def _wait_for_fill(self, oid, side, symbol):
         for _ in range(30):                        # wait up to ~60s for the fill
             time.sleep(2)
             o = self._get(PAPER_URL + f"/v2/orders/{oid}")

@@ -187,7 +187,7 @@ class EndToEnd(unittest.TestCase):
         orig = B.SimBroker.place_order
         calls = []
 
-        def boom(self_, symbol, side, dollars, qty, price):
+        def boom(self_, symbol, side, dollars, qty, price, order_id=None):
             calls.append(symbol)
             raise RuntimeError("broker down")
         B.SimBroker.place_order = boom
