@@ -40,7 +40,9 @@ Q.prototype.run = function(){
   if (this.op === "upsert") { if (this.row.user_id !== u.id) return {error: {message: "new row violates row-level security policy"}}; const i = T.findIndex(r => r.user_id === this.row.user_id); if (i >= 0) T[i] = this.row; else T.push(this.row); audit("client update", u.id, ""); persist(); return {data: null, error: null}; }
   if (this.op === "insert") {
     if (this.t === "commands") { const own = (["approve","reject"].includes(this.row.action) && S.portfolios.some(p => p.id === this.row.portfolio_id && p.client === u.id))
-        || (this.row.portfolio_id === "_push_test" && this.row.value === "push:test");   // bot/supabase_push_test.sql
+        || (this.row.portfolio_id === "_push_test" && this.row.value === "push:test")   // bot/supabase_push_test.sql
+        || (this.row.action === "add_cash" && /^[0-9]{1,6}(\.[0-9]{1,2})?$/.test(this.row.value || "") && +this.row.value >= 1 && +this.row.value <= 100000
+            && S.portfolios.some(p => p.id === this.row.portfolio_id && p.client === u.id));   // bot/supabase_payday.sql
       if (!admin() && !own) return {error: {message: "new row violates row-level security policy for table \"commands\""}}; T.push(Object.assign({id: S.seq++, status: "pending", requested_by: u.id, requested_email: u.email, requested_at: new Date().toISOString()}, this.row)); audit("command " + this.row.action, this.row.portfolio_id, this.row.value || ""); }
     else if (this.t === "reviews" || this.t === "complaints") { if (!admin()) return {error: {message: "new row violates row-level security policy"}};
       if (this.t === "reviews" && T.some(r => r.kind === this.row.kind && r.day === this.row.day)) return {error: {message: "duplicate key value violates unique constraint"}};

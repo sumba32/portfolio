@@ -61,6 +61,10 @@ p{margin:0 0 12px} .lede{color:var(--dim);font-size:15px;max-width:62ch}
 .pos{color:var(--up)} .neg{color:var(--hot)} .amb{color:var(--amber)} .dim{color:var(--dim)} .mono{font-family:var(--mono)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+/* Payday Split (#187): the four-way bar and the list of past splits */
+.pdbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin-top:12px}
+.pdbar i{display:block;height:100%}.pd-tax{background:var(--amber)}.pd-cush{background:var(--violet)}.pd-inv{background:var(--cy)}.pd-spend{background:var(--line2)}
+.pdrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.pdrow small{grid-column:1/-1}
 .k{border:1px solid var(--line);border-left:2px solid var(--cy);border-radius:9px;padding:10px 13px;background:rgba(5,9,14,.5)}
 .k span{display:block;font-size:12px;color:var(--dim)} .k b{display:block;font:600 20px/1.3 var(--mono)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 20px;border-radius:11px;border:0;font:600 16px var(--head);cursor:pointer;text-decoration:none}
@@ -2013,6 +2017,7 @@ function home() {
     ${crash ? crashCard(crash) : ""}
     ${checkin ? checkinCard() : ""}
     ${CFG.mode !== "demo" && saveMoreDue() ? saveMoreCard() : ""}
+    ${paydayCard()}
     ${S.paused ? `<div class="msg warn">Paused. Nothing trades until you resume it in Settings.</div>` : ""}
     ${p && CFG.mode !== "demo" ? todayStory(d) : ""}
     ${ME.plan && CFG.mode === "demo" ? `<div class="card"><h2>Your plan</h2>${stripHtml(ME.plan.mix)}<p class="note">${pctNum(ME.plan.mix.stocks)}% stocks, ${pctNum(ME.plan.mix.Bonds)}% bonds. The example portfolio may have a different mix.</p></div>` : ""}
@@ -2086,6 +2091,7 @@ function goals() {
   $("#view").innerHTML = `<h1>Your plan</h1>
     ${mix ? `<div class="card"><h2>${pctNum(mix.stocks)}% stocks, ${pctNum(mix.Bonds)}% bonds</h2>${stripHtml(mix)}<p class="note">From your answers on ${esc(niceDate(ME.plan.made))}. <a href="#quiz/0">Retake the questions</a> if your life changes.</p></div>` : ""}
     ${mix ? downturns(mix.stocks) : ""}
+    ${CFG.mode !== "demo" ? `<div class="card"><h2>Paid unevenly?</h2><p style="margin:0">Jobs, tips or 1099 work: split each payment into taxes, a cushion for slow months, investing and spending.</p><a class="btn alt" href="#payday" style="margin-top:12px">Split a payment</a></div>` : ""}
     ${milestonesCard(d)}
     ${d && d.plan ? `<div class="card"><h2>Right now</h2>${stripHtml(Object.fromEntries(Object.keys(d.targets).map(c => [c, d.targets[c] + ((d.plan.drift || {})[c] || 0)])))}
       <p class="note">Markets move the mix a little every day. When any part drifts ${d.band} points from the plan, your bot rebalances it.</p>${pointsHelp(d.band)}</div>` : ""}
@@ -2281,6 +2287,7 @@ const PUSH_KINDS = [   // [setting (on unless set to false), name, when]
   ["pushTraded", "Trades made", "When your bot buys or sells for you."],
   ["pushStatement", "Monthly statement ready", "Once a month, when your account record is in Documents."],
   ["pushMilestones", "Plan milestones", "When your account is first invested, and when your yearly check-in is due."],
+  ["pushTax", "Tax payment reminders", "A week before an estimated tax payment is due, if you set money aside with Payday Split."],
   ["pushNews", "Important news from Ballastline", "Rare updates that matter to your account, like a problem being fixed. Never ads."],
 ];
 const PUSH_FLAG = "bl_push";   // this device wants notifications for whoever is signed in here (cleared on sign-out)
@@ -2791,6 +2798,115 @@ function talk() {
     if (!when) { toast("Tell us a couple of times that work for you."); return; }
     ME.talk = [{at: new Date().toISOString(), how, phone: how === "phone" ? phone.slice(0, 30) : "", when, about}].concat(ME.talk || []).slice(0, 10);
     logChange("Asked for a call"); save(); toast("Thanks! We'll reach out to set a time."); talk(); };
+}
+/* ======================================================= Payday Split (#187)
+   For uneven pay (jobs, tips, 1099 work, a side business): split each payment into taxes, a cushion for slow months,
+   investing and spending, and see how much is set aside for the next estimated tax payment. Checked Dec 15, 2026:
+   IRS estimated tax periods and dates (irs.gov "Estimated tax" FAQ; a weekend or holiday moves it to the next
+   business day), self-employment tax 15.3% (IRS), California's 30/40/0/30 split (FTB 540-ES), and the common 25–30%
+   set-aside rule of thumb for self-employed people. Rules of thumb only, labeled that way on screen; not tax advice.
+   Practice money: "add the investing part" asks the bot to add practice money to the client's own account
+   (bot/supabase_payday.sql allows only that, a few times a day). The bot reminds them a week before a due date (push.py). */
+const PAY_PERIODS = [[1, 1, 3, 31, 0, 4, 15], [4, 1, 5, 31, 0, 6, 15], [6, 1, 8, 31, 0, 9, 15], [9, 1, 12, 31, 1, 1, 15]];  // from m/d, to m/d, due (+year) m/d
+const isoD = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function taxHolidays(y) {   // King Day (3rd Monday of January) and DC Emancipation Day (Apr 16, moved off a weekend): they can move the due dates
+  const j = new Date(y, 0, 1, 12); j.setDate(1 + (8 - j.getDay()) % 7 + 14);
+  const e = new Date(y, 3, 16, 12); e.setDate(16 + ({6: -1, 0: 1}[e.getDay()] || 0));
+  return [isoD(j), isoD(e)];
+}
+function taxDue(onISO) {   // the next estimated tax payment on or after this day: {due, from, to} (same rules as push.tax_due)
+  const on = onISO || today(), y = +on.slice(0, 4), out = [];
+  for (const yr of [y - 1, y]) for (const [fm, fd, tm, td, dy, dm, dd] of PAY_PERIODS) {
+    const due = new Date(yr + dy, dm - 1, dd, 12); while (due.getDay() === 0 || due.getDay() === 6 || taxHolidays(due.getFullYear()).includes(isoD(due))) due.setDate(due.getDate() + 1);
+    out.push({due: isoD(due), from: isoD(new Date(yr, fm - 1, fd, 12)), to: isoD(new Date(yr, tm - 1, td, 12))});
+  }
+  return out.find(p => p.due >= on);
+}
+function payData() { const S = ME.settings = ME.settings || {}; S.payday = S.payday || {}; S.payday.log = S.payday.log || []; S.payday.paid = S.payday.paid || {}; return S.payday; }
+function paySums(pd, onISO) {
+  const t = taxDue(onISO), log = pd.log || [];
+  return {t, tax: (pd.paid || {})[t.due] ? 0 : log.filter(e => e.d >= t.from && e.d <= t.to).reduce((s, e) => s + (+e.tax || 0), 0),
+    cush: (+pd.cushStart || 0) + log.reduce((s, e) => s + (+e.cush || 0), 0), inv: log.reduce((s, e) => s + (+e.inv || 0), 0), n: log.length};
+}
+function payDefaults(pd, withheld) {
+  const q = ME.quiz || {}, s = paySums(pd), full = +pd.cushGoal > 0 && s.cush >= +pd.cushGoal, p = pd.pct || {};
+  return {tax: withheld ? 0 : (p.tax ?? 30), cush: full ? 0 : (p.cush ?? (q.emergency === "no" || q.income === "unsure" ? 10 : 5)), inv: p.inv ?? 15};
+}
+const isCA = st => /^\s*(ca|calif\.?|california)\s*$/i.test(String(st || ""));
+function paydayCard() {
+  if (CFG.mode === "demo") return "";
+  const pd = (ME.settings || {}).payday || {}, q = ME.quiz || {}, s = paySums(pd);
+  if (!s.n && q.income === "very") return "";             // a steady paycheck: it's still in the Plan tab, no Home card
+  return `<div class="card payday"><h2>Got paid? Split it</h2>
+    ${s.n ? `<p style="margin:0">Set aside for the tax payment due <b>${esc(niceDate(s.t.due))}</b>: <b class="mono">${usd(s.tax)}</b>${+pd.cushGoal ? ` · Cushion <b class="mono">${usd(s.cush)}</b> of ${usd(+pd.cushGoal)}` : ""}</p>`
+      : `<p style="margin:0">Paid for a job, in tips or for side work? In a few seconds we'll split it into taxes, a cushion for slow months, investing and spending.</p>`}
+    <a class="btn go" href="#payday" style="margin-top:12px">Split a payment</a></div>`;
+}
+function payday() {
+  const pd = payData(), q = ME.quiz || {}, s = paySums(pd), ca = isCA((ME.profile || {}).state), practice = CFG.mode !== "live";
+  const canAdd = DB && LIVE && LIVE.own && practice, d0 = payDefaults(pd, false);
+  $("#view").innerHTML = `<h1>Split a payment</h1>
+    <p class="lede">Got paid for a job? Put it in, and we'll split it four ways so taxes and slow months don't catch you off guard. Every number can be changed.</p>
+    ${q.debt === "yes" ? `<div class="msg warn">You said you carry credit card or other high-interest debt. Paying that off usually comes before investing: card interest tends to cost more than investing earns.</div>` : ""}
+    <form id="pdf" class="card" novalidate>
+      <label class="f" for="pda">How much did you get paid?</label>
+      <input id="pda" type="number" inputmode="decimal" min="1" max="1000000" step="0.01" placeholder="For example 1200">
+      <fieldset class="fq"><legend class="f">Were taxes already taken out?</legend>
+        <label class="check"><input type="radio" name="pdw" value="no" checked> No: cash, tips, 1099 work or my own business</label>
+        <label class="check"><input type="radio" name="pdw" value="yes"> Yes: a regular paycheck with taxes taken out</label></fieldset>
+      <div class="grid2 pdpct">
+        <div><label class="f" for="pdt">Taxes %</label><input id="pdt" type="number" inputmode="decimal" min="0" max="60" step="1" value="${d0.tax}"></div>
+        <div><label class="f" for="pdc">Cushion for slow months %</label><input id="pdc" type="number" inputmode="decimal" min="0" max="100" step="1" value="${d0.cush}"></div>
+        <div><label class="f" for="pdi">Invest %</label><input id="pdi" type="number" inputmode="decimal" min="0" max="100" step="1" value="${d0.inv}"></div>
+        <div><span class="f">Yours to spend</span><b id="pdsp" class="mono" style="display:block;font-size:20px;padding-top:6px">—</b></div>
+      </div>
+      <div id="pdout" aria-live="polite"></div>
+      ${canAdd ? `<label class="check" style="margin-top:10px"><input type="checkbox" id="pdadd" checked> Add the investing part to my practice account</label>` : ""}
+      <button class="btn go" type="submit" style="margin-top:12px">Save this split</button>
+      <p class="note">Rules of thumb, not tax advice. People who are self-employed often set aside 25–30% for taxes: that covers the 15.3% self-employment tax (Social Security and Medicare) plus income tax, which depends on your income and state. A tax preparer can give you your real number.${practice ? " Practice money: nothing leaves your bank." : ""}</p>
+    </form>
+    <div class="card" id="pdtax"><h2>Taxes</h2>
+      <p style="margin:0">Set aside for the estimated tax payment due <b>${esc(niceDate(s.t.due))}</b> (money you were paid ${esc(niceDate(s.t.from))} to ${esc(niceDate(s.t.to))}): <b class="mono" style="font-size:20px">${usd(s.tax, 2)}</b></p>
+      <p class="dim" style="font-size:14px">The IRS wants estimated tax four times a year: April 15, June 15, September 15 and January 15. If a date lands on a weekend or holiday, the next business day counts.${ca ? " California uses the same dates but different shares of the year's state tax: 30%, 40%, nothing in September, then 30%." : ""} Not sure if you need to pay? A tax preparer can tell you.</p>
+      ${s.tax > 0 ? `<button class="btn alt" id="pdpaid" type="button">I've paid this one</button>` : ""}
+      <p class="note" style="margin-bottom:0">With phone notifications on, we remind you a week before each date you've set money aside for. <a href="#settings/notifications">Notification settings</a></p></div>
+    <div class="card"><h2>Cushion for slow months</h2>
+      <p style="margin:0">Saved so far: <b class="mono" style="font-size:20px">${usd(s.cush, 2)}</b>${+pd.cushGoal ? ` of your ${usd(+pd.cushGoal)} goal` : ""}</p>
+      <div class="grid2"><div><label class="f" for="pdg">Cushion goal</label><input id="pdg" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${+pd.cushGoal || ""}" placeholder="For example 12000"></div>
+        <div><label class="f" for="pds">Already saved before</label><input id="pds" type="number" inputmode="decimal" min="0" max="10000000" step="1" value="${+pd.cushStart || ""}" placeholder="0"></div></div>
+      <p class="dim" style="font-size:14px">A common goal is 3 to 6 months of your costs, nearer 6 when pay is uneven. Keep it in a savings account, not invested, so it's there in a slow month. Once it's full, the cushion share drops to 0%.</p>
+      <button class="btn alt" id="pdgs" type="button">Save cushion goal</button></div>
+    ${s.n ? `<div class="card"><h2>Your splits</h2><p class="dim" style="font-size:14px;margin-top:0">Invested through Payday Split so far: <b class="mono">${usd(s.inv, 2)}</b></p>${pd.log.slice(0, 12).map(e => `<div class="pdrow"><span>${esc(niceDate(e.d))}</span><b class="mono">${usd(+e.amt, 2)}</b><small class="dim">taxes ${usd(+e.tax)} · cushion ${usd(+e.cush)} · invest ${usd(+e.inv)}${e.added ? " (added)" : ""} · spend ${usd(+e.spend)}</small></div>`).join("")}</div>` : ""}`;
+  const num = id => Math.max(0, +$(id).value || 0), withheld = () => document.querySelector('[name="pdw"]:checked').value === "yes";
+  const calc = () => {
+    const amt = Math.min(num("#pda"), 1e6), t = num("#pdt"), c = num("#pdc"), i = num("#pdi"), over = t + c + i > 100;
+    const cents = x => Math.round(amt * x) / 100, tax = cents(t), cush = cents(c), inv = cents(i), spend = Math.round((amt - tax - cush - inv) * 100) / 100;
+    $("#pdsp").textContent = over || !amt ? "—" : usd(spend, 2);
+    $("#pdout").innerHTML = !amt ? "" : over ? `<p class="msg warn">That adds up to ${t + c + i}%. Keep taxes, cushion and investing at 100% or less.</p>`
+      : `<div class="pdbar" role="img" aria-label="Taxes ${t}%, cushion ${c}%, invest ${i}%, spend ${Math.max(0, 100 - t - c - i)}%">${[["tax", t], ["cush", c], ["inv", i], ["spend", 100 - t - c - i]].map(([k, w]) => w > 0 ? `<i class="pd-${k}" style="width:${w}%"></i>` : "").join("")}</div>
+        <p style="margin:8px 0 0">Taxes <b class="mono">${usd(tax, 2)}</b> · Cushion <b class="mono">${usd(cush, 2)}</b> · Invest <b class="mono">${usd(inv, 2)}</b> · Spend <b class="mono">${usd(spend, 2)}</b></p>`;
+    return {amt, t, c, i, over, tax, cush, inv, spend};
+  };
+  ["#pda", "#pdt", "#pdc", "#pdi"].forEach(id => $(id).oninput = calc);
+  document.querySelectorAll('[name="pdw"]').forEach(r => r.onchange = () => { $("#pdt").value = payDefaults(pd, withheld()).tax; calc(); });
+  $("#pdf").onsubmit = async e => {
+    e.preventDefault(); const r = calc();
+    if (!(r.amt >= 1)) { toast("Enter how much you got paid."); return; }
+    if (r.over) { toast("Keep taxes, cushion and investing at 100% or less."); return; }
+    const add = !!($("#pdadd") && $("#pdadd").checked && r.inv >= 1);
+    if (add) { const {error} = await DB.from("commands").insert({portfolio_id: LIVE.id, action: "add_cash", value: r.inv.toFixed(2)});
+      if (error) { toast(/too many/i.test(error.message) ? error.message : problem(error, "We couldn't add the practice money. Your split is still saved.")); } }
+    const entry = {d: today(), amt: r.amt, w: withheld(), tax: r.tax, cush: r.cush, inv: r.inv, spend: r.spend, added: add};
+    pd.log.unshift(entry); pd.log = pd.log.slice(0, 120);
+    pd.pct = {tax: withheld() ? (pd.pct || {}).tax ?? 30 : r.t, cush: r.c, inv: r.i};
+    logChange(`Payday Split: ${usd(r.amt, 2)} paid → taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${add ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}`);
+    toast(add ? `Saved. ${usd(r.inv, 2)} goes into your practice account at the bot's next check.` : "Saved.");
+    payday();
+  };
+  if ($("#pdpaid")) $("#pdpaid").onclick = () => { pd.paid[s.t.due] = today(); logChange(`Payday Split: marked the ${niceDate(s.t.due)} estimated tax as paid`); toast("Marked as paid."); payday(); };
+  $("#pdgs").onclick = () => { const g = Math.min(num("#pdg"), 1e7), st = Math.min(num("#pds"), 1e7); pd.cushGoal = g; pd.cushStart = st;
+    logChange(`Payday Split: cushion goal ${usd(g)}${st ? `, ${usd(st)} already saved` : ""}`); toast("Saved."); payday(); };
+  calc();
 }
 /* ======================================================= "stay the course" pause (#107)
    While the stock market is 10% or more below its high since the client started, selling (a withdrawal, a move to
@@ -3765,6 +3881,7 @@ function showPage(page, arg) {
     case "talk": return talk(arg);
     case "resign": return resign(arg);
     case "rewards": return rewards(arg);
+    case "payday": return payday(arg);
     case "about": return about(arg);
     default: return welcome();
   }
@@ -3777,7 +3894,7 @@ function route() {
   ROUTED = location.hash;
   let h = location.hash.slice(1); if (/error_description|[&?]?error=/.test(h) && oauthError(h)) h = "signup"; if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about"];
+  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about", "payday"];
   const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk", "rewards"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (USER && (name === "signin" || name === "signup")) r = st;
@@ -3791,14 +3908,14 @@ function route() {
   $("#tabs").hidden = r === "admin" || !inApp.includes(r) || (DB && !USER);
   if ($("#tabs").hidden) $("#tabs").replaceChildren();
   else tabs(["billing","documents","settings","help","status","install","feedback","talk"].includes(r) ? "profile" :
-    ({recap:"goals",waitlist:"home",resign:"home",approve:"home"}[r] || r));
+    ({recap:"goals",waitlist:"home",resign:"home",approve:"home",payday:"goals"}[r] || r));
   $("#who").textContent = ME.profile && ME.profile.name ? `${["Good morning", "Good afternoon", "Good evening"][new Date().getHours() < 12 ? 0 : new Date().getHours() < 18 ? 1 : 2]}, ${ME.profile.name.split(" ")[0]}` : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
   const shown = Promise.resolve(showPage(r, arg)).then(() => {
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
-  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
+  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
   window.scrollTo(0, 0);
   if (r === "settings" && arg === "notifications") {
     $("#notificationPrefs").focus({preventScroll:true});

@@ -263,7 +263,7 @@ async def main():
         await pg.goto(B+"#settings"); await pg.wait_for_timeout(500)
         assert "Phone notifications" in await pg.inner_text("main")
         await pg.click("#pn"); await pg.wait_for_timeout(700)
-        assert await pg.locator("[data-pk]").count() == 5, "switching notifications on should show the 5 kinds"
+        assert await pg.locator("[data-pk]").count() == 6, "switching notifications on should show the 6 kinds"
         assert "test-phone" in await pg.evaluate("JSON.stringify(window.__mockDB().client_data)"), "the phone's address should be saved for the bot"
         assert "Almost ready" not in await pg.inner_text("#pushbox"), "with the sending key set, it shouldn't say it's still being set up"
         await pg.click('[data-pk="pushTraded"]'); await pg.wait_for_timeout(700)
@@ -275,6 +275,29 @@ async def main():
         await pg.wait_for_timeout(4800)
         assert "Done: iPhone: sent" in await pg.inner_text("#ptestres"), await pg.inner_text("#ptestres")
         await pg.screenshot(path=os.path.join(HERE, "phone_settings_push.png"), full_page=True)
+        # Payday Split (#PAYDAY): a $1,200 job with no tax taken out splits 30/10-or-5/15, adds the investing part as
+        # practice money through the bot, and the tax set aside shows for the next estimated tax date
+        await pg.goto(B+"#payday"); await pg.wait_for_timeout(400)
+        assert "Split a payment" in await pg.inner_text("main")
+        await pg.fill("#pda", "1200"); await pg.fill("#pdc", "10"); await pg.wait_for_timeout(100)
+        out = await pg.inner_text("#pdout")
+        assert "$360.00" in out and "$120.00" in out and "$180.00" in out and "$540.00" in out, out
+        await pg.fill("#pdt", "60"); await pg.fill("#pdi", "40"); await pg.wait_for_timeout(100)
+        assert "adds up to 110%" in await pg.inner_text("#pdout"), "over 100% should be explained"
+        await pg.fill("#pdt", "30"); await pg.fill("#pdi", "15")
+        await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(900)
+        assert await pg.evaluate("window.__mockDB().commands.some(c => c.action === 'add_cash' && c.value === '180.00' && c.status === 'pending')"), "the investing part should go to the bot as practice money"
+        assert await pg.evaluate("window.__mockDB().client_data.some(r => ((r.data.settings || {}).payday || {}).log && r.data.settings.payday.log[0].tax === 360)"), "the split should be saved"
+        t = await pg.inner_text("#pdtax")
+        assert "$360.00" in t, t
+        await pg.click('[name="pdw"][value="yes"]'); assert await pg.input_value("#pdt") == "0", "a paycheck with tax taken out shouldn't set aside more"
+        await pg.fill("#pdg", "12000"); await pg.click("#pdgs"); await pg.wait_for_timeout(500)
+        assert "of your $12,000 goal" in await pg.inner_text("main")
+        await pg.screenshot(path=os.path.join(HERE, "phone_payday.png"), full_page=True)
+        await pg.click("#pdpaid"); await pg.wait_for_timeout(500)
+        assert "$0.00" in await pg.inner_text("#pdtax"), "marking it paid should clear the amount for that date"
+        await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
+        assert "Got paid? Split it" in await pg.inner_text("main"), "Home should show the Payday Split card once it's been used"
         await pg.goto(B+"#install"); await pg.wait_for_timeout(400)
         t = await pg.inner_text("main")
         assert "Add Ballastline to your home screen" in t and "Add to Home Screen" in t and "Install app" in t, "the guide should have iPhone and Android steps"
