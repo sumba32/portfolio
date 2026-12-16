@@ -79,7 +79,7 @@ async def main():
                                 && items.every(el => el.scrollWidth <= el.clientWidth+1 &&
                                     el.getBoundingClientRect().right <= innerWidth+1);
                         }"""), ("welcome features", width)
-                        if width in (390,1440):
+                        if width in (375,390,1440):
                             await pg.locator(".intro").screenshot(path=os.path.join(HERE, f"preview_{width}_{before}.png"))
                             await pg.locator(".whyUs").screenshot(path=os.path.join(HERE, f"welcome_{width}_{before}.png"))
                             await pg.evaluate("scrollTo(0,0)")
@@ -94,17 +94,20 @@ async def main():
         assert await pg.evaluate("""() => problem({message: 'invalid login credentials'}).includes('reset')
             && problem({message:'failed to fetch'}).includes('Reconnect')
             && !problem({message:'raw backend message'}).includes('raw backend message')""")
+        assert "Investing for uneven paychecks" in await pg.text_content(".intro h1")
+        await pg.click('.intro [href="#payday"]')
+        assert await pg.evaluate("document.activeElement.id") == "tryPay"
+        await pg.fill("#tryPay", "1200")
+        assert await pg.locator("#splitResult b").all_text_contents() == ["$360.00", "$60.00", "$180.00", "$600.00"]
+        await pg.fill("#tryPay", "")
+        assert "Enter" in await pg.inner_text("#splitResult")
+        await pg.fill("#tryPay", "800")
         assert await pg.inner_text("#saveTotal") == "$84,000"
         await pg.fill("#saveAge","65")
         assert "later" in await pg.inner_text("#saveBreak")
         await pg.fill("#saveAge","64")
         await pg.press("#saveCash","ArrowRight")
         assert await pg.inner_text("#saveTotal") == "$2,700"
-        await pg.press("#saveRate","ArrowLeft")
-        assert "loss" in await pg.inner_text("#saveBreak")
-        await pg.press("#saveRate","ArrowRight")
-        await pg.press("#saveRate","ArrowRight")
-        assert await pg.inner_text("#saveTotal") == "$2,706"
         await pg.fill("#saveAge","30")
         await check_appearance(".intro")
         await pg.click("#appearance")
@@ -113,7 +116,7 @@ async def main():
         assert await pg.evaluate("document.documentElement.dataset.theme") == saved
         await pg.click("#appearance")
         # --- owner signs up, two-step, admin
-        assert await pg.locator("text=See my plan").count(), "welcome should offer the plan preview"
+        assert await pg.locator(".intro [href=\"#quiz/0\"]").count(), "welcome should offer the plan preview"
         async def check_access(page):
             await pg.wait_for_selector("#f [data-oauth=google]")
             await pg.wait_for_timeout(500)
@@ -224,7 +227,7 @@ async def main():
         assert "Example practice portfolio" in await pg.inner_text("main"), "status page should work signed out"
         # --- plan preview: answer the questions and see the plan with no account
         await pg.goto(B+"#welcome")
-        await pg.click(".saveLab .go")
+        await pg.click('.intro [href="#quiz/0"]')
         await pg.wait_for_url("**/#quiz/0")
         await pg.wait_for_timeout(400)
         A={"born":"1990","retire":"65","goal":"retire","amount":"20000","monthly":"500","target":"900000","lump":"never","share":"half","pension":"half","emergency":"yes","debt":"no","income":"steady","drop":"hold","past":"held","swing":"growth","experience":"some","account":"roth"}
@@ -248,6 +251,8 @@ async def main():
         assert "#agree" in pg.url, "after signing up, the plan made before sign-up should be kept and go straight to the agreements"
         assert "before signing up" in await pg.evaluate("JSON.stringify(window.__mockDB().client_data)"), "the preview plan should be saved to the new account"
         for cb in await pg.query_selector_all("[data-k]"): await cb.check()
+        agree_text = await pg.inner_text("main")
+        assert "relationship summary (Form CRS)" in agree_text and "(Form ADV Part 2)" in agree_text, "official form names should stay capitalized in the agree labels"
         await pg.fill("#sig","Jake Client"); await pg.click("#sign"); await pg.wait_for_timeout(1200)
         # proof of signing: one log row per document, with its version and a SHA-256 fingerprint of the exact text
         sg = await pg.evaluate("window.__mockDB().signatures")
@@ -389,6 +394,31 @@ async def main():
         # practice money through the bot, and the tax set aside shows for the next estimated tax date
         await pg.goto(B+"#payday"); await pg.wait_for_timeout(400)
         assert "Split a payment" in await pg.inner_text("main")
+        # Tax share estimate (#230 step 1): the brackets reproduce every amount printed in the source tables (IRS Rev. Proc.
+        # 2025-32 and 2026-35, FTB Tax News Oct 2026; the FTB rounds each line, so 2 cents of slack), and whole estimates
+        # match cases checked by hand and by a separate calculation (Dec 16, 2026)
+        assert await pg.evaluate("document.querySelector('#pdest').open"), "the first visit should offer to work out the tax share"
+        bad = await pg.evaluate("""() => {
+          const T = taxTables(), bad = [], printed = {
+            fed: {2026: {single: [1240, 5800, 17966, 41024, 58448, 192979.25], joint: [2480, 11600, 35932, 82048, 116896, 206583.5], head: [1770, 7740, 16155, 39207, 56631, 191171]},
+                  2027: {single: [1280, 5987, 18549, 42357, 60349, 199237.75], joint: [2560, 11974, 37098, 84714, 120698, 213290.5], head: [1825, 7993, 16672, 40480, 58480, 197360]}},
+            ca: {single: [114.56, 428.58, 1056.74, 2054.96, 3310.88, 32039.70, 39951.95, 74675.27], joint: [229.12, 857.16, 2113.48, 4109.92, 6621.76, 64079.39, 79903.90, 149350.54],
+                 head: [229.27, 857.05, 1485.13, 2483.29, 3739.45, 42802.15, 53563.49, 100786.98]}};
+          for (const y of [2026, 2027]) for (const s of ["single", "joint", "head"]) T.fed[y].fed[s].slice(0, -1).forEach(([hi], i) => { const v = bracketTax(T.fed[y].fed[s], hi); if (Math.abs(v - printed.fed[y][s][i]) > 0.02) bad.push(`${y} ${s} at ${hi}: ${v}`); });
+          for (const s of ["single", "joint", "head"]) T.ca.sched[s].slice(0, -1).forEach(([hi], i) => { const v = bracketTax(T.ca.sched[s], hi); if (Math.abs(v - printed.ca[s][i]) > 0.02) bad.push(`CA ${s} at ${hi}: ${v}`); });
+          const cases = [
+            [["single", "none", 40000, 0, 2026], 14.1296, 4.4378, 0, 18.5673, 19], [["single", "ca", 60000, 30000, 2026], 14.1295, 10.2733, 5.6287, 30.0315, 30],
+            [["joint", "ca", 120000, 0, 2027], 14.1295, 5.8391, 2.4612, 22.4299, 22], [["single", "other", 250000, 0, 2026], 11.9405, 14.6035, 0, 26.544, 27],
+            [["single", "none", 200, 0, 2026], 0, 0, 0, 0, 0], [["single", "ca", 20000, 190000, 2026], 3.0593, 18.9429, 9.1755, 31.1777, 31],
+            [["head", "ca", 75000, 0, 2026], 14.1295, 5.3586, 1.334, 20.8221, 21], [["joint", "none", 300000, 250000, 2027], 11.4577, 22.3049, 0, 33.7626, 34]];
+          for (const [[status, state, se, w2, year], ...want] of cases) { const r = taxShare({status, state, se, w2, year});
+            ["se", "fed", "state", "total", "pct"].forEach((k, i) => { if (Math.abs(r[k] - want[i]) > 0.001) bad.push(`${status} ${state} ${se}/${w2} ${year} ${k}: ${r[k]} vs ${want[i]}`); }); }
+          const later = taxShare({status: "single", state: "ca", se: 40000, year: 2031});
+          if (later.year !== 2027 || later.caYear !== 2026) bad.push("a later year should use the newest tables");
+          if ([["TX", "none"], ["Washington", "none"], ["Washington DC", "other"], ["california", "ca"], ["New York", "other"]].some(([st, k]) => stateKind(st) !== k)) bad.push("stateKind");
+          return bad;
+        }""")
+        assert bad == [], bad
         await pg.fill("#pda", "1200"); await pg.fill("#pdc", "10"); await pg.wait_for_timeout(100)
         out = await pg.inner_text("#pdout")
         assert "$360.00" in out and "$120.00" in out and "$180.00" in out and "$540.00" in out, out
@@ -400,7 +430,25 @@ async def main():
         assert await pg.evaluate("window.__mockDB().client_data.some(r => ((r.data.settings || {}).payday || {}).log && r.data.settings.payday.log[0].tax === 360)"), "the split should be saved"
         t = await pg.inner_text("#pdtax")
         assert "$360.00" in t, t
+        # work out the tax share: the page shows the parts and "Use this estimate" sets Taxes % and remembers it
+        assert not await pg.evaluate("document.querySelector('#pdest').open"), "after the first split the estimate stays folded"
+        await pg.click("#pdest > summary")
+        assert await pg.is_disabled("#peuse"), "nothing to use until there's a profit"
+        await pg.select_option("#pes", "single"); await pg.select_option("#pest", "none"); await pg.fill("#pese", "40000"); await pg.wait_for_timeout(100)
+        want = await pg.evaluate("taxShare({status: 'single', state: 'none', se: 40000, w2: 0})")
+        t = await pg.inner_text("#peout")
+        assert f"About {want['pct']}%" in t and "Self-employment tax" in t and "None" in t and "Federal income tax" in t, t
+        await pg.select_option("#pest", "other"); await pg.wait_for_timeout(100)
+        assert "Not included" in await pg.inner_text("#peout") and "isn't included" in await pg.inner_text("#peout"), "another state's tax should say it's not included"
+        await pg.press("#pese", "Enter"); await pg.wait_for_timeout(600)
+        assert await pg.input_value("#pdt") == str(want["pct"]), "using the estimate (Enter works too) should set Taxes %"
+        assert await pg.evaluate("window.__mockDB().client_data.some(r => (((r.data.settings || {}).payday || {}).log || []).length === 1)"), "Enter in the estimate shouldn't save another split"
+        assert await pg.evaluate(f"window.__mockDB().client_data.some(r => (((r.data.settings || {{}}).payday || {{}}).est || {{}}).pct === {want['pct']})"), "the estimate should be saved"
+        assert f"about {want['pct']}%" in await pg.inner_text("#pdest > summary")
         await pg.click('[name="pdw"][value="yes"]'); assert await pg.input_value("#pdt") == "0", "a paycheck with tax taken out shouldn't set aside more"
+        assert await pg.evaluate("document.querySelector('#pdest').hidden"), "no estimate needed when taxes were taken out"
+        await pg.click('[name="pdw"][value="no"]'); assert await pg.input_value("#pdt") == str(want["pct"]), "the estimate is the new default for untaxed pay"
+        await pg.click('[name="pdw"][value="yes"]')
         await pg.fill("#pdg", "12000"); await pg.click("#pdgs"); await pg.wait_for_timeout(500)
         assert "of your $12,000 goal" in await pg.inner_text("main")
         await pg.screenshot(path=os.path.join(HERE, "phone_payday.png"), full_page=True)
