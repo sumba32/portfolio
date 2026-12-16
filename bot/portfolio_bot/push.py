@@ -19,6 +19,51 @@ ALERTS = {
 FIRST_TRADES = ("pushMilestones", "Your practice account is invested", "Your bot placed its first trades on your plan.", "#activity", "milestone")
 CHECKIN = ("pushMilestones", "Time for your yearly check-in", "Has anything changed? It takes a minute.", "#home", "milestone")
 TEST = (None, "Ballastline test", "Phone notifications are working.", "#home", "test")
+TAX = ("pushTax", "Estimated tax due {d}", "You set money aside for it with Payday Split. Tap to see your total.", "#payday", "tax")
+
+# IRS estimated tax periods (irs.gov "Estimated tax" FAQ, checked Dec 15, 2026): (from month, day), (to month, day),
+# due (+years, month, day). A due date on a weekend moves to the next weekday. Same rules as taxDue() in index.html.
+PAY_PERIODS = [((1, 1), (3, 31), (0, 4, 15)), ((4, 1), (5, 31), (0, 6, 15)), ((6, 1), (8, 31), (0, 9, 15)),
+               ((9, 1), (12, 31), (1, 1, 15))]
+
+
+def _holidays(yr):
+    """The two legal holidays that can move these dates: Martin Luther King Jr. Day (3rd Monday of January) and DC
+    Emancipation Day (April 16; Friday the 15th when the 16th is a Saturday, Monday the 17th when it's a Sunday)."""
+    from datetime import date, timedelta
+    jan1 = date(yr, 1, 1)
+    mlk = jan1 + timedelta(days=(0 - jan1.weekday()) % 7 + 14)
+    em = date(yr, 4, 16)
+    em += timedelta(days={5: -1, 6: 1}.get(em.weekday(), 0))
+    return {mlk, em}
+
+
+def tax_due(on):
+    """The next estimated tax payment on or after `on` (a date): (due, period start, period end) as dates.
+    A due date on a weekend or one of those holidays moves to the next business day (IRS)."""
+    from datetime import date, timedelta
+    out = []
+    for yr in (on.year - 1, on.year):
+        for (fm, fd), (tm, td), (dy, dm, dd) in PAY_PERIODS:
+            due = date(yr + dy, dm, dd)
+            while due.weekday() >= 5 or due in _holidays(due.year):
+                due += timedelta(days=1)
+            out.append((due, date(yr, fm, fd), date(yr, tm, td)))
+    return next(p for p in out if p[0] >= on)
+
+
+def tax_set_aside(payday, due, start, end):
+    """Dollars this client set aside in Payday Split for one due date (0 once they marked it paid)."""
+    if not isinstance(payday, dict) or (payday.get("paid") or {}).get(due.isoformat()):
+        return 0.0
+    total = 0.0
+    for e in payday.get("log") or []:
+        try:
+            if start.isoformat() <= str(e.get("d", "")) <= end.isoformat():
+                total += max(0.0, float(e.get("tax") or 0))
+        except (TypeError, ValueError, AttributeError):
+            continue
+    return total
 
 
 def key():
@@ -134,6 +179,17 @@ def send_all(cloud, alerts, meta, now, sender=send_one):
         if days >= 365:
             sent += to_client(cloud, uid, who["settings"], CHECKIN, meta, now, sender)
             asked[uid] = last_check
+    # estimated tax: a week before each due date, to clients who set money aside for it in Payday Split
+    due, start, end = tax_due(now.date())
+    if (due - now.date()).days <= 7:
+        told = meta.setdefault("push_tax", {})
+        for uid, who in people.items():
+            if told.get(uid) == due.isoformat() or tax_set_aside((who.get("settings") or {}).get("payday"), due, start, end) <= 0:
+                continue
+            n = to_client(cloud, uid, who["settings"], TAX, meta, now, sender, d=f"{due:%b} {due.day}")
+            if n:
+                told[uid] = due.isoformat()
+            sent += n
     return sent
 
 
