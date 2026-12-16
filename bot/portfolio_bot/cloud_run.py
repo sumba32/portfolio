@@ -270,6 +270,9 @@ def run_once(cloud, log=print, now=None, force=False):
             X.write_heartbeat(store.p("heartbeat.txt"), now)
             t0 = trades_count(store)
             ran = False
+            if profile.get("robot"):                                      # robot testers live one day of their lives (#232)
+                from portfolio_bot import robots as RB
+                RB.live(name, store.dir, now.date(), CS.apply_command, lambda m: lines.append(m))
             if profile.get("test") and os.path.exists(store.plan_path):    # pretend clients answer by themselves
                 answer = CS.test_client_answer(name, json.load(open(store.plan_path)), now)
                 if answer and CS.apply_command(name, answer)[0]:
@@ -321,6 +324,13 @@ def run_once(cloud, log=print, now=None, force=False):
             lines.append(f"fresh prices for {n} account(s)")
     except Exception as e:
         errors.append(f"prices: {e}")
+    try:
+        from portfolio_bot import report_card as RC
+        note = RC.monthly(cloud, meta, now, ping_owners)
+        if note:
+            lines.append(note)
+    except Exception as e:
+        errors.append(f"report card: {e}")
     try:
         note = monthly_security(cloud, meta, now)
         if note:
