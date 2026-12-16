@@ -927,16 +927,6 @@ body footer.site a{display:inline-flex;align-items:center;min-height:36px}
 /* fixes from the Dec 15 audit: the picked option in a row of choices uses the theme's paired action colors, so its
    text stays readable in dark mode (white on mint was 1.7:1) */
 .scale button[aria-pressed=true]{background:var(--action);border-color:var(--action);color:var(--on-action)}
-/* Activity: "Your changes" is a log on a dotted line, grouped by day */
-.log,.log ol{list-style:none;margin:0;padding:0}
-.logday{position:relative;padding:0 0 10px 24px}
-.logday::before{content:"";position:absolute;left:5px;top:14px;bottom:-4px;border-left:2px dashed color-mix(in srgb,var(--cy) 38%,transparent)}
-.logday:last-child::before{bottom:22px}
-.logdate{position:relative;margin:4px 0 4px;font:750 12.5px/1.4 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--cy)}
-.logdate::before{content:"";position:absolute;left:-24px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--cy);box-shadow:0 0 0 4px var(--panel)}
-.logday li{display:grid;grid-template-columns:4.6em 1fr;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px;line-height:1.4}
-.logday li:first-child{border-top:0}
-.logday time{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums;padding-top:1px;white-space:nowrap}
 /* messages ("Saved.", "Done...") show how long they'll stay: a thin line that shrinks until they go */
 .toast{overflow:hidden;padding-bottom:13px}
 .toast::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--cy);opacity:.55;transform-origin:left;animation:toastbar 2.6s linear forwards}
@@ -976,6 +966,78 @@ body footer.site a{display:inline-flex;align-items:center;min-height:36px}
  #f.accessForm .oauthOr{margin:16px 0}
 }
 @media(max-width:360px){#f.accessForm .accessLinks{flex-direction:column;justify-content:center}}
+/* Home below "What's next" and the Activity feed (Dec 15, round 4): card titles get a small icon badge, "What you own"
+   becomes a mix bar with one short row per fund, updates and activity read as a feed. */
+.ico-own{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27%2F%3E%3Cpath%20d%3D%27M12%203v9l6.4%206.4%27%2F%3E%3C%2Fsvg%3E")}
+.ico-bot{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%275%27%20y%3D%278%27%20width%3D%2714%27%20height%3D%2711%27%20rx%3D%273%27%2F%3E%3Cpath%20d%3D%27M12%204v4M9.5%2013v.5M14.5%2013v.5M9.5%2016.5h5%27%2F%3E%3C%2Fsvg%3E")}
+.ico-chart{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%2017l5-5%204%203%208-8%27%2F%3E%3Cpath%20d%3D%27M15%207h5v5%27%2F%3E%3C%2Fsvg%3E")}
+.ico-goal{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%275%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%271%27%2F%3E%3C%2Fsvg%3E")}
+.ico-tax{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%203h12v18l-3-2-3%202-3-2-3%202z%27%2F%3E%3Cpath%20d%3D%27M9%208h6M9%2012h6%27%2F%3E%3C%2Fsvg%3E")}
+.ico-bell{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%2010a6%206%200%201%201%2012%200v4l2%203H4l2-3z%27%2F%3E%3Cpath%20d%3D%27M10%2020q2%202%204%200%27%2F%3E%3C%2Fsvg%3E")}
+.ico-cal{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273%27%20y%3D%275%27%20width%3D%2718%27%20height%3D%2716%27%20rx%3D%273%27%2F%3E%3Cpath%20d%3D%27M3%2010h18M8%203v4M16%203v4%27%2F%3E%3C%2Fsvg%3E")}
+.ico-wave{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M2%2015q2.5-4%205%200t5%200%205%200%205%200%27%2F%3E%3Cpath%20d%3D%27M2%209q2.5-4%205%200t5%200%205%200%205%200%27%2F%3E%3C%2Fsvg%3E")}
+h2.ico{position:relative;padding-left:48px;min-height:38px;display:flex;align-items:center;flex-wrap:wrap;column-gap:8px}
+h2.ico::before{content:"";position:absolute;left:0;top:50%;width:38px;height:38px;margin-top:-19px;border-radius:12px;background:var(--wash);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cy) 18%,transparent)}
+h2.ico::after{content:"";position:absolute;left:9px;top:50%;width:20px;height:20px;margin-top:-10px;background:var(--cy);-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+.crash h2.ico::before{background:color-mix(in srgb,var(--amber) 16%,transparent);box-shadow:none}.crash h2.ico::after{background:var(--amber)}
+/* What you own */
+.ownMix{display:flex;height:12px;border-radius:99px;overflow:hidden;gap:3px;margin:4px 0 10px;background:var(--soft)}
+.ownMix span{width:var(--w);background:var(--c);min-width:3px;animation:grow .9s var(--spring) both}
+.ownRow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;column-gap:14px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+.ownTick{display:grid;place-items:center;height:52px;border-radius:15px;font:800 13.5px var(--display);letter-spacing:.02em;color:var(--ink);background:color-mix(in srgb,var(--c) 16%,var(--panel));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 45%,transparent)}
+.ownMain{min-width:0;display:grid;gap:7px}
+.ownName{font-weight:650;font-size:15.5px;line-height:1.3}
+.ownBar{position:relative;height:6px;border-radius:99px;background:var(--soft)}
+.ownBar i{display:block;height:100%;border-radius:inherit;background:var(--c);animation:grow .9s var(--spring) both}
+.ownBar s{position:absolute;top:-4px;width:2.5px;height:14px;margin-left:-1px;border-radius:2px;background:var(--ink);opacity:.75}
+.ownMain small{color:var(--dim);font-size:13px;line-height:1.4}.ownMain small b{color:var(--ink)}
+.ownAmt{font-size:clamp(17px,4.6vw,21px);text-align:right;padding-top:2px}
+.ownMore{grid-column:2/-1;border:0;background:none;padding:0;margin:4px 0 0}
+#view .ownMore>summary{font-size:13.5px;font-weight:650;color:var(--cy);min-height:30px;display:flex;align-items:center}
+.ownMore p{margin:2px 0 6px;font-size:13.5px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:400px){.ownRow{grid-template-columns:44px minmax(0,1fr) auto;column-gap:11px}.ownTick{height:44px;border-radius:13px;font-size:12px}}
+/* What your bot did: a live pulse instead of a footnote */
+.botPulse{display:inline-flex;align-items:center;gap:9px;margin:12px 0 2px;padding:6px 12px 6px 10px;border-radius:99px;background:var(--soft);font-size:13.5px;color:var(--dim)}
+.botPulse i{width:9px;height:9px;border-radius:50%;background:var(--up);box-shadow:0 0 0 0 color-mix(in srgb,var(--up) 55%,transparent);animation:pulse 2.4s ease-out infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+/* updates on Home: a short timeline with a colored dot per kind */
+.alerts{list-style:none;margin:6px 0 0;padding:0}
+.alerts li{position:relative;padding:10px 0 10px 22px;border-top:1px solid var(--line)}
+.alerts li:first-child{border-top:0}
+.alerts li::before{content:"";position:absolute;left:2px;top:16px;width:10px;height:10px;border-radius:50%;background:var(--cy)}
+.alerts .lv-good::before{background:var(--up)}.alerts .lv-warn::before{background:var(--amber)}.alerts .lv-error::before{background:var(--hot)}
+.alertTop{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.alertTop time{margin-left:auto;font-size:12.5px;color:var(--dim)}
+.alertBody{font-size:13.5px;white-space:pre-line;margin-top:2px}
+.tag.new{font:700 10.5px var(--display);letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:var(--action);color:var(--on-action)}
+/* Activity feed */
+.feedFilters{display:flex;gap:8px;overflow-x:auto;margin:0 -2px 14px;padding:2px;scrollbar-width:none}
+.feedFilters::-webkit-scrollbar{display:none}
+@media(max-width:520px){.feedFilters{padding-right:44px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}}
+.feedFilters button{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line2);background:var(--panel);color:var(--ink);font:700 14.5px var(--display);cursor:pointer}
+.feedFilters button span{font:700 12px var(--head);min-width:22px;padding:2px 6px;border-radius:99px;background:var(--soft);color:var(--dim);text-align:center}
+.feedFilters button[aria-pressed=true]{background:var(--action);border-color:var(--action);color:var(--on-action)}
+.feedFilters button[aria-pressed=true] span{background:color-mix(in srgb,var(--on-action) 18%,transparent);color:inherit}
+.feedFilters button:disabled{opacity:.45;cursor:default}
+.feed,.feed ol{list-style:none;margin:0;padding:0}
+.fday{position:relative}
+.fday+.fday{margin-top:10px}
+h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:750 12.5px/1.4 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--cy);background:var(--panel)}
+.fi{position:relative;display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 0}
+.fi:not(:last-child)::after{content:"";position:absolute;left:18px;top:46px;bottom:-8px;border-left:2px dashed color-mix(in srgb,var(--cy) 30%,transparent)}
+.fic{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:color-mix(in srgb,var(--fc,var(--cy)) 15%,var(--panel));color:var(--fc,var(--cy));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--fc,var(--cy)) 40%,transparent)}
+.fic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ic-buy{--fc:var(--up)}.ic-sell{--fc:var(--amber)}.ic-change{--fc:var(--dim)}
+.fi.lv-good{--fc:var(--up)}.fi.lv-warn{--fc:var(--amber)}.fi.lv-error{--fc:var(--hot)}
+.fmain{min-width:0;padding-top:8px;font-size:15px;line-height:1.4}
+.fmain details.trade{margin:-8px 0 0;border:0;background:none;padding:0}
+.fmain details.trade summary{min-height:38px;padding:0}
+.fbody{font-size:13.5px;white-space:pre-line;margin-top:3px}
+.fi time{padding-top:9px;font-size:12.5px;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+.feed[data-f=trade] .fi:not(.k-trade),.feed[data-f=update] .fi:not(.k-update),.feed[data-f=change] .fi:not(.k-change){display:none}
+.feed[data-f=trade] .fday:not(:has(.k-trade)),.feed[data-f=update] .fday:not(:has(.k-update)),.feed[data-f=change] .fday:not(:has(.k-change)){display:none}
+.feed[data-f]:not([data-f=all]) .fi::after{display:none}
+@media(prefers-reduced-motion:reduce){.botPulse i,.ownMix span,.ownBar i{animation:none}}
 </style>
 </head>
 <body>
@@ -1711,7 +1773,7 @@ function goalCard(value) {
   const m = mixFor(q), years = m.toRetire; if (years <= 0) return "";
   const g = goalCheck(Object.assign({}, q, {amount: value}), m.stocks, years), prog = Math.max(0, Math.min(1, value / q.target));
   const r = g.reach / q.target, more = g.ok ? 0 : Math.max(10, g.monthlyNeeded - (+q.monthly || 0));
-  return `<div class="card"><h2>Your goal: ${usd(q.target)} by ${esc(q.retire)}</h2>
+  return `<div class="card"><h2 class="ico ico-goal">Your goal: ${usd(q.target)} by ${esc(q.retire)}</h2>
     <div class="row" style="gap:16px;flex-wrap:nowrap;align-items:center"><div class="ring sm" style="--p:${Math.min(100, prog * 100).toFixed(1)}" role="img" aria-label="${Math.floor(prog * 100)}% of the way to your goal"><div><b>${prog > 0 && prog < 0.01 ? "&lt;1" : Math.floor(prog * 100)}%</b><span>of your goal</span></div></div>
     <p style="font-size:15px;margin:0">${g.ok ? `<b class="pos">On track.</b> At this pace it grows to about ${usd(g.reach)}.` : `<b style="color:${r >= 0.8 ? "var(--amber)" : "var(--hot)"}">${r >= 0.8 ? "Close." : "Behind."}</b> At this pace it grows to about ${usd(g.reach)}.`} <a href="#goals">Details</a></p></div>
     ${goalMeter(r)}
@@ -1726,10 +1788,10 @@ function goalMeter(r) {
     <div class="gm-key" aria-hidden="true"><span style="width:64%">Behind</span><span style="width:16%">Close</span><span style="width:20%">On track</span></div></div>`;
 }
 function alertRows(list, n) {
-  const L = list.slice(0, n), col = {good: "var(--up)", warn: "var(--amber)", error: "var(--hot)", info: "var(--cy)"};
-  return L.length ? L.map(a => `<div style="padding:9px 0;border-top:1px solid var(--line)"><div class="row" style="gap:8px;align-items:baseline">${a.seen ? "" : `<span role="img" aria-label="new" style="width:8px;height:8px;border-radius:50%;background:${col[a.level] || col.info};display:inline-block"></span>`}<b style="font-size:15px">${esc(a.title)}</b>
-      <span class="dim" style="font-size:12.5px;margin-left:auto">${esc(new Date(a.created_at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</span></div>
-      ${a.body ? `<div class="dim" style="font-size:13.5px;white-space:pre-line">${esc(a.body.slice(0, 400))}</div>` : ""}</div>`).join("") : `<p class="dim empty">Nothing yet. Trades, plans that need you, and weekly summaries show up here.</p>`;
+  const L = list.slice(0, n);
+  return L.length ? `<ol class="alerts">${L.map(a => `<li class="lv-${esc(a.level || "info")}${a.seen ? "" : " unseen"}"><div class="alertTop"><b>${esc(a.title)}</b>${a.seen ? "" : `<span class="tag new">New</span>`}
+      <time datetime="${esc(a.created_at)}">${esc(new Date(a.created_at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</time></div>
+      ${a.body ? `<div class="dim alertBody">${esc(a.body.slice(0, 400))}</div>` : ""}</li>`).join("")}</ol>` : `<p class="dim empty">Nothing yet. Trades, plans that need you, and weekly summaries show up here.</p>`;
 }
 async function markSeen() {
   const ids = ALERTS.filter(a => !a.seen).map(a => a.id); if (!ids.length || !DB) return;
@@ -1754,8 +1816,8 @@ function todayStory(d) {
     const b = t.filter(x => x.side === "buy"), sl = t.filter(x => x.side === "sell");
     text = `${when} your bot ${[sl.length ? `sold ${usd(sumD(sl))}` : "", b.length ? `bought ${usd(sumD(b))}` : ""].filter(Boolean).join(" and ")} in ${t.length} trade${t.length === 1 ? "" : "s"} to keep your account on plan. <a href="#activity">See why</a>.`;
   } else text = `${when} your bot checked your account. Every part is within ${band} points of your plan${far && Math.abs(far[1]) >= 0.5 ? ` (the furthest is ${esc(far[0])}, ${Math.abs(far[1]).toFixed(1)} points ${far[1] > 0 ? "over" : "under"})` : ""}, so no trades were needed.`;
-  const hb = LIVE && LIVE.heartbeat ? `<p class="note">Bot last checked in ${esc(ago(LIVE.heartbeat))}. <a href="#status">Status</a></p>` : "";
-  return `<div class="card"><h2>What your bot did</h2><p style="font-size:15px;margin:0">${text}</p>${hb}${pointsHelp(band)}</div>`;
+  const hb = LIVE && LIVE.heartbeat ? `<p class="botPulse"><i aria-hidden="true"></i>Bot last checked in ${esc(ago(LIVE.heartbeat))}. <a href="#status">Status</a></p>` : "";
+  return `<div class="card botCard"><h2 class="ico ico-bot">What your bot did</h2><p style="font-size:15px;margin:0">${text}</p>${hb}${pointsHelp(band)}</div>`;
 }
 // why each trade happened, from the reason the bot wrote down
 function whyTrade(x, band) {
@@ -1801,17 +1863,26 @@ function ownCard(d) {
   const pl = d && d.plan, h = ((pl && pl.holdings) || []).filter(x => +x.value > 0).slice().sort((a, b) => +b.value - +a.value);
   if (!h.length) return "";
   const cash = +pl.cash || 0, tot = h.reduce((a, x) => a + +x.value, 0) + cash, t = d.targets || {}, nf = new Intl.NumberFormat(undefined, {maximumFractionDigits: 3});
-  const row = x => { const info = FUND_INFO[x.symbol] || [x.class || x.symbol, ""], now = tot ? +x.value / tot * 100 : 0, cost = +x.value * (FUND_COST[x.class] || 0.04) / 100;
-    return `<div class="ownRow" style="padding:12px 0;border-top:1px solid var(--line)">
-      <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><i aria-hidden="true" style="width:10px;height:10px;border-radius:50%;background:${COLORS[x.class] || "var(--dim)"};display:inline-block;flex:none;transform:translateY(-1px)"></i>
-        <b>${esc(x.symbol)}</b><span style="flex:1;min-width:160px">${esc(info[0])}</span><b class="amt">${usd(+x.value, 2)}</b></div>
-      ${info[1] ? `<div class="dim" style="font-size:14px;margin:2px 0 0 20px">${esc(info[1])}</div>` : ""}
-      <div class="dim" style="font-size:13px;margin:4px 0 0 20px">${nf.format(+x.shares)} shares at ${usd(+x.price, 2)} · <b style="color:var(--ink)">${now.toFixed(1)}%</b> of your account${t[x.class] != null ? ` (target ${esc(String(t[x.class]))}% for ${esc(x.class)})` : ""} · fund cost about ${usd(cost, 2)} a year</div></div>`; };
-  return `<div class="card" id="owncard"><h2>What you own</h2>
+  const pc = v => tot ? v / tot * 100 : 0;
+  // one bar for the whole account: each fund's share, in its group's color
+  const seg = (v, c, label) => `<span style="--w:${pc(v).toFixed(2)}%;--c:${c}" title="${esc(label)} ${pc(v).toFixed(1)}%"></span>`;
+  const mixBar = `<div class="ownMix" role="img" aria-label="${esc(h.map(x => `${x.symbol} ${pc(+x.value).toFixed(1)}%`).concat(cash > 0.5 ? [`cash ${pc(cash).toFixed(1)}%`] : []).join(", "))}">${h.map(x => seg(+x.value, COLORS[x.class] || "var(--dim)", x.symbol)).join("")}${cash > 0.5 ? seg(cash, "var(--line2)", "Cash") : ""}</div>`;
+  const row = x => { const info = FUND_INFO[x.symbol] || [x.class || x.symbol, ""], now = pc(+x.value), tg = t[x.class], cost = +x.value * (FUND_COST[x.class] || 0.04) / 100, c = COLORS[x.class] || "var(--dim)";
+    return `<div class="ownRow" style="--c:${c}">
+      <span class="ownTick" aria-hidden="true">${esc(x.symbol)}</span>
+      <div class="ownMain"><b class="ownName"><span class="sr">${esc(x.symbol)}: </span>${esc(info[0])}</b>
+        <div class="ownBar" aria-hidden="true"><i style="width:${Math.min(100, now).toFixed(1)}%"></i>${tg != null ? `<s style="left:${Math.min(100, +tg)}%"></s>` : ""}</div>
+        <small><b>${now.toFixed(1)}%</b> of your account${tg != null ? ` · target ${esc(String(tg))}% for ${esc(x.class)}` : ""}</small></div>
+      <b class="amt ownAmt">${usd(+x.value, 2)}</b>
+      <details class="ownMore"><summary>About this fund</summary>${info[1] ? `<p>${esc(info[1])}</p>` : ""}<p>${nf.format(+x.shares)} shares at ${usd(+x.price, 2)} · fund cost about ${usd(cost, 2)} a year</p></details></div>`; };
+  return `<div class="card ownCard" id="owncard"><h2 class="ico ico-own">What you own</h2>
     <p class="dim" style="font-size:14px;margin-top:0">Your money is in ${h.length} low-cost fund${h.length === 1 ? "" : "s"}. Each share holds a small slice of everything in that fund.</p>
+    ${mixBar}
     ${h.map(row).join("")}
-    ${cash > 0.5 ? `<div style="padding:12px 0;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap"><b style="flex:1">Cash</b><b class="amt">${usd(cash, 2)}</b>
-      <div class="dim" style="font-size:13px;width:100%;margin-left:0">${(tot ? cash / tot * 100 : 0).toFixed(1)}% of your account, kept for trades (a small cushion, never more than $1,000)</div></div>` : ""}
+    ${cash > 0.5 ? `<div class="ownRow" style="--c:var(--line2)"><span class="ownTick" aria-hidden="true">$</span>
+      <div class="ownMain"><b class="ownName">Cash</b><div class="ownBar" aria-hidden="true"><i style="width:${Math.min(100, pc(cash)).toFixed(1)}%"></i></div>
+        <small><b>${pc(cash).toFixed(1)}%</b> of your account, kept for trades (a small cushion, never more than $1,000)</small></div>
+      <b class="amt ownAmt">${usd(cash, 2)}</b></div>` : ""}
     <p class="note" style="margin-bottom:0">${priceNote(pl)} The bot trades back toward your targets when a group drifts too far.</p></div>`;
 }
 function moneyCard(d) {
@@ -1820,7 +1891,7 @@ function moneyCard(d) {
   const est = d.billing && d.billing.estimate, value = +p.equity || 0, days = est ? +est.days || 0 : 0;
   const fundYear = Object.entries(d.targets || {}).reduce((a, [c, t]) => a + value * t / 100 * (FUND_COST[c] || 0.04) / 100, 0);
   const tile = (label, big, small) => `<div class="k costStat"><span>${label}</span><b>${big}</b><small class="dim" style="font-size:12.5px;display:block;line-height:1.35">${small}</small></div>`;
-  return `<div class="card"><h2>Taxes and costs</h2><div class="grid2">
+  return `<div class="card"><h2 class="ico ico-tax">Taxes and costs</h2><div class="grid2">
     ${taxable ? tile("Tax savings so far", h > 0 ? `${usd(h * 0.15)} to ${usd(h * 0.24)}` : "$0", h > 0 ? `From ${usd(h)} of losses harvested. The exact amount depends on your tax bracket.` : "Nothing has been down enough to harvest yet. That's normal when markets are up.")
       + tile("Tax from the bot's sales", usd(made, 2), "Estimated, for the whole time. The bot sells the least-taxed shares first.")
       : tile("Taxes", "$0", "Trades inside an IRA aren't taxed, so there's nothing to harvest.")}
@@ -1836,7 +1907,7 @@ function crashInfo(d) {
   return m <= -0.10 || a <= -0.10 ? {market: m, acct: a} : null;
 }
 function crashCard(c) {
-  return `<div class="card crash"><h2>Markets are down. Your plan is working.</h2>
+  return `<div class="card crash"><h2 class="ico ico-wave">Markets are down. Your plan is working.</h2>
     <p style="font-size:15px">The stock market is ${Math.abs(c.market * 100).toFixed(0)}% below its high since you started, and your account is ${Math.abs(c.acct * 100).toFixed(0)}% below its high. Drops like this are a normal part of investing. In U.S. history, every drop has eventually recovered, though some took years.</p>
     <p style="font-size:15px"><b>What your bot is doing:</b> keeping your mix on plan. That means it buys a little of what fell, never panic selling.</p>
     <details><summary>What should I do?</summary><p><b>Usually nothing.</b> Selling after a drop is what turns a temporary loss into a permanent one. If you'll need some of this money within a few years, or you truly can't stay with your plan, retake the questions to lower your stocks a little, instead of selling everything. You can also email us to talk it through.</p></details><p class="note" style="margin-bottom:0"><a href="#learn/crash">Read: What a crash feels like</a></p></div>`;
@@ -1847,7 +1918,7 @@ function checkinDue() {
   return !!(last && (Date.now() - new Date(String(last).slice(0, 10) + "T12:00")) / 864e5 >= 365);
 }
 function checkinCard() {
-  return `<div class="card" style="border-color:var(--cy)"><h2>Yearly check-in</h2><p style="font-size:15px">It's been a year since you set your plan. Has anything changed: a new job, a move, a new retirement date, a big expense coming up?</p>
+  return `<div class="card" style="border-color:var(--cy)"><h2 class="ico ico-cal">Yearly check-in</h2><p style="font-size:15px">It's been a year since you set your plan. Has anything changed: a new job, a move, a new retirement date, a big expense coming up?</p>
     <div class="row"><button class="btn go" id="ck0" type="button">Nothing changed</button><a class="btn alt" href="#quiz/0">Something changed</a></div></div>`;
 }
 /* ======================================================= save a little more each year (#136)
@@ -1948,7 +2019,7 @@ function home() {
     ${showChart ? performanceCard(d) : ""}
     ${goalCard(value || +((ME.funded || {}).amount) || 0)}
     ${moneyCard(d)}
-    ${DB ? `<div class="card"><h2>Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${tradeList(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
+    ${DB ? `<div class="card"><h2 class="ico ico-bell">Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${tradeList(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
   if (showChart) chart(g);
   if ($("#iconok")) $("#iconok").onclick = () => { try { localStorage.setItem(ICON_KEY, String(ICON_V)); } catch (e) {} $("#iconcard").remove(); };
   if ($("#ck0")) $("#ck0").onclick = () => { ME.checkin = today(); logChange("Yearly check-in: nothing changed"); save(); toast("Thanks. We'll check in again next year."); home(); };
@@ -1957,24 +2028,37 @@ function home() {
   docChanges().then(l => { if ($("#docupd")) $("#docupd").innerHTML = docChangeCard(l); }).catch(() => {});
   setTimeout(markSeen, 4000);
 }
-// "Your changes" as a log: grouped by day (Today, Yesterday, Dec 12), each change with its time
-function changeLog(H) {
-  const now = new Date(), yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1), groups = [];
-  for (const h of H) {
-    const d = new Date(h.at), ok = !isNaN(d), key = ok ? d.toDateString() : "?";
-    if (!groups.length || groups[groups.length - 1].key !== key) groups.push({key, d: ok ? d : null, items: []});
-    groups[groups.length - 1].items.push({h, d: ok ? d : null});
-  }
-  const day = d => !d ? "Earlier" : d.toDateString() === now.toDateString() ? "Today" : d.toDateString() === yest.toDateString() ? "Yesterday"
-    : d.toLocaleDateString([], {month: "short", day: "numeric", ...(d.getFullYear() === now.getFullYear() ? {} : {year: "numeric"})});
-  return `<ol class="log">${groups.map(g => `<li class="logday"><h3 class="logdate">${esc(day(g.d))}</h3><ol>${g.items.map(({h, d}) =>
-    `<li>${d ? `<time datetime="${esc(d.toISOString())}">${esc(d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}))}</time>` : "<time></time>"}<span>${esc(h.what)}</span></li>`).join("")}</ol></li>`).join("")}</ol>`;
+// Activity: one feed of trades, updates and the client's own changes, newest first, grouped by day, with filters
+const FEED_ICON = {buy: '<path d="M12 5v14M5 12h14"/>', sell: '<path d="M5 12h14"/>', update: '<path d="M6 10a6 6 0 1 1 12 0v4l2 3H4l2-3zM10 20q2 2 4 0"/>', change: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>'};
+function feedDay(d) {
+  const now = new Date(), yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  return !d ? "Earlier" : d.toDateString() === now.toDateString() ? "Today" : d.toDateString() === yest.toDateString() ? "Yesterday"
+    : d.toLocaleDateString([], {weekday: "short", month: "short", day: "numeric", ...(d.getFullYear() === now.getFullYear() ? {} : {year: "numeric"})});
 }
 function activity() {
-  const H = ME.history || [];
-  $("#view").innerHTML = `<h1>Activity</h1>${DB ? `<div class="card"><h2>Latest updates</h2>${alertRows(ALERTS, 30)}</div>` : ""}<div class="card"><h2>Trades</h2><p class="note" style="margin-top:0">Tap a trade to see why it happened.</p>${tradeList(50)}</div>
-    <div class="card"><h2>Your changes</h2>${H.length ? changeLog(H.slice(0, 40)) : `<p class="dim">Changes to your plan and settings will appear here.</p>`}
+  const d = P(), band = (d && d.band) || 10, items = [];
+  const when = v => { const t = new Date(v); return isNaN(t) ? null : t; }, clock = t => t ? t.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : "";
+  // trades: day only (the bot's trade times carry no time zone, so no clock time is shown, as before)
+  ((d && d.trades) || []).slice(0, 50).forEach(x => { const t = when(String(x.time || "").slice(0, 10) + "T12:00"), buy = x.side === "buy";
+    items.push({k: "trade", t, clock: false, ic: buy ? "buy" : "sell", html: `<details class="trade"><summary><span class="${buy ? "pos" : "neg"}">${buy ? "Bought" : "Sold"}</span> <span class="mono">${esc(x.symbol)}</span><span class="mono" style="margin-left:auto">${usd(+x.dollars)}</span></summary>
+      <p style="margin:6px 0 4px"><b>Why:</b> ${esc(whyTrade(x, band))}</p>
+      <p class="dim" style="margin:0;font-size:13px">${esc(x.reason || "")}${+x.shares ? ` · ${(+x.shares).toFixed(3)} shares at ${usd(+x.price, 2)}` : ""}${+x.est_tax > 0 ? ` · estimated tax ${usd(+x.est_tax, 2)}` : ""}</p></details>`}); });
+  if (DB) ALERTS.slice(0, 30).forEach(a => items.push({k: "update", t: when(a.created_at), ic: "update", lv: a.level || "info",
+    html: `<b>${esc(a.title)}</b>${a.seen ? "" : ` <span class="tag new">New</span>`}${a.body ? `<div class="dim fbody">${esc(a.body.slice(0, 400))}</div>` : ""}`}));
+  (ME.history || []).slice(0, 40).forEach(h => items.push({k: "change", t: when(h.at), ic: "change", html: esc(h.what)}));
+  items.sort((a, b) => (b.t ? b.t.getTime() : 0) - (a.t ? a.t.getTime() : 0));
+  const groups = []; items.forEach(it => { const key = it.t ? it.t.toDateString() : "?"; if (!groups.length || groups[groups.length - 1].key !== key) groups.push({key, t: it.t, list: []}); groups[groups.length - 1].list.push(it); });
+  const n = k => items.filter(it => it.k === k).length;
+  const chip = (f, label, c) => `<button type="button" data-f="${f}" aria-pressed="${f === "all"}"${c === 0 ? " disabled" : ""}>${label}<span>${c}</span></button>`;
+  $("#view").innerHTML = `<h1>Activity</h1>
+    <div class="feedFilters" role="group" aria-label="Show">${chip("all", "All", items.length)}${chip("trade", "Trades", n("trade"))}${DB ? chip("update", "Updates", n("update")) : ""}${chip("change", "Your changes", n("change"))}</div>
+    <div class="card feedCard">${items.length ? `<p class="note" style="margin-top:0">Tap a trade to see why it happened.</p>
+      <ol class="feed" data-f="all">${groups.map(g => `<li class="fday"><h2 class="fdate">${esc(feedDay(g.t))}</h2><ol>${g.list.map(it =>
+        `<li class="fi k-${it.k} ic-${it.ic}${it.lv ? " lv-" + esc(it.lv) : ""}"><span class="fic" aria-hidden="true"><svg viewBox="0 0 24 24">${FEED_ICON[it.ic]}</svg></span><div class="fmain">${it.html}</div>${it.t && it.clock !== false ? `<time datetime="${esc(it.t.toISOString())}">${esc(clock(it.t))}</time>` : ""}</li>`).join("")}</ol></li>`).join("")}</ol>`
+      : `<p class="dim empty">Nothing yet. Trades, updates and your changes will show up here.</p>`}
       <p class="note">Every change you make is recorded with the time, for your protection and ours.</p></div>`;
+  document.querySelectorAll(".feedFilters [data-f]").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".feedFilters [data-f]").forEach(x => x.setAttribute("aria-pressed", x === b)); if ($(".feed")) $(".feed").dataset.f = b.dataset.f; });
 }
 // Annual US stock total returns and 10-year Treasury returns in percent, NYU Stern.
 // Each entry gives the start year, number of downturn years and yearly return pairs.
@@ -3552,7 +3636,7 @@ const tone = name => getComputedStyle(document.documentElement).getPropertyValue
 let period = "All", compareMarket = true;
 function performanceCard(d) {
   return `<section class="card performance">
-    <div class="chartBar"><h2>Investment return</h2><div id="ranges" role="group" aria-label="Time range"></div></div>
+    <div class="chartBar"><h2 class="ico ico-chart">Investment return</h2><div id="ranges" role="group" aria-label="Time range"></div></div>
     <p class="lede">This shows how your investments performed, excluding money you added or took out.</p>
     <div class="chartBar"><div id="reading" aria-live="polite"></div>
     <label><input type="checkbox" id="compare" ${compareMarket ? "checked" : ""}> Compare with S&amp;P 500</label></div>
