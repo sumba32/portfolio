@@ -54,6 +54,9 @@ def send_one(dev, msg):
         return f"error: {str(e)[:80]}"
 
 
+FAILS = []   # this run's failed sends (not phones that unsubscribed): cloud_run reports them to the owners
+
+
 def message(kind, **fill):
     _, title, body, url, tag = kind
     if fill:                                   # only our own templates have blanks; owners' words are sent as written
@@ -80,6 +83,8 @@ def to_client(cloud, uid, settings, kind, meta=None, today=None, sender=send_one
             sent += 1
         elif r == "gone":
             gone.append(d["endpoint"])
+        else:
+            FAILS.append(r)                           # anything else is our problem (key, network): the run reports it
     if gone and hasattr(cloud, "drop_push_devices"):
         try:
             cloud.drop_push_devices(uid, gone)

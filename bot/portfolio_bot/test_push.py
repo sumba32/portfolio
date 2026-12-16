@@ -132,3 +132,18 @@ class News(unittest.TestCase):
         self.assertTrue(P.check_news("Hi", "You made $300"))
         self.assertTrue(P.check_news("x" * 41, "ok"))
         self.assertEqual(P.check_news("Fixed", "All good again."), "")
+
+
+def test_failed_sends_are_reported_once_a_day():
+    from datetime import datetime
+    from portfolio_bot import cloud_run as CR, push as P
+    P.FAILS.clear()
+    dev = {"endpoint": "https://push.example/1", "p256dh": "k", "auth": "a"}
+    n = P.to_client(None, "u1", {"pushDevices": [dev]}, P.TEST, sender=lambda d, m: "error: 403")
+    assert n == 0 and P.FAILS == ["error: 403"]
+    pings, meta, now = [], {}, datetime(2026, 12, 15, 10)
+    note = CR.push_failures(meta, now, 0, ping=lambda t, b: pings.append((t, b)))
+    assert "1 phone notification(s) failed (error: 403)" == note and "sending key" in pings[0][1]
+    assert CR.push_failures(meta, now, 0, ping=lambda t, b: pings.append((t, b))) and len(pings) == 1   # once a day
+    P.FAILS.clear()
+    assert CR.push_failures(meta, now, 3) is None
