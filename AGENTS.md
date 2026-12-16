@@ -65,6 +65,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `.github/workflows/codeql.yml`, `bot/security_check.sql`, `docs/SECURITY_CHECKLIST.md` | Security: GitHub code scanning on every pull request and weekly; a read-only database self-check the bot runs on the first morning of each month (`cloud_run.monthly_security`, needs `supabase_monthly_check.sql`) and pings the owners about; the settings only owners can turn on. The site build (`build_site.harden`) swaps `'unsafe-inline'` in the app's script rule for fingerprints of its own inline scripts and adds a policy to `view/`, and the app test runs again on that built site. **Never add inline `onclick=` handlers or `eval`: they're blocked on the live site.** |
 | `.github/workflows/owner-check.yml` | Holds risky pull requests until an owner adds `owner-approved` (#4). When it holds one, its `tell-owners` job pings both owners once (loud ntfy "Approve PR #N?" + a comment mentioning @sumba32 and @ethangbell1). |
 | `.github/workflows/keep-current.yml` | Brings waiting pull requests up to date with `main` so they're retested. |
+| `.github/workflows/apply-sql.yml` | After a merge that adds or changes `bot/supabase_*.sql`, runs those files on the live database, only if the pull request had `owner-approved`, and pings the owners with the result. |
 
 ## Key facts
 - **Schedule:** every 15 min, weekdays ~5 AM–3 PM Pacific; every ~3 h otherwise. Supabase's pg_cron starts these runs
@@ -87,7 +88,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 - **Fees (planned, not charged; decided Dec 15, 2026, #192):** $3 a month or 0.25% a year, whichever is more, never more than $1,400 a year, billed quarterly. No deposit conditions (uneven pay is who we serve). The app and legal pages still show the old wording until launch.
 - **Secrets** (names only; values live in GitHub → Settings → Secrets → Actions, never in the repo):
   `PORTFOLIO_SUPABASE_SECRET`, `PORTFOLIO_SMTP_USER`, `PORTFOLIO_SMTP_PASSWORD`, optional `PORTFOLIO_NTFY_TOPIC`,
-  `PORTFOLIO_ALPACA_KEY_ID`, `PORTFOLIO_ALPACA_SECRET_KEY`, `PORTFOLIO_PUSH_PRIVATE_KEY` (phone notifications, private half), `CLAUDE_CODE_OAUTH_TOKEN` (Ethan's Claude plan, for @claude; renew with `claude setup-token` when it expires), `PORTFOLIO_GH_TOKEN` (GitHub token, this repo only:
+  `PORTFOLIO_ALPACA_KEY_ID`, `PORTFOLIO_ALPACA_SECRET_KEY`, `PORTFOLIO_PUSH_PRIVATE_KEY` (phone notifications, private half), `CLAUDE_CODE_OAUTH_TOKEN` (Ethan's Claude plan, for @claude; renew with `claude setup-token` when it expires), `PORTFOLIO_DB_URL` (Supabase → Connect → Session pooler connection string with the database password; used only by `apply-sql.yml`), `PORTFOLIO_GH_TOKEN` (GitHub token, this repo only:
   Contents, Pull requests and Workflows read/write; used by auto-merge and keep-current). The Supabase publishable key in `index.html` is public by design.
 - **Email:** sign-up emails go through Supabase's SMTP settings (Gmail `ballastline.app@gmail.com` + app password);
   bot emails use the SMTP secrets above. Error "535 Username and Password not accepted" = wrong username or app password.
@@ -105,8 +106,9 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 4. **Pushing to `main` changes the live app and bot within minutes.** Never push to it directly: use a branch and a
    pull request (see "How we work as a team"). Pull first: the bot itself commits `bot/keepalive.txt`
    about every 30 days, so `main` can move without you.
-5. **Database changes go in a new `bot/*.sql` file** that is safe to run twice (`if not exists`, `drop policy if exists`),
-   and the owners paste it into Supabase → SQL Editor. Keep row-level security on for every table.
+5. **Database changes go in a new `bot/supabase_*.sql` file** that is safe to run twice (`if not exists`, `drop policy if exists`).
+   Once its pull request has `owner-approved` and merges, `apply-sql.yml` runs it on the live database by itself (needs the
+   `PORTFOLIO_DB_URL` secret; without it the owners get a "run it by hand" ping). Keep row-level security on for every table.
 6. **Plain words for clients.** No jargon on screens or in emails. Explain what happens next and what to do.
 7. Ask the owners before changing billing, plan rules, security, email settings, or anything clients get charged or emailed.
 
@@ -126,7 +128,7 @@ Who does what by default (anyone can do anything, but this avoids collisions):
 | Sam's Claude Code | Money, the bot, trades, database, security (`bot/`, `*.sql`, workflows); quick fixes and checks | `claude-sam/<task>` |
 | Ethan's (partner's) Claude Code | The bigger, longer jobs (Ethan's plan has about 5x the usage): new features, admin tools, multi-step builds, research and backtests. Logic in `index.html` script parts, emails, notifications | `claude-partner/<task>` |
 | Codex (ChatGPT) | How the app looks and reads: design, layout, colors, wording (`index.html` `<style>` and text, `sw.js`) | `codex/<task>` |
-| Sam and Ethan | Pick what gets built, merge pull requests, run SQL, set secrets, talk to clients | — |
+| Sam and Ethan | Pick what gets built, approve risky changes (that also runs their SQL), set secrets, talk to clients | — |
 Whoever didn't write a pull request reviews it: Claude reviews Codex's, and Codex (or the other Claude) reviews Claude's.
 
 **Not stepping on each other**
@@ -174,7 +176,7 @@ Whoever didn't write a pull request reviews it: Claude reviews Codex's, and Code
   thing and keeping the old one working over deleting it.
 - **`sw.js` version:** each pull request that changes the app sets `pf-vN` to one more than `main`'s number at
   the time. If two collide, whoever merges second takes `main`'s number + 1 while fixing the conflict.
-- **Database and secrets are shared and live.** Only one SQL change in flight at a time, and only the owners run it.
+- **Database and secrets are shared and live.** Only one SQL change in flight at a time; it runs only after an owner approves it.
   Never change the live database, secrets, or the running bot from an AI session.
 
 The workflow, every time:

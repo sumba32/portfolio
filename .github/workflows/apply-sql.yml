@@ -1,0 +1,72 @@
+# Runs approved database changes by itself. When a pull request that adds or changes a bot/supabase_*.sql file
+# merges into main, this runs that file against the live database, but ONLY if the pull request carried the
+# owner's "owner-approved" label. Every SQL file in this repo is written to be safe to run twice.
+# Needs the secret PORTFOLIO_DB_URL (Supabase → Connect → Session pooler connection string, with the password in it).
+# Without it, the owners get a ping saying which file to run by hand.
+name: Apply approved SQL
+
+on:
+  push:
+    branches: [main]
+    paths: ["bot/supabase_*.sql"]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: apply-sql
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Run the approved SQL files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          DB_URL: ${{ secrets.PORTFOLIO_DB_URL }}
+          NTFY: ${{ secrets.PORTFOLIO_NTFY_TOPIC }}
+        run: |
+          ping() {  # title, message
+            [ -z "$NTFY" ] && return 0
+            curl -s -m 10 -o /dev/null -H "Title: $1" -H "Tags: floppy_disk" \
+              -H "Click: https://github.com/$REPO/actions/runs/$GITHUB_RUN_ID" -d "$2" "https://ntfy.sh/$NTFY" || true
+          }
+          files=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'bot/supabase_*.sql' | sort)
+          [ -z "$files" ] && { echo "No SQL files changed."; exit 0; }
+          echo "Changed SQL files:"; echo "$files"
+
+          # Only run what an owner approved: the merged pull request must carry "owner-approved".
+          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].number // empty')
+          if [ -z "$pr" ] || ! gh api "repos/$REPO/issues/$pr/labels" --jq '.[].name' | grep -qx "owner-approved"; then
+            echo "::warning::Not run: the pull request (#${pr:-none}) has no owner-approved label."
+            ping "SQL not run (needs approval)" "$(echo $files) merged without owner-approved. Ask your Claude to check it, then run it by hand if it's right."
+            exit 0
+          fi
+
+          if [ -z "$DB_URL" ]; then
+            echo "No PORTFOLIO_DB_URL secret: run these by hand in Supabase → SQL Editor."
+            ping "Run SQL by hand (PR #$pr)" "Paste into Supabase → SQL Editor: $(echo $files)"
+            exit 0
+          fi
+
+          command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          for f in $files; do
+            echo "== $f"
+            if psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$f" > /tmp/out.txt 2>&1; then
+              echo "OK"
+            else
+              tail -20 /tmp/out.txt  # GitHub hides the secret's value in logs
+              ping "SQL failed (PR #$pr)" "$f stopped with an error. Nothing after it ran. Ask your Claude to look."
+              exit 1
+            fi
+          done
+          ping "Database updated (PR #$pr)" "Ran: $(echo $files)"
