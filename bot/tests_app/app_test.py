@@ -428,6 +428,14 @@ async def main():
           eq(L.pace, 1500, "pace"); eq(L.mtd, 900, "month so far"); eq(L.short, 600, "short");
           if (leanCheck({}, "2026-12-15", 0) !== null) bad.push("no essentials, no check");
           eq(paySums({cushStart: 100, log: [{d: "2026-12-01", cush: 50, out: 30}]}, "2026-12-15").cush, 120, "cushion after taking some out");
+          // where the money came from, and past due dates (#230 steps 5 and 6)
+          const Y = payYear({log: [{d: "2026-03-01", amt: 100, src: "tips"}, {d: "2026-05-01", amt: 300, src: "app"}, {d: "2026-06-01", amt: 50}, {d: "2026-07-01", amt: 25, src: "tips"}, {d: "2025-12-31", amt: 999, src: "job"}]}, 2026);
+          eq(Y.total, 475, "year total"); eq(Y.n, 4, "year count");
+          if (JSON.stringify(Y.by) !== JSON.stringify([["app", 300, 1], ["tips", 125, 2], ["", 50, 1]])) bad.push("by source " + JSON.stringify(Y.by));
+          if (srcName("app") !== "App work (rides, delivery)" || srcName(undefined) !== "Not tagged") bad.push("source names");
+          const P = payPast({log: [{d: "2026-07-10", tax: 300}, {d: "2026-08-01", tax: 200}, {d: "2026-04-20", tax: 100}], paid: {"2026-09-15": "2026-09-10"}, paidAmt: {"2026-09-15": 450}}, "2026-12-16");
+          if (P.map(p => p.due).join() !== "2026-09-15,2026-06-15") bad.push("past dates " + P.map(p => p.due).join());
+          else { eq(P[0].aside, 500, "set aside"); eq(P[0].paidAmt, 450, "paid"); eq(P[0].left, 50, "left over"); eq(P[1].aside, 100, "June set aside"); if (P[1].paid) bad.push("June isn't paid"); }
           return bad; }""")
         assert bad == [], bad
         await pg.fill("#pda", "1200"); await pg.fill("#pdc", "10"); await pg.wait_for_timeout(100)
@@ -435,12 +443,18 @@ async def main():
         assert "$360.00" in out and "$120.00" in out and "$180.00" in out and "$540.00" in out, out
         await pg.fill("#pdt", "60"); await pg.fill("#pdi", "40"); await pg.wait_for_timeout(100)
         assert "adds up to 110%" in await pg.inner_text("#pdout"), "over 100% should be explained"
-        await pg.fill("#pdt", "30"); await pg.fill("#pdi", "15")
+        await pg.fill("#pdt", "30"); await pg.fill("#pdi", "15"); await pg.select_option("#pdsrc", "tips")
         await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(900)
         assert await pg.evaluate("window.__mockDB().commands.some(c => c.action === 'add_cash' && c.value === '180.00' && c.status === 'pending')"), "the investing part should go to the bot as practice money"
         assert await pg.evaluate("window.__mockDB().client_data.some(r => ((r.data.settings || {}).payday || {}).log && r.data.settings.payday.log[0].tax === 360)"), "the split should be saved"
         t = await pg.inner_text("#pdtax")
         assert "$360.00" in t, t
+        # where the money came from (#230 step 5): the year view and the CSV for a tax preparer
+        t = await pg.inner_text("#pdyear")
+        assert "Tips" in t and "$1,200.00" in t and "1 payment in" in t, t
+        async with pg.expect_download() as dl: await pg.click("#pdcsv")
+        csv = open(await (await dl.value).path()).read()
+        assert csv.startswith('"Date","Amount","Where it came from"') and '"1200.00","Tips","no","360.00","120.00","180.00","540.00","0.00"' in csv, csv
         # work out the tax share: the page shows the parts and "Use this estimate" sets Taxes % and remembers it
         assert not await pg.evaluate("document.querySelector('#pdest').open"), "after the first split the estimate stays folded"
         await pg.click("#pdest > summary")
@@ -487,6 +501,16 @@ async def main():
         await pg.click("#pdpaid"); await pg.wait_for_timeout(500)
         assert "$0.00" in await pg.inner_text("#pdtax"), "marking it paid should clear the amount for that date"
         assert "You marked this one paid" in await pg.inner_text("#pdtax"), "the no-penalty target should follow 'I've paid this one'"
+        # past due dates (#230 step 6): a payment from 200 days ago belongs to a due date that has passed
+        await pg.evaluate("""() => { const S = window.__mockDB(), r = S.client_data.find(r => ((r.data.settings || {}).payday || {}).log);
+          const d = new Date(Date.now() - 200 * 864e5), iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+          r.data.settings.payday.log.push({d: iso, amt: 1000, tax: 300, cush: 0, inv: 0, spend: 700, src: "app"}); localStorage.setItem('MOCKDB', JSON.stringify(S)); }""")
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        t = await pg.inner_text(".pdpast")
+        assert "Past due dates" in t and "Set aside $300.00" in t and "not marked paid" in t, t
+        await pg.fill("input[id^='pp-']", "250"); await pg.click("[data-paid]"); await pg.wait_for_timeout(600)
+        t = await pg.inner_text(".pdpast")
+        assert "paid $250.00" in t and "$50.00 left over" in t, t
         await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
         assert "Got paid? Split it" in await pg.inner_text("main"), "Home should show the Payday Split card once it's been used"
         await pg.goto(B+"#install"); await pg.wait_for_timeout(400)
