@@ -87,15 +87,38 @@ async def main():
         await pg.click("#appearance")
         # --- owner signs up, two-step, admin
         assert await pg.locator("text=See my plan").count(), "welcome should offer the plan preview"
+        async def check_access(page):
+            await pg.wait_for_selector("#f [data-oauth=google]")
+            await pg.wait_for_timeout(500)
+            for width in (320, 375, 390, 430, 768, 1024, 1440):
+                await pg.set_viewport_size({"width": width, "height": 844})
+                for _ in range(2):
+                    await pg.click("#appearance")
+                    await pg.wait_for_timeout(120)
+                    assert await pg.evaluate("""() => {
+                        const box = s => document.querySelector(s).getBoundingClientRect();
+                        const g = box('.oauthBtn'), e = box('#em'), a = box('#go');
+                        return document.documentElement.scrollWidth <= innerWidth + 1 &&
+                            g.height >= 44 && a.height >= 44 && g.bottom <= box('.oauthOr').top &&
+                            box('.oauthOr').bottom <= box('#f label').top + 1 &&
+                            [g,e,a].every(b => Math.abs(b.left-e.left)<2 && Math.abs(b.width-e.width)<2 &&
+                              b.left>=0 && b.right<=innerWidth+1) &&
+                            box('footer.site').top >= box('#f').bottom - 1;
+                    }"""), (page,width)
+            await pg.set_viewport_size({"width":390, "height":844})
+            print("Access layout OK",page,"light and dark across seven widths")
+
         # --- sign in with Google: only switched-on providers show; coming back with an error says what to do
         await pg.goto(B+"#signin"); await pg.wait_for_selector("[data-oauth=google]")
         assert await pg.locator("[data-oauth]").count() == 1, "only Google is switched on, so only Google should show"
         assert "Sign in with Google" in await pg.inner_text("#oauthbox")
+        await check_access("signin")
         await pg.click("[data-oauth=google]"); await pg.wait_for_timeout(200)
         assert await pg.evaluate("window.__mockDB().lastOAuth.provider") == "google"
         await pg.goto(B+"#error=server_error&error_description=Database+error+saving+new+user"); await pg.wait_for_timeout(900)
         assert "invite code" in await pg.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' ')"), "a blocked Google sign-up should explain the invite code"
         assert pg.url.endswith("#signup") and await pg.locator("[data-oauth=google]").count() == 1
+        await check_access("signup")
         await pg.screenshot(path=os.path.join(HERE, "phone_google_signup.png"))
         await pg.goto(B+"#signup"); await pg.wait_for_timeout(300)
         await pg.fill("#nm","Sam Owner"); await pg.fill("#em","owner@example.com"); await pg.fill("#st","California"); await pg.fill("#pw","correcthorse1")
