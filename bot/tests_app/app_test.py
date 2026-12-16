@@ -112,7 +112,8 @@ async def main():
         await pg.click('footer.site a[href="#help/safety"]')
         await pg.wait_for_selector('main h1:has-text("How we keep your account safe")')
         assert "Authorized staff" in await pg.inner_text("main")
-        await pg.goto(B + "#welcome")
+        await pg.goto(B + "#welcome"); await pg.wait_for_timeout(300)
+        why = await pg.inner_text(".whyUs"); assert "You OK every move" in why and "Payday Split" in why and "free" not in why.lower(), "the welcome page should show what's different, with no 'free' claims"
         assert await pg.evaluate("""() => problem({message: 'invalid login credentials'}).includes('reset')
             && problem({message:'failed to fetch'}).includes('Reconnect')
             && !problem({message:'raw backend message'}).includes('raw backend message')""")
