@@ -211,6 +211,21 @@ async def main():
         await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1500)
         await check_tabs()
         assert await pg.locator("#tabs a").all_inner_texts() == ["Home","Plan","Learn","Activity","Profile"]
+        original_size = pg.viewport_size
+        original_theme = await pg.evaluate("document.documentElement.dataset.theme")
+        for theme in ("light", "dark"):
+            await pg.evaluate("v => {document.documentElement.dataset.theme=v}", theme)
+            for width in (320, 375, 390, 430, 768, 999):
+                await pg.set_viewport_size({"width":width,"height":844})
+                assert await pg.evaluate("""() => {
+                    const bar = document.querySelector('#tabs'), box = bar.getBoundingClientRect();
+                    return box.left >= 7 && box.right <= innerWidth-7 && box.bottom <= innerHeight-9
+                        && getComputedStyle(bar).backdropFilter.includes('blur')
+                        && [...bar.querySelectorAll('a')].every(a => a.offsetWidth >= 44 &&
+                            a.offsetHeight >= 44 && a.scrollWidth <= a.clientWidth+1);
+                }"""), ("glass dock", theme, width)
+        await pg.evaluate("v => {if(v) document.documentElement.dataset.theme=v; else delete document.documentElement.dataset.theme}", original_theme)
+        await pg.set_viewport_size(original_size)
         own = await pg.inner_text("#owncard"); print("WHAT YOU OWN:", own[:160].replace("\n", " | "))
         assert "What you own" in own and "VTI" in own and "Vanguard Total Stock Market ETF" in own and "BND" in own and "of your account" in own and "target" in own, "Home should list the funds they own"
         await pg.locator("#owncard").screenshot(path=os.path.join(HERE, "phone_what_you_own.png"))
