@@ -1,10 +1,10 @@
 // Cache only public app files under this service worker’s scope.
-const C = self.registration.scope + "static-pf-v64656466";
+const C = self.registration.scope + "static-pf-v6466646664666467";
 const scope = self.registration.scope;
 self.addEventListener("install", e => e.waitUntil(self.skipWaiting()));
 self.addEventListener("activate", e => e.waitUntil((async () => {
   const keys = await caches.keys();
-  await Promise.all(keys.filter(k => k !== C && (k.startsWith(scope + "static-") || /^pf-v64656466\d+$/.test(k))).map(k => caches.delete(k)));
+  await Promise.all(keys.filter(k => k !== C && (k.startsWith(scope + "static-") || /^pf-v6466646664666467\d+$/.test(k))).map(k => caches.delete(k)));
   await self.clients.claim();
 })()));
 self.addEventListener("fetch", e => {
