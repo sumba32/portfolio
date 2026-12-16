@@ -923,6 +923,40 @@ body footer.site a{display:inline-flex;align-items:center;min-height:36px}
 .smPath.anim>div:nth-child(2) i{animation-delay:.07s}.smPath.anim>div:nth-child(3) i{animation-delay:.14s}.smPath.anim>div:nth-child(4) i{animation-delay:.21s}
 @keyframes smrise{from{transform:scaleY(0)}}
 @media(prefers-reduced-motion:reduce){.smPath.anim i{animation:none}}
+/* Keep provider and email options together, including when providers load late. */
+.accessIntro>.lede{margin:0;max-width:40ch;color:var(--dim);font-size:17px;line-height:1.5;text-wrap:pretty}
+#view:has(>.accessForm) .accessIntro h1{margin-bottom:10px;text-wrap:balance}
+#view>.accessForm{min-width:0;width:100%;box-sizing:border-box}
+.accessForm #oauthbox:empty{display:none}
+.accessForm #oauthbox+label.f{margin-top:0}
+.accessForm .oauth{margin:0;grid-template-columns:minmax(0,1fr)}
+.accessForm .oauthOr{margin:18px 0;font-size:14px;line-height:20px;gap:14px}
+.accessForm .oauthOr::before,.accessForm .oauthOr::after{border-color:var(--line2)}
+#f.accessForm :is(.oauthBtn,#go){display:flex;width:100%;min-height:50px;padding:12px 14px;line-height:1.35;gap:10px;border-radius:14px;white-space:normal}
+#f.accessForm .oauthBtn{color:var(--ink);background:var(--panel);border:1px solid var(--line2);box-shadow:0 2px 0 var(--line);font-size:16px}
+#f.accessForm .oauthBtn:hover{background:var(--soft);border-color:var(--cy)}
+#f.accessForm input{width:100%;min-width:0;font-size:16px;line-height:1.4;border-radius:13px}
+#f.accessForm label.f span{font-weight:500;font-size:14px}
+#f.accessForm .accessLinks{display:flex;align-items:center;justify-content:space-between;gap:0 12px;flex-wrap:wrap}
+#f.accessForm .note a{min-height:44px}
+@media(min-width:1000px){
+ #view:has(>.accessForm){grid-template-columns:minmax(0,1fr) minmax(420px,490px);grid-template-rows:auto auto 1fr auto;align-items:start}
+ #view:has(>.accessForm)>.accessIntro{grid-area:1/1;margin:clamp(10px,4vh,45px) 0 0}
+ #view:has(>.accessForm)::after{grid-area:2/1;width:100%;margin-top:28px}
+ #view>.accessForm{padding:28px 32px}
+}
+@media(max-width:999px){
+ #view:has(>.accessForm)>.accessIntro{margin:0 0 20px}
+ #view>.accessForm{margin-top:0}
+ .accessIntro>.lede{font-size:15px}
+}
+@media(max-width:540px){
+ #view>.accessForm{padding:0;background:transparent;border:0;box-shadow:none}
+ #f.accessForm label.f{margin:14px 0 6px}
+ #f.accessForm #oauthbox+label.f{margin-top:0}
+ #f.accessForm .oauthOr{margin:16px 0}
+}
+@media(max-width:360px){#f.accessForm .accessLinks{flex-direction:column;justify-content:center}}
 </style>
 </head>
 <body>
@@ -1400,12 +1434,12 @@ function about() {
 function signup() {
   const pr = ME.profile || {};
   const pv = DB && !USER ? readPreview() : {};
-  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Get started</div><h1>Create your account</h1></header>${DB ? inviteNote() : ""}<div id="oauthbox"></div><p class="lede">${pv.plan ? `Your plan (<b>${pctNum(pv.plan.mix.stocks)}% stocks, ${pctNum(pv.plan.mix.Bonds)}% bonds</b>) is saved on this device. Create your account to keep it.` : "Takes about 5 minutes. You can stop and come back."}</p>
-    <form id="f" class="card" novalidate>
+  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Get started</div><h1>Create your account</h1><p class="lede">${pv.plan ? `Your plan (<b>${pctNum(pv.plan.mix.stocks)}% stocks, ${pctNum(pv.plan.mix.Bonds)}% bonds</b>) is saved on this device. Create your account to keep it.` : "Takes about 5 minutes. You can stop and come back."}</p>${DB ? inviteNote() : ""}</header>
+    <form id="f" class="card accessForm" novalidate><div id="oauthbox"></div>
       <label class="f" for="nm">Full legal name</label><input id="nm" type="text" autocomplete="name" required value="${esc(pr.name || "")}">
       <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required value="${esc(pr.email || "")}">
       <label class="f" for="st">State you live in</label><input id="st" type="text" autocomplete="address-level1" required value="${esc(pr.state || "")}">
-      ${DB ? `<label class="f" for="pw">Password (at least 10 characters)</label><input id="pw" type="password" autocomplete="new-password" minlength="10" required>
+      ${DB ? `<label class="f" for="pw">Password <span class="dim">(10+ characters)</span></label><input id="pw" type="password" autocomplete="new-password" minlength="10" required>
       <label class="f" for="inv">Invite code <span class="dim" style="font-weight:400">(if you were given one)</span></label><input id="inv" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32">` : ""}
       <p class="note">${DB ? "We'll email you a link to confirm it's you. You can add a two-step sign-in code in Settings for extra safety." : "The demo keeps everything in this browser only."}</p>
       <div style="margin-top:14px"><button class="btn go full" type="submit" id="go">Continue</button></div>
@@ -1427,11 +1461,11 @@ function signup() {
 function signin() {
   if (!DB) { if (ME.profile) location.hash = "#home"; else $("#view").innerHTML = `<h1>Sign in</h1><p class="lede">In the demo there are no passwords: your account lives in this browser.</p><a class="btn go" href="#signup">Create account</a>`; return; }
   if (USER) { location.hash = "#home"; return; }
-  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Welcome back</div><h1>Sign in</h1></header><div id="oauthbox"></div><form id="f" class="card" novalidate>
+  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Welcome back</div><h1>Sign in</h1><p class="lede">Pick up where you left off.</p></header><form id="f" class="card accessForm" novalidate><div id="oauthbox"></div>
       <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required>
       <label class="f" for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
       <div style="margin-top:14px"><button class="btn go full" type="submit" id="go">Sign in</button></div>
-      <p class="note" style="text-align:center"><a href="#reset">Forgot password?</a> · <a href="#signup">Create an account</a></p></form>`;
+      <p class="note accessLinks"><a href="#reset">Forgot password?</a><a href="#signup">Create an account</a></p></form>`;
   oauthButtons($("#oauthbox"), "Sign in");
   $("#f").onsubmit = async e => { e.preventDefault(); $("#go").disabled = true;
     SIGNING = true; const {error} = await DB.auth.signInWithPassword({email: $("#em").value.trim(), password: $("#pw").value}); SIGNING = false;
@@ -3555,7 +3589,41 @@ function siteFooter() {
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
-const ROUTES = new Map(Object.entries({status, welcome, signup, signin, reset, newpass, code, admin, quiz: i => quiz(i), plan: planView, agree, fund, home, goals, activity, profile, documents, settings, billing, help, approve, install, feedback, learn: id => learn(id), recap: y => recap(y), waitlist, talk, resign, rewards, about}));
+function showPage(page, arg) {
+  switch (page) {
+    case "status": return status(arg);
+    case "welcome": return welcome(arg);
+    case "signup": return signup(arg);
+    case "signin": return signin(arg);
+    case "reset": return reset(arg);
+    case "newpass": return newpass(arg);
+    case "code": return code(arg);
+    case "admin": return admin(arg);
+    case "quiz": return quiz(arg);
+    case "plan": return planView(arg);
+    case "agree": return agree(arg);
+    case "fund": return fund(arg);
+    case "home": return home(arg);
+    case "goals": return goals(arg);
+    case "activity": return activity(arg);
+    case "profile": return profile(arg);
+    case "documents": return documents(arg);
+    case "settings": return settings(arg);
+    case "billing": return billing(arg);
+    case "help": return help(arg);
+    case "approve": return approve(arg);
+    case "install": return install(arg);
+    case "feedback": return feedback(arg);
+    case "learn": return learn(arg);
+    case "recap": return recap(arg);
+    case "waitlist": return waitlist(arg);
+    case "talk": return talk(arg);
+    case "resign": return resign(arg);
+    case "rewards": return rewards(arg);
+    case "about": return about(arg);
+    default: return welcome();
+  }
+}
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (DB && USER && !isAdmin() && !(ME.profile || {}).state) return "about"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 let ROUTED = null;                                   // the hash the page on screen was drawn for (page-change animation)
 function route() {
@@ -3582,7 +3650,7 @@ function route() {
   $("#who").textContent = ME.profile && ME.profile.name ? `${["Good morning", "Good afternoon", "Good evening"][new Date().getHours() < 12 ? 0 : new Date().getHours() < 18 ? 1 : 2]}, ${ME.profile.name.split(" ")[0]}` : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
-  const shown = Promise.resolve((ROUTES.get(r) || welcome)(arg)).then(() => {
+  const shown = Promise.resolve(showPage(r, arg)).then(() => {
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
   document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
