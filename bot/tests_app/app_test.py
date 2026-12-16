@@ -240,6 +240,12 @@ async def main():
         assert "Almost ready" not in await pg.inner_text("#pushbox"), "with the sending key set, it shouldn't say it's still being set up"
         await pg.click('[data-pk="pushTraded"]'); await pg.wait_for_timeout(700)
         assert await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.settings && r.data.settings.pushTraded === false)"), "turning a kind off should be saved"
+        # the test button asks the bot for a real notification and shows what happened on each device
+        await pg.click("#ptest"); await pg.wait_for_timeout(800)
+        assert await pg.evaluate("window.__mockDB().commands.some(c => c.portfolio_id === '_push_test' && c.status === 'pending')"), "the test should go through the bot"
+        await pg.evaluate("() => { const S = window.__mockDB(), c = S.commands.find(c => c.portfolio_id === '_push_test'); c.status = 'done'; c.result = 'iPhone: sent'; localStorage.setItem('MOCKDB', JSON.stringify(S)); }")
+        await pg.wait_for_timeout(4800)
+        assert "Done: iPhone: sent" in await pg.inner_text("#ptestres"), await pg.inner_text("#ptestres")
         await pg.screenshot(path=os.path.join(HERE, "phone_settings_push.png"), full_page=True)
         await pg.goto(B+"#install"); await pg.wait_for_timeout(400)
         t = await pg.inner_text("main")

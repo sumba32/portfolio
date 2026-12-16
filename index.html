@@ -2246,12 +2246,29 @@ function wirePush() {
   box.querySelectorAll("[data-pk]").forEach(c => c.onchange = () => {
     ME.settings[c.dataset.pk] = c.checked;
     logChange(`Phone notifications for "${PUSH_KINDS.find(k => k[0] === c.dataset.pk)[1]}" ${c.checked ? "on" : "off"}`); });
+  // A real test: the bot sends it through the same path as every other notification, then we show what happened.
   if ($("#ptest")) $("#ptest").onclick = async () => {
+    const b = $("#ptest"), say = t => { let n = $("#ptestres"); if (!n) { n = document.createElement("p"); n.id = "ptestres"; n.className = "note"; n.setAttribute("role", "status"); b.after(n); } n.textContent = t; };
+    b.disabled = true; say("Connecting this device…");
     try {
-      const reg = await navigator.serviceWorker.getRegistration();
-      await reg.showNotification("Notifications are on", {body: "This is how Ballastline will let you know about your savings and plan.", icon: "view/icon-192.png", badge: "view/icon-192.png", tag: "test"});
-      toast("Sent. Check your notifications.");
-    } catch (e) { toast("Couldn't show it. Check that notifications are allowed for Ballastline."); } };
+      if (!await pushSync()) { say("This device couldn't connect to notifications. Turn the switch off and on, then try again."); return; }
+      clearTimeout(saveTimer);
+      const up = await DB.from("client_data").upsert({user_id: USER.id, data: ME, updated_at: new Date().toISOString()});
+      if (up.error) { say(problem(up.error)); return; }
+      const asked = new Date(Date.now() - 5000).toISOString();
+      const {error} = await DB.from("commands").insert({portfolio_id: "_push_test", action: "mode", value: "push:test"});
+      if (error) { say("Test notifications aren't switched on for clients yet (an owner needs to run a database update). " + problem(error, "")); return; }
+      say("Sent to the bot. Your phone should buzz in about a minute. Waiting for the result…");
+      for (let i = 0; i < 45; i++) {
+        await new Promise(r => setTimeout(r, 4000));
+        const {data: rows} = await DB.from("commands").select("status, result, requested_at").eq("portfolio_id", "_push_test").eq("requested_by", USER.id).order("requested_at", {ascending: false}).limit(1);
+        const row = (rows || [])[0];
+        if (row && row.requested_at < asked) continue;   // an older test, not this one
+        if (row && row.status !== "pending") { say((row.status === "done" ? "Done: " : "Didn't send: ") + (row.result || "") + (row.status === "done" ? ". If nothing showed up, check that notifications for Ballastline are allowed and Focus or Do Not Disturb is off." : "")); return; }
+        if (!$("#ptestres")) return;                    // they left the page
+      }
+      say("The bot hasn't picked it up yet. It runs at least every 15 minutes; check back here soon.");
+    } finally { if ($("#ptest")) $("#ptest").disabled = false; } };
 }
 // the friendly "Add to your home screen" guide (no app store needed); the client's own kind of device comes first
 function install() {

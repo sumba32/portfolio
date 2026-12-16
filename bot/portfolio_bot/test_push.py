@@ -83,6 +83,18 @@ class Who(unittest.TestCase):
         self.assertIn("PORTFOLIO_PUSH_PRIVATE_KEY", msg)
 
 
+    def test_test_button_reports_each_device(self):
+        devs = [dict(DEV, device="iPhone"), dict(DEV, endpoint="https://push.example/old", device="Windows computer"),
+                dict(DEV, endpoint="https://push.example/bad", device="Android phone")]
+        cloud = Cloud({"u1": {"settings": {"pushDevices": devs}}})
+        answers = {DEV["endpoint"]: "ok", "https://push.example/old": "gone", "https://push.example/bad": "error: 403"}
+        with mock.patch.dict(os.environ, {"PORTFOLIO_PUSH_PRIVATE_KEY": "k"}), mock.patch.object(P, "_lib", lambda: (None, Exception)):
+            ok, msg = P.send_test(cloud, "u1", sender=lambda d, m: answers[d["endpoint"]])
+        self.assertTrue(ok)
+        self.assertEqual(msg, "iPhone: sent; Windows computer: no longer connected (removed; turn notifications on again on that device); "
+                              "Android phone: failed (403)")
+
+
 class RealMessage(unittest.TestCase):
     """A real VAPID-signed, encrypted message is built from a key in the same format the owners made (raw, base64url)."""
     def test_encrypts_and_signs(self):

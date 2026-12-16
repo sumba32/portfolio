@@ -58,3 +58,12 @@ so an old "waiting for your OK" doesn't arrive days later.
    top of the script in `index.html` (a normal pull request; bump `sw.js`).
 4. Until the public key is set, clients can already switch notifications on: the app saves their choice, tells them
    it's almost ready, and connects their device by itself the next time they open the app after the key is added.
+
+
+## Testing that it really works
+Settings → Notifications → **Send a test notification** asks the bot to send a real one through the same path as
+every other notification (needs `bot/supabase_push_test.sql`; staff can always do it). The app then shows what
+happened on each device, for example "iPhone: sent; Windows computer: no longer connected". "Sent" means the
+phone's push service accepted it: if nothing appears, check that notifications for Ballastline are allowed and that
+Focus or Do Not Disturb is off. On iPhone, notifications only work from the home-screen app (iOS 16.4+), not a
+Safari tab. Failed sends on our side are also listed in the run log, and the owners get one ping a day about them.
