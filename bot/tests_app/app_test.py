@@ -244,6 +244,11 @@ async def main():
             else: await pg.click(f'.opt[data-v="{A[k]}"]')
             await pg.wait_for_timeout(120)
         await pg.wait_for_timeout(300); assert "#plan" in pg.url and "Save my plan" in await pg.inner_text("main"), "signed-out visitors should see their plan"
+        def check_mix_summary(stocks, bonds, summary):
+            expected = "Bonds make up" if bonds > stocks else "Stocks make up" if stocks > bonds else "Your plan splits evenly"
+            assert summary.startswith(expected), (stocks, bonds, summary)
+        stocks, bonds = (int(v.split("%")[0]) for v in (await pg.inner_text(".planReveal h2")).split(", "))
+        check_mix_summary(stocks, bonds, await pg.inner_text(".mixSummary"))
         await pg.screenshot(path=os.path.join(HERE, "phone_preview.png"), full_page=True)
         await pg.click("#ok"); await pg.wait_for_timeout(400)
         assert "#signup" in pg.url and "is saved on this device" in await pg.inner_text("main")
