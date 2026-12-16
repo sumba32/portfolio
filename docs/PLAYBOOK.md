@@ -37,6 +37,15 @@ You ask, the AI builds, a robot checks, it goes live. You don't click anything.
 
 **The only time you act:** your phone pings that a change *needs you* (for example: paste something into Supabase).
 
+**Risky changes wait for you (Owner check).** Anything that touches money, trades, fees, emails, notifications,
+sign-in, the database or legal pages doesn't go live by itself. Your phone pings, the pull request shows a red
+**Owner check**, and the description says what it does. To let it go live:
+1. Open the pull request and read the description (the "What changed" and "Risky?" parts).
+2. On the right, click **Labels** → tick **owner-approved**.
+3. That's it: the check turns green and it goes live a few minutes later.
+
+Not sure? Ask your Claude "explain PR #__ in plain words" before you add the label. The AIs never add it themselves.
+
 **Didn't like what went live?** Tell your Claude "undo the last change."
 
 ## Weekly routine
