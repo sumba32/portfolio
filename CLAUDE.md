@@ -209,6 +209,18 @@ The workflow, every time:
 - Supabase free plan: built-in email allows 2/hour; that's why custom Gmail SMTP is set up.
 - **Changing the logo:** replace `bot/portfolio_bot/icon.png`, then raise `ICON_V` in `index.html` and the `?v=` on the icon links (`index.html` head, `app.webmanifest`). Android updates the home-screen icon by itself within a day or two; iPhones never do, so the app shows iPhone users installed with an older icon a "re-add the app" card. Everything inside the app updates on its own.
 - Yahoo prices can fail from cloud servers; the bot retries, then uses Alpaca if those secrets exist, else waits a run.
+- **The app refreshes itself** (`refreshLive` in `index.html`): while visible it re-reads the client's own portfolio and
+  alerts every 5 minutes (every minute while the account is being set up) and when the app comes back to the front, and
+  redraws Home or Activity only if something changed and nobody is typing. It's an `async function`, so it isn't reachable
+  from a test's `page.evaluate`; the app test moves `Date.now` forward and fires `visibilitychange` instead.
+- **Accessibility checks live in the app test** (`A11Y_JS`, #168): client screens and every Admin tab, light and dark.
+  Text contrast 4.5:1 (3:1 large), labels, button names, tap targets (24px; main client buttons 44px; Admin buttons are
+  compact by design) and sideways scrolling. A design change that fails them goes red like any other test.
+- **Values typed by a client and shown again** (inputs saved in `ME`, even numbers) must go through `esc(...)` before
+  `innerHTML`; CodeQL flags it (`js/xss-through-dom`), and CodeQL isn't a required check, so a pull request can merge with it.
+- **Client data added in Dec 2026** (all in `client_data`, nothing new in the database): `ME.match` (free money at work,
+  #174), `ME.pause` ("Decide tomorrow" in the stay-the-course pause, #175), `ME.reviews` / `ME.reviewFrom` /
+  `ME.checkupHint` (plan check-ups with what changed, #166; shown in Admin → Clients), `ME.settings.saveMore` (#160).
 
 ## What's next (ideas, not commitments)
 - Phone notifications (web push, #53) are built end to end: app side (Settings → Notifications, `#install`, `sw.js`),
