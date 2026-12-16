@@ -106,6 +106,17 @@ async def main():
                         return [...nodes].every(el => el.scrollWidth <= el.clientWidth + 1 &&
                             el.getBoundingClientRect().right <= innerWidth + 1);
                     }""", selector), (selector, width)
+                    if selector == ".intro":
+                        assert await pg.evaluate("""() => {
+                            const items = [...document.querySelectorAll('.whyUs .benefit')];
+                            const cols = getComputedStyle(document.querySelector('.benefits')).gridTemplateColumns.split(' ');
+                            return items.length === 4 && cols.length === (innerWidth > 720 ? 2 : 1)
+                                && items.every(el => el.scrollWidth <= el.clientWidth+1 &&
+                                    el.getBoundingClientRect().right <= innerWidth+1);
+                        }"""), ("welcome features", width)
+                        if width in (390,1440):
+                            await pg.locator(".whyUs").screenshot(path=os.path.join(HERE, f"welcome_{width}_{before}.png"))
+                            await pg.evaluate("scrollTo(0,0)")
             await pg.set_viewport_size({"width": 390, "height": 844})
             print("Appearance OK", selector, "both themes across seven widths")
 

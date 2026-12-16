@@ -5,7 +5,7 @@ name: Owner check
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -46,3 +46,40 @@ jobs:
           fi
           echo "::error::Needs an owner's OK. Read the description, then add the label 'owner-approved'."
           exit 1
+
+  # When a change is held, tell both owners once: a loud phone ping (ntfy) and a GitHub comment that mentions them,
+  # so the GitHub app notifies each of them too. Never pings again for the same pull request.
+  tell-owners:
+    needs: owner-check
+    if: failure() && github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Ask the owners to approve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NTFY: ${{ secrets.PORTFOLIO_NTFY_TOPIC }}
+          REPO: ${{ github.repository }}
+          NUM: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+          OWNERS: "@sumba32 @ethangbell1"
+        run: |
+          MARK="<!-- owner-approval-ping -->"
+          if gh api "repos/$REPO/issues/$NUM/comments" --paginate --jq '.[].body' | grep -qF "$MARK"; then
+            echo "Owners were already asked about this pull request: no second ping."; exit 0
+          fi
+          body="$MARK
+          $OWNERS this change needs an owner's OK before it can go live: it touches money, trades, emails, the database, sign-in, legal pages or how the app is published.
+
+          1. Read the description above (what changed, and anything you need to do).
+          2. If it looks right: **Labels** on the right side, then \`owner-approved\`. It goes live by itself once the checks are green.
+
+          If you're not sure, ask in a comment and leave the label off."
+          gh api "repos/$REPO/issues/$NUM/comments" -f body="$body" >/dev/null && echo "Comment posted for both owners."
+          [ -z "$NTFY" ] && { echo "No PORTFOLIO_NTFY_TOPIC secret: no phone ping."; exit 0; }
+          code=$(curl -s -m 10 -o /dev/null -w "%{http_code}" -H "Title: Approve PR #$NUM?" -H "Priority: high" -H "Tags: rotating_light" \
+            -H "Click: https://github.com/$REPO/pull/$NUM" -d "Waiting for owner-approved: $TITLE" "https://ntfy.sh/$NTFY" || true)
+          echo "Phone ping sent: HTTP $code (200 = delivered to the alert service)"
