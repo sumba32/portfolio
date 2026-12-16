@@ -3469,7 +3469,7 @@ function payData() { const S = ME.settings = ME.settings || {}; S.payday = S.pay
 function paySums(pd, onISO) {
   const t = taxDue(onISO), log = pd.log || [];
   return {t, tax: (pd.paid || {})[t.due] ? 0 : log.filter(e => e.d >= t.from && e.d <= t.to).reduce((s, e) => s + (+e.tax || 0), 0),
-    cush: (+pd.cushStart || 0) + log.reduce((s, e) => s + (+e.cush || 0), 0), inv: log.reduce((s, e) => s + (+e.inv || 0), 0), n: log.length};
+    cush: (+pd.cushStart || 0) + log.reduce((s, e) => s + (+e.cush || 0) - (+e.out || 0), 0), inv: log.reduce((s, e) => s + (+e.inv || 0), 0), n: log.length};
 }
 /* Tax share estimate (#230 step 1, Dec 16, 2026): instead of a flat 30%, a rough share of each payment for taxes from
    filing status, state, this year's profit from the work and any pay from a regular job. Rules of thumb, not tax advice.
@@ -3586,6 +3586,20 @@ function safeBox(pd, s, ca) {
       <button class="btn alt" type="button" id="sfsave">Save</button>
     </details>`;
 }
+/* Steady paycheck from the cushion (#230 step 3, Dec 16, 2026). The client lists monthly essentials (rent, utilities,
+   gas and car, phone, food). The cushion goal starts at 2 months of them (the issue asks for 1 to 2; editable). A month is
+   "lean" when what they've kept to spend this month (with this payment) is below the essentials pace by today
+   (essentials x day of month / days in month). Then the page says how much to take from the cushion (up to what's in
+   it) and sets investing to 0% for that payment; the saved investing default doesn't change. Taking money out is
+   recorded on the split (out), so the cushion balance stays right. */
+const ESSENTIALS = [["rent", "Rent or mortgage"], ["util", "Utilities"], ["fuel", "Gas and car"], ["phone", "Phone and internet"], ["food", "Food"]];
+function essentialsTotal(e) { return ESSENTIALS.reduce((a, [k]) => a + Math.max(0, Math.min(+((e || {})[k]) || 0, 1e6)), 0); }
+function leanCheck(pd, onISO, spendNow) {
+  const ess = essentialsTotal(pd.ess); if (!(ess > 0)) return null;
+  const on = onISO || today(), ym = on.slice(0, 7), days = new Date(+on.slice(0, 4), +on.slice(5, 7), 0).getDate();
+  const pace = ess * +on.slice(8, 10) / days, mtd = (pd.log || []).filter(e => String(e.d).slice(0, 7) === ym).reduce((a, e) => a + (+e.spend || 0), 0) + (+spendNow || 0);
+  return {ess, pace, mtd, short: Math.max(0, pace - mtd)};
+}
 function payDefaults(pd, withheld, q = ME.quiz || {}) {
   const s = paySums(pd), full = +pd.cushGoal > 0 && s.cush >= +pd.cushGoal, p = pd.pct || {};
   const n = (x, dflt) => { const v = Number(x ?? dflt); return Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v * 100) / 100)) : dflt; };   // saved values are only ever numbers on screen
@@ -3635,19 +3649,38 @@ function payday() {
       <p style="margin:0">Saved so far: <b class="mono" style="font-size:20px">${usd(s.cush, 2)}</b>${+pd.cushGoal ? ` of your ${usd(+pd.cushGoal)} goal` : ""}</p>
       <div class="grid2"><div><label class="f" for="pdg">Cushion goal</label><input id="pdg" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(pd.cushGoal) || ""}" placeholder="For example 12000"></div>
         <div><label class="f" for="pds">Already saved before</label><input id="pds" type="number" inputmode="decimal" min="0" max="10000000" step="1" value="${Number(pd.cushStart) || ""}" placeholder="0"></div></div>
-      <p class="dim" style="font-size:14px">A common goal is 3 to 6 months of your costs, nearer 6 when pay is uneven. Keep it in a savings account, not invested, so it's there in a slow month. Once it's full, the cushion share drops to 0%.</p>
-      <button class="btn alt" id="pdgs" type="button">Save cushion goal</button></div>
-    ${s.n ? `<div class="card"><h2 class="ico ico-own">Your splits</h2><p class="dim" style="font-size:14px;margin-top:0">Invested through Payday Split so far: <b class="mono">${usd(s.inv, 2)}</b></p>${pd.log.slice(0, 12).map(e => `<div class="pdrow"><span>${esc(niceDate(e.d))}</span><b class="mono">${usd(+e.amt, 2)}</b><small class="dim">taxes ${usd(+e.tax)} · cushion ${usd(+e.cush)} · invest ${usd(+e.inv)}${e.added ? " (added)" : ""} · spend ${usd(+e.spend)}</small></div>`).join("")}</div>` : ""}`;
+      <p class="dim" style="font-size:14px">Start with 1 to 2 months of your essentials so a slow month is covered. For emergencies, a common goal is 3 to 6 months of your costs, nearer 6 when pay is uneven. Keep it in a savings account, not invested, so it's there in a slow month. Once it's full, the cushion share drops to 0%.${essentialsTotal(pd.ess) > 0 ? ` Two months of your essentials is <b>${esc(usd(2 * essentialsTotal(pd.ess)))}</b>.` : ""}</p>
+      <button class="btn alt" id="pdgs" type="button">Save cushion goal</button>
+      <details class="pdest" id="pdess"><summary>${essentialsTotal(pd.ess) > 0 ? `Steady paycheck: ${esc(usd(essentialsTotal(pd.ess)))} a month for essentials. Change it` : "Set your monthly essentials for a steady paycheck"}</summary>
+        <p class="dim" style="font-size:14px;margin:8px 0 4px">The must-pays each month. In a slow month we'll show how much to take from your cushion so they stay covered, like a steady paycheck.</p>
+        <div class="grid2">${ESSENTIALS.map(([k, label]) => `<div><label class="f" for="pde-${k}">${label}</label><input id="pde-${k}" type="number" inputmode="decimal" min="0" max="1000000" step="10" value="${Number((pd.ess || {})[k]) || ""}" placeholder="0"></div>`).join("")}</div>
+        <p id="pdesst" style="margin:10px 0 0">Total: <b>${esc(usd(essentialsTotal(pd.ess)))}</b> a month</p>
+        <button class="btn alt" id="pdesss" type="button">Save essentials</button></details></div>
+    ${s.n ? `<div class="card"><h2 class="ico ico-own">Your splits</h2><p class="dim" style="font-size:14px;margin-top:0">Invested through Payday Split so far: <b class="mono">${usd(s.inv, 2)}</b></p>${pd.log.slice(0, 12).map(e => `<div class="pdrow"><span>${esc(niceDate(e.d))}</span><b class="mono">${usd(+e.amt, 2)}</b><small class="dim">taxes ${usd(+e.tax)} · cushion ${usd(+e.cush)} · invest ${usd(+e.inv)}${e.added ? " (added)" : ""} · spend ${usd(+e.spend)}${+e.out ? ` · took ${usd(+e.out)} from the cushion` : ""}</small></div>`).join("")}</div>` : ""}`;
   const num = id => Math.max(0, +$(id).value || 0), withheld = () => document.querySelector('[name="pdw"]:checked').value === "yes";
+  let invTouched = false, leanSet = false, leanUse = 0;
   const calc = () => {
+    const took = !!($("#pdtake") && $("#pdtake").checked);   // redrawing the message mustn't untick "take from my cushion"
     const amt = Math.min(num("#pda"), 1e6), t = num("#pdt"), c = num("#pdc"), i = num("#pdi"), over = t + c + i > 100;
     const cents = x => Math.round(amt * x) / 100, tax = cents(t), cush = cents(c), inv = cents(i), spend = Math.round((amt - tax - cush - inv) * 100) / 100;
     $("#pdsp").textContent = over || !amt ? "—" : usd(spend, 2);
     $("#pdout").innerHTML = !amt ? "" : over ? `<p class="msg warn">That adds up to ${t + c + i}%. Keep taxes, cushion and investing at 100% or less.</p>`
       : `<div class="pdbar" role="img" aria-label="Taxes ${t}%, cushion ${c}%, invest ${i}%, spend ${Math.max(0, 100 - t - c - i)}%">${[["tax", t], ["cush", c], ["inv", i], ["spend", 100 - t - c - i]].map(([k, w]) => w > 0 ? `<i class="pd-${k}" style="width:${w}%"></i>` : "").join("")}</div>
         <p style="margin:8px 0 0">Taxes <b class="mono">${usd(tax, 2)}</b> · Cushion <b class="mono">${usd(cush, 2)}</b> · Invest <b class="mono">${usd(inv, 2)}</b> · Spend <b class="mono">${usd(spend, 2)}</b></p>`;
+    // a lean month: below the essentials pace by today (taxes already taken out = a paycheck, not a slow month)
+    // lean or not is judged at the usual investing share, so turning investing off can't flip it back and forth
+    const iBase = leanSet && !invTouched ? d0.inv : i, spendBase = Math.round((amt - tax - cush - cents(iBase)) * 100) / 100;
+    const base = amt && !over && !withheld() ? leanCheck(pd, today(), spendBase) : null, isLean = !!(base && base.short >= 1);
+    if (isLean && i > 0 && !invTouched && !leanSet) { leanSet = true; $("#pdi").value = 0; return calc(); }
+    if (!isLean && leanSet && !invTouched) { leanSet = false; $("#pdi").value = d0.inv; return calc(); }
+    const now = isLean ? leanCheck(pd, today(), spend) : null;
+    leanUse = now ? Math.floor(Math.min(now.short, Math.max(0, s.cush)) * 100) / 100 : 0;
+    if (now) $("#pdout").insertAdjacentHTML("beforeend", `<div class="msg warn pdlean" id="pdlean"><b>Lean month so far.</b> Your essentials need about ${esc(usd(now.pace))} by today, and this month you've kept ${esc(usd(now.mtd))} to spend, with this payment.
+      ${leanUse >= 1 ? `You can take up to <b>${esc(usd(leanUse))}</b> from your cushion.` : now.short < 1 ? "Skipping investing this time covers it." : "Your cushion is empty for now, so go easy where you can."}${leanSet && !invTouched ? " Investing is set to 0% for this payment; you can change it." : ""}
+      ${leanUse >= 1 ? `<label class="check" style="margin-top:8px"><input type="checkbox" id="pdtake"${took ? " checked" : ""}> Take ${esc(usd(leanUse))} from my cushion</label>` : ""}</div>`);
     return {amt, t, c, i, over, tax, cush, inv, spend};
   };
+  $("#pdi").addEventListener("input", () => { invTouched = true; });
   ["#pda", "#pdt", "#pdc", "#pdi"].forEach(id => $(id).oninput = calc);
   document.querySelectorAll('[name="pdw"]').forEach(r => r.onchange = () => { $("#pdt").value = payDefaults(pd, withheld()).tax; $("#pdest").hidden = withheld(); calc(); });
   const est = () => {
@@ -3679,12 +3712,22 @@ function payday() {
     const add = !!($("#pdadd") && $("#pdadd").checked && r.inv >= 1);
     if (add) { const {error} = await DB.from("commands").insert({portfolio_id: LIVE.id, action: "add_cash", value: r.inv.toFixed(2)});
       if (error) { toast(/too many/i.test(error.message) ? error.message : problem(error, "We couldn't add the practice money. Your split is still saved.")); } }
-    const entry = {d: today(), amt: r.amt, w: withheld(), tax: r.tax, cush: r.cush, inv: r.inv, spend: r.spend, added: add};
+    const out = $("#pdtake") && $("#pdtake").checked ? leanUse : 0;
+    const entry = Object.assign({d: today(), amt: r.amt, w: withheld(), tax: r.tax, cush: r.cush, inv: r.inv, spend: r.spend, added: add}, out ? {out} : {}, leanSet ? {lean: true} : {});
     pd.log.unshift(entry); pd.log = pd.log.slice(0, 120);
-    pd.pct = {tax: withheld() ? (pd.pct || {}).tax ?? 30 : r.t, cush: r.c, inv: r.i};
-    logChange(`Payday Split: ${usd(r.amt, 2)} paid → taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${add ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}`);
+    pd.pct = {tax: withheld() ? (pd.pct || {}).tax ?? 30 : r.t, cush: r.c, inv: leanSet && !invTouched ? d0.inv : r.i};   // a lean month's 0% isn't the new default
+    logChange(`Payday Split: ${usd(r.amt, 2)} paid → taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${add ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}${out ? `, took ${usd(out, 2)} from the cushion` : ""}`);
     toast(add ? `Saved. ${usd(r.inv, 2)} goes into your practice account at the bot's next check.` : "Saved.");
     payday();
+  };
+  const essSum = () => ESSENTIALS.reduce((a, [k]) => a + Math.min(num("#pde-" + k), 1e6), 0);
+  ESSENTIALS.forEach(([k]) => $("#pde-" + k).addEventListener("input", () => { $("#pdesst").innerHTML = `Total: <b>${esc(usd(essSum()))}</b> a month`; }));
+  $("#pdesss").onclick = () => {
+    pd.ess = Object.fromEntries(ESSENTIALS.map(([k]) => [k, Math.min(num("#pde-" + k), 1e6)]));
+    const tot = essentialsTotal(pd.ess), setGoal = tot > 0 && !(+pd.cushGoal > 0);
+    if (setGoal) pd.cushGoal = Math.round(2 * tot);
+    logChange(`Payday Split: monthly essentials ${usd(tot)}${setGoal ? `, cushion goal ${usd(pd.cushGoal)} (2 months)` : ""}`);
+    toast(setGoal ? `Saved. Your cushion goal is now 2 months of essentials: ${usd(pd.cushGoal)}.` : "Saved."); payday();
   };
   $("#sfsave").onclick = () => {
     const val = id => $(id) ? Math.min(num(id), 1e7) : 0, ty = +s.t.from.slice(0, 4), fed = val("#sff"), caT = val("#sfc");

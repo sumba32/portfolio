@@ -422,6 +422,12 @@ async def main():
           eq(safeHarbor({fed: 5000, fedWh: 6000}, 1).total, 0, "withholding covers it");
           eq(safeHarbor({ca: 2000, caHigh: true, caWh: 200}, 1).ca, 800, "California 110% and 40%");
           [["2026-04-15", 0], ["2026-06-15", 1], ["2026-09-15", 2], ["2027-01-19", 3]].forEach(([due, i]) => eq(taxPeriod({due}), i, `period ${due}`));
+          // steady paycheck (#230 step 3): essentials pace by today, and money taken out of the cushion
+          eq(essentialsTotal({rent: 1500, util: 200, fuel: 300, phone: 100, food: 900}), 3000, "essentials");
+          const L = leanCheck({ess: {rent: 3100}, log: [{d: "2026-12-03", spend: 500}, {d: "2026-11-30", spend: 9999}]}, "2026-12-15", 400);
+          eq(L.pace, 1500, "pace"); eq(L.mtd, 900, "month so far"); eq(L.short, 600, "short");
+          if (leanCheck({}, "2026-12-15", 0) !== null) bad.push("no essentials, no check");
+          eq(paySums({cushStart: 100, log: [{d: "2026-12-01", cush: 50, out: 30}]}, "2026-12-15").cush, 120, "cushion after taking some out");
           return bad; }""")
         assert bad == [], bad
         await pg.fill("#pda", "1200"); await pg.fill("#pdc", "10"); await pg.wait_for_timeout(100)
@@ -463,6 +469,20 @@ async def main():
         t = await pg.inner_text("#pdtax")
         assert "No-penalty target" in t and "$1,500" in t and "Short $1,140" in t and "California" not in t.split("No-penalty target")[1].split("Change last year")[0], t
         assert await pg.evaluate("window.__mockDB().client_data.some(r => (((r.data.settings || {}).payday || {}).safe || {}).fed === 8000)"), "the target should be saved"
+        # steady paycheck (#230 step 3): $91,000 a month of essentials makes any day of the month lean. A $1,000 payment then
+        # skips investing, offers the $120 in the cushion, records taking it, and keeps the 15% investing default
+        await pg.click("#pdess > summary"); await pg.fill("#pde-rent", "90000"); await pg.fill("#pde-food", "1000")
+        assert "$91,000" in await pg.inner_text("#pdesst")
+        await pg.click("#pdesss"); await pg.wait_for_timeout(600)
+        assert "Steady paycheck: $91,000 a month" in await pg.inner_text("#pdess > summary")
+        assert "$182,000" in await pg.inner_text("main"), "two months of essentials should be shown"
+        await pg.fill("#pda", "1000"); await pg.wait_for_timeout(150)
+        assert await pg.input_value("#pdi") == "0", "a lean month should skip investing for this payment"
+        t = await pg.inner_text("#pdlean")
+        assert "Lean month so far" in t and "Take $120 from my cushion" in t and "Investing is set to 0%" in t, t
+        await pg.check("#pdtake"); await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(900)
+        assert await pg.evaluate("window.__mockDB().client_data.some(r => { const p = (r.data.settings || {}).payday || {}; return p.log && p.log[0].out === 120 && p.log[0].lean === true && p.pct.inv === 15; })"), "taking from the cushion should be saved, and the investing default kept"
+        assert "Saved so far: $100.00" in await pg.inner_text("main"), "the cushion should show $120 + $100 - $120"
         await pg.screenshot(path=os.path.join(HERE, "phone_payday.png"), full_page=True)
         await pg.click("#pdpaid"); await pg.wait_for_timeout(500)
         assert "$0.00" in await pg.inner_text("#pdtax"), "marking it paid should clear the amount for that date"
