@@ -1120,6 +1120,19 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
     color:var(--accent);background:var(--lens);
     box-shadow:inset 0 1px 2px var(--glint),inset 0 -1px 2px #004e3926,0 1px 3px #072b2014
   }
+  /* Keep page height and the home indicator inset stable during scroll. */
+  body nav.tabs#tabs.compact{
+    padding-block:0 env(safe-area-inset-bottom)
+  }
+  body nav.tabs#tabs.compact a{min-height:44px;padding-block:2px;gap:1px}
+  @media(prefers-reduced-motion:no-preference){
+    body nav.tabs#tabs:not(.handling){
+      transition:padding-block .2s cubic-bezier(.22,.88,.3,1)
+    }
+    body nav.tabs#tabs:not(.handling) a{
+      transition:min-height .2s ease-out,padding-block .2s ease-out,gap .2s ease-out,transform .18s var(--spring)
+    }
+  }
   body nav.tabs#tabs.sliding a{background:transparent;box-shadow:none;color:var(--ink);transform:none;transition:none}
   body nav.tabs#tabs.sliding a.preview{color:var(--accent)}
   body nav.tabs#tabs.sliding .tabink{visibility:hidden}
@@ -4315,10 +4328,28 @@ function fxGo() {
 function enableTabSlide(nav) {
   const mobile = matchMedia("(max-width:999px)");
   let drag, suppressUntil = 0;
+  let previousY = Math.max(0, scrollY), restoreTimer;
+  function expand() {
+    clearTimeout(restoreTimer);
+    nav.classList.remove("compact");
+  }
+  window.addEventListener("scroll", () => {
+    const y = Math.max(0, scrollY), delta = y - previousY;
+    previousY = y;
+    if (!mobile.matches || nav.hidden || drag || y < 8 || delta < 0 ||
+        nav.querySelector(":focus-visible")) return expand();
+    if (delta > 0) {
+      nav.classList.add("compact");
+      clearTimeout(restoreTimer);
+      restoreTimer = setTimeout(expand, 400);
+    }
+  }, {passive:true});
+  nav.addEventListener("focusin", expand);
+  for (const type of ["hashchange","resize","blur"]) window.addEventListener(type, expand);
   function reset() {
     if (!drag) return;
     drag.preview?.classList.remove("preview");
-    nav.classList.remove("sliding");
+    nav.classList.remove("sliding","handling");
     drag = null;
   }
   nav.addEventListener("dragstart", e => { if (mobile.matches) e.preventDefault(); });
@@ -4328,6 +4359,8 @@ function enableTabSlide(nav) {
     suppressUntil = 0;
     const links = [...nav.querySelectorAll("a")];
     if (!links.length) return;
+    nav.classList.add("handling");
+    expand();
     const rect = links[0].getBoundingClientRect();
     drag = {id:e.pointerId, x:e.clientX, y:e.clientY, links,
       left:links[0].offsetLeft, width:links[0].offsetWidth, top:rect.top, height:links[0].offsetHeight};

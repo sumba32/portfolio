@@ -241,6 +241,19 @@ async def main():
                 }"""), ("glass dock", theme, width)
         await pg.evaluate("v => {if(v) document.documentElement.dataset.theme=v; else delete document.documentElement.dataset.theme}", original_theme)
         await pg.set_viewport_size(original_size)
+        # The dock compacts without changing the scrollable document height.
+        await pg.evaluate("window.scrollTo(0,0)")
+        bar = pg.locator("#tabs")
+        full = (await bar.bounding_box())["height"]
+        await pg.evaluate("window.scrollTo(0,120)")
+        await pg.wait_for_selector("#tabs.compact", timeout=2500)
+        await pg.wait_for_function("h => document.querySelector('#tabs').offsetHeight <= h-9", arg=full, timeout=2000)
+        await pg.wait_for_function("h => document.querySelector('#tabs').offsetHeight >= h", arg=full, timeout=2000)
+        await pg.evaluate("window.scrollTo(0,220)")
+        await pg.wait_for_selector("#tabs.compact", timeout=2500)
+        await pg.evaluate("window.scrollTo(0,100)")
+        await pg.wait_for_selector("#tabs.compact", state="detached", timeout=350)
+        await pg.evaluate("window.scrollTo(0,0)")
         # Use real Chromium touch dispatch so pointer capture and synthetic clicks are exercised.
         touch = await pg.context.new_cdp_session(pg)
         async def swipe_tab(kind, tab=None):
@@ -250,7 +263,10 @@ async def main():
                 points = [{"x":rect["x"]+rect["width"]/2, "y":rect["y"]+rect["height"]/2}]
             await touch.send("Input.dispatchTouchEvent", {"type":kind,"touchPoints":points})
         for finish in ("touchCancel","touchEnd"):
+            await pg.evaluate("window.scrollTo(0,120)")
+            await pg.wait_for_selector("#tabs.compact", timeout=2500)
             await swipe_tab("touchStart","home")
+            await pg.evaluate("window.scrollTo(0,0)")
             await swipe_tab("touchMove","learn")
             await pg.wait_for_selector('#tabs.sliding a.preview[href="#learn"]', timeout=3000)
             await swipe_tab("touchMove","profile")
