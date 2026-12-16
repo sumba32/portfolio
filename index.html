@@ -1069,6 +1069,21 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 .ring b{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
 .ring:not(.sm) span{font-size:11.5px;line-height:1.25;max-width:86px;margin-top:3px}
 @media(prefers-reduced-motion:reduce){.wiGoal i{transition:none}}
+/* account pages (Settings, Documents, Billing): icon badges, signed agreements as rows with a check, price in the headline font */
+.ico-shield{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203l8%203v6c0%205-3.5%208-8%209-4.5-1-8-4-8-9V6z%27%2F%3E%3Cpath%20d%3D%27M8.5%2012l2.5%202.5%204.5-5%27%2F%3E%3C%2Fsvg%3E")}
+.ico-lock{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%274%27%20y%3D%2711%27%20width%3D%2716%27%20height%3D%2710%27%20rx%3D%273%27%2F%3E%3Cpath%20d%3D%27M8%2011V8a4%204%200%200%201%208%200v3%27%2F%3E%3C%2Fsvg%3E")}
+.ico-doc{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%203h9l4%204v14H6z%27%2F%3E%3Cpath%20d%3D%27M14%203v5h5M9%2013h7M9%2017h5%27%2F%3E%3C%2Fsvg%3E")}
+.ico-inv{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%203h12v18l-3-2-3%202-3-2-3%202z%27%2F%3E%3Cpath%20d%3D%27M14.5%208.5c-.5-.8-1.5-1-2.5-1-1.4%200-2.5.7-2.5%201.8%200%202.4%205%201.2%205%203.6%200%201.1-1.1%201.8-2.5%201.8-1%200-2-.3-2.5-1.1M12%206v1.5M12%2014.7v1.5%27%2F%3E%3C%2Fsvg%3E")}
+.ico-sign{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%2020h16%27%2F%3E%3Cpath%20d%3D%27M6%2016l9-9%203%203-9%209H6z%27%2F%3E%3C%2Fsvg%3E")}
+.ico-tag{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%2012V4h8l10%2010-8%208z%27%2F%3E%3Ccircle%20cx%3D%277.5%27%20cy%3D%277.5%27%20r%3D%271.5%27%2F%3E%3C%2Fsvg%3E")}
+.docList>a{display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;row-gap:2px;align-items:center;padding:12px 6px}
+.docList>a>i{grid-row:1/3;width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--up) 16%,var(--panel));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--up) 45%,transparent);position:relative}
+.docList>a>i::after{content:"";position:absolute;left:10px;top:7px;width:6px;height:11px;border:solid var(--up);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.docList>a.unsigned>i{background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--line2)}.docList>a.unsigned>i::after{display:none}
+.docList>a>b{font-weight:650;font-size:15px;color:var(--ink)}
+.docList>a>span{font-size:13px;margin:0!important;text-align:left}
+.nw{white-space:nowrap}
+.feeBig{font:800 30px/1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -1485,8 +1500,8 @@ function welcome() {
     <section class="invitation"><h2>What could your mix look like?</h2><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Get started</a></section>`;
 }
 function feeText(f) {
-  return f.model === "flat" ? `<p><b class="mono" style="font-size:22px">${usd(f.flat_monthly)}</b> a month, flat, whatever your balance.</p>`
-    : `<p><b class="mono" style="font-size:22px">${esc(f.annual_pct)}%</b> a year of your balance${f.cap_annual ? `, never more than <b>${usd(f.cap_annual)}</b> a year` : ""}. On $50,000 that's ${usd(Math.min(50000 * f.annual_pct / 100, f.cap_annual || 1e9))} a year.</p>
+  return f.model === "flat" ? `<p><b class="feeBig">${usd(f.flat_monthly)}</b> a month, flat, whatever your balance.</p>`
+    : `<p><b class="feeBig">${esc(f.annual_pct)}%</b> a year of your balance${f.cap_annual ? `, never more than <b>${usd(f.cap_annual)}</b> a year` : ""}. On $50,000 that's ${usd(Math.min(50000 * f.annual_pct / 100, f.cap_annual || 1e9))} a year.</p>
        <p class="dim" style="font-size:14px">Charged ${esc(f.schedule)} ${f.timing === "arrears" ? "after each quarter ends" : "at the start of each quarter"}, with an itemized invoice every time. No trading fees, no fees to withdraw.</p>`;
 }
 /* ======================================================= sign in with Google (and Apple / Microsoft later)
@@ -2194,23 +2209,23 @@ function documents() {
   const d = P(), own = !!(LIVE && LIVE.own), months = own ? [] : (d && d.months || []), years = own ? [] : (d && d.tax && d.tax.years || []), A = ME.agreed || {};
   const mname = m => new Date(m + "-15T12:00").toLocaleDateString([], {month: "long", year: "numeric"});
   $("#view").innerHTML = `<h1>Documents</h1>
-    <div class="card"><h2>Monthly statements</h2><div class="list">${months.length ? months.map(m => `<a href="view/statements/${encodeURIComponent(d.name)}-${m}.html" target="_blank" rel="noopener">${esc(mname(m))}<span class="dim">Open</span></a>`).join("") : `<p class="dim">${own && d && (d.months || []).length ? "Statements for " + d.months.map(m => esc(mname(m))).join(", ") + " are being prepared. When accounts are real, each one arrives here and by email." : "Your first statement appears after your first month."}</p>`}</div>
+    <div class="card"><h2 class="ico ico-doc">Monthly statements</h2><div class="list">${months.length ? months.map(m => `<a href="view/statements/${encodeURIComponent(d.name)}-${m}.html" target="_blank" rel="noopener">${esc(mname(m))}<span class="dim">Open</span></a>`).join("") : `<p class="dim">${own && d && (d.months || []).length ? "Statements for " + d.months.map(m => esc(mname(m))).join(", ") + " are being prepared. When accounts are real, each one arrives here and by email." : "Your first statement appears after your first month."}</p>`}</div>
       <p class="note">The brokerage also sends official statements. Those are the legal record.</p></div>
-    <div class="card"><h2>Tax reports</h2><div class="list">${years.map(y => `<a href="view/tax/${encodeURIComponent(d.name)}-${y}.csv">${esc(y)} gains, losses and dividends<span class="dim">CSV</span></a>`).join("") || `<p class="dim">No tax reports are available. Check back after your first report is generated.</p>`}</div>
+    <div class="card"><h2 class="ico ico-tax">Tax reports</h2><div class="list">${years.map(y => `<a href="view/tax/${encodeURIComponent(d.name)}-${y}.csv">${esc(y)} gains, losses and dividends<span class="dim">CSV</span></a>`).join("") || `<p class="dim">No tax reports are available. Check back after your first report is generated.</p>`}</div>
       <p class="note">For your tax preparer. Your official 1099 comes from the brokerage each February.</p></div>
-    <div class="card"><h2>Agreements</h2><div class="list">${DOCS.map(([k, t, , f]) => `<a href="legal/${f}.html" target="_blank" rel="noopener">${esc(t)}<span class="dim">${A[k] ? "agreed " + esc(niceDate(A[k])) + (A.docs && A.docs[k] && A.docs[k].v ? ", version " + esc(A.docs[k].v) : "") : "not yet"}</span></a>`).join("")}</div>
+    <div class="card"><h2 class="ico ico-sign">Agreements</h2><div class="list docList">${DOCS.map(([k, t, , f]) => `<a href="legal/${f}.html" target="_blank" rel="noopener" class="${A[k] ? "signed" : "unsigned"}"><i aria-hidden="true"></i><b>${esc(t)}</b><span class="dim">${A[k] ? "Agreed " + esc(niceDate(A[k])) + (A.docs && A.docs[k] && A.docs[k].v ? ` · <span class="nw">version ${esc(A.docs[k].v)}</span>` : "") : "Not signed yet"}</span></a>`).join("")}</div>
       <p class="note">Drafts for the test version. The final documents are written with a securities lawyer before any real money.</p></div>
-    <div class="card"><h2>Invoices</h2><p class="dim" style="font-size:14px">In <a href="#billing">Billing</a>.</p></div>`;
+    <div class="card"><h2 class="ico ico-inv">Invoices</h2><p class="dim" style="font-size:14px">In <a href="#billing">Billing</a>.</p></div>`;
 }
 function billing() {
   const f = CFG.fees, B = P() && P().billing, inv = B ? B.invoices : [], est = B && B.estimate, S = ME.settings || {};
   $("#view").innerHTML = `<h1>Billing</h1>
-    <div class="card"><h2>Your price</h2>${feeText(f)}</div>
-    ${est ? `<div class="card"><h2>This quarter so far</h2><div class="amt" style="font-size:34px">${usd(est.fee, 2)}</div><p class="dim" style="font-size:14px">${esc(est.formula)}. Full-quarter estimate: ${usd(est.full_quarter_estimate, 2)}.</p></div>` : ""}
-    <div class="card"><h2>Invoices</h2>${inv.length ? `<table><thead><tr><th>Quarter</th><th>Period</th><th class="r">Fee</th><th><span class="sr">Download</span></th></tr></thead><tbody>${inv.map(i => `<tr><td class="mono">${esc(i.number)}</td><td class="dim">${esc(i.start)} to ${esc(i.end)}</td><td class="r">${usd(i.fee, 2)}</td><td><span class="tag">${esc(i.status)}</span></td></tr><tr><td></td><td colspan="3" class="dim" style="border-top:0;padding-top:0;font-size:13px">${esc(i.formula)}</td></tr>`).join("")}</tbody></table>`
+    <div class="card"><h2 class="ico ico-tag">Your price</h2>${feeText(f)}</div>
+    ${est ? `<div class="card"><h2 class="ico ico-cal">This quarter so far</h2><div class="amt" style="font-size:34px">${usd(est.fee, 2)}</div><p class="dim" style="font-size:14px">${esc(est.formula)}. Full-quarter estimate: ${usd(est.full_quarter_estimate, 2)}.</p></div>` : ""}
+    <div class="card"><h2 class="ico ico-inv">Invoices</h2>${inv.length ? `<table><thead><tr><th>Quarter</th><th>Period</th><th class="r">Fee</th><th><span class="sr">Download</span></th></tr></thead><tbody>${inv.map(i => `<tr><td class="mono">${esc(i.number)}</td><td class="dim">${esc(i.start)} to ${esc(i.end)}</td><td class="r">${usd(i.fee, 2)}</td><td><span class="tag">${esc(i.status)}</span></td></tr><tr><td></td><td colspan="3" class="dim" style="border-top:0;padding-top:0;font-size:13px">${esc(i.formula)}</td></tr>`).join("")}</tbody></table>`
       : `<p class="dim">Your first invoice comes after your first full quarter.</p>`}
       <p class="note">Every invoice shows the formula, your average account value and the dates, so you can check the math.</p></div>
-    <div class="card"><h2>How you pay</h2><div class="opts">
+    <div class="card"><h2 class="ico ico-pay">How you pay</h2><div class="opts">
       <button class="opt" type="button" data-pay="deduct" aria-pressed="${(S.pay || "deduct") === "deduct"}"><span><b>From the account (most common)</b><small>The brokerage pays the fee from your account each quarter, with your written OK and an itemized invoice each time. Nothing to remember.</small></span></button>
       <button class="opt" type="button" data-pay="card" aria-pressed="${S.pay === "card"}"><span><b>Card or bank (ACH)</b><small>Charged separately each quarter or month, so your invested balance stays untouched.</small></span></button></div>
       <p class="note">${CFG.mode === "demo" ? "Demo: no payment is taken." : ""}</p></div>`;
@@ -2257,9 +2272,9 @@ function settings() {
   const trust = P() && P().trust, autoOk = trust && trust.auto_ready;
   const CT = [["suggest", "Suggest only", "The bot shows the trades; you place them yourself."], ["approve", "Ask me first", "Trades wait for your OK each time."], ["auto", "Autopilot", autoOk ? "Trades on its own inside the safety limits; you're told after." : "Unlocks after the bot passes its safety checklist."]];
   $("#view").innerHTML = `<h1>Settings</h1>
-    <div class="card"><h2>Who approves trades?</h2><div class="opts">${CT.map(([k, t, s]) => `<button class="opt" type="button" data-c="${k}" aria-pressed="${S.control === k}" ${k === "auto" && !autoOk ? "disabled" : ""}><span><b>${t}</b><small>${s}</small></span></button>`).join("")}</div>
+    <div class="card"><h2 class="ico ico-shield">Who approves trades?</h2><div class="opts">${CT.map(([k, t, s]) => `<button class="opt" type="button" data-c="${k}" aria-pressed="${S.control === k}" ${k === "auto" && !autoOk ? "disabled" : ""}><span><b>${t}</b><small>${s}</small></span></button>`).join("")}</div>
       <button class="btn ${S.paused ? "go" : "alt"}" id="pz">${S.paused ? "Resume" : "Pause trading"}</button></div>
-    <div class="card"><h2>Taxes</h2>
+    <div class="card"><h2 class="ico ico-tax">Taxes</h2>
       ${((ME.quiz || {}).account || "taxable") !== "taxable" ? `<p class="note">Your account is a retirement account (IRA or Roth), so selling doesn't create a tax bill. You can skip this.</p>` : ""}
       <label class="f" for="cap">Yearly limit on taxable profit</label>
       <p class="dim" style="font-size:14px;margin:2px 0 8px">To keep your mix on track, the bot sometimes sells something that has gone up. That profit is taxed. Set a limit and, once the bot has sold that much profit in a calendar year, it stops selling at a profit until January. New deposits fix the mix in the meantime. Leave it at <b>0</b> for no limit. Either way, the bot sells things that are down first and avoids the higher short-term tax.</p>
@@ -2269,12 +2284,12 @@ function settings() {
       <p class="dim" style="font-size:14px;margin:2px 0 8px">Ticker symbols, separated by commas (for example AAPL, MSFT). Only matters if you move in an account that already holds them: the bot leaves these alone.</p>
       <input id="keep" type="text" autocapitalize="characters" value="${esc((S.keep || []).join(", "))}">
       <button class="btn alt" id="tsave" style="margin-top:12px">Save</button></div>
-    <div class="card" id="notificationPrefs" tabindex="-1"><h2>Notifications</h2>
+    <div class="card" id="notificationPrefs" tabindex="-1"><h2 class="ico ico-bell">Notifications</h2>
       <label class="check"><input type="checkbox" id="ta" ${S.tradeAlerts !== false ? "checked" : ""}> Email me when trades need my OK or are made</label>
       <label class="check"><input type="checkbox" id="we" ${S.weeklyEmail === true ? "checked" : ""}> Also email the weekly summary (it's always here in the app)</label>
       ${DB ? `<h3>Phone notifications</h3><div id="pushbox">${pushHtml()}</div>` : ""}
       <p class="note">Monthly statements are always emailed: they're your account record.</p></div>
-    <div class="card"><h2>Account</h2><div class="list">
+    <div class="card"><h2 class="ico ico-lock">Account</h2><div class="list">
       <a href="#billing">Billing and invoices<span class="dim">${esc(CFG.fees.model === "flat" ? usd(CFG.fees.flat_monthly) + "/mo" : CFG.fees.annual_pct + "%/yr")}</span></a>
       <a href="#quiz/0">Retake the risk questions<span class="dim">›</span></a>
       <button type="button" id="hh">Add a household viewer<span class="dim">view only</span></button>
