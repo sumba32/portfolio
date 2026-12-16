@@ -3151,7 +3151,7 @@ function waitlist() {
       <label class="check"><input type="checkbox" id="wlok"> Email me once when real accounts open. Nothing else, and I can ask to be removed any time.</label>
       <button class="btn go" type="submit" style="margin-top:6px">Join the waitlist</button>
       <p class="note">We only use your email for this. See the <a href="legal/privacy.html">privacy notice</a>.</p></form>`}</div>
-    <div class="card"><h2 class="ico ico-sparkle">Meanwhile</h2><div class="list"><a href="#quiz/0">See your plan<span class="dim">no account needed</span></a><a href="#learn">Learn the basics<span class="dim">short lessons</span></a><a href="view/">The live practice portfolio<span class="dim">›</span></a></div></div>`;
+    <div class="card"><h2 class="ico ico-sparkle">Meanwhile</h2><div class="list"><a href="#crews">Own a business with a crew?<span class="dim">a retirement plan for your team</span></a><a href="#quiz/0">See your plan<span class="dim">no account needed</span></a><a href="#learn">Learn the basics<span class="dim">short lessons</span></a><a href="view/">The live practice portfolio<span class="dim">›</span></a></div></div>`;
   if (!$("#wlf")) return;
   $("#wlf").onsubmit = async e => {
     e.preventDefault();
@@ -3170,20 +3170,69 @@ function waitlist() {
     toast(problem(error,"We couldn’t add you to the waitlist. Check your email address and try again."));
   };
 }
+/* "A retirement plan for your crew" (#191): California shop owners say they're interested. Nothing is offered yet.
+   Facts checked Dec 15, 2026: since Dec 31, 2025 every California employer with 1+ employee must offer a plan
+   (401(k), SEP IRA, SIMPLE IRA, auto-enroll payroll IRA) or register with CalSavers (Gov. Code 100032);
+   fines $250 per eligible employee 90 days after a notice, $500 more at 180 days. Saved to the waitlist with
+   kind "crew" (bot/supabase_crews.sql). No "free" claims and no promises: see #193. */
+const CREW_DONE = "bl_crews";
+function crews() {
+  let done = false; try { done = localStorage.getItem(CREW_DONE) === "1"; } catch (e) {}
+  const thanks = `<h2>Thanks, you're on the list</h2><p style="margin:0">We'll email you once if we build this. To be removed, email <a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a>.</p>`;
+  $("#view").innerHTML = `<h1>A retirement plan for your crew</h1>
+    <p class="lede">Run a shop, a crew or a small business in California? We're looking at building a simple retirement plan for small teams. Nothing is offered yet. This list tells us whether it's worth building.</p>
+    <div class="card"><h2>Why it matters now</h2>
+      <p style="margin-top:0">Since the end of 2025, every California employer with even one employee must either offer a retirement plan or sign their team up for the state's program, CalSavers.</p>
+      <ul><li>Plans that count include a 401(k), a SEP IRA, a SIMPLE IRA, or a payroll IRA that signs people up automatically.</li>
+      <li>Ignoring it can cost $250 per employee after a notice, and $500 more per employee if it goes on.</li>
+      <li>Self-employed with no employees? The rule doesn't apply to you. <a href="#payday">Payday Split</a> may help instead.</li></ul>
+      <p class="note" style="margin-bottom:0">General information, not legal or tax advice. The state's own site is <a href="https://www.calsavers.com" rel="noopener">calsavers.com</a>.</p></div>
+    <div class="card" id="crewbox">${done ? thanks : `<form id="crewf" novalidate>
+      <label class="f" for="cre">Email</label><input id="cre" type="email" autocomplete="email" inputmode="email" maxlength="200" required>
+      <label class="f" for="crn">Your first name <span class="dim" style="font-weight:400">(optional)</span></label><input id="crn" type="text" autocomplete="given-name" maxlength="80">
+      <label class="f" for="crb">Business name <span class="dim" style="font-weight:400">(optional)</span></label><input id="crb" type="text" autocomplete="organization" maxlength="120">
+      <label class="f" for="crs">How many people work for you?</label><input id="crs" type="number" inputmode="numeric" min="1" max="500" step="1" placeholder="For example 4">
+      <label class="f" for="crp">What do you do now?</label><select id="crp"><option value="none">Nothing yet</option><option value="calsavers">We signed up for CalSavers</option><option value="plan">We have another plan</option><option value="unsure" selected>Not sure</option></select>
+      <div aria-hidden="true" style="position:absolute;left:-9999px"><label for="crc">Website</label><input id="crc" type="text" tabindex="-1" autocomplete="off"></div>
+      <label class="check"><input type="checkbox" id="crok"> Email me once if Ballastline builds this. Nothing else, and I can ask to be removed any time.</label>
+      <button class="btn go" type="submit" style="margin-top:6px">Tell me if you build it</button>
+      <p class="note">We only use this to see who's interested and to email you once. See the <a href="legal/privacy.html">privacy notice</a>.</p></form>`}</div>`;
+  if (!$("#crewf")) return;
+  $("#crewf").onsubmit = async e => {
+    e.preventDefault();
+    const em = $("#cre").value.trim().toLowerCase(), nm = $("#crn").value.trim().slice(0, 80), biz = $("#crb").value.trim().slice(0, 120);
+    const size = Math.round(Number($("#crs").value)), plan = $("#crp").value;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || em.length > 200) { toast("Enter a valid email address."); return; }
+    if (!(size >= 1 && size <= 500)) { toast("Enter how many people work for you (1 to 500)."); return; }
+    if (!$("#crok").checked) { toast("Tick the box so we know it's OK to email you."); return; }
+    const ok = () => { try { localStorage.setItem(CREW_DONE, "1"); } catch (err) {} $("#crewbox").innerHTML = thanks; };
+    if ($("#crc").value) { ok(); return; }
+    if (!DB) { ok(); return; }
+    const btn = $("#crewf button[type=submit]"); btn.disabled = true;
+    const {error} = await DB.from("waitlist").insert({email: em, name: nm || null, kind: "crew", business: biz || null, crew_size: size, has_plan: plan});
+    btn.disabled = false;
+    if (!error || /duplicate|unique/i.test(error.message || "") || error.code === "23505") { ok(); return; }
+    if (/does not exist|schema cache|column|permission denied|violates row-level/i.test(error.message || "")) {
+      $("#crewbox").innerHTML = `<h2>Almost ready</h2><p style="margin:0">This list opens soon. For now, email <a href="mailto:${esc(CFG.support)}?subject=Crew%20plan">${esc(CFG.support)}</a> with your business and team size.</p>`; return; }
+    toast(problem(error, "We couldn't add you. Check your email address and try again."));
+  };
+}
+const CREW_PLAN = {none: "nothing yet", calsavers: "CalSavers", plan: "has a plan", unsure: "not sure"};
 // Admin: who's on the waitlist (newest first), with CSV and remove (for removal requests)
 async function renderWaitlist() {
   const box = $("#wlbox-a"); if (!box || !DB) return;
-  const {data, error} = await DB.from("waitlist").select("id, email, name, created_at").order("created_at", {ascending: false}).limit(2000);
+  let {data, error} = await DB.from("waitlist").select("id, email, name, created_at, kind, business, crew_size, has_plan").order("created_at", {ascending: false}).limit(2000);
+  if (error && /column|schema cache/i.test(error.message || "")) ({data, error} = await DB.from("waitlist").select("id, email, name, created_at").order("created_at", {ascending: false}).limit(2000));   // before supabase_crews.sql
   if (error) { box.innerHTML = `<p class="dim" style="font-size:14px">Needs the database setup: an owner runs <b>bot/supabase_waitlist.sql</b> in Supabase, SQL Editor. Until then, the waitlist page asks people to email ${esc(CFG.support)}.</p>`; if ($("#wl-s")) $("#wl-s").textContent = "needs setup"; return; }
   const L = data || [], sm = "min-height:34px;padding:0 10px;font-size:12.5px";
   if ($("#wl-s")) $("#wl-s").textContent = `${L.length} ${L.length === 1 ? "person" : "people"}`;
-  box.innerHTML = `${L.length ? `<table><tbody>${L.slice(0, 200).map(w => `<tr><td>${esc(w.email)}</td><td class="dim">${esc(w.name || "")}</td><td class="dim" style="white-space:nowrap">${esc(niceDate(w.created_at))}</td><td class="r"><button class="btn alt" data-wl="${+w.id}" type="button" style="${sm}">Remove</button></td></tr>`).join("")}</tbody></table>
+  box.innerHTML = `${L.length ? `<table><tbody>${L.slice(0, 200).map(w => `<tr><td>${esc(w.email)}</td><td class="dim">${esc(w.name || "")}${w.kind === "crew" ? `<br><b>Crew plan</b>: ${esc(w.business || "a business")}, ${esc(String(w.crew_size || "?"))} people, ${esc(CREW_PLAN[w.has_plan] || "not sure")}` : ""}</td><td class="dim" style="white-space:nowrap">${esc(niceDate(w.created_at))}</td><td class="r"><button class="btn alt" data-wl="${+w.id}" type="button" style="${sm}">Remove</button></td></tr>`).join("")}</tbody></table>
     <button class="btn alt" id="wlcsv" type="button" style="min-height:36px;padding:0 12px;font-size:13px;margin-top:10px">Download CSV</button>` : `<p class="dim">Nobody yet. The page is at <a href="#waitlist">#waitlist</a>, linked from the site footer.</p>`}
     <p class="note">These people asked for one email when real accounts open. Emailing them is an owners' decision (CLAUDE.md rule 7).</p>`;
   box.querySelectorAll("[data-wl]").forEach(b => b.onclick = async () => { if (!confirmBox("Remove this person from the waitlist?")) return;
     const {error: er} = await DB.from("waitlist").delete().eq("id", +b.dataset.wl); toast(er ? problem(er) : "Removed."); renderWaitlist(); });
   if ($("#wlcsv")) $("#wlcsv").onclick = () => { const cell = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[["email", "name", "joined"]].concat(L.map(w => [w.email, w.name, String(w.created_at).slice(0, 10)])).map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[["email", "name", "joined", "list", "business", "crew size", "plan now"]].concat(L.map(w => [w.email, w.name, String(w.created_at).slice(0, 10), w.kind || "person", w.business, w.crew_size, w.kind === "crew" ? CREW_PLAN[w.has_plan] || "" : ""])).map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
     a.download = `waitlist-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove(); toast("Waitlist downloaded."); };
 }
 /* ======================================================= "talk to a person" (#108)
@@ -4269,7 +4318,7 @@ function status() {
     ${notice()}`;
 }
 function siteFooter() {
-  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#learn">Learn</a><a href="#waitlist">Waitlist</a><a href="#help">Help</a><a href="#help/safety">Account safety</a><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a><a href="#status">Status</a><a href="view/">Live practice portfolio</a></nav>
+  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#learn">Learn</a><a href="#waitlist">Waitlist</a><a href="#crews">For your crew</a><a href="#help">Help</a><a href="#help/safety">Account safety</a><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a><a href="#status">Status</a><a href="view/">Live practice portfolio</a></nav>
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
@@ -4301,6 +4350,7 @@ function showPage(page, arg) {
     case "learn": return learn(arg);
     case "recap": return recap(arg);
     case "waitlist": return waitlist(arg);
+    case "crews": return crews(arg);
     case "talk": return talk(arg);
     case "resign": return resign(arg);
     case "rewards": return rewards(arg);
@@ -4317,29 +4367,29 @@ function route() {
   ROUTED = location.hash;
   let h = location.hash.slice(1); if (/error_description|[&?]?error=/.test(h) && oauthError(h)) h = "signup"; if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about", "payday"];
-  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk", "rewards"];
+  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about", "payday", "crews"];
+  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk", "rewards", "crews"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (USER && (name === "signin" || name === "signup")) r = st;
   if (USER && needsCode && name !== "newpass") r = "code";
   if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
-  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "talk" && r !== "rewards") r = st;     // clients finish onboarding first
+  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "crews" && r !== "talk" && r !== "rewards") r = st;     // clients finish onboarding first
   if (r === "admin" && !(USER && isAdmin())) { location.hash = "#home"; return; }
   if (r === "admin" && staffLocked()) { location.hash = "#code"; return; }
   workspaceLink(r);
   $("#tabs").hidden = r === "admin" || !inApp.includes(r) || (DB && !USER);
   if ($("#tabs").hidden) $("#tabs").replaceChildren();
   else tabs(["billing","documents","settings","help","status","install","feedback","talk"].includes(r) ? "profile" :
-    ({recap:"goals",waitlist:"home",resign:"home",approve:"home",payday:"goals"}[r] || r));
+    ({recap:"goals",waitlist:"home",crews:"home",resign:"home",approve:"home",payday:"goals"}[r] || r));
   $("#who").textContent = ME.profile && ME.profile.name ? `${["Good morning", "Good afternoon", "Good evening"][new Date().getHours() < 12 ? 0 : new Date().getHours() < 18 ? 1 : 2]}, ${ME.profile.name.split(" ")[0]}` : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
   const shown = Promise.resolve(showPage(r, arg)).then(() => {
-    if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
+    if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "crews", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
-  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
+  document.title = ({welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] ? ({home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r] + " · ") : "") + "Ballastline";
   window.scrollTo(0, 0);
   if (r === "settings" && arg === "notifications") {
     $("#notificationPrefs").focus({preventScroll:true});
