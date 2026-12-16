@@ -2386,7 +2386,7 @@ function matchVerdict(m) {
   const mm = matchMath(m); if (!mm) return `<p class="dim">Pick how the match works and what you put in now.</p>`;
   if (mm.miss <= 0.001) return `<p><b class="pos">You're getting the full match.</b> That's free money a lot of people miss.</p>`;
   return `<span class="wiLabel">You're leaving about</span><b class="wiBig">${mm.missUsd != null ? usd(mm.missUsd) + " a year" : mm.miss.toFixed(1) + "% of your pay"}</b>
-    <span class="wiMore">on the table. Put in at least <b>${mm.need}% of your pay</b> at work to get the full match (you put in ${+m.put}% now).</span>`;
+    <span class="wiMore">on the table. Put in at least <b>${mm.need}% of your pay</b> at work to get the full match (you put in ${esc(String(Number(m.put)))}% now).</span>`;
 }
 function matchSetup() {
   const q = ME.quiz || {}; if (!(q.born > 0) || !(q.retire > 0) || mixFor(q).toRetire <= 0) return "";
@@ -2396,8 +2396,8 @@ function matchSetup() {
     ${yn("offers", "Does your job have a retirement plan, like a 401(k) or 403(b)?")}
     <div id="mstep2">${yn("matches", "Does your employer match what you put in?")}</div>
     <div id="mstep3"><label class="f" for="mform">How does the match work?</label><select id="mform"><option value="">Pick the one that fits</option>${MATCHES.map(([k, t]) => `<option value="${k}"${m.formula === k ? " selected" : ""}>${esc(t)}</option>`).join("")}<option value="other"${m.formula === "other" ? " selected" : ""}>Something else, or not sure</option></select>
-      <div class="grid2"><div><label class="f" for="mput">What you put in now (% of pay)</label><input id="mput" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${m.put ?? ""}"></div>
-      <div><label class="f" for="mpay">Yearly pay before taxes <span class="dim">(optional)</span></label><input id="mpay" type="number" inputmode="decimal" min="0" step="1000" value="${m.pay || ""}"></div></div></div>
+      <div class="grid2"><div><label class="f" for="mput">What you put in now (% of pay)</label><input id="mput" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${esc(m.put === "" || m.put == null ? "" : String(Number(m.put)))}"></div>
+      <div><label class="f" for="mpay">Yearly pay before taxes <span class="dim">(optional)</span></label><input id="mpay" type="number" inputmode="decimal" min="0" step="1000" value="${esc(m.pay ? String(Number(m.pay)) : "")}"></div></div></div>
     <div id="mout" aria-live="polite"></div>
     <div class="row" style="margin-top:14px"><button class="btn go" id="msave" type="button">Save</button></div>
     <p class="note">About 1 in 4 workers don't put in enough to get their full match; the typical one left $1,336 a year on the table (Financial Engines, 2015). A match can take a few years to become fully yours (vesting); your plan's summary has the rules. General information, not advice for your plan.</p></div>`;
@@ -2422,7 +2422,7 @@ function matchWire() {
 function matchCardHome() {
   const mm = matchGap(), m = ME.match || {}; if (!mm || (m.snooze && today() < m.snooze) || CFG.mode === "demo") return "";
   return `<div class="card matchNudge"><div class="kicker">Free money at work</div><h2>You could be missing ${mm.missUsd != null ? usd(mm.missUsd) + " a year" : "part of your match"}</h2>
-    <p style="font-size:15px">Your job matches what you put in. You put in ${+m.put}% of your pay; put in <b>${mm.need}%</b> to get all of it. Change it with HR or on your benefits site.</p>
+    <p style="font-size:15px">Your job matches what you put in. You put in ${esc(String(Number(m.put)))}% of your pay; put in <b>${mm.need}%</b> to get all of it. Change it with HR or on your benefits site.</p>
     <div class="row"><button class="btn go" id="mdone" type="button">I changed it at work</button><a class="btn alt" href="#goals">Check my numbers</a><button class="btn alt" id="mlater" type="button">Not now</button></div></div>`;
 }
 // "what if" sliders: retire later, add more each month (same long-run return assumptions as the goal check)

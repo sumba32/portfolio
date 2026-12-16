@@ -1,5 +1,5 @@
 // Cache only public app files under this service worker’s scope.
-const C = self.registration.scope + "static-pf-v6475";
+const C = self.registration.scope + "static-pf-v6476";
 const scope = self.registration.scope;
 self.addEventListener("install", e => e.waitUntil(self.skipWaiting()));
 self.addEventListener("activate", e => e.waitUntil((async () => {
