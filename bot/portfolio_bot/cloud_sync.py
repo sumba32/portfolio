@@ -212,6 +212,8 @@ class Cloud:
                 v = str(c.get("value") or "")
                 if v == "tests:create":
                     ok, msg = True, f"created {make_test_clients()} test client(s); they make their first plans at the next weekday check"
+                elif v == "tests:lab":
+                    ok, msg = True, f"started {make_lab()} Strategy Lab account(s); they invest at the next weekday check"
                 elif v == "tests:remove":
                     ok, msg = True, f"removed {remove_test_clients(self if cloud_mode else None)} test client(s)"
                 else:
@@ -291,6 +293,43 @@ def test_client_answer(name, plan, now):
 def test_profiles():
     d = os.path.join(PD.HERE, "profiles")
     return sorted(f[:-5] for f in os.listdir(d) if f.startswith(TEST_PREFIX) and f.endswith(".json")) if os.path.isdir(d) else []
+
+
+# Strategy Lab (admins only): same practice money, same 90% stocks, three ways of running it. Named test_lab_* so they
+# stay staff-only like test clients (and "Remove all test clients" removes them too). See bot/portfolio_bot/lab.py.
+LAB = [
+    ("control", "Lab: standard (the plan clients get)", {"US stocks": (60, ["VTI", "ITOT"]), "World stocks": (30, ["VXUS", "IXUS"]),
+                                                          "Bonds": (10, ["BND", "AGG"])}, None),
+    ("trend", "Lab: trend rule (steps aside in downtrends)", {"US stocks": (60, ["VTI", "ITOT"]), "World stocks": (30, ["VXUS", "IXUS"]),
+                                                              "Bonds": (10, ["BND", "AGG"])}, {"months": 10, "delay": 1}),
+    ("value", "Lab: small-value tilt", {"US stocks": (40, ["VTI", "ITOT"]), "US small value": (20, ["AVUV", "DFSV"]),
+                                        "World stocks": (20, ["VXUS", "IXUS"]), "World small value": (10, ["AVDV", "DISV"]),
+                                        "Bonds": (10, ["BND", "AGG"])}, None),
+]
+LAB_CASH = 100000
+
+
+def make_lab():
+    have = set(test_profiles())
+    made = 0
+    for key, label, classes, trend in LAB:
+        name = TEST_PREFIX + "lab_" + key
+        if name in have:
+            continue
+        p = json.load(open(os.path.join(PD.HERE, "profiles", TEMPLATE + ".json")))
+        for k in ("glide", "_help_glide", "accounts", "_tuned", "_help"):
+            p.pop(k, None)
+        p.update({"name": name, "enabled": True, "mode": "sim", "test": True, "lab": True, "client_label": label,
+                  "sim_start_cash": float(LAB_CASH), "created": date.today().isoformat(), "control": "auto",
+                  "approval": False, "paused": False, "account_type": "ira"})
+        p["classes"] = {c: {"target": t, "funds": f} for c, (t, f) in classes.items()}
+        if trend:
+            p["trend"] = trend
+        p["transition"] = dict(p.get("transition") or {}, enabled=False)
+        p["paycheck"] = dict(p.get("paycheck") or {}, enabled=False, amount=0)
+        PD.save_profile(name, p)
+        made += 1
+    return made
 
 
 def make_test_clients():
