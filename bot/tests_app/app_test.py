@@ -10,6 +10,43 @@ HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.environ.get("APP_RO
 B = "http://localhost:8811/"
 SNAP = "window.__SNAP=" + json.dumps(json.load(open(os.path.join(REPO, "view", "data.json")))["data"][0]) + ";\n"
 MOCK = SNAP + open(os.path.join(HERE, "sbmock.js")).read()
+# Accessibility checks (#168), run on the main client screens in both themes: text contrast (4.5:1, or 3:1 for large text),
+# every form field labeled, every button and link named, nothing tappable under 24px and every main button at least 44px.
+A11Y_JS = r"""async () => {
+  for (let y = 0; y <= document.body.scrollHeight; y += 300) { scrollTo(0, y); await new Promise(r => setTimeout(r, 30)); }
+  await new Promise(r => setTimeout(r, 1500)); scrollTo(0, 0);
+  document.querySelectorAll('#view details').forEach(d => d.open = true);
+  await new Promise(r => setTimeout(r, 600));
+  const out = {wide: document.documentElement.scrollWidth - innerWidth, contrast: [], unlabeled: [], noname: [], small: [], links: []};
+  const rgb = s => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return {r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1}; };
+  const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c.r) + .7152 * f(c.g) + .0722 * f(c.b); };
+  const bgOf = el => { let layers = []; for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage !== 'none' && !e.matches('body,html')) return null; const c = rgb(cs.backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= 1) break; } }
+    let base = rgb(getComputedStyle(document.body).backgroundColor) || {r: 255, g: 255, b: 255, a: 1};
+    for (const c of layers.reverse()) base = {r: c.r * c.a + base.r * (1 - c.a), g: c.g * c.a + base.g * (1 - c.a), b: c.b * c.a + base.b * (1 - c.a), a: 1}; return base; };
+  const seen = new Set();
+  for (const el of document.querySelectorAll('#view *, nav.tabs a, .top *')) {
+    if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') continue;
+    const own = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim().length > 1); if (!own) continue;
+    const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity < .5) continue;
+    const fg = rgb(cs.color), bg = bgOf(el); if (!fg || !bg) continue;
+    const L1 = lum(fg), L2 = lum(bg), ratio = (Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05);
+    const size = parseFloat(cs.fontSize), bold = +cs.fontWeight >= 700, large = size >= 24 || (bold && size >= 18.66);
+    if (ratio < (large ? 3 : 4.5)) { const t = el.textContent.trim().slice(0, 40); const k = t + ratio.toFixed(1); if (!seen.has(k)) { seen.add(k); out.contrast.push(`${ratio.toFixed(2)} ${el.tagName.toLowerCase()}.${String(el.className).slice(0, 20)} "${t}"`); } }
+  }
+  for (const el of document.querySelectorAll('input, select, textarea')) {
+    if (el.type === 'hidden' || !el.offsetParent) continue;
+    const named = el.labels && el.labels.length || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.title;
+    if (!named) out.unlabeled.push(`${el.tagName.toLowerCase()}#${el.id}[${el.type}] ph="${el.placeholder || ''}"`);
+  }
+  for (const el of document.querySelectorAll('button, a[href], [role=button]')) {
+    if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') continue;
+    const name = (el.getAttribute('aria-label') || el.textContent || el.title || '').trim();
+    if (!name) out.noname.push(el.outerHTML.slice(0, 90));
+    const r = el.getBoundingClientRect(), inline = el.tagName === 'A' && getComputedStyle(el).display === 'inline';
+    if (!inline && r.width > 0 && (r.height < 24 || r.width < 24 || (el.matches(".btn") && r.height < 44))) out.small.push(`${Math.round(r.width)}x${Math.round(r.height)} ${el.tagName.toLowerCase()} "${name.slice(0, 30)}"`);
+  }
+    return out;
+}"""
 SERVER = subprocess.Popen([sys.executable, "-m", "http.server", "8811"], cwd=REPO, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
 async def main():
@@ -639,6 +676,16 @@ async def main():
         await pg.goto(B+"#learn"); await pg.wait_for_timeout(500)
         assert "1 of 4 badges" in await pg.inner_text("#lbadges"), "the right answer + reading should earn the first badge"
         assert await pg.locator("a.card.lesson.done").count() == 1 and await pg.locator('a.card.lesson.done[href="#learn/stocks-bonds"]').count() == 1, "the lesson route should mark the read lesson as done"
+        # --- accessibility (#168): the main client screens, light and dark
+        async def a11y(where):
+            o = await pg.evaluate(A11Y_JS)
+            bad = [f"{k}: {x}" for k in ("contrast", "unlabeled", "noname", "small") for x in o[k]] + ([f"sideways scroll {o['wide']}px"] if o["wide"] > 0 else [])
+            assert not bad, f"accessibility problems on {where}: {bad[:6]}"
+        for theme_pass in range(2):
+            for page in ("home", "goals", "activity", "learn/crash", "profile", "settings", "documents", "billing"):
+                await pg.goto(B + "#" + page); await pg.wait_for_timeout(700)
+                await a11y(f"#{page} ({await pg.evaluate('document.documentElement.dataset.theme')})")
+            await pg.goto(B + "#home"); await pg.wait_for_timeout(400); await pg.click("#appearance"); await pg.wait_for_timeout(300)
         # --- rewards (#144): every lesson with its quick check right earns the course reward
         for lid in [l["id"] for l in json.load(open(os.path.join(REPO, "learn.json")))["lessons"]][1:]:
             ans = [l for l in json.load(open(os.path.join(REPO, "learn.json")))["lessons"] if l["id"] == lid][0]["check"]["answer"]

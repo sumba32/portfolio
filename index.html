@@ -1199,6 +1199,34 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 .setupSteps li.now::before{border-color:var(--cy);background:var(--wash);box-shadow:0 0 0 0 color-mix(in srgb,var(--cy) 50%,transparent);animation:pulse 2.4s ease-out infinite}
 .setupSteps b{font-size:15.5px}.setupSteps span{font-size:14px;color:var(--dim)}
 @media(prefers-reduced-motion:reduce){.setupSteps li.now::before{animation:none}}
+/* lessons read like an article (one page, numbered sections on a route, a reading bar); Profile at a glance */
+.ico-quiz{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27%2F%3E%3Cpath%20d%3D%27M9.5%209.5a2.5%202.5%200%201%201%203.5%202.3c-.6.3-1%20.9-1%201.6V14M12%2017v.2%27%2F%3E%3C%2Fsvg%3E")}
+.lcrumb{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px;font-size:13.5px}
+.lcrumb>*{padding:4px 11px;border-radius:99px;background:var(--soft);color:var(--dim)}
+.lcrumb a{color:var(--cy);font-weight:700;text-decoration:none}
+.lcrumb .lread{background:color-mix(in srgb,var(--up) 15%,transparent);color:var(--up);font-weight:700}
+.lessonArticle{padding:clamp(20px,4.5vw,34px) clamp(16px,4.5vw,36px)}
+.lpart{position:relative;padding-left:48px;max-width:68ch}
+.lpart+.lpart{margin-top:28px}
+.lpart:not(:last-child)::after{content:"";position:absolute;left:16px;top:42px;bottom:-24px;border-left:2px dashed color-mix(in srgb,var(--cy) 35%,transparent)}
+.lnum{position:absolute;left:0;top:-2px;width:34px;height:34px;display:grid;place-items:center;border-radius:58% 42% 54% 46%/46% 56% 44% 54%;background:var(--wash);color:var(--cy);font:800 15px var(--display);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--cy) 30%,transparent)}
+.lpart h2{margin:2px 0 8px;font-size:clamp(19px,4.6vw,22px)}
+.lpart p,.lpart li{font-size:16.5px;line-height:1.68}
+.lpart p:last-child{margin-bottom:0}
+@media(max-width:420px){.lpart{padding-left:42px}.lpart:not(:last-child)::after{left:14px}.lnum{width:30px;height:30px;font-size:14px}}
+.ldots{display:flex;justify-content:center;gap:4px;list-style:none;margin:18px 0 4px;padding:0}
+.ldots a{display:grid;place-items:center;width:30px;height:30px;border-radius:50%}
+.ldots a::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--line2);transition:transform .2s var(--spring)}
+.ldots .done a::before{background:color-mix(in srgb,var(--cy) 55%,transparent)}
+.ldots .on a::before{width:26px;border-radius:99px;background:var(--cy)}
+.readbar{display:none}
+@supports (animation-timeline: scroll()){
+  .readbar{display:block;position:fixed;inset:0 0 auto 0;height:4px;z-index:40;background:var(--cy);transform-origin:left;transform:scaleX(0);animation:readgrow linear both;animation-timeline:scroll(root block)}
+  @keyframes readgrow{to{transform:scaleX(1)}}
+}
+.glance{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.glance span{font-size:12.5px;font-weight:650;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--dim)}
+.glance span.on{background:color-mix(in srgb,var(--up) 15%,transparent);color:var(--up)}
 </style>
 </head>
 <body>
@@ -2559,7 +2587,8 @@ function profile() {
   const item = (href,label,path) => `<a href="#${href}"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>${label}<span aria-hidden="true">›</span></a>`;
   $("#view").innerHTML = `<section class="profilePage"><h1>Profile</h1>
     <div class="identity"><b aria-hidden="true">${esc(initials || "•")}</b><div><h2>${esc(name || "Your account")}</h2>
-      <div class="dim">${esc(USER?.email || info.email || "")}</div></div></div>
+      <div class="dim">${esc(USER?.email || info.email || "")}</div>
+      <div class="glance">${info.created ? `<span>Member since ${esc(new Date(String(info.created).slice(0, 10) + "T12:00").toLocaleDateString([], {month: "short", year: "numeric"}))}</span>` : ""}${ME.plan && ME.plan.mix ? `<span>Plan: ${pctNum(ME.plan.mix.stocks)}% stocks</span>` : ""}${DB && USER ? `<span class="${AAL === "aal2" ? "on" : ""}">Two-step sign-in ${AAL === "aal2" ? "on" : "off"}</span>` : ""}</div></div></div>
     <h2 class="kicker">Account</h2><div class="profileLinks card">
       ${item("documents","Documents",'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h5"/>')}
       ${item("billing","Billing and invoices",'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h3"/>')}
@@ -2957,13 +2986,15 @@ async function learn(id) {
     return;
   }
   const l = L[i], next = L[i + 1], c = l.check;
-  $("#view").innerHTML = `<p class="dim" style="margin:0;font-size:14px"><a href="#learn">Learn</a> · Lesson ${i + 1} of ${L.length} · ${+l.minutes || 3} min</p>
-    <h1>${esc(l.title)}</h1>
-    ${(l.parts || []).map(p => `<div class="card"><h2>${esc(p.h || "")}</h2>${lessonText(p.text)}</div>`).join("")}
-    ${c && (c.options || []).length ? `<div class="card" id="lcheck"><h2>Quick check</h2><p>${esc(c.q)}</p>
+  $("#view").innerHTML = `<div class="readbar" aria-hidden="true"></div>
+    <p class="lcrumb"><a href="#learn">Learn</a><span>Lesson ${i + 1} of ${L.length}</span><span>${+l.minutes || 3} min read</span>${read[l.id] ? `<span class="lread">Read</span>` : ""}</p>
+    <h1>${esc(l.title)}</h1>${l.summary ? `<p class="lede">${esc(l.summary)}</p>` : ""}
+    <article class="card lessonArticle">${(l.parts || []).map((p, k) => `<section class="lpart"><span class="lnum" aria-hidden="true">${k + 1}</span><h2>${esc(p.h || "")}</h2>${lessonText(p.text)}</section>`).join("")}</article>
+    ${c && (c.options || []).length ? `<div class="card" id="lcheck"><h2 class="ico ico-quiz">Quick check</h2><p>${esc(c.q)}</p>
       <div class="opts">${c.options.map((o, k) => `<button class="opt" type="button" data-k="${k}" aria-pressed="false"><span><b>${esc(o)}</b></span></button>`).join("")}</div>
       <p class="note" id="lwhy" role="status" hidden></p></div>` : ""}
-    <div class="row" style="margin-top:14px"><button class="btn go" id="ldone" type="button">${next ? "Next lesson →" : "Done"}</button><a class="btn alt" href="#learn">All lessons</a></div>${foot}`;
+    <div class="row" style="margin-top:14px"><button class="btn go" id="ldone" type="button">${next ? "Next lesson →" : "Done"}</button><a class="btn alt" href="#learn">All lessons</a></div>
+    <ol class="ldots" aria-label="All lessons">${L.map((x, k) => `<li class="${k === i ? "on" : ""}${read[x.id] ? " done" : ""}"><a href="#learn/${encodeURIComponent(x.id)}"${k === i ? ' aria-current="page"' : ""}><span class="sr">Lesson ${k + 1}: ${esc(x.title)}${read[x.id] ? " (read)" : ""}</span></a></li>`).join("")}</ol>${foot}`;
   document.querySelectorAll("#lcheck [data-k]").forEach(b => b.onclick = () => {
     const right = +b.dataset.k === +c.answer;
     document.querySelectorAll("#lcheck [data-k]").forEach(x => { x.setAttribute("aria-pressed", String(x === b)); x.classList.toggle("right", +x.dataset.k === +c.answer && right); x.classList.toggle("wrong", x === b && !right); });
@@ -4334,7 +4365,7 @@ function fxReveal() {
       setTimeout(() => { el.classList.remove("rv", "rv-in"); el.style.transitionDelay = ""; }, 1300); });
   }, {rootMargin: "0px 0px -5% 0px", threshold: 0.05});
   [...$("#view").children].flatMap(el => el.matches(".grid2, .lessons, .intro, .facts") ? [...el.children] : [el])
-    .filter(el => !el.matches("script, style, dialog, [hidden]") && !(FX.vt && el.getBoundingClientRect().top < innerHeight))
+    .filter(el => !el.matches("script, style, dialog, [hidden], .readbar") && !(FX.vt && el.getBoundingClientRect().top < innerHeight))
     .forEach(el => { el.classList.add("rv"); FX.io.observe(el); });
 }
 // "$20,000.00" -> big dollars, smaller cents; counts up the first time a page shows it in this visit
