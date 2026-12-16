@@ -1254,6 +1254,21 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
   .tour .sample .mixList>div{font-size:13px;gap:4px}
   .tour .sample .mixWheel{width:30%}
 }
+/* the plan reveal and the approve-trades screen in the new style */
+.planReveal .mixBox{margin:8px 0 6px}
+.pnum{font-family:var(--display);font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.checks{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:10px}
+.checks li{position:relative;padding-left:32px;font-size:15px;line-height:1.45;color:var(--dim)}
+.checks li::before{content:"";position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,var(--up) 15%,var(--panel));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--up) 40%,transparent)}
+.checks li::after{content:"";position:absolute;left:8px;top:6px;width:5px;height:10px;border:solid var(--up);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.approveLead{font-size:16px;margin:0 0 8px}
+.approveList{margin:4px 0 6px}
+.arow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sideTag{font:700 12px var(--display);letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,currentColor 13%,transparent)}
+.tick{font:750 13px var(--display);letter-spacing:.05em;padding:3px 8px;border-radius:8px;background:var(--soft);border:1px solid var(--line);color:var(--ink)}
+.aamt{margin-left:auto;font:800 18px var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+/* client screens: bold numbers use the headline font, not the typewriter one (Admin's data tables keep it) */
+#view:not(:has(.admin)) b.mono{font-family:var(--display);font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .splitLab #tryPay{margin:8px 0 0;width:100%;font:750 28px var(--head);color:var(--ink);padding:10px 14px;border:1px solid var(--dim)}
 .splitBar{display:flex;gap:3px;height:12px;border-radius:10px;overflow:hidden;margin:20px 0 10px}
 .splitLab :nth-child(1){--slice:#e7ad46}
@@ -2086,21 +2101,21 @@ function planView() {
     <h1>Your plan</h1>
     <p class="lede">${m.toRetire > 0 ? `You're ${m.age}, about ${m.toRetire} years from retiring.` : `You're ${m.age} and retired.`} Here's the mix the bot will run for you, and how it changes over time.</p>
     ${c.map(t => `<div class="msg warn">${esc(t)}</div>`).join("")}
-    <div class="card"><h2>${fin.stocks}% stocks, ${fin.Bonds}% bonds</h2>${stripHtml(fin)}
+    <div class="card planReveal"><h2 class="ico ico-mix">${fin.stocks}% stocks, ${fin.Bonds}% bonds</h2>${targetMix(fin) || stripHtml(fin)}
       <p class="dim" style="font-size:14px;margin-top:12px">${m.toRetire >= 20 ? "Mostly stocks while retirement is far away; it starts shifting toward bonds 20 years out." : m.toRetire > 0 ? "It moves a little toward bonds each year until 60% stocks at retirement, when a crash would hurt most, then rises back toward 80% over your first 10 retired years. Research by Kitces and Pfau found a rising path like this makes money last longer, and it beat the usual target-date path in our tests on 150 years of markets." : "Retired: the mix rises back toward 80% stocks over your first 10 retired years. Research by Kitces and Pfau found this protects against a bad market early in retirement and helps the money last."} About a third of the stocks are outside the US, so you're not betting everything on one country. Your plan updates itself as you get older.</p>
-      <h3>Why this mix</h3><p class="dim" style="font-size:14px">Your timeline alone points to about <b class="mono">${m.need}%</b> stocks.${m.limiter ? ` We set it at <b class="mono">${m.stocks}%</b> because ${esc(m.limiter)}. We always use the most careful of your timeline, what you can afford to lose, and what you're comfortable with.` : " Nothing in your answers called for less, so the plan follows your timeline."}${q.experience === "none" ? " New to investing? A drop of 20% or more happens every several years; the plan is built so you can sit through it." : ""}</p>
-      <label class="f" for="adj">Want it a bit safer or bolder? <b id="adjv" class="mono">${adjust > 0 ? "+" : ""}${adjust} pts stocks</b></label>
+      <h3>Why this mix</h3><p class="dim" style="font-size:14px">Your timeline alone points to about <b class="pnum">${m.need}%</b> stocks.${m.limiter ? ` We set it at <b class="pnum">${m.stocks}%</b> because ${esc(m.limiter)}. We always use the most careful of your timeline, what you can afford to lose, and what you're comfortable with.` : " Nothing in your answers called for less, so the plan follows your timeline."}${q.experience === "none" ? " New to investing? A drop of 20% or more happens every several years; the plan is built so you can sit through it." : ""}</p>
+      <label class="f" for="adj">Want it a bit safer or bolder? <b id="adjv" class="pnum">${adjust > 0 ? "+" : ""}${adjust} pts stocks</b></label>
       <input id="adj" type="range" min="-10" max="10" step="5" value="${adjust}" style="width:100%;accent-color:var(--cy)">
       ${p ? `<h3>How far a mix like this has fallen</h3><div class="grid2">
         <div class="k"><span>Worst drop since 2000</span><b class="neg">${pct(p.worst_crash, 0)}</b></div></div>
         <p class="note">Expect drops like this along the way. Closest ready-made mix: ${esc(p.name)}. Past results don't guarantee future ones.</p>` : ""}
     </div>
-    ${m.goalCheck ? `<div class="card"><h2>Will it reach your goal?</h2>${m.goalCheck.ok
-        ? `<p>On track. At this mix, ${usd(+q.amount || 0)} plus ${usd(+q.monthly || 0)} a month could grow to about <b class="mono">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b> in today's dollars, above your ${usd(q.target)} goal.</p>`
-        : `<p>At this mix it could grow to about <b class="mono">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b>, short of your ${usd(q.target)} goal.${m.goalCheck.needStocks ? ` Reaching it by investing alone would take about ${m.goalCheck.needStocks}% stocks, more risk than your answers support, so we won't do that.` : ""}</p>
-           <p class="dim" style="font-size:14px">What would close the gap: saving about <b class="mono">${usd(m.goalCheck.monthlyNeeded)}</b> a month instead of ${usd(+q.monthly || 0)}, retiring a few years later, or a smaller goal. You can change your answers any time.</p>`}
+    ${m.goalCheck ? `<div class="card"><h2 class="ico ico-goal">Will it reach your goal?</h2>${m.goalCheck.ok
+        ? `<p>On track. At this mix, ${usd(+q.amount || 0)} plus ${usd(+q.monthly || 0)} a month could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b> in today's dollars, above your ${usd(q.target)} goal.</p>`
+        : `<p>At this mix it could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b>, short of your ${usd(q.target)} goal.${m.goalCheck.needStocks ? ` Reaching it by investing alone would take about ${m.goalCheck.needStocks}% stocks, more risk than your answers support, so we won't do that.` : ""}</p>
+           <p class="dim" style="font-size:14px">What would close the gap: saving about <b class="pnum">${usd(m.goalCheck.monthlyNeeded)}</b> a month instead of ${usd(+q.monthly || 0)}, retiring a few years later, or a smaller goal. You can change your answers any time.</p>`}
       <p class="note">Rough estimate, after inflation, assuming stocks earn about 5% a year and bonds about 1.5% over long periods. Real results vary a lot, and you could lose money.</p></div>` : ""}
-    <div class="card"><h2>What the bot does for you</h2><ul class="dim" style="font-size:15px;margin:0;padding-left:20px">
+    <div class="card"><h2 class="ico ico-bot">What the bot does for you</h2><ul class="checks">
       <li>Checks every weekday morning and rebalances only when the mix drifts too far</li><li>Sells the least-taxed shares first and harvests losses to cut your tax bill</li>
       <li>Moves out of single stocks you already own gradually, spreading the tax over 3 years</li><li>Never sells more than a set amount in a day without asking you</li></ul></div>
     ${DB && !USER ? `<div class="msg">Like it? Create a free account to save this plan and try it with practice money. Nothing is saved until you do, except on this device.</div>` : ""}
@@ -2114,12 +2129,15 @@ function planView() {
     const was = ME.plan && ME.plan.mix && ME.funded ? +ME.plan.mix.stocks : null;
     if (was != null && fin.stocks < was) stayCourse(`move to fewer stocks (${pctNum(was)}% to ${pctNum(fin.stocks)}%)`, accept, "#plan"); else accept(); };
 }
+// "Relationship summary (Form CRS)" -> "relationship summary (Form CRS)": lowercase only the first letter, so official
+// form names stay capitalized ("form crs" and "form adv part 2" read wrong)
+const docName = t => String(t || "").charAt(0).toLowerCase() + String(t || "").slice(1);
 function agree() {
   ME.agreed = ME.agreed || {};
   $("#view").innerHTML = `<ol class="journey" aria-label="Plan setup"><li class="past"><span aria-hidden="true">✓</span>Questions</li><li class="past"><span aria-hidden="true">✓</span>Plan</li><li aria-current="step"><span aria-hidden="true">3</span>Agreements</li><li><span aria-hidden="true">4</span>Funding</li><li><span aria-hidden="true">5</span>First check</li></ol>
     <h1>Agreements</h1><p class="lede">Read each one, check the box, and sign. These are drafts until the business is registered and a lawyer has reviewed them.</p>
     <div class="card">${DOCS.map(([k, t, s, f]) => `<details><summary>${esc(t)}</summary><p>${esc(s)}</p><p class="note"><a href="legal/${f}.html" target="_blank" rel="noopener">Read the full draft</a>. It will be rewritten with a securities lawyer before any real money.</p></details>
-      <label class="check"><input type="checkbox" data-k="${k}" ${ME.agreed[k] ? "checked" : ""}> I've read and agree to the ${esc(t.toLowerCase())}</label>`).join("")}
+      <label class="check"><input type="checkbox" data-k="${k}" ${ME.agreed[k] ? "checked" : ""}> I've read and agree to the ${esc(docName(t))}</label>`).join("")}
       <label class="f" for="sig">Type your full name to sign</label><input id="sig" type="text" autocomplete="name" value="${esc(ME.agreed.signature || "")}">
       <div style="margin-top:14px"><button class="btn go full" id="sign">Sign and continue</button></div></div>`;
   $("#sign").onclick = () => {
@@ -3758,7 +3776,7 @@ async function resign() {
   $("#view").innerHTML = `<h1>Sign the updated documents</h1><p class="lede">Read each one, check the box, and sign. These are drafts until the business is registered and a lawyer has reviewed them.</p>
     <div class="card">${list.map(d => `<div style="padding:10px 0;border-top:1px solid var(--line)"><b>${esc(d.t)}</b>${d.v ? ` <span class="dim" style="font-size:13px">(version ${esc(d.v)})</span>` : ""}
       <p class="dim" style="font-size:14px;margin:4px 0">${esc(d.isNew ? "New document." : d.summary || "We updated this document.")}${d.eff ? ` Takes effect on ${esc(niceDate(d.eff))}.` : ""} <a href="legal/${esc(d.f)}.html" target="_blank" rel="noopener">Read the full document</a></p>
-      <label class="check"><input type="checkbox" data-rs="${esc(d.k)}"> I've read and agree to the updated ${esc(d.t.toLowerCase())}</label></div>`).join("")}
+      <label class="check"><input type="checkbox" data-rs="${esc(d.k)}"> I've read and agree to the updated ${esc(docName(d.t))}</label></div>`).join("")}
       <label class="f" for="rsig">Type your full name to sign</label><input id="rsig" type="text" autocomplete="name">
       <div style="margin-top:14px"><button class="btn go full" id="rsign">Sign</button></div>
       <p class="note">If you don't agree, you can close your account in Settings. A change the law says needs your consent won't apply to you until you give it.</p></div>`;
@@ -3805,8 +3823,12 @@ function help(topic) {
 function approve() {
   const p = P() && P().plan;
   if (decidedNow(p)) { $("#view").innerHTML = `<h1>Trades</h1><div class="card"><p>${ME.decided.action === "approve" ? `You approved these. They're placed ${esc(PICKUP())} while the market is open.` : "You said not today. Nothing trades today."}</p><a class="btn alt" href="#home">Back to Home</a></div>`; return; }
-  $("#view").innerHTML = `<h1>Trades waiting for you</h1>${p && p.orders.length ? `<div class="card"><table><tbody>${p.orders.map(o => `<tr><td class="${o.side === "buy" ? "pos" : "neg"}">${o.side === "buy" ? "Buy" : "Sell"}</td><td class="mono">${esc(o.symbol)}</td><td class="r">${usd(o.dollars)}</td></tr><tr><td></td><td colspan="2" class="dim" style="border-top:0;padding-top:0;font-size:13px">${esc(o.reason)}</td></tr>`).join("")}</tbody></table>
-    <div class="row" style="margin-top:14px"><button class="btn go" id="ya">Approve</button><button class="btn alt" id="na">Not today</button></div></div>` : `<p class="dim">You’re up to date. There are no trades to approve.</p>`}`;
+  const ord = (p && p.orders) || [], sum = side => ord.filter(o => (o.side === "buy") === (side === "buy")).reduce((a, o) => a + (+o.dollars || 0), 0);
+  $("#view").innerHTML = `<h1>Trades waiting for you</h1>${ord.length ? `<div class="card approveCard">
+    <p class="approveLead">Your bot wants to make <b>${ord.length} trade${ord.length === 1 ? "" : "s"}</b> to keep your mix on plan${sum("sell") && sum("buy") ? `: sell <b>${usd(sum("sell"))}</b> and buy <b>${usd(sum("buy"))}</b>` : sum("buy") ? `: buy <b>${usd(sum("buy"))}</b>` : `: sell <b>${usd(sum("sell"))}</b>`}.</p>
+    <ol class="feed approveList">${ord.map(o => `<li class="fi ic-${o.side === "buy" ? "buy" : "sell"}"><span class="fic" aria-hidden="true"><svg viewBox="0 0 24 24">${FEED_ICON[o.side === "buy" ? "buy" : "sell"]}</svg></span>
+      <div class="fmain"><div class="arow"><span class="${o.side === "buy" ? "pos" : "neg"} sideTag">${o.side === "buy" ? "Buy" : "Sell"}</span><span class="tick">${esc(o.symbol)}</span><b class="aamt">${usd(o.dollars)}</b></div>${o.reason ? `<div class="dim fbody">${esc(o.reason)}</div>` : ""}</div></li>`).join("")}</ol>
+    <div class="row" style="margin-top:14px"><button class="btn go" id="ya">Approve</button><button class="btn alt" id="na">Not today</button></div></div>` : `<p class="dim empty">You’re up to date. There are no trades to approve.</p>`}`;
   const decide = async (action) => {
     if (DB && LIVE && LIVE.own) { const {error} = await DB.from("commands").insert({portfolio_id: LIVE.id, action}); if (error) { toast(problem(error)); return; } }
     ME.decided = {made: p && p.made, action, at: new Date().toISOString()};
