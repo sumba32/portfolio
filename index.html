@@ -1126,6 +1126,22 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
     body nav.tabs#tabs a[aria-current=page]{outline:2px solid currentColor;outline-offset:-3px}
   }
 }
+/* free money at work (#174), calmer drops (#175), plan check-ups (#166) */
+.ico-gift{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273%27%20y%3D%279%27%20width%3D%2718%27%20height%3D%2712%27%20rx%3D%272%27%2F%3E%3Cpath%20d%3D%27M3%2013h18M12%209v12%27%2F%3E%3Cpath%20d%3D%27M12%209c-2-3-6-3-6-1s3%201%206%201c3%200%206%201%206-1s-4-2-6%201%27%2F%3E%3C%2Fsvg%3E")}
+.scale.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.matchCard .scale{margin-bottom:6px}
+.matchCard p.f{margin:16px 0 8px}
+.matchCard select{width:100%}
+#mout{display:grid;gap:4px;margin-top:14px;padding:16px 18px;border-radius:18px;background:var(--wash);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cy) 20%,transparent)}
+#mout p{margin:0;font-size:15px}
+.matchNudge{border-color:var(--cy)}
+.paperLoss{font-size:15px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--amber) 12%,transparent)}
+.crashHist{margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:var(--soft)}
+.crashHist>b{font-size:14px}
+.crashHist ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.crashHist li{display:grid;grid-template-columns:5.2em 1fr auto;gap:10px;font-size:14px;font-variant-numeric:tabular-nums}
+.crashHist li span:first-child{font-weight:700}.crashHist li span:last-child{color:var(--dim)}
+.pauseCard{border-color:var(--amber)}
 </style>
 </head>
 <body>
@@ -1714,6 +1730,7 @@ async function code() {
 }
 function quiz(i) {
   i = Math.max(0, Math.min(QUIZ.length - 1, +i || 0)); ME.quiz = ME.quiz || {};
+  if (ME.plan && ME.plan.mix && !ME.reviewFrom) ME.reviewFrom = {at: new Date().toISOString(), why: "Retook the questions", quiz: JSON.parse(JSON.stringify(ME.quiz))};
   const Q = QUIZ[i], v = ME.quiz[Q.k];
   $("#view").innerHTML = `<ol class="journey" aria-label="Plan setup"><li aria-current="step"><span aria-hidden="true">1</span>Questions</li><li><span aria-hidden="true">2</span>Plan</li><li><span aria-hidden="true">3</span>Agreements</li><li><span aria-hidden="true">4</span>Funding</li><li><span aria-hidden="true">5</span>First check</li></ol>
     <p class="dim" style="font-size:14px">Question ${i + 1} of ${QUIZ.length}</p><div class="prog"><i style="width:${(i + 1) / QUIZ.length * 100}%"></i></div>
@@ -1773,11 +1790,12 @@ function planView() {
     <div class="row"><a class="btn alt" href="#quiz/0">Change answers</a><button class="btn go" id="ok">${DB && !USER ? "Save my plan" : "Looks good"}</button></div>`;
   $("#adj").oninput = e => { ME.planAdjust = +e.target.value; save(); planView(); };
   $("#ok").onclick = () => {
-    const accept = () => { ME.plan = {mix: fin, made: today()};
+    const accept = () => { const had = !!(ME.plan && ME.plan.mix); ME.plan = {mix: fin, made: today()};
       if (DB && !USER) { save(); location.hash = "#signup"; return; }
+      if (had && ME.reviewFrom) { const ch = answerChanges(ME.reviewFrom.quiz, ME.quiz); recordReview(ch.length ? "updated" : "nothing changed", ME.reviewFrom.why, ch); delete ME.reviewFrom; }
       logChange(`Accepted plan: ${fin.stocks}% stocks`); save(); location.hash = "#agree"; };
     const was = ME.plan && ME.plan.mix && ME.funded ? +ME.plan.mix.stocks : null;
-    if (was != null && fin.stocks < was) stayCourse(`move to fewer stocks (${pctNum(was)}% to ${pctNum(fin.stocks)}%)`, accept); else accept(); };
+    if (was != null && fin.stocks < was) stayCourse(`move to fewer stocks (${pctNum(was)}% to ${pctNum(fin.stocks)}%)`, accept, "#plan"); else accept(); };
 }
 function agree() {
   ME.agreed = ME.agreed || {};
@@ -2018,10 +2036,15 @@ function crashInfo(d) {
   const m = drop("spy"), a = drop("bot");
   return m <= -0.10 || a <= -0.10 ? {market: m, acct: a} : null;
 }
-function crashCard(c) {
+function crashCard(c, value) {
+  const paper = value > 0 && c.acct < 0 ? Math.round(value * (1 / (1 + c.acct) - 1) / 100) * 100 : 0;
+  const st = ME.plan && ME.plan.mix ? +ME.plan.mix.stocks : null, hist = Number.isFinite(st) ? downturnStats(st).filter(x => x.fell > 0) : [];
   return `<div class="card crash"><h2 class="ico ico-wave">Markets are down. Your plan is working.</h2>
     <p style="font-size:15px">The stock market is ${Math.abs(c.market * 100).toFixed(0)}% below its high since you started, and your account is ${Math.abs(c.acct * 100).toFixed(0)}% below its high. Drops like this are a normal part of investing. In U.S. history, every drop has eventually recovered, though some took years.</p>
-    <p style="font-size:15px"><b>What your bot is doing:</b> keeping your mix on plan. That means it buys a little of what fell, never panic selling.</p>
+    ${paper >= 100 ? `<p class="paperLoss"><b>About ${usd(paper)}</b> of your account is down on paper. It only becomes a real loss if you sell.</p>` : ""}
+    <p style="font-size:15px"><b>What your bot is doing:</b> keeping your mix on plan. That means it buys a little of what fell, never panic selling. <b>No action needed.</b></p>
+    ${hist.length ? `<div class="crashHist"><b>How your mix (${pctNum(st)}% stocks) did in past drops</b><ul>${hist.map(x => `<li><span>${esc(x.label)}</span><span>fell ${x.fell.toFixed(0)}%</span><span>${x.backYear ? `back by ${x.backYear}` : "still below"}</span></li>`).join("")}</ul>
+      <p class="note" style="margin:6px 0 0">US stocks and bonds, reset to the mix each year. History, not a promise. <a href="#goals">More on Your plan</a></p></div>` : ""}
     <details><summary>What should I do?</summary><p><b>Usually nothing.</b> Selling after a drop is what turns a temporary loss into a permanent one. If you'll need some of this money within a few years, or you truly can't stay with your plan, retake the questions to lower your stocks a little, instead of selling everything. You can also email us to talk it through.</p></details><p class="note" style="margin-bottom:0"><a href="#learn/crash">Read: What a crash feels like</a></p></div>`;
 }
 // once a year: has anything changed?
@@ -2029,9 +2052,46 @@ function checkinDue() {
   const last = [ME.checkin, ME.plan && ME.plan.made].filter(Boolean).sort().pop();
   return !!(last && (Date.now() - new Date(String(last).slice(0, 10) + "T12:00")) / 864e5 >= 365);
 }
-function checkinCard() {
-  return `<div class="card" style="border-color:var(--cy)"><h2 class="ico ico-cal">Yearly check-in</h2><p style="font-size:15px">It's been a year since you set your plan. Has anything changed: a new job, a move, a new retirement date, a big expense coming up?</p>
-    <div class="row"><button class="btn go" id="ck0" type="button">Nothing changed</button><a class="btn alt" href="#quiz/0">Something changed</a></div></div>`;
+function checkinCard(w) {
+  const yearly = !w || w.kind === "yearly";
+  return `<div class="card" style="border-color:var(--cy)"><h2 class="ico ico-cal">${yearly ? "Yearly check-in" : "Has anything changed?"}</h2><p style="font-size:15px">${yearly ? "It's been a year since you set your plan." : esc(w.why)} Has anything changed: a new job, a move, a new retirement date, a big expense coming up?</p>
+    <div class="row"><button class="btn go" id="ck0" type="button">Nothing changed</button><button class="btn alt" id="ck1" type="button">Update my answers</button></div>
+    <p class="note" style="margin-bottom:0">Your answers open with what you said last time, so you only change what's different.</p></div>`;
+}
+/* Plan check-ups (#166): yearly, and when something hints at a change (a big withdrawal, a new retirement paycheck,
+   retirement within 5 years). Each review is kept with the date, the reason and which answers changed, in the client's
+   own data (ME.reviews) and in Admin → Clients. */
+function checkupWhy() {
+  if (CFG.mode === "demo" || !ME.plan) return null;
+  if (ME.checkupHint && ME.checkupHint.why) return {kind: "hint", why: ME.checkupHint.why};
+  if (checkinDue()) return {kind: "yearly"};
+  const q = ME.quiz || {}; if (!(q.born > 0) || !(q.retire > 0)) return null;
+  const m = mixFor(q), last = [ME.checkin, ME.plan.made].filter(Boolean).sort().pop();
+  if (m.toRetire > 0 && m.toRetire <= 5 && last && (Date.now() - new Date(String(last).slice(0, 10) + "T12:00")) / 864e5 >= 182)
+    return {kind: "near", why: `You're within ${m.toRetire} year${m.toRetire === 1 ? "" : "s"} of retiring, a good time to check that your plan still fits.`};
+  return null;
+}
+function answerText(k, v) {
+  if (v == null || v === "") return "–";
+  const Q = QUIZ.find(x => x.k === k);
+  if (Q && Q.opts) { const o = Q.opts.find(x => x[0] === v); return o ? o[1] : String(v); }
+  return ["amount", "monthly", "target"].includes(k) ? usd(+v || 0) : String(v);
+}
+function answerChanges(a, b) {
+  return QUIZ.filter(Q => String((a || {})[Q.k] ?? "") !== String((b || {})[Q.k] ?? ""))
+    .map(Q => `${(typeof ANS !== "undefined" && ANS[Q.k]) || Q.k}: ${answerText(Q.k, (a || {})[Q.k])} → ${answerText(Q.k, (b || {})[Q.k])}`);
+}
+function recordReview(result, why, changes) {
+  (ME.reviews = ME.reviews || []).unshift({at: new Date().toISOString(), result, why: why || "", changes: changes || []});
+  ME.reviews = ME.reviews.slice(0, 30); ME.checkin = today(); delete ME.checkupHint;
+}
+// the pause before selling, brought back the next day (#175)
+function pauseDue() { const p = ME.pause; return !!(p && p.what && p.at && String(p.at).slice(0, 10) < today() && CFG.mode !== "demo"); }
+function pauseCard() {
+  const p = ME.pause;
+  return `<div class="card pauseCard"><div class="kicker">You paused yesterday</div><h2>Still want to ${esc(p.what)}?</h2>
+    <p style="font-size:15px">You took a day before deciding. Nothing has changed in your account because of it.</p>
+    <div class="row"><button class="btn go" id="pkeep" type="button">Keep my plan</button><a class="btn alt" id="pgo" href="${esc(p.back || "#home")}">Go ahead</a></div></div>`;
 }
 /* ======================================================= save a little more each year (#136)
    Opt-in. The client picks a small raise ($25, $50 or $100 a month). Once a year Home asks whether to add it to what
@@ -2101,7 +2161,7 @@ function home() {
   const d = P(), p = d && d.plan, g = d ? d.growth || [] : [], a = g.length ? g[g.length - 1] : null, S = ME.settings || {};
   const value = p ? p.equity : 0, gain = d && d.last ? value - +d.last.deposits : 0;
   const waiting = p && p.status === "pending approval" && CFG.mode !== "demo" && !decidedNow(p), unseen = ALERTS.filter(x => !x.seen).length;
-  const showChart = g.length >= 2, crash = crashInfo(d), checkin = CFG.mode !== "demo" && checkinDue(), newIcon = iconOld();
+  const showChart = g.length >= 2, crash = crashInfo(d), checkup = checkupWhy(), newIcon = iconOld();
   $("#view").innerHTML = `
     <section class="balance">
       <div>
@@ -2122,9 +2182,11 @@ function home() {
     <div id="docupd"></div>
     ${CFG.mode !== "demo" ? milestoneCard(trackMilestones(d)) + recapCard(d) : ""}
     ${betaCards()}
-    ${crash ? crashCard(crash) : ""}
-    ${checkin ? checkinCard() : ""}
+    ${crash ? crashCard(crash, value) : ""}
+    ${pauseDue() ? pauseCard() : ""}
+    ${checkup ? checkinCard(checkup) : ""}
     ${CFG.mode !== "demo" && saveMoreDue() ? saveMoreCard() : ""}
+    ${matchCardHome()}
     ${paydayCard()}
     ${S.paused ? `<div class="msg warn">Paused. Nothing trades until you resume it in Settings.</div>` : ""}
     ${p && CFG.mode !== "demo" ? todayStory(d) : ""}
@@ -2135,7 +2197,14 @@ function home() {
     ${DB ? `<div class="card"><h2 class="ico ico-bell">Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${tradeList(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
   if (showChart) chart(g);
   if ($("#iconok")) $("#iconok").onclick = () => { try { localStorage.setItem(ICON_KEY, String(ICON_V)); } catch (e) {} $("#iconcard").remove(); };
-  if ($("#ck0")) $("#ck0").onclick = () => { ME.checkin = today(); logChange("Yearly check-in: nothing changed"); save(); toast("Thanks. We'll check in again next year."); home(); };
+  if ($("#ck0")) $("#ck0").onclick = () => { const w = checkupWhy(); recordReview("nothing changed", w && w.why || "Yearly check-in");
+    logChange(w && w.kind !== "yearly" ? "Plan check-up: nothing changed" : "Yearly check-in: nothing changed"); toast("Thanks. We'll check in again next year."); home(); };
+  if ($("#ck1")) $("#ck1").onclick = () => { const w = checkupWhy(); ME.reviewFrom = {at: new Date().toISOString(), why: w && w.why || "Yearly check-in", quiz: JSON.parse(JSON.stringify(ME.quiz || {}))}; save(); location.hash = "#quiz/0"; };
+  if ($("#pkeep")) $("#pkeep").onclick = () => { logChange(`Paused before choosing to ${ME.pause.what}: kept the plan`); delete ME.pause; save(); toast("Your plan stays as it is."); home(); };
+  if ($("#pgo")) $("#pgo").onclick = () => { logChange(`Paused before choosing to ${ME.pause.what}: going ahead`); delete ME.pause; save(); toast("Enter it again when you're ready."); };
+  if ($("#mdone")) $("#mdone").onclick = () => { const mm = matchMath(ME.match); if (mm) { ME.match.put = mm.need; logChange(`Free money check: now putting in ${mm.need}% of pay at work`); } save(); toast("Nice. That's the full match."); home(); };
+  if ($("#mlater")) $("#mlater").onclick = () => { const t = new Date(); t.setDate(t.getDate() + 30);
+    ME.match.snooze = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; save(); toast("Okay. We'll remind you in a month."); home(); };
   if ($("#smup")) { $("#smup").onclick = () => saveMoreAct(true); $("#smskip").onclick = () => saveMoreAct(false); }
   wireBeta(home); wireMilestones(home);
   docChanges().then(l => { if ($("#docupd")) $("#docupd").innerHTML = docChangeCard(l); }).catch(() => {});
@@ -2175,9 +2244,22 @@ function activity() {
 }
 // Annual US stock total returns and 10-year Treasury returns in percent, NYU Stern.
 // Each entry gives the start year, number of downturn years and yearly return pairs.
+// Three big drops (1929, 2008, 2022): yearly US stock and 10-year Treasury returns in percent (NYU Stern). Each entry is
+// the start year, the number of falling years, and the yearly [stocks, bonds] returns.
+const DOWNTURN_WINDOWS = [[1929,4,[[-8.3,4.2],[-25.12,4.54],[-43.84,-2.56],[-8.64,8.79],[49.98,1.86],[-1.19,7.96],[46.74,4.47],[31.94,5.02],[-35.34,1.38],[29.28,4.21],[-1.1,4.41],[-10.67,5.4],[-12.77,-2.02],[19.17,2.29],[25.06,2.49],[19.03,2.58]]],[2008,1,[[-36.55,20.1],[25.94,-11.12],[14.82,8.46],[2.1,16.04],[15.89,2.97]]],[2022,1,[[-18.04,-17.83],[26.06,3.88],[24.88,-1.64],[17.78,7.8]]]];
+// the same drops as numbers for one mix: how far it fell and when it was back to where it started
+function downturnStats(stocks) {
+  return DOWNTURN_WINDOWS.map(([year, span, returns]) => {
+    let value = 100, low = 100, bottom = -1;
+    const values = returns.map(([st, b]) => value *= 1 + (st * stocks + b * (100 - stocks)) / 10000);
+    for (let x = 0; x < span; x++) if (values[x] < low) { low = values[x]; bottom = x; }
+    const back = values.findIndex((v, x) => x > bottom && v >= 100);
+    return {label: year === 1929 ? "1929–32" : String(year), fell: bottom < 0 ? 0 : 100 - low, backYear: back < 0 ? null : year + back, years: back < 0 ? null : back - bottom};
+  });
+}
 function downturns(stocks) {
   if (!Number.isFinite(stocks) || stocks < 0 || stocks > 100) return "";
-  const windows = [[1929,4,[[-8.3,4.2],[-25.12,4.54],[-43.84,-2.56],[-8.64,8.79],[49.98,1.86],[-1.19,7.96],[46.74,4.47],[31.94,5.02],[-35.34,1.38],[29.28,4.21],[-1.1,4.41],[-10.67,5.4],[-12.77,-2.02],[19.17,2.29],[25.06,2.49],[19.03,2.58]]],[2008,1,[[-36.55,20.1],[25.94,-11.12],[14.82,8.46],[2.1,16.04],[15.89,2.97]]],[2022,1,[[-18.04,-17.83],[26.06,3.88],[24.88,-1.64],[17.78,7.8]]]];
+  const windows = DOWNTURN_WINDOWS;
   return `<section class="card historyMix"><h2 class="ico ico-wave">How long did recovery take?</h2>
     <p>Imagine starting each period with $100 split between ${pctNum(stocks)}% US stocks and ${pctNum(100-stocks)}% bonds. Here’s how much remained at the lowest year-end.</p>
     ${windows.map(([year,span,returns]) => {
@@ -2205,6 +2287,7 @@ function goals() {
       <p class="note">Markets move the mix a little every day. When any part drifts ${d.band} points from the plan, your bot rebalances it.</p>${pointsHelp(d.band)}</div>` : ""}
     ${whatIfCard()}
     ${saveMoreSetup()}
+    ${matchSetup()}
     ${ME.quiz && ME.quiz.target > 0 ? `<p class="note" style="margin:0 2px 12px">Goal estimates use long-run returns after inflation (stocks about 5% a year, bonds about 1.5%). Markets don't move in straight lines.</p>` : ""}
     <div class="card"><h2 class="ico ico-hourglass">Will the money last?</h2>${L ? `<div class="row" style="gap:18px"><div class="ring" style="--p:${succ};--rc:${succ >= 85 ? "var(--cy)" : succ >= 70 ? "var(--amber)" : "var(--hot)"}"><div><b>${succ}%</b><span>of futures<br>never ran out</span></div></div>
       <p class="dim" style="flex:1;min-width:200px;font-size:15px">Taking ${usd(L.spend || 0)}/month for ${L.years} years, tested against every year of the US market since 1871. Middle outcome: <b>${usd(L.p50[L.p50.length - 1])}</b> left. ${L.safe_spend ? `Up to <b>${usd(L.safe_spend)}/month</b> lasted in 9 of 10 futures.` : ""}</p></div>` : `<p class="dim">Shows after the first check.</p>`}</div>
@@ -2221,7 +2304,7 @@ function goals() {
       <label class="f" for="wamt">Amount</label><input id="wamt" type="number" inputmode="decimal" min="0">
       <button class="btn alt" id="wgo" style="margin-top:12px">Request withdrawal</button>
       ${(ME.requests || []).length ? `<h3>Requests</h3><table><tbody>${ME.requests.map(r => `<tr><td class="dim">${esc(r.date)}</td><td class="r">${usd(r.amount)}</td><td><span class="tag wait">${esc(r.status)}</span></td></tr>`).join("")}</tbody></table>` : ""}</div>`;
-  whatIfWire(); saveMoreWire();
+  whatIfWire(); saveMoreWire(); matchWire();
   const acctValue = (d && d.plan && +d.plan.equity) || +((ME.funded || {}).amount || 0);
   const rateNote = () => { const a = +$("#pamt").value || 0, r = acctValue > 0 ? a * 12 / acctValue * 100 : 0;
     const range = $("#payRange"), sample = a > 0 && Number.isFinite(a) ? a : 1000;
@@ -2232,13 +2315,16 @@ function goals() {
       <p class="note">Each year the current amount can change by 10%. The floor is based on your starting amount. The highest example isn’t a cap. Practice money only.</p>`;
     $("#prate").textContent = !a || !acctValue ? "" : `That's ${r.toFixed(1)}% of your account a year. ${r > 5.5 ? "That's high: research suggests starting around 4% (or 4.5% with a flexible paycheck) so the money lasts 30 years." : r > 4.6 && !$("#pflex").checked ? "A fixed paycheck this size may not last 30 years; a flexible one, or about 4%, is safer." : "That's in the range research considers sustainable for a 30-year retirement."}`; };
   $("#pamt").oninput = rateNote; $("#pflex").onchange = rateNote; rateNote();
-  $("#psave").onclick = () => { const s = ME.settings = ME.settings || {}; const ym = /^(\d{4})-(\d{2})$/.exec($("#pst").value.trim());   // only a real "YYYY-MM" is kept, rebuilt from numbers
+  $("#psave").onclick = () => { const s = ME.settings = ME.settings || {}, wasOn = !!(s.paycheck && s.paycheck.on); const ym = /^(\d{4})-(\d{2})$/.exec($("#pst").value.trim());   // only a real "YYYY-MM" is kept, rebuilt from numbers
     s.paycheck = {on: $("#pon").checked, amount: +$("#pamt").value || 0, start: ym ? `${+ym[1]}-${String(+ym[2]).padStart(2, "0")}` : "", flex: $("#pflex").checked};
     if (s.paycheck.on && !(s.paycheck.amount > 0 && /^\d{4}-\d{2}$/.test(s.paycheck.start))) { toast("Enter an amount and a month like 2040-07."); return; }
+    if (s.paycheck.on && !wasOn) ME.checkupHint = {why: "You set up a retirement paycheck.", at: new Date().toISOString()};
     logChange(s.paycheck.on ? `Paycheck on: ${usd(s.paycheck.amount)}/month from ${s.paycheck.start}${s.paycheck.flex ? " (flexible)" : ""}` : "Paycheck off"); toast("Saved. Takes effect at the next check."); };
   $("#wgo").onclick = () => { const a = +$("#wamt").value; if (!(a > 0)) { toast("Enter a withdrawal amount greater than zero."); return; } stayCourse(`take out ${usd(a)}`, async () => {
     if (DB) { const {error} = await DB.from("requests").insert({kind: "withdraw", amount: a}); if (error) { toast(problem(error)); return; } }
-    (ME.requests = ME.requests || []).unshift({date: today(), amount: a, status: DB ? "sent to us" : "demo only"}); logChange(`Requested withdrawal of ${usd(a)}`); goals(); toast(DB ? "Request sent. Practice money: nothing is actually paid out." : "Requested (demo only)."); }); };
+    (ME.requests = ME.requests || []).unshift({date: today(), amount: a, status: DB ? "sent to us" : "demo only"});
+    if (acctValue > 0 && a >= acctValue * 0.1) ME.checkupHint = {why: `You asked to take out ${usd(a)}.`, at: new Date().toISOString()};
+    logChange(`Requested withdrawal of ${usd(a)}`); goals(); toast(DB ? "Request sent. Practice money: nothing is actually paid out." : "Requested (demo only)."); }, "#goals"); };
 }
 // "Right now" on the Plan page: each group's share today, with a tick at the plan and how far off it is
 function driftRows(d) {
@@ -2247,6 +2333,74 @@ function driftRows(d) {
     return `<div class="driftRow" style="--c:${COLORS[c] || "var(--dim)"}"><div class="driftTop"><span><i aria-hidden="true"></i>${esc(c)}</span><b>${pctNum(now)}%</b></div>
       <div class="ownBar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, now)).toFixed(1)}%"></i><s style="left:${Math.min(100, Math.max(0, +t[c]))}%"></s></div>
       <small>Plan ${pctNum(t[c])}% · ${Math.abs(off) < 0.05 ? "right on plan" : `${a} ${a === "1.0" ? "point" : "points"} ${off > 0 ? "over" : "under"}`}</small></div>`; }).join("")}</div>`;
+}
+/* ======================================================= free money at work: the employer match (#174)
+   Optional. The client says whether their job has a retirement plan with a match, how the match works and what they
+   put in now; we show what they'd leave on the table and what to change at work. Financial Engines, "Missing Out"
+   (May 2015, 4.4 million savers at 553 companies): about 1 in 4 didn't save enough to get the full match; the typical
+   one left $1,336 a year on the table. Checked Dec 15, 2026. General information, not advice for their plan. */
+const MATCHES = [["100-3", "100% of the first 3% of pay", [[3, 1]]], ["100-4", "100% of the first 4% of pay", [[4, 1]]], ["100-6", "100% of the first 6% of pay", [[6, 1]]],
+  ["50-6", "50% of the first 6% of pay", [[6, 0.5]]], ["safe", "100% of the first 3%, then 50% of the next 2%", [[3, 1], [2, 0.5]]]];
+function matchMath(m) {
+  const f = m && MATCHES.find(x => x[0] === m.formula); if (!f || !(+m.put >= 0) || m.put === "" || m.put == null) return null;
+  const need = f[2].reduce((a, t) => a + t[0], 0), max = f[2].reduce((a, t) => a + t[0] * t[1], 0);
+  let left = Math.max(0, +m.put), got = 0; for (const [w, r] of f[2]) { const x = Math.min(left, w); got += x * r; left -= x; }
+  const miss = Math.max(0, max - got), pay = +m.pay || 0;
+  return {need, max, got, miss, missUsd: pay > 0 ? Math.round(miss / 100 * pay) : null};
+}
+function matchGap() {
+  const m = ME.match; if (!m || m.offers !== "yes" || m.matches !== "yes") return null;
+  const mm = matchMath(m); return mm && mm.miss > 0.001 ? mm : null;
+}
+function matchVerdict(m) {
+  if (!m || !m.offers) return "";
+  if (m.offers === "no") return `<p>No plan at work means no match to miss. Your Ballastline plan does this job.</p>`;
+  if (m.offers === "unsure") return `<p>Ask HR or check your benefits site: "Do we have a 401(k) or 403(b), and do you match what I put in?"</p>`;
+  if (!m.matches) return "";
+  if (m.matches === "no") return `<p>No match, so there's nothing left on the table.</p>`;
+  if (m.matches === "unsure") return `<p>Ask HR: "Do you match retirement contributions, and up to what percent of pay?"</p>`;
+  if (m.formula === "other") return `<p>Look for the match rule in your plan's summary. It usually reads like "50% of the first 6% of pay." Put in at least that last number to get all of it.</p>`;
+  const mm = matchMath(m); if (!mm) return `<p class="dim">Pick how the match works and what you put in now.</p>`;
+  if (mm.miss <= 0.001) return `<p><b class="pos">You're getting the full match.</b> That's free money a lot of people miss.</p>`;
+  return `<span class="wiLabel">You're leaving about</span><b class="wiBig">${mm.missUsd != null ? usd(mm.missUsd) + " a year" : mm.miss.toFixed(1) + "% of your pay"}</b>
+    <span class="wiMore">on the table. Put in at least <b>${mm.need}% of your pay</b> at work to get the full match (you put in ${+m.put}% now).</span>`;
+}
+function matchSetup() {
+  const q = ME.quiz || {}; if (!(q.born > 0) || !(q.retire > 0) || mixFor(q).toRetire <= 0) return "";
+  const m = ME.match || {}, yn = (k, label) => `<p class="f" id="mq-${k}">${label}</p><div class="scale c3" role="group" aria-labelledby="mq-${k}">${[["yes", "Yes"], ["no", "No"], ["unsure", "Not sure"]].map(([v, t]) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${m[k] === v}">${t}</button>`).join("")}</div>`;
+  return `<div class="card matchCard" id="matchcard"><h2 class="ico ico-gift">Free money at work</h2>
+    <p class="dim" style="font-size:15px;margin-top:0">Many jobs add money to your retirement account when you put some in. That's called a match, and missing it is like turning down part of your pay.</p>
+    ${yn("offers", "Does your job have a retirement plan, like a 401(k) or 403(b)?")}
+    <div id="mstep2">${yn("matches", "Does your employer match what you put in?")}</div>
+    <div id="mstep3"><label class="f" for="mform">How does the match work?</label><select id="mform"><option value="">Pick the one that fits</option>${MATCHES.map(([k, t]) => `<option value="${k}"${m.formula === k ? " selected" : ""}>${esc(t)}</option>`).join("")}<option value="other"${m.formula === "other" ? " selected" : ""}>Something else, or not sure</option></select>
+      <div class="grid2"><div><label class="f" for="mput">What you put in now (% of pay)</label><input id="mput" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${m.put ?? ""}"></div>
+      <div><label class="f" for="mpay">Yearly pay before taxes <span class="dim">(optional)</span></label><input id="mpay" type="number" inputmode="decimal" min="0" step="1000" value="${m.pay || ""}"></div></div></div>
+    <div id="mout" aria-live="polite"></div>
+    <div class="row" style="margin-top:14px"><button class="btn go" id="msave" type="button">Save</button></div>
+    <p class="note">About 1 in 4 workers don't put in enough to get their full match; the typical one left $1,336 a year on the table (Financial Engines, 2015). A match can take a few years to become fully yours (vesting); your plan's summary has the rules. General information, not advice for your plan.</p></div>`;
+}
+function matchWire() {
+  if (!$("#matchcard")) return;
+  const m = Object.assign({}, ME.match || {});
+  const draw = () => {
+    m.formula = $("#mform").value; m.put = $("#mput").value === "" ? "" : +$("#mput").value; m.pay = +$("#mpay").value || 0;
+    $("#mstep2").hidden = m.offers !== "yes"; $("#mstep3").hidden = m.offers !== "yes" || m.matches !== "yes";
+    const v = matchVerdict(m); $("#mout").innerHTML = v; $("#mout").hidden = !v;
+  };
+  $("#matchcard").querySelectorAll("[data-k]").forEach(b => b.onclick = () => { m[b.dataset.k] = b.dataset.v;
+    $("#matchcard").querySelectorAll(`[data-k="${b.dataset.k}"]`).forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
+  ["#mform", "#mput", "#mpay"].forEach(id => $(id).oninput = draw); draw();
+  $("#msave").onclick = () => {
+    if (m.put !== "" && !(m.put >= 0 && m.put <= 100)) { toast("Enter what you put in as a percent of pay, from 0 to 100."); return; }
+    ME.match = {offers: m.offers || "", matches: m.matches || "", formula: m.formula || "", put: m.put, pay: m.pay > 0 ? m.pay : 0, at: today()};
+    const mm = matchGap(); logChange(mm ? `Free money check: missing about ${mm.missUsd != null ? usd(mm.missUsd) + " a year" : mm.miss.toFixed(1) + "% of pay"} of match` : "Free money check saved");
+    toast(mm ? "Saved. Home will remind you how to get the full match." : "Saved."); };
+}
+function matchCardHome() {
+  const mm = matchGap(), m = ME.match || {}; if (!mm || (m.snooze && today() < m.snooze) || CFG.mode === "demo") return "";
+  return `<div class="card matchNudge"><div class="kicker">Free money at work</div><h2>You could be missing ${mm.missUsd != null ? usd(mm.missUsd) + " a year" : "part of your match"}</h2>
+    <p style="font-size:15px">Your job matches what you put in. You put in ${+m.put}% of your pay; put in <b>${mm.need}%</b> to get all of it. Change it with HR or on your benefits site.</p>
+    <div class="row"><button class="btn go" id="mdone" type="button">I changed it at work</button><a class="btn alt" href="#goals">Check my numbers</a><button class="btn alt" id="mlater" type="button">Not now</button></div></div>`;
 }
 // "what if" sliders: retire later, add more each month (same long-run return assumptions as the goal check)
 function whatIfCard() {
@@ -2394,7 +2548,7 @@ function settings() {
   $("#close").onclick = () => stayCourse("close your account", async () => {
     if (DB) { if (!confirmBox("Ask us to close your account? We'll confirm by email, then delete your data.")) return;
       const {error} = await DB.from("requests").insert({kind: "close"}); toast(error ? problem(error) : "Request sent."); return; }
-    if (!confirmBox("Close your account? In the demo this erases everything saved in this browser.")) return; try { localStorage.removeItem(KEY); } catch (e) {} ME = {}; location.hash = "#welcome"; });
+    if (!confirmBox("Close your account? In the demo this erases everything saved in this browser.")) return; try { localStorage.removeItem(KEY); } catch (e) {} ME = {}; location.hash = "#welcome"; }, "#settings");
 }
 function confirmBox(t) { return window.confirm ? window.confirm(t) : true; }
 /* ======================================================= phone notifications (web push, issue #53)
@@ -3033,14 +3187,14 @@ function payday() {
    fewer stocks, closing the account) first shows a short pause. It's their decision: both choices go ahead from here,
    and both are written to their history. Figure checked Dec 15, 2026: Morningstar "Mind the Gap" (10 years through 2025). */
 function marketDown() { const c = crashInfo(P()); return CFG.mode !== "demo" && c && c.market <= -0.10 ? c : null; }
-function stayCourse(what, go) {
+function stayCourse(what, go, back = "#home") {
   const c = marketDown(); if (!c || !window.HTMLDialogElement) return go();
   const dlg = document.createElement("dialog"); dlg.className = "stay"; dlg.setAttribute("aria-labelledby", "sc-h");
   dlg.innerHTML = `<h2 id="sc-h">Markets are down</h2>
     <p><b>Before you ${esc(what)}:</b> the stock market is ${Math.abs(c.market * 100).toFixed(0)}% below its high since you started. Drops like this are a normal part of investing, and selling during one turns a drop on paper into a real loss.</p>
     <p>Morningstar found that over the 10 years through 2025, the average dollar in US funds earned about 1.2 percentage points a year less than the funds themselves, mostly because of when people bought and sold.</p>
     <p class="dim" style="font-size:14px">If you need this money soon, or your life has changed, going ahead can be the right call. It's your decision.</p>
-    <div class="row"><button class="btn go" id="sc-keep" type="button">Keep my plan</button><button class="btn alt" id="sc-go" type="button">Continue anyway</button></div>
+    <div class="row"><button class="btn go" id="sc-keep" type="button">Keep my plan</button><button class="btn alt" id="sc-later" type="button">Decide tomorrow</button><button class="btn alt" id="sc-go" type="button">Continue anyway</button></div>
     <p class="note" style="margin-bottom:0"><a href="#learn/crash" id="sc-learn">Read: What a crash feels like</a></p>`;
   document.body.appendChild(dlg);
   const done = soft => { if (soft && !CALM.matches) { dlg.classList.add("shut"); setTimeout(() => { dlg.close(); dlg.remove(); }, 190); } else { dlg.close(); dlg.remove(); } };
@@ -3048,6 +3202,8 @@ function stayCourse(what, go) {
   dlg.addEventListener("close", () => dlg.remove());
   $("#sc-keep").onclick = () => { logChange(`Paused before choosing to ${what}: kept the plan`); done(true); toast("Your plan stays as it is."); };
   $("#sc-go").onclick = () => { logChange(`Paused before choosing to ${what}: continued`); done(); go(); };
+  $("#sc-later").onclick = () => { ME.pause = {what, back, at: new Date().toISOString()}; logChange(`Paused before choosing to ${what}: deciding tomorrow`); done(true);
+    toast("Okay. Home will bring it back tomorrow. Nothing changed."); };
   $("#sc-learn").onclick = () => done(true);
   dlg.showModal(); $("#sc-keep").focus();
 }
@@ -3654,6 +3810,8 @@ function clientDetail(uid) {
     ${m ? `<div style="margin-top:10px">${stripHtml(m)}</div>${d.plan.limiter ? `<p class="note">Why: ${esc(d.plan.limiter)}</p>` : ""}` : ""}
     ${pt ? portfolioDetail(s) : ""}
     ${Object.keys(q).length ? `<details><summary>Their answers</summary><table><tbody>${Object.keys(ANS).filter(k => q[k] != null && q[k] !== "").map(k => `<tr><td class="dim">${ANS[k]}</td><td>${money(k)}</td></tr>`).join("")}</tbody></table></details>` : ""}
+    <details${(d.reviews || []).length ? "" : " hidden"}><summary>Plan reviews (${(d.reviews || []).length})</summary><table><tbody>${(d.reviews || []).slice(0, 15).map(r => `<tr><td class="dim" style="white-space:nowrap">${esc(new Date(r.at).toLocaleDateString())}</td><td><b>${esc(r.result)}</b>${r.why ? ` · ${esc(r.why)}` : ""}${(r.changes || []).length ? `<br><span class="dim" style="font-size:13px">${r.changes.map(esc).join("<br>")}</span>` : ""}</td></tr>`).join("")}</tbody></table></details>
+    <p class="note"${(d.reviews || []).length ? " hidden" : ""}>Plan reviews: none recorded yet. ${d.checkin ? `Last check-in ${esc(d.checkin)}.` : ""}</p>
     ${al.length ? `<h3>Their recent updates</h3>${alertRows(al, 5)}` : ""}
     ${(d.history || []).length ? `<details><summary>Their changes (${d.history.length})</summary><table><tbody>${d.history.slice(0, 15).map(h => `<tr><td class="dim" style="white-space:nowrap">${esc(new Date(h.at).toLocaleDateString())}</td><td>${esc(h.what)}</td></tr>`).join("")}</tbody></table></details>` : ""}
     ${pt ? `<div class="row" style="margin-top:12px"><button class="btn go" id="chistb" style="${sm}">Every move</button><button class="btn alt" id="cgo" style="${sm}">Open in controls</button></div><div id="chist"></div>` : ""}`;

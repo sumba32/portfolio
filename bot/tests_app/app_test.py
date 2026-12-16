@@ -353,6 +353,9 @@ async def main():
         for want in ("Markets are down", "Yearly check-in", "What your bot did", "Taxes and costs", "Tax savings so far"):
             assert want in main, f"Home should show '{want}'"
         assert await pg.locator('a[href="#learn/crash"]').count() == 1, "the crash card should link to the crash lesson"
+        crash = await pg.inner_text(".card.crash")
+        assert "down on paper" in crash and "No action needed" in crash and "did in past drops" in crash and "back by" in crash, "the crash card should show their own dollars, their mix's history and 'no action needed': " + crash[:300]
+        assert await pg.locator(".crashHist li").count() == 3, "three past drops"
         await pg.screenshot(path=os.path.join(HERE, "phone_home_busy.png"), full_page=True)
         assert await pg.locator(".ring.sm").count() == 1, "the goal card should show a progress ring"
         assert await pg.locator(".gmeter").count() == 1, "the goal card should show the on-track meter"
@@ -368,6 +371,8 @@ async def main():
         await pg.screenshot(path=os.path.join(HERE, "phone_recap.png"), full_page=True)
         await pg.goto(B+"#home"); await pg.wait_for_timeout(800)
         await pg.click("#ck0"); await pg.wait_for_timeout(500)
+        rv = await pg.evaluate("(window.__mockDB().client_data.find(r => r.data && (r.data.reviews || []).length) || {data: {}}).data.reviews")
+        assert rv and rv[0]["result"] == "nothing changed", f"'Nothing changed' should be kept as a dated review: {rv}"
         # --- an iPhone app added with an older icon is told to re-add it; Android/new installs aren't
         mockdb = await pg.evaluate("localStorage.MOCKDB")
         ictx = await b.new_context(viewport={"width": 390, "height": 844}, service_workers="block", user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148")
@@ -445,6 +450,38 @@ async def main():
         await pg.fill("#wamt", "500"); await pg.click("#wgo"); await pg.wait_for_timeout(300); await pg.click("#sc-go"); await pg.wait_for_timeout(600)
         assert await pg.evaluate("window.__mockDB().requests.length") == before + 1, "'Continue anyway' should send it"
         assert await pg.evaluate("window.__mockDB().client_data.some(r => (r.data.history || []).some(h => /Paused before choosing to take out .*: kept the plan/.test(h.what)))"), "the choice should be in their history"
+        before = await pg.evaluate("window.__mockDB().requests.length")
+        await pg.fill("#wamt", "700"); await pg.click("#wgo"); await pg.wait_for_timeout(300); await pg.click("#sc-later"); await pg.wait_for_timeout(500)
+        assert await pg.evaluate("window.__mockDB().requests.length") == before, "'Decide tomorrow' shouldn't send the withdrawal"
+        pz = await pg.evaluate("(window.__mockDB().client_data.find(r => r.data && r.data.pause) || {data: {}}).data.pause")
+        assert pz and pz["back"] == "#goals" and "take out" in pz["what"], f"'Decide tomorrow' should remember what they paused: {pz}"
+        await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
+        assert await pg.locator(".pauseCard").count() == 0, "the pause comes back tomorrow, not today"
+        await pg.evaluate("""() => { const S = window.__mockDB(), r = S.client_data.find(r => r.data && r.data.pause); r.data.pause.at = '2020-01-01T12:00:00Z'; localStorage.MOCKDB = JSON.stringify(S); }""")
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        assert await pg.locator(".pauseCard").count() == 1 and "Still want to take out" in await pg.inner_text(".pauseCard"), "the next day, Home should bring the pause back"
+        await pg.click("#pkeep"); await pg.wait_for_timeout(500)
+        assert await pg.locator(".pauseCard").count() == 0 and not await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.pause)"), "Keep my plan should clear it"
+        # free money at work (#174): 50% of the first 6%, putting in 3% of $60,000 leaves $900 a year on the table
+        await pg.goto(B+"#goals"); await pg.wait_for_timeout(600)
+        await pg.click('#matchcard [data-k="offers"][data-v="yes"]'); await pg.click('#matchcard [data-k="matches"][data-v="yes"]')
+        await pg.select_option("#mform", "50-6"); await pg.fill("#mput", "3"); await pg.fill("#mpay", "60000"); await pg.wait_for_timeout(200)
+        mo = await pg.inner_text("#mout")
+        assert "$900 a year" in mo and "6% of your pay" in mo, "the match check should show what's left on the table and what to put in: " + mo
+        await pg.click("#msave"); await pg.wait_for_timeout(400)
+        await pg.goto(B+"#home"); await pg.wait_for_timeout(600)
+        assert await pg.locator(".matchNudge").count() == 1 and "$900 a year" in await pg.inner_text(".matchNudge"), "Home should point out the missed match"
+        await pg.click("#mdone"); await pg.wait_for_timeout(500)
+        assert await pg.locator(".matchNudge").count() == 0, "after changing it at work, the card goes away"
+        assert await pg.evaluate("window.__mockDB().client_data.find(r => r.data && r.data.match).data.match.put") == 6
+        # a retake of the questions records which answers changed (#166)
+        await pg.evaluate("""() => { const S = window.__mockDB(), r = S.client_data.find(r => r.data && r.data.quiz && r.data.plan);
+            r.data.reviewFrom = {at: new Date().toISOString(), why: 'Retook the questions', quiz: Object.assign({}, r.data.quiz, {retire: 60})}; localStorage.MOCKDB = JSON.stringify(S); }""")
+        await pg.goto(B+"#plan"); await pg.reload(); await pg.wait_for_timeout(1500)
+        await pg.click("#ok"); await pg.wait_for_timeout(600)
+        if await pg.locator("dialog.stay[open]").count(): await pg.click("#sc-go"); await pg.wait_for_timeout(600)
+        rv = await pg.evaluate("window.__mockDB().client_data.find(r => r.data && (r.data.reviews || []).length).data.reviews")
+        assert rv[0]["result"] == "updated" and any(c.startswith("Retire at: 60 → ") for c in rv[0]["changes"]), f"a retake should record which answers changed: {rv[0]}"
         lp = await ctx.new_page(); await lp.goto(B.split("#")[0] + "legal/brochure.html"); await lp.screenshot(path=os.path.join(HERE, "phone_legal.png"), full_page=False); await lp.close()
         # --- tester program (#51): welcome card, feedback form (an empty one is refused), saved to their own data
         await pg.goto(B+"#home"); await pg.wait_for_timeout(600)
