@@ -1316,6 +1316,7 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 .peParts li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--ink)}
 .peParts span{min-width:0}.peParts b{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
 .peNote{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--dim)}
+.tag.bad{color:var(--hot);border-color:rgba(255,107,107,.5)} table.cmds td{vertical-align:top}
 </style>
 </head>
 <body>
@@ -3785,6 +3786,34 @@ function atab(t) {
   document.querySelectorAll("[data-atab]").forEach(b => { b.setAttribute("aria-selected", String(b.dataset.atab === t)); b.tabIndex = b.dataset.atab === t ? 0 : -1; });
   const want = "#admin" + (t === "today" ? "" : "/" + t); if (location.hash !== want && history.replaceState) history.replaceState(null, "", want);
 }
+/* Admin -> Bots -> Recent commands: plain words, which account, when, and a clear result (done / refused / waiting) */
+function cmdText(c) {
+  const v = c.value || "";
+  if (c.portfolio_id === "_push_all") { let m = {}; try { m = JSON.parse(v); } catch (e) {} return "Message to every client: " + (m.title || "(no title)"); }
+  if (c.portfolio_id === "_push_test") return "Test notification to my phone";
+  if (c.portfolio_id === "_test_clients") return ({"tests:create": "Create 10 test clients", "tests:remove": "Remove all test clients", "tests:lab": "Start the Strategy Lab",
+    "tests:robots": "Add 20 robot testers", "tests:robots:remove": "Remove robot testers", "tests:report": "Report card now"})[v] || "Test clients: " + v;
+  if (c.action === "add_cash") { const n = Number(v); return Number.isFinite(n) ? (n < 0 ? "Take out " : "Add ") + usd(Math.abs(n)) + " practice money" : "Practice money"; }
+  if (c.action === "mode") return "Set control to " + ({suggest: "Suggest only", approve: "Ask me first", auto: "Autopilot"}[v] || v);
+  return ({approve: "Approve trades", reject: "Reject trades", pause: "Pause the bot", resume: "Resume the bot", stop: "Emergency stop: all trading", unstop: "Lift the emergency stop"})[c.action] || (c.action + " " + v);
+}
+function cmdState(c) {
+  if (c.status === "done") return ["ok", "Done"];
+  if (c.status === "refused" || c.status === "failed" || c.status === "error") return ["bad", "Not done"];
+  return Date.now() - new Date(c.requested_at) > 45 * 60000 ? ["bad", "Not picked up"] : ["wait", "Waiting"];
+}
+function cmdTable(rows, sel, who) {
+  const names = Object.fromEntries((ADM.ports || []).map(p => [p.id, p.client ? (who[p.client] || p.label) : (p.label || p.id)]));
+  const acct = c => ({_push_all: "All clients", _push_test: "My phone", _test_clients: "Test clients"})[c.portfolio_id] || names[c.portfolio_id] || c.portfolio_id;
+  const mine = rows.filter(c => c.portfolio_id === sel), list = (ADM.cmdAll ? rows : mine).slice(0, ADM.cmdAll ? 40 : 10);
+  const body = list.length ? `<div style="overflow-x:auto"><table class="cmds"><thead><tr><th>When</th>${ADM.cmdAll ? "<th>Account</th>" : ""}<th>What</th><th>Result</th></tr></thead><tbody>${list.map(c => { const [k, t] = cmdState(c);
+    return `<tr><td class="dim" style="white-space:nowrap" title="${esc(new Date(c.requested_at).toLocaleString())}">${esc(ago(c.requested_at))}</td>${ADM.cmdAll ? `<td>${esc(acct(c))}</td>` : ""}
+      <td>${esc(cmdText(c))}${c.requested_email ? `<div class="dim" style="font-size:12.5px">by ${esc(c.requested_email)}</div>` : ""}</td>
+      <td><span class="tag ${k}">${t}</span>${c.result ? `<div class="dim" style="font-size:12.5px;margin-top:3px">${esc(c.result)}</div>` : k === "bad" && t === "Not picked up" ? `<div class="dim" style="font-size:12.5px;margin-top:3px">The bots haven't run since. Check Admin → Today → System.</div>` : ""}</td></tr>`; }).join("")}</tbody></table></div>`
+    : `<p class="dim" style="font-size:14px">${ADM.cmdAll ? "No commands yet." : "No commands for this account yet."}</p>`;
+  return `<div class="row" style="justify-content:space-between;align-items:center;margin-top:16px"><h3 style="margin:0">Recent commands</h3>
+    <button class="btn alt" id="cmdall" style="padding:6px 12px;font-size:13px" aria-pressed="${!!ADM.cmdAll}">${ADM.cmdAll ? "Only this account" : "All accounts (" + rows.length + ")"}</button></div>${body}`;
+}
 /* jump to a tab and one box on it (opening it if it folds) */
 function ajump(t, id) { atab(t); const el = id && $("#" + id); if (!el) return; if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({behavior: CALM.matches ? "instant" : "smooth", block: "start"}); }
 function openClient(uid) { ADM.client = uid; atab("clients"); renderClients(); clientDetail(uid); const el = $("#cdetail"); if (el && innerWidth < 1100) el.scrollIntoView({behavior: CALM.matches ? "instant" : "smooth", block: "start"}); }
@@ -3940,7 +3969,7 @@ async function adminData(quiet) {
     DB.from("requests").select("id, user_id, kind, amount, note, status, created_at").order("id", {ascending: false}).limit(50),
     DB.from("audit").select("at, actor_email, action, target, detail").order("id", {ascending: false}).limit(40),
     DB.from("client_data").select("user_id, data, updated_at"),
-    DB.from("commands").select("id, portfolio_id, action, value, status, result, requested_email, requested_at").order("id", {ascending: false}).limit(10),
+    DB.from("commands").select("id, portfolio_id, action, value, status, result, requested_email, requested_at, done_at").order("id", {ascending: false}).limit(40),
     DB.from("bot_runs").select("id, started_at, finished_at, runner, ok, checks, trades, summary, error").order("id", {ascending: false}).limit(30),
     DB.from("alerts").select("id, created_at, portfolio_id, client, level, title, body, seen").order("id", {ascending: false}).limit(40),
     DB.from("invites").select("code, note, uses_left, expires_at, created_by, created_at").order("created_at", {ascending: false}),
@@ -3994,9 +4023,10 @@ async function adminData(quiet) {
       <select id="mode" aria-label="Control level" style="width:auto">${["suggest", "approve", "auto"].map(m => `<option ${ss.control === m ? "selected" : ""}>${m}</option>`).join("")}</select><button class="btn alt" data-a="mode">Set mode</button>
       ${ss.plan && ss.plan.status === "pending approval" ? `<button class="btn go" data-a="approve">Approve trades</button><button class="btn alt" data-a="reject">Reject</button>` : ""}</div>
       ${ss.mode === "sim" || !ss.mode ? `<div class="row" style="margin-top:10px"><input id="cash" type="number" inputmode="decimal" placeholder="practice $ (negative takes out)" aria-label="Practice money to add or take out" style="flex:1;min-width:180px"><button class="btn alt" data-a="add_cash">Add practice money</button></div>` : ""}
-      ${(Q.data || []).length ? `<h3>Recent commands</h3><table><tbody>${Q.data.map(c => `<tr><td class="mono">${esc(c.action)} ${esc(c.value || "")}</td><td class="dim">${esc(c.requested_email || "")}</td><td><span class="tag ${c.status === "done" ? "ok" : "wait"}">${esc(c.status)}</span> <span class="dim" style="font-size:13px">${esc(c.result || "")}</span></td></tr>`).join("")}</tbody></table>` : ""}
+      ${cmdTable(Q.data || [], sp.id, who)}
       <p class="note">The bots pick commands up ${esc(PICKUP())}.</p>` : "";
   document.querySelectorAll("#ctl [data-a]").forEach(b => b.onclick = () => send(b.dataset.a, b.dataset.a === "mode" ? $("#mode").value : b.dataset.a === "add_cash" ? $("#cash").value : null));
+  if ($("#cmdall")) $("#cmdall").onclick = () => { ADM.cmdAll = !ADM.cmdAll; adminData(true); };
   renderClients();
   if (ADM.client) clientDetail(ADM.client);
   // requests
