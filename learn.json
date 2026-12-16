@@ -139,6 +139,75 @@
         "answer": 1,
         "why": "It was held one year or less, so the gain is short-term and taxed like regular income. After more than a year, it would usually be taxed less."
       }
+    },
+    {
+      "id": "match",
+      "title": "Your employer match is free money",
+      "minutes": 3,
+      "summary": "If your job adds money when you save for retirement, here's how to get all of it.",
+      "parts": [
+        {"h": "What a match is", "text": [
+          "Many jobs with a 401(k) or 403(b) add money to your account when you put some in. That's called a match. A common one is \"50% of the first 6% of pay\": for every dollar you put in, up to 6% of your pay, your employer adds 50 cents."
+        ]},
+        {"h": "An example", "text": [
+          "Say you earn $50,000 a year. If you put in 6% ($3,000), your employer adds $1,500. If you put in 3% ($1,500), they add $750, and the other $750 is never paid to you.",
+          "Few things in investing pay you 50 cents on the dollar, right away, just for saving."
+        ]},
+        {"h": "Lots of people miss it", "text": [
+          "About 1 in 4 workers don't put in enough to get their full match. The typical one left about $1,300 a year on the table (Financial Engines, 2015, a study of 4.4 million savers)."
+        ]},
+        {"h": "How to check yours", "text": [
+          "- Look for \"match\" in your plan's summary on your benefits site, or ask HR.",
+          "- Find the last number in the rule, like the 6% in \"50% of the first 6%\". That's how much of your pay to put in to get all of it.",
+          "- Check what you put in now. If it's less, raise it, even a little at a time.",
+          "The **Free money at work** card on your Plan page does this math for you."
+        ]},
+        {"h": "When it's really yours", "text": [
+          "Some matches take time to become fully yours. That's called vesting. By law, a match has to be fully yours after at most 3 years of work (all at once), or 6 years (a little more each year starting in year 2). Some plans make it yours right away.",
+          "If you might change jobs soon, check your plan's vesting schedule."
+        ]}
+      ],
+      "check": {
+        "q": "Your job matches 50% of the first 6% of your pay. You put in 2%. What's true?",
+        "options": ["You already get the full match", "Putting in 6% of your pay would get the full match", "The match only counts after 5 years"],
+        "answer": 1,
+        "why": "Up to 6% of your pay, every dollar you put in brings 50 more cents. At 2% you get a third of the match; at 6% you get all of it."
+      }
+    },
+    {
+      "id": "paycheck",
+      "title": "Taking money out in retirement",
+      "minutes": 4,
+      "summary": "How much to take, why the first years matter most, and the other money that shapes your retirement paycheck.",
+      "parts": [
+        {"h": "The big question", "text": [
+          "In retirement, your savings become your paycheck, and it may need to last 30 years or more. Take too much and the money can run out. Take too little and you live on less than you could."
+        ]},
+        {"h": "The 4% guideline", "text": [
+          "In 1994, a financial planner named William Bengen looked at US market history. He found that taking 4% of your savings in the first year, then the same amount plus inflation each year after, lasted at least 30 years for every starting year he tested, going back to 1926. That's where the \"4% rule\" comes from.",
+          "It's a starting point, not a promise. The future can be worse than the past."
+        ]},
+        {"h": "Bending with the market", "text": [
+          "A flexible paycheck takes a little less after bad years and a little more after good ones. Research on rules like this (often called \"guardrails\") finds they can start a bit higher than 4% and still last. Your plan's **Retirement paycheck** has a flexible option that works this way."
+        ]},
+        {"h": "Why the first years matter most", "text": [
+          "A big drop early in retirement hurts more than the same drop later. You're selling shares to pay yourself while prices are low, so fewer shares are left to recover. This is called sequence risk. It's one reason plans hold more bonds as retirement gets close."
+        ]},
+        {"h": "Other money that matters", "text": [
+          "- **Social Security:** for people born in 1960 or later, full benefits start at 67. Each year you wait after that, up to 70, raises your monthly check by 8%.",
+          "- **Required withdrawals:** the IRS makes you start taking money out of most tax-deferred accounts, like a traditional IRA or 401(k), at 73 or 75, depending on the year you were born. Roth IRAs don't have this rule while you're alive.",
+          "- **Taxes:** money from a traditional 401(k) or IRA is taxed as income. Money from a Roth usually isn't."
+        ]},
+        {"h": "What your bot does", "text": [
+          "If you turn on the **Retirement paycheck**, your bot sends a set amount each month, selling the least-taxed shares first and keeping your mix on plan. In the test version this is practice money: nothing is sent."
+        ]}
+      ],
+      "check": {
+        "q": "Why does a big drop early in retirement hurt more than the same drop later?",
+        "options": ["You sell shares at low prices to pay yourself, so fewer are left to recover", "Social Security pauses during a drop", "The 4% rule stops working after 5 years"],
+        "answer": 0,
+        "why": "Paying yourself during a drop means selling shares while they're cheap. Those shares can't recover, so early drops do more lasting damage. That's sequence risk."
+      }
     }
   ]
 }
