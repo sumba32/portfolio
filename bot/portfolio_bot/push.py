@@ -137,7 +137,8 @@ def send_all(cloud, alerts, meta, now, sender=send_one):
     return sent
 
 
-def send_test(cloud, uid):
+def send_test(cloud, uid, sender=None):
+    sender = sender or send_one
     """Admin -> Send a test notification to my phone. -> plain-words result for the command log."""
     if not key():
         return False, "the sending key isn't set: add the PORTFOLIO_PUSH_PRIVATE_KEY secret in GitHub"
@@ -147,8 +148,25 @@ def send_test(cloud, uid):
     devs = (who or {}).get("settings", {}).get("pushDevices") or []
     if not devs:
         return False, "no phone connected: turn on notifications in Settings on your phone first"
-    n = to_client(cloud, uid, who["settings"], TEST)
-    return (True, f"test sent to {n} of {len(devs)} device(s)") if n else (False, "no device accepted it (try turning notifications off and on in Settings)")
+    msg, results, gone = message(TEST), [], []
+    for d in devs:
+        r = sender(d, msg)
+        name = d.get("device") or "a device"
+        if r == "ok":
+            results.append(f"{name}: sent")
+        elif r == "gone":
+            gone.append(d["endpoint"])
+            results.append(f"{name}: no longer connected (removed; turn notifications on again on that device)")
+        else:
+            FAILS.append(r)
+            results.append(f"{name}: failed ({r.replace('error: ', '')})")
+    if gone and hasattr(cloud, "drop_push_devices"):
+        try:
+            cloud.drop_push_devices(uid, gone)
+        except Exception:
+            pass
+    ok = any(r.endswith(": sent") for r in results)
+    return ok, "; ".join(results)
 
 
 def check_news(title, body):
