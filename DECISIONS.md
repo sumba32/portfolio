@@ -14,4 +14,5 @@ its own (format: date, decision, why, who decided). Changing one of these needs 
 | 2026-12-13 | Name: Ballastline | Fits a steady, long-term product; not taken | Sam |
 | 2026-12-13 | Bots run in the cloud (GitHub Actions + Supabase), not on Sam's PC | Always on, even when the PC is off | Sam |
 | 2026-12-13 | Practice money only until registered as an investment adviser and a brokerage is connected | The law requires registration before giving advice for pay | Sam |
+| 2026-12-15 | Price at launch: $3 a month or 0.25% a year, whichever is more, capped at $1,400 a year; no deposit conditions | Covers our ~$11 a year cost on every account, $2 under Betterment's $5 small-account fee, same 0.25% as Betterment and Wealthfront, and fair to people with uneven pay who can't promise a fixed monthly deposit (#192) | Sam |
 - 2026-12-15 (Sam): rewards in fee-free months, kept for when real accounts open: 6 each for an invited friend who finishes setting up (up to 12 a year from invites), 3 for finishing the Learn lessons. Friends are told the inviter is rewarded. No cash rewards; lawyer review before real money (#145).
