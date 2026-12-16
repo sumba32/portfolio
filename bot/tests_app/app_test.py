@@ -623,7 +623,8 @@ async def main():
         await pg.emulate_media(reduced_motion="no-preference"); await pg.evaluate("scrollTo(0, 0)")
         # --- Learn (#48): the lesson list, a lesson with its quick check, and "read" remembered
         await pg.goto(B+"#learn"); await pg.wait_for_timeout(600)
-        assert await pg.locator("a.card.lesson").count() == 4, "Learn should list the 4 lessons"
+        NLESSONS = len(json.load(open(os.path.join(REPO, "learn.json")))["lessons"])
+        assert await pg.locator("a.card.lesson").count() == NLESSONS, f"Learn should list all {NLESSONS} lessons"
         assert await pg.locator('nav.tabs a[href="#learn"][aria-current=page]').count() == 1, "Learn should be a tab"
         await pg.screenshot(path=os.path.join(HERE, "phone_learn.png"), full_page=True)
         await pg.click('a.card.lesson[href="#learn/stocks-bonds"]'); await pg.wait_for_timeout(500)
@@ -637,7 +638,7 @@ async def main():
         assert pg.url.endswith("#learn/rebalancing"), "Next lesson should open the second lesson"
         assert await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.learn && r.data.learn.read && r.data.learn.read['stocks-bonds'])"), "a finished lesson should be remembered"
         await pg.goto(B+"#learn"); await pg.wait_for_timeout(500)
-        assert "1 of 4 badges" in await pg.inner_text("#lbadges"), "the right answer + reading should earn the first badge"
+        assert f"1 of {NLESSONS} badges" in await pg.inner_text("#lbadges"), "the right answer + reading should earn the first badge"
         assert await pg.locator("a.card.lesson.done").count() == 1 and await pg.locator('a.card.lesson.done[href="#learn/stocks-bonds"]').count() == 1, "the lesson route should mark the read lesson as done"
         # --- rewards (#144): every lesson with its quick check right earns the course reward
         for lid in [l["id"] for l in json.load(open(os.path.join(REPO, "learn.json")))["lessons"]][1:]:
