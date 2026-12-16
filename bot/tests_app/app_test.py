@@ -234,13 +234,37 @@ async def main():
                 await pg.set_viewport_size({"width":width,"height":844})
                 assert await pg.evaluate("""() => {
                     const bar = document.querySelector('#tabs'), box = bar.getBoundingClientRect();
-                    return box.left >= 7 && box.right <= innerWidth-7 && box.bottom <= innerHeight-9
+                    return box.left === 0 && box.right === innerWidth && box.bottom === innerHeight
                         && getComputedStyle(bar).backdropFilter.includes('blur')
                         && [...bar.querySelectorAll('a')].every(a => a.offsetWidth >= 44 &&
                             a.offsetHeight >= 44 && a.scrollWidth <= a.clientWidth+1);
                 }"""), ("glass dock", theme, width)
         await pg.evaluate("v => {if(v) document.documentElement.dataset.theme=v; else delete document.documentElement.dataset.theme}", original_theme)
         await pg.set_viewport_size(original_size)
+        # Use real Chromium touch dispatch so pointer capture and synthetic clicks are exercised.
+        touch = await pg.context.new_cdp_session(pg)
+        async def swipe_tab(kind, tab=None):
+            points = []
+            if tab:
+                rect = await pg.locator('#tabs a[href="#'+tab+'"]').bounding_box()
+                points = [{"x":rect["x"]+rect["width"]/2, "y":rect["y"]+rect["height"]/2}]
+            await touch.send("Input.dispatchTouchEvent", {"type":kind,"touchPoints":points})
+        for finish in ("touchCancel","touchEnd"):
+            await swipe_tab("touchStart","home")
+            await swipe_tab("touchMove","learn")
+            await pg.wait_for_selector('#tabs.sliding a.preview[href="#learn"]', timeout=3000)
+            await swipe_tab("touchMove","profile")
+            await pg.wait_for_selector('#tabs.sliding a.preview[href="#profile"]', timeout=3000)
+            assert pg.url.endswith("#home")
+            await pg.locator("#tabs").screenshot(path=os.path.join(HERE,"phone_slide.png"))
+            await swipe_tab(finish)
+            await pg.wait_for_selector("#tabs.sliding", state="detached", timeout=3000)
+            if finish == "touchCancel":
+                assert pg.url.endswith("#home")
+        await pg.wait_for_selector('#tabs a[href="#profile"][aria-current="page"]', timeout=5000)
+        await touch.detach()
+        await pg.click('#tabs a[href="#home"]')
+        await pg.wait_for_selector("#owncard")
         own = await pg.inner_text("#owncard"); print("WHAT YOU OWN:", own[:160].replace("\n", " | "))
         assert "What you own" in own and "VTI" in own and "Vanguard Total Stock Market ETF" in own and "BND" in own and "of your account" in own and "target" in own, "Home should list the funds they own"
         await pg.locator("#owncard").screenshot(path=os.path.join(HERE, "phone_what_you_own.png"))
