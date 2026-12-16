@@ -240,7 +240,7 @@ class Cloud:
                 log(f"   app command: test clients {v.split(':')[-1]} -> {msg}")
                 continue
             ok, msg = apply_command(c.get("portfolio_id", ""), c.get("action", ""), c.get("value"),
-                                    cloud=self if cloud_mode else None)
+                                    cloud=self if cloud_mode else None, pay_id=f"cmd-{int(c['id'])}")
             self._req("PATCH", f"commands?id=eq.{int(c['id'])}",
                       {"status": "done" if ok else "refused", "result": msg, "done_at": datetime.now(timezone.utc).isoformat()},
                       prefer="return=minimal")
@@ -528,8 +528,9 @@ def sync_clients(cloud, start_bot=None, log=print):
     return made
 
 
-def apply_command(name, action, value=None, cloud=None):
-    """Same rules as the dashboard's buttons. Returns (ok, message)."""
+def apply_command(name, action, value=None, cloud=None, pay_id=None):
+    """Same rules as the dashboard's buttons. Returns (ok, message).
+    pay_id: the payment's own ID number; the same one is never added to an account twice (#245)."""
     if action not in ACTIONS:
         return False, "unknown action"
     if action in ("stop", "unstop") and cloud is not None:   # in the cloud the switch lives in the database
@@ -578,10 +579,12 @@ def apply_command(name, action, value=None, cloud=None):
         from portfolio_bot import run_portfolio as RP
         store = RP.Store(name)
         broker = RP.make_broker(prof, store)
+        if broker.has_payment(pay_id):                       # done on an earlier run that couldn't report back
+            return True, f"practice cash {'+' if amt > 0 else '-'}${abs(amt):,.2f} (already done, not repeated)"
         cash, _ = broker.account()
         if amt < 0 and -amt > cash:
             return False, f"only ${cash:,.2f} cash to take out"
-        broker.add_cash(amt)
+        broker.add_cash(amt, pay_id)
         st = store.load_state()
         st["deposits"] = st.get("deposits", 0) + amt
         store.save_state(st)

@@ -380,7 +380,14 @@ async def main():
         await pg.wait_for_timeout(4500)
         print("SEEN:", await pg.evaluate("window.__mockDB().alerts.map(a=>a.title+':'+a.seen).join(', ')"))
         await pg.goto(B+"#activity"); await pg.wait_for_timeout(500); print("ACTIVITY:", (await pg.inner_text("main"))[:160].replace("\n"," | "))
-        await pg.goto(B+"#approve"); await pg.wait_for_timeout(500); await pg.click("#ya"); await pg.wait_for_timeout(500)
+        await pg.goto(B+"#approve"); await pg.wait_for_timeout(500)
+        # two quick taps while the first is still on its way: one answer (#245)
+        answers = "window.__mockDB().commands.filter(c => ['approve', 'reject'].includes(c.action)).length"
+        before = await pg.evaluate(answers)
+        await pg.evaluate("() => { window.__slow = 300; const y = document.querySelector('#ya'), n = document.querySelector('#na'); y.click(); y.click(); n.click(); }")
+        assert await pg.is_disabled("#ya") and await pg.is_disabled("#na"), "both buttons should be off while the answer is on its way"
+        await pg.wait_for_timeout(900); await pg.evaluate("window.__slow = 0")
+        assert await pg.evaluate(answers) == before + 1, "tapping Approve twice should send one answer"
         print("APPROVE TOAST:", await pg.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"))
         await pg.goto(B+"#home"); await pg.wait_for_timeout(700)
         assert await pg.locator('a[href="#approve"]').count() == 0, "Review trades button should go away after approving"
@@ -452,6 +459,28 @@ async def main():
         assert await pg.evaluate("window.__mockDB().client_data.some(r => ((r.data.settings || {}).payday || {}).log && r.data.settings.payday.log[0].tax === 360)"), "the split should be saved"
         t = await pg.inner_text("#pdtax")
         assert "$360.00" in t, t
+        # never twice (#245): a double tap saves one payment; a lost connection and a second try add one deposit; and two
+        # real payments of the same size both count. Afterwards the extra ones are taken out again for the checks below.
+        paid = "(() => { const S = window.__mockDB(), log = S.client_data.map(r => ((r.data.settings || {}).payday || {}).log).find(l => l && l.length); return {deposits: S.commands.filter(c => c.action === 'add_cash').length, splits: log.length, last: log[0]}; })()"
+        tap2 = "(slow) => { window.__slow = slow; const b = document.querySelector('#pdf button[type=submit]'); b.click(); b.click(); }"
+        async def pay():
+            await pg.fill("#pda", "1200"); await pg.fill("#pdt", "30"); await pg.fill("#pdc", "10"); await pg.fill("#pdi", "15")
+        a = await pg.evaluate(paid)
+        await pay(); await pg.evaluate(tap2, 300)
+        assert await pg.is_disabled('#pdf button[type="submit"]'), "Save should be off while the payment is on its way"
+        await pg.wait_for_timeout(900); await pg.evaluate("window.__slow = 0"); c = await pg.evaluate(paid)
+        assert (c["deposits"], c["splits"]) == (a["deposits"] + 1, a["splits"] + 1), f"a double tap should save one payment: {a} -> {c}"
+        assert c["last"]["added"] and await pg.evaluate("id => window.__mockDB().commands.some(c => c.request_id === id)", c["last"]["id"]), "the payment and its deposit should share one ID number"
+        await pay(); await pg.evaluate("window.__loseAnswer = 1"); await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(400)
+        assert "won’t be saved twice" in await pg.evaluate("[...document.querySelectorAll('.toast')].pop().textContent"), "a lost connection should say it's safe to try again"
+        assert (await pg.evaluate(paid))["splits"] == c["splits"] and await pg.input_value("#pda") == "1200", "nothing is written down until we know, and the form keeps what they typed"
+        await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(700); d = await pg.evaluate(paid)
+        assert (d["deposits"], d["splits"]) == (c["deposits"] + 1, c["splits"] + 1), f"trying again shouldn't deposit twice: {c} -> {d}"
+        await pg.evaluate("window.__noRequestIds = true"); await pay(); await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(700); e = await pg.evaluate(paid)
+        await pg.evaluate("window.__noRequestIds = false")
+        assert (e["deposits"], e["splits"]) == (d["deposits"] + 1, d["splits"] + 1), f"a second real payment of the same size should count, also before the database update has run: {d} -> {e}"
+        await pg.evaluate("""() => { const S = window.__mockDB(), p = S.client_data.map(r => (r.data.settings || {}).payday).find(p => p && p.log.length); p.log = p.log.slice(-1); localStorage.MOCKDB = JSON.stringify(S); }""")
+        await pg.reload(); await pg.wait_for_timeout(1500)
         # work out the tax share: the page shows the parts and "Use this estimate" sets Taxes % and remembers it
         assert not await pg.evaluate("document.querySelector('#pdest').open"), "after the first split the estimate stays folded"
         await pg.click("#pdest > summary")
@@ -599,6 +628,19 @@ async def main():
         assert await pg.evaluate("window.__mockDB().requests.length") == before, "'Keep my plan' shouldn't send the withdrawal"
         await pg.fill("#wamt", "500"); await pg.click("#wgo"); await pg.wait_for_timeout(300); await pg.click("#sc-go"); await pg.wait_for_timeout(600)
         assert await pg.evaluate("window.__mockDB().requests.length") == before + 1, "'Continue anyway' should send it"
+        # never twice (#245): a double tap, then a lost connection and a second try, each send one request
+        n = await pg.evaluate("window.__mockDB().requests.length")
+        await pg.fill("#wamt", "510"); await pg.click("#wgo"); await pg.wait_for_timeout(300)
+        await pg.evaluate("() => { window.__slow = 300; const b = document.querySelector('#sc-go'); b.click(); b.click(); document.querySelector('#wgo').click(); }")
+        assert await pg.is_disabled("#wgo"), "the button should be off while the request is on its way"
+        await pg.wait_for_timeout(900); await pg.evaluate("window.__slow = 0")
+        assert await pg.evaluate("window.__mockDB().requests.length") == n + 1, "two taps should send one withdrawal request"
+        await pg.evaluate("window.__loseAnswer = 1"); await pg.fill("#wamt", "520")
+        for saved in ("first try: saved, but the answer is lost", "second try"):
+            await pg.click("#wgo"); await pg.wait_for_timeout(300); await pg.click("#sc-go"); await pg.wait_for_timeout(500)
+            if saved != "second try":
+                assert "won’t be sent twice" in await pg.evaluate("[...document.querySelectorAll('.toast')].pop().textContent"), saved
+        assert await pg.evaluate("window.__mockDB().requests.filter(r => r.amount === 520).length") == 1, "trying again after a lost connection shouldn't send a second request"
         assert await pg.evaluate("window.__mockDB().client_data.some(r => (r.data.history || []).some(h => /Paused before choosing to take out .*: kept the plan/.test(h.what)))"), "the choice should be in their history"
         before = await pg.evaluate("window.__mockDB().requests.length")
         await pg.fill("#wamt", "700"); await pg.click("#wgo"); await pg.wait_for_timeout(300); await pg.click("#sc-later"); await pg.wait_for_timeout(500)
@@ -888,6 +930,18 @@ async def main():
         await pg.click("#cgo"); await pg.wait_for_timeout(600)
         assert await pg.locator('[data-pane="bots"]').is_visible(), "Open in controls should switch to the Bots tab"
         await pg.fill("#cash","2500"); await pg.click('#ctl [data-a="add_cash"]'); await pg.wait_for_timeout(600)
+        # switches are never mistaken for a repeat (#245): pause (answer lost), resume, pause again sends all three;
+        # and a slow command never holds up the emergency stop
+        sent = "(a) => window.__mockDB().commands.filter(c => c.action === a).length"
+        n = await pg.evaluate(sent, "pause"); await pg.evaluate("window.__loseAnswer = 1")
+        for line in ("pause", "resume", "pause"):
+            await pg.fill("#cmd", line); await pg.press("#cmd", "Enter"); await pg.wait_for_timeout(500)
+        assert await pg.evaluate(sent, "pause") == n + 2, "the second pause must reach the bots"
+        n = await pg.evaluate("window.__mockDB().commands.filter(c => ['stop', 'unstop'].includes(c.action)).length")
+        await pg.evaluate("window.__slow = 600"); await pg.fill("#cmd", "resume"); await pg.press("#cmd", "Enter"); await pg.wait_for_timeout(150)
+        await pg.evaluate("document.querySelector('#kill').click()"); await pg.wait_for_timeout(150)
+        assert await pg.evaluate("window.__mockDB().commands.filter(c => ['stop', 'unstop'].includes(c.action)).length") == n + 1, "the emergency stop must go out while another command is still on its way"
+        await pg.wait_for_timeout(900); await pg.evaluate("window.__slow = 0")
         print("CMDS:", await pg.evaluate("window.__mockDB().commands.map(c=>c.portfolio_id+' '+c.action+' '+(c.value||'')).join(', ')"))
         print("ALERTS CARD:", (await pg.inner_text("#alerts"))[:200].replace("\n"," | "))
         await pg.screenshot(path=os.path.join(HERE, "admin2.png"), full_page=True)

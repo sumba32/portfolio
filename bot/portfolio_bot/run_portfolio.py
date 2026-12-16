@@ -184,7 +184,7 @@ def check(profile, store, dry_run=False, force_execute=False):
         sells = ", ".join(f"sell ${o.dollars:,.0f} {o.symbol}" for o in pp.orders) or "use spare cash"
         if control_of(profile, broker.kind) == "auto" and broker.kind == "sim" and broker.market_open() and not pp.blocked:
             if pp.orders:
-                execute(profile, store, broker, state, pp, prices, lots, today)
+                execute(profile, store, broker, state, pp, prices, lots, today, "pay")
                 lots = lots_from(state) if broker.kind != "shadow" else lots
             cash, pos = broker.account()
             if cash >= pay * 0.98:                              # sale proceeds land a hair short (spread)
@@ -347,12 +347,32 @@ def check(profile, store, dry_run=False, force_execute=False):
     return plan_doc
 
 
-def execute(profile, store, broker, state, p, prices, lots, today):
+def order_round(state, today):
+    """Today's round of orders: its number, and the IDs of the orders already written in the books."""
+    r = state.get("order_round") or {}
+    if r.get("date") != today.isoformat():
+        r = state["order_round"] = {"date": today.isoformat(), "n": 1, "booked": []}
+    return r
+
+
+def order_ids(profile, n, today, kind, orders):
+    """Each order's own ID number: same account, day, round and trade = same ID, so doing a run over (after a crash or
+    a lost connection) can't buy or sell twice. A finished round moves the number on, so a later plan gets new IDs."""
+    seen, out = {}, []
+    for o in orders:
+        k = f"{o.side}-{o.symbol}"
+        seen[k] = seen.get(k, 0) + 1                     # a plan may hold two separate orders for the same fund
+        out.append(f"bl-{profile['name']}-{today:%Y%m%d}-{kind}{n}-{k}" + (f"-{seen[k]}" if seen[k] > 1 else ""))
+    return out
+
+
+def execute(profile, store, broker, state, p, prices, lots, today, kind="plan"):
     hist = state["history"]
+    failed, rnd = False, order_round(state, today)
     cash0, pos = broker.account()
     reserve = E.cash_reserve(profile["rules"], cash0 + sum(q * prices.get(s, 0) for s, q in pos.items()))
     done = []
-    for o in p.orders:                                   # sells come first (engine sorts them)
+    for o, oid in zip(p.orders, order_ids(profile, rnd["n"], today, kind, p.orders)):   # sells come first (engine sorts them)
         try:
             if o.side == "buy":
                 cash, _ = broker.account()
@@ -379,8 +399,16 @@ def execute(profile, store, broker, state, p, prices, lots, today):
                     if n <= 0:
                         continue
                     qty, dollars = n, n * px0
-            q, px = broker.place_order(o.symbol, o.side, dollars, qty, prices[o.symbol])
+            again = False
+            try:
+                q, px = broker.place_order(o.symbol, o.side, dollars, qty, prices[o.symbol], order_id=oid)
+            except B.AlreadySent as e:                   # an earlier try got through: write it down, don't trade again
+                q, px, again = e.qty, e.price, True
+                store.log(f"   {o.side} {o.symbol} was already sent (order {oid}), so it was NOT sent again")
+                if oid in rnd["booked"]:
+                    continue                             # and already in the books
         except Exception as e:
+            failed = True
             store.log(f"   ORDER FAILED {o.side} {o.symbol}: {e}")
             alert(f"Portfolio {profile['name']}: order failed", f"{o.side} {o.symbol}: {e}")
             break                                        # stop the rest -- never leave half a plan guessing
@@ -390,13 +418,17 @@ def execute(profile, store, broker, state, p, prices, lots, today):
             loss = max(0.0, -gain)
             for r in X.realized_rows(lots, o.symbol, q, px, today):
                 store.append_csv("realized.csv", [r[k] for k in X.REALIZED_COLS], X.REALIZED_COLS)
-        lots = E.apply_fill(lots, o.symbol, o.side, q, px, today)
+        if not (again and o.side == "buy"):              # check() already counts shares the broker holds that we didn't know about
+            lots = E.apply_fill(lots, o.symbol, o.side, q, px, today)
         hist.append({"symbol": o.symbol, "side": o.side, "date": today.isoformat(), "loss": round(loss, 2)})
         store.append_csv("trades.csv", [datetime.now().isoformat(timespec="seconds"), o.side, o.symbol,
                                         round(q, 6), round(px, 4), round(q * px, 2), round(o.est_tax, 2), o.reason],
                          ["time", "side", "symbol", "shares", "price", "dollars", "est_tax", "reason"])
         store.log(f"   FILLED {o.side} {q:.4f} {o.symbol} @ ${px:,.2f}")
+        rnd["booked"].append(oid)
         done.append(f"{o.side} ${q*px:,.0f} {o.symbol}")
+    if not failed:                                       # a failed round keeps its IDs: we can't be sure nothing got through
+        rnd.update(n=rnd["n"] + 1, booked=[])
     state["lots"] = lots_to(lots)
     state["history"] = [h for h in hist if (today - date.fromisoformat(str(h["date"]))).days <= 400]
     state["harvested_total"] = state.get("harvested_total", 0) + p.harvested_loss
