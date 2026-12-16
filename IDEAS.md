@@ -33,4 +33,3 @@ It's in the repo (not published on the site), so everyone with access to GitHub 
 - [Claude, 2026-12-15] Spanish version (#194)
 - [Claude, 2026-12-15] Text a real person (#195)
 - [Claude, 2026-12-15] Test a new one-line pitch on 20 people (#196)
-- [Claude, 2026-12-15] Yearly check-up with each client (#166)
