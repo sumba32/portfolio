@@ -180,6 +180,10 @@ async def main():
         await at("bots"); await pg.click("#tmake"); await pg.wait_for_timeout(500)
         assert "Strategy Lab" in await pg.inner_text("#labbox"); await pg.click("#tlab"); await pg.wait_for_timeout(500)
         assert await pg.evaluate("window.__mockDB().commands.some(c => c.value === 'tests:lab')"), "the Strategy Lab button should ask the bot to start it"
+        await pg.evaluate("() => { const d = document.querySelector('#trob').closest('details'); if (d) d.open = true; }")
+        await pg.click("#trob"); await pg.wait_for_timeout(400); await pg.click("#treport"); await pg.wait_for_timeout(400)
+        vals = await pg.evaluate("window.__mockDB().commands.map(c => c.value)")
+        assert "tests:robots" in vals and "tests:report" in vals, f"robot tester and report card buttons should ask the bot, got {vals}"
         await pg.evaluate("""() => { const S = window.__mockDB(), snap = JSON.parse(JSON.stringify(window.__SNAP));
           snap.plan.equity = 104000; snap.start = {date: '2026-12-16', equity: 100000}; snap.log = ['   Trend rule: VXUS is below its 10-month average, so World stocks (30%) waits in Bonds.'];
           S.portfolios.push({id: 'test_lab_trend', label: 'Lab: trend rule', is_demo: false, client: null, snapshot: snap, heartbeat: new Date().toISOString(), updated_at: new Date().toISOString()}); localStorage.setItem('MOCKDB', JSON.stringify(S)); }""")
