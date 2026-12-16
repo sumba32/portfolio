@@ -305,8 +305,18 @@ LAB = [
     ("value", "Lab: small-value tilt", {"US stocks": (40, ["VTI", "ITOT"]), "US small value": (20, ["AVUV", "DFSV"]),
                                         "World stocks": (20, ["VXUS", "IXUS"]), "World small value": (10, ["AVDV", "DISV"]),
                                         "Bonds": (10, ["BND", "AGG"])}, None),
+    ("momentum", "Lab: dual momentum (follows the strongest market)", {"US stocks": (60, ["VTI", "ITOT"]), "World stocks": (30, ["VXUS", "IXUS"]),
+                                                                       "Bonds": (10, ["BND", "AGG"])}, {"kind": "dual_momentum", "months": 12}),
+    ("allweather", "Lab: all-weather mix (bonds, gold, commodities)", {"US stocks": (30, ["VTI", "ITOT"]), "Long Treasuries": (40, ["TLT", "VGLT"]),
+                                                                       "Mid Treasuries": (15, ["IEF", "VGIT"]), "Gold": (7.5, ["GLD", "IAU"]),
+                                                                       "Commodities": (7.5, ["PDBC", "DBC"])}, None),
+    ("bitcoin", "Lab: standard + 5% bitcoin", {"US stocks": (57, ["VTI", "ITOT"]), "World stocks": (28, ["VXUS", "IXUS"]),
+                                               "Bonds": (10, ["BND", "AGG"]), "Bitcoin": (5, ["IBIT", "FBTC"])}, None),
 ]
 LAB_CASH = 100000
+# The trend and momentum rules move most of an account in one day by design; the normal safety limits (35% a day,
+# 60% per order) would hold those trades for a human look forever. Lab accounts only, practice money only.
+LAB_LIMITS = {"max_sell_pct_per_day": 100, "max_order_pct": 100}
 
 
 def make_lab():
@@ -315,6 +325,14 @@ def make_lab():
     for key, label, classes, trend in LAB:
         name = TEST_PREFIX + "lab_" + key
         if name in have:
+            path = os.path.join(PD.HERE, "profiles", name + ".json")
+            try:
+                p = json.load(open(path))
+            except (OSError, ValueError):
+                continue
+            if any((p.get("limits") or {}).get(k) != v for k, v in LAB_LIMITS.items()):   # older lab accounts
+                p["limits"] = dict(p.get("limits") or {}, **LAB_LIMITS)
+                PD.save_profile(name, p)
             continue
         p = json.load(open(os.path.join(PD.HERE, "profiles", TEMPLATE + ".json")))
         for k in ("glide", "_help_glide", "accounts", "_tuned", "_help"):
@@ -325,6 +343,7 @@ def make_lab():
         p["classes"] = {c: {"target": t, "funds": f} for c, (t, f) in classes.items()}
         if trend:
             p["trend"] = trend
+        p["limits"] = dict(p.get("limits") or {}, **LAB_LIMITS)
         p["transition"] = dict(p.get("transition") or {}, enabled=False)
         p["paycheck"] = dict(p.get("paycheck") or {}, enabled=False, amount=0)
         PD.save_profile(name, p)

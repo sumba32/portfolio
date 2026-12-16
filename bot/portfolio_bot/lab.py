@@ -30,11 +30,45 @@ def trend_signal(closes, months=10, delay=1):
     return window[-1] >= sum(window) / months
 
 
+def gain(closes, months=12):
+    """Gain over the last `months` completed months (0.10 = +10%), or None without enough history."""
+    if len(closes) <= months or closes[-months - 1] <= 0:
+        return None
+    return closes[-1] / closes[-months - 1] - 1
+
+
+def dual_momentum(profile, rule, closes_fn=month_closes, today=None):
+    """Dual momentum (Antonacci): every stock dollar goes to the stock group whose main fund gained most over the last
+    12 completed months, but only if that beat cash (T-bills, BIL). Otherwise all the stock money waits in Bonds."""
+    months, cash, safe = int(rule.get("months", 12)), rule.get("cash", "BIL"), rule.get("into", "Bonds")
+    classes = {c: dict(spec) for c, spec in profile["classes"].items()}
+    if safe not in classes:
+        return profile, [f"Momentum rule: no '{safe}' group to move into, so it's off."]
+    stocks = [c for c, spec in classes.items() if c != safe and spec.get("funds")]
+    gains = {c: gain(closes_fn(classes[c]["funds"][0], today), months) for c in stocks}
+    bar = gain(closes_fn(cash, today), months)
+    if bar is None or any(g is None for g in gains.values()):
+        return profile, ["Momentum rule: not enough price history yet, so the plan stays as it is."]
+    pot = sum(classes[c]["target"] for c in stocks)
+    best = max(stocks, key=lambda c: gains[c])
+    for c in stocks:
+        classes[c]["target"] = 0
+    if gains[best] > bar:
+        classes[best]["target"] = pot
+        note = f"Momentum rule: {best} gained most over {months} months ({gains[best]:+.0%}, cash {bar:+.0%}), so all {pot:g}% of the stock money is there."
+    else:
+        classes[safe]["target"] = classes[safe]["target"] + pot
+        note = f"Momentum rule: no stock group beat cash over {months} months ({gains[best]:+.0%} vs {bar:+.0%}), so {pot:g}% waits in {safe}."
+    return dict(profile, classes=classes), [note]
+
+
 def apply_trend(profile, closes_fn=month_closes, today=None):
     """-> (profile with adjusted targets, notes). Profiles without "trend" come back unchanged."""
     rule = profile.get("trend")
     if not rule:
         return profile, []
+    if rule.get("kind") == "dual_momentum":
+        return dual_momentum(profile, rule, closes_fn, today)
     months, delay = int(rule.get("months", 10)), int(rule.get("delay", 1))
     safe = rule.get("into", "Bonds")
     classes = {c: dict(spec) for c, spec in profile["classes"].items()}
