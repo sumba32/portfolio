@@ -71,6 +71,8 @@ async def main():
                     }""", selector), (selector, width)
                     if selector == ".intro":
                         assert await pg.evaluate("""() => {
+                            if (![...document.querySelectorAll('.saveLab,.tour,.labAges')].every(el =>
+                                el.scrollWidth <= el.clientWidth+1 && el.getBoundingClientRect().right <= innerWidth+1)) return false;
                             const items = [...document.querySelectorAll('.whyUs .benefit')];
                             const cols = getComputedStyle(document.querySelector('.benefits')).gridTemplateColumns.split(' ');
                             return items.length === 4 && cols.length === (innerWidth > 720 ? 2 : 1)
@@ -78,6 +80,7 @@ async def main():
                                     el.getBoundingClientRect().right <= innerWidth+1);
                         }"""), ("welcome features", width)
                         if width in (390,1440):
+                            await pg.locator(".intro").screenshot(path=os.path.join(HERE, f"preview_{width}_{before}.png"))
                             await pg.locator(".whyUs").screenshot(path=os.path.join(HERE, f"welcome_{width}_{before}.png"))
                             await pg.evaluate("scrollTo(0,0)")
             await pg.set_viewport_size({"width": 390, "height": 844})
@@ -91,6 +94,18 @@ async def main():
         assert await pg.evaluate("""() => problem({message: 'invalid login credentials'}).includes('reset')
             && problem({message:'failed to fetch'}).includes('Reconnect')
             && !problem({message:'raw backend message'}).includes('raw backend message')""")
+        assert await pg.inner_text("#saveTotal") == "$84,000"
+        await pg.fill("#saveAge","65")
+        assert "later" in await pg.inner_text("#saveBreak")
+        await pg.fill("#saveAge","64")
+        await pg.press("#saveCash","ArrowRight")
+        assert await pg.inner_text("#saveTotal") == "$2,700"
+        await pg.press("#saveRate","ArrowLeft")
+        assert "loss" in await pg.inner_text("#saveBreak")
+        await pg.press("#saveRate","ArrowRight")
+        await pg.press("#saveRate","ArrowRight")
+        assert await pg.inner_text("#saveTotal") == "$2,706"
+        await pg.fill("#saveAge","30")
         await check_appearance(".intro")
         await pg.click("#appearance")
         saved = await pg.evaluate("document.documentElement.dataset.theme")
@@ -204,7 +219,10 @@ async def main():
         await pg.goto(B+"#status"); await pg.wait_for_timeout(500)
         assert "Example practice portfolio" in await pg.inner_text("main"), "status page should work signed out"
         # --- plan preview: answer the questions and see the plan with no account
-        await pg.goto(B+"#quiz/0"); await pg.wait_for_timeout(400)
+        await pg.goto(B+"#welcome")
+        await pg.click(".saveLab .go")
+        await pg.wait_for_url("**/#quiz/0")
+        await pg.wait_for_timeout(400)
         A={"born":"1990","retire":"65","goal":"retire","amount":"20000","monthly":"500","target":"900000","lump":"never","share":"half","pension":"half","emergency":"yes","debt":"no","income":"steady","drop":"hold","past":"held","swing":"growth","experience":"some","account":"roth"}
         for k in ["born","retire","goal","amount","monthly","target","lump","share","pension","emergency","debt","income","drop","past","swing","experience","account"]:
             if k in ("born","retire","amount","monthly","target"): await pg.fill("#num",A[k]); await pg.click("button[type=submit]")
