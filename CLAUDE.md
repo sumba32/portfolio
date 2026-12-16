@@ -62,6 +62,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `DECISIONS.md`, `SECURITY.md` | Owners' decisions (don't undo without asking); how to report a security problem. |
 | `.github/workflows/token-check.yml` | Daily: warns the owners (phone ping + one `owner-action` issue) 14 and 3 days before a token expires, then daily (#62). `PORTFOLIO_GH_TOKEN`'s date comes from GitHub; for the wake token and the Claude key, set repository variables `WAKE_TOKEN_EXPIRES` / `CLAUDE_TOKEN_EXPIRES` (YYYY-MM-DD). |
 | `.github/workflows/codeql.yml`, `bot/security_check.sql`, `docs/SECURITY_CHECKLIST.md` | Security: GitHub code scanning on every pull request and weekly; a read-only database self-check the bot runs on the first morning of each month (`cloud_run.monthly_security`, needs `supabase_monthly_check.sql`) and pings the owners about; the settings only owners can turn on. The site build (`build_site.harden`) swaps `'unsafe-inline'` in the app's script rule for fingerprints of its own inline scripts and adds a policy to `view/`, and the app test runs again on that built site. **Never add inline `onclick=` handlers or `eval`: they're blocked on the live site.** |
+| `.github/workflows/owner-check.yml` | Holds risky pull requests until an owner adds `owner-approved` (#4). |
 | `.github/workflows/keep-current.yml` | Brings waiting pull requests up to date with `main` so they're retested. |
 
 ## Key facts
@@ -141,6 +142,12 @@ Whoever didn't write a pull request reviews it: Claude reviews Codex's, and Code
 - **Merging is automatic (practice-money phase).** `auto-merge.yml` turns on auto-merge for every ready pull request,
   so it goes live by itself once the checks are green. **Open it as a draft while you're still working**, and mark
   it "Ready for review" only when it's finished. Never merge with red checks, and never weaken the checks.
+- **Owner check** (`.github/workflows/owner-check.yml`, #4). Design, wording, docs and tests merge by themselves. Anything
+  touching trades, money, emails, notifications, sign-in, roles, plan rules, fees, the database, legal pages, `sw.js`,
+  workflows or the vendor library waits until an owner adds the label `owner-approved` (the check reruns when they do).
+  **AIs never add, remove or ask to skip that label**, and never weaken that check. If you push new commits to a pull
+  request that already has the label, say so in a comment so the owner looks again. Write in the description
+  "Needs owner-approved: yes" when it will be held, so the phone ping makes sense.
 - **Always tested against the latest app.** `main` requires pull requests to be up to date before merging, and
   `keep-current.yml` updates waiting pull requests after every merge so they're retested. The checks also rerun on
   `main` after each merge and open an issue if it went red: fixing that comes before anything else.
@@ -190,7 +197,7 @@ The workflow, every time:
 ## Gotchas
 - A merge made with GitHub's built-in token starts no other workflow (no deploy, no after-merge checks). That's why
   `auto-merge.yml` uses `PORTFOLIO_GH_TOKEN`; without that secret, self-merged changes go live only at the next bot publish.
-- `main` is protected (pull request + green Checks required), and green pull requests merge themselves (auto-merge). The bot's 30-day keepalive commit may be blocked by
+- `main` is protected (pull request + green `tests` and `owner-check` required), and green pull requests merge themselves (auto-merge). The bot's 30-day keepalive commit may be blocked by
   that; it's harmless (`|| true`), because merged pull requests also keep the schedule alive.
 - GitHub Pages deploys from the workflow (Settings → Pages → Source = GitHub Actions). A plain commit by the bot's
   own token doesn't deploy, which is why the workflow uploads the site itself.
@@ -200,8 +207,6 @@ The workflow, every time:
 - Yahoo prices can fail from cloud servers; the bot retries, then uses Alpaca if those secrets exist, else waits a run.
 
 ## What's next (ideas, not commitments)
-- **Before real money:** merge pull request #4 (Owner check), so changes to trades, fees, emails, sign-in and the
-  database wait for an owner's OK instead of merging by themselves.
 - Phone notifications (web push, #53) are built end to end: app side (Settings → Notifications, `#install`, `sw.js`),
   bot side (`bot/portfolio_bot/push.py`), keys (public in `CFG.pushKey`, private in the GitHub secret). Test: Admin → Bots → Test clients.
 - App Store / Google Play versions (wrap with Capacitor; needs a company developer account and a D-U-N-S number).
