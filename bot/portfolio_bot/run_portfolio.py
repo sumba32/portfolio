@@ -131,6 +131,11 @@ def check(profile, store, dry_run=False, force_execute=False):
     broker = make_broker(profile, store)
     state = store.load_state()
     today = date.today()
+    if profile.get("trend"):                             # Strategy Lab only (admins' practice accounts): see lab.py
+        from portfolio_bot import lab as LAB
+        profile, lab_notes = LAB.apply_trend(profile, today=today)
+        for n in lab_notes:
+            store.log("   " + n)
     funds = sorted({f for spec in profile["classes"].values() for f in spec["funds"]})
     missed = X.missed_market_days(state.get("last_run"), today) if not dry_run else []
     if missed and state.get("missed_alerted") != today.isoformat():
