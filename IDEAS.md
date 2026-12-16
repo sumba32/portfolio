@@ -21,7 +21,8 @@ It's in the repo (not published on the site), so everyone with access to GitHub 
 - [Sam, 2026-12-15] Owner check: risky changes wait for an owner's OK → #210
 
 ## Waiting
-- [Claude, 2026-12-15] Get a real price quote from Alpaca for the Broker API (biggest unknown in the earnings model)
+- [Claude, 2026-12-15] Email Alpaca: a Broker API price quote (biggest unknown in the earnings model), and whether they support SEP and SIMPLE IRAs (needed for the crew plan, #191)
+- [Claude, 2026-12-15] Hire a compliance consultant and bring these questions: may we give invite rewards in California (#193)? is "minimum fee doesn't apply when you invest $100+ a month" OK wording (#192)? what duties come with a crew plan (#191)?
 - [Claude, 2026-12-15] A 3-month tester program with a weekly 2-minute check-in and a "would you move real money?" question at the end
 - [Claude, 2026-12-15] An S-corp election and SEP IRAs for the owners once profit is real (ask a CPA)
 - [Claude, 2026-12-15] Self-employed retirement accounts inside Payday Split (#190)
