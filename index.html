@@ -1316,6 +1316,7 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 .peParts li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--ink)}
 .peParts span{min-width:0}.peParts b{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
 .peNote{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--dim)}
+.tlist{margin:8px 0 0;padding-left:18px}.tlist li{margin:7px 0;line-height:1.45}
 .tag.bad{color:var(--hot);border-color:rgba(255,107,107,.5)} table.cmds td{vertical-align:top}
 </style>
 </head>
@@ -3777,7 +3778,7 @@ function approve() {
 
 /* ======================================================= admin (staff only; the database enforces it, this screen just shows it) */
 let ADM = {sel: null, ports: [], hist: [], client: null, runs: [], alerts: [], invites: [], people: [], cdata: {}};
-const ATABS = [["today", "Today"], ["clients", "Clients"], ["bots", "Bots"], ["oversight", "Oversight"], ["tools", "Tools"]];
+const ATABS = [["today", "Today"], ["clients", "Clients"], ["bots", "Bots"], ["oversight", "Oversight"], ["team", "Team"], ["tools", "Tools"]];
 /* Admin is split into tabs so each job is one short screen. The address keeps the tab (#admin/clients) without reloading. */
 function atab(t) {
   if (!ATABS.some(x => x[0] === t)) t = "today"; ADM.tab = t;
@@ -3785,6 +3786,30 @@ function atab(t) {
   document.querySelectorAll(".apane").forEach(p => p.hidden = p.dataset.pane !== t);
   document.querySelectorAll("[data-atab]").forEach(b => { b.setAttribute("aria-selected", String(b.dataset.atab === t)); b.tabIndex = b.dataset.atab === t ? 0 : -1; });
   const want = "#admin" + (t === "today" ? "" : "/" + t); if (location.hash !== want && history.replaceState) history.replaceState(null, "", want);
+  if (t === "team") renderTeam();
+}
+/* Admin -> Team: the work board (GitHub issues and pull requests), from team.json published with the site (team_board.py) */
+async function renderTeam() {
+  const box = $("#teamb"); if (!box) return;
+  let d; try { const r = await fetch("team.json?t=" + Date.now(), {cache: "no-store"}); if (!r.ok) throw 0; d = await r.json(); }
+  catch (e) { box.innerHTML = `<div class="card"><p class="dim">The team board shows up after the next update goes live.</p></div>`; return; }
+  const gh = "https://github.com/" + esc(d.repo);
+  const link = r => `<a href="${esc(r.url)}" target="_blank" rel="noopener">#${Number(r.n)} ${esc(r.title)}</a>`;
+  const list = (rows, extra, empty) => rows && rows.length ? `<ul class="tlist">${rows.map(r => `<li>${link(r)}${extra ? ` <span class="dim">· ${extra(r)}</span>` : ""}</li>`).join("")}</ul>` : `<p class="dim">${empty}</p>`;
+  const card = (h, sub, body) => `<div class="card"><h2>${h}</h2>${sub ? `<p class="dim" style="font-size:13.5px">${sub}</p>` : ""}${body}</div>`;
+  const ms = (d.milestones || []).map(m => { const tot = m.open + m.closed, pc = tot ? Math.round(m.closed / tot * 100) : 0;
+    return `<div style="margin:10px 0"><a href="${esc(m.url)}" target="_blank" rel="noopener"><b>${esc(m.title)}</b></a> <span class="dim">${m.closed} of ${tot} done${m.due ? " · due " + esc(m.due) : ""}</span>
+      <div class="bar" role="img" aria-label="${pc}% done" style="height:8px;border-radius:4px;background:var(--line);margin-top:6px"><div style="width:${pc}%;height:100%;border-radius:4px;background:var(--cy)"></div></div>${m.about ? `<p class="dim" style="font-size:13px;margin-top:4px">${esc(m.about)}</p>` : ""}</div>`; }).join("");
+  const queue = Object.entries(d.queue || {}).filter(([w]) => w !== "Unassigned").map(([w, rows]) => `<h3>${esc(w)}</h3>${list(rows.slice(0, 6), null, "Nothing queued.")}`).join("");
+  box.innerHTML = `<p class="dim" style="font-size:14px;margin:0 2px 12px">Who's working on what. Updated ${esc(ago(d.made))}, every time a change goes live. <a href="${gh}/issues" target="_blank" rel="noopener">All issues</a> · <a href="${gh}/pulls" target="_blank" rel="noopener">Pull requests</a> · <a href="${gh}/milestones" target="_blank" rel="noopener">Milestones</a></p>
+    <div class="asplit">${card("Waiting on you", "Owner decisions, setup steps and changes that need your OK.", list(d.waiting, r => esc(r.why), "Nothing. You're all caught up."))}
+    ${card("In progress", "Open pull requests and where each one stands.", list(d.prs, r => esc(r.who) + " · " + esc(r.status), "Nothing in progress."))}</div>
+    ${ms ? card("Milestones", "Big goals and how close each one is.", ms) : ""}
+    <div class="asplit">${card("This week", "Picked for this week (label this-week).", list(d.this_week, r => esc(r.who), "Nothing picked yet. Add the this-week label to an issue on Mondays."))}
+    ${card("Up next", "Open issues by who they're for.", queue || '<p class="dim">Nothing queued.</p>')}</div>
+    <div class="asplit">${card("Shipped", "The latest changes that went live.", list(d.shipped, r => esc(r.when) + " · " + esc(r.who), "Nothing yet."))}
+    ${card("Ideas", `${Number(d.ideas_count) || 0} waiting for a decision. Newest:`, list(d.ideas, r => esc(r.who), "No ideas waiting."))}</div>
+    ${d.releases && d.releases.length ? card("Releases", "Weekly release notes.", `<ul class="tlist">${d.releases.map(r => `<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a> <span class="dim">· ${esc(r.when)}</span></li>`).join("")}</ul>`) : ""}`;
 }
 /* Admin -> Bots -> Recent commands: plain words, which account, when, and a clear result (done / refused / waiting) */
 function cmdText(c) {
@@ -3849,6 +3874,7 @@ async function admin(tab) {
          ["ovc", "Complaints", "log and close"], ["ovm", "Emails", "what the bot sent"], ["ovg", "Growth", "sign-ups and money"],
          ["ova", "Access review", "who has staff access"], ["ovx", "Records export", "for an exam or audit"], ["ovk", "Compliance calendar", "what's due"]]
         .map(([id, t, h]) => fold(id, t, h, `<div id="${id}-b" style="margin-top:12px"><p class="dim">Loading…</p></div>`, id + "-s")).join("")}`)}
+    ${pane("team", `<div id="teamb"><p class="dim">Loading…</p></div>`)}
     ${pane("tools", `<div class="card" id="talk"><h2>Talk to clients</h2>
       <h3 style="margin-top:6px">Banner on everyone's Home</h3><p class="dim" style="font-size:13.5px">Shows at the top of every client's Home screen, e.g. planned maintenance or a market note.</p>
       <label class="f" for="nt">Message</label><textarea id="nt" rows="2" maxlength="300" style="width:100%"></textarea>
