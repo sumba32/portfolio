@@ -214,6 +214,22 @@ class Cloud:
                     ok, msg = True, f"created {make_test_clients()} test client(s); they make their first plans at the next weekday check"
                 elif v == "tests:lab":
                     ok, msg = True, f"started {make_lab()} Strategy Lab account(s); they invest at the next weekday check"
+                elif v == "tests:robots":
+                    from portfolio_bot import robots as RB
+                    n = RB.make(os.path.join(PD.HERE, "profiles"), os.path.join(PD.HERE, "profiles", TEMPLATE + ".json"),
+                                PD.save_profile, set(test_profiles()))
+                    ok, msg = True, f"made {n} robot tester(s); they start living their days at the next check"
+                elif v == "tests:robots:remove":
+                    ok, msg = True, f"removed {remove_test_clients(self if cloud_mode else None, only='test_robot_')} robot tester(s)"
+                elif v == "tests:report":
+                    from portfolio_bot import report_card as RC
+                    card = RC.build(now=datetime.now())
+                    RC.save(card)
+                    try:
+                        self.add_alert("report_card", "info", card["title"], card["text"], None)
+                    except Exception:
+                        pass
+                    ok, msg = True, card["title"]
                 elif v == "tests:remove":
                     ok, msg = True, f"removed {remove_test_clients(self if cloud_mode else None)} test client(s)"
                 else:
@@ -283,7 +299,12 @@ def test_client_answer(name, plan, now):
         return None
     if (now - made).total_seconds() < TEST_ANSWER_AFTER_MIN * 60:
         return None
-    ok, no = TEST_HABITS.get(name[len(TEST_PREFIX):], (0.85, 0.10))
+    key = name[len(TEST_PREFIX):]
+    if key.startswith("robot_"):
+        from portfolio_bot import robots as RB
+        ok, no = RB.HABITS.get(key[len("robot_"):], (0.85, 0.10))
+    else:
+        ok, no = TEST_HABITS.get(key, (0.85, 0.10))
     roll = int(hashlib.sha256(f"{name}|{plan.get('date')}".encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
     if any(o.get("side") == "sell" for o in plan.get("orders") or []):
         ok -= 0.15                                           # people hesitate a bit more when something gets sold
@@ -374,9 +395,10 @@ def make_test_clients():
     return made
 
 
-def remove_test_clients(cloud=None):
+def remove_test_clients(cloud=None, only=TEST_PREFIX):
+    """Remove test clients and all their records. only="test_robot_" removes just the robots."""
     import shutil
-    names = test_profiles()
+    names = [n for n in test_profiles() if n.startswith(only)]
     for n in names:
         try:
             os.remove(os.path.join(PD.HERE, "profiles", n + ".json"))
@@ -384,10 +406,10 @@ def remove_test_clients(cloud=None):
             pass
         shutil.rmtree(os.path.join(ROOT, "logs", "portfolio", n), ignore_errors=True)
     if cloud is not None:                                     # wipe them from the database too
-        cloud._req("DELETE", "bot_files?path=like.logs/portfolio/test_*", prefer="return=minimal")
-        cloud._req("DELETE", "bot_files?path=like.portfolio_bot/profiles/test_*", prefer="return=minimal")
-        cloud._req("DELETE", "portfolios?id=like.test_*", prefer="return=minimal")
-        cloud._req("DELETE", "alerts?portfolio_id=like.test_*", prefer="return=minimal")
+        cloud._req("DELETE", f"bot_files?path=like.logs/portfolio/{only}*", prefer="return=minimal")
+        cloud._req("DELETE", f"bot_files?path=like.portfolio_bot/profiles/{only}*", prefer="return=minimal")
+        cloud._req("DELETE", f"portfolios?id=like.{only}*", prefer="return=minimal")
+        cloud._req("DELETE", f"alerts?portfolio_id=like.{only}*", prefer="return=minimal")
     return len(names)
 
 
@@ -535,6 +557,13 @@ def apply_command(name, action, value=None, cloud=None):
             return False, "plan is from an earlier day"
         doc["status"] = "approved" if action == "approve" else "rejected"
         json.dump(doc, open(path, "w"), indent=1)
+        dp = os.path.join(PD.ROOT, "logs", "portfolio", name, "decisions.csv")
+        new = not os.path.exists(dp)
+        with open(dp, "a", newline="", encoding="utf-8") as f:     # same file the dashboard writes (report card + trust)
+            if new:
+                f.write("date,choice,trades,dollars\n")
+            f.write(f"{doc['date']},{doc['status']},{len(doc.get('orders') or [])},"
+                    f"{round(sum(o.get('dollars', 0) for o in doc.get('orders') or []), 2)}\n")
         return True, doc["status"]
     prof = json.load(open(os.path.join(PD.HERE, "profiles", name + ".json")))
     if action == "add_cash":                                 # practice money only
@@ -604,7 +633,7 @@ def run(log=print, every=30, start_bot=None):
 SAFE_PATH = re.compile(r"^(logs/portfolio/[A-Za-z0-9_]+/[A-Za-z0-9_.-]+|logs/portfolio/[A-Za-z0-9_.-]+"
                        r"|portfolio_bot/profiles/[A-Za-z0-9_-]+\.json)$")
 LOCAL_ONLY = {"bot.lock", "heartbeat.txt", "plan.json.tmp", "state.json.tmp"}
-SHARED = ("market_history.csv", "fee_cache.json", "admin_audit.csv")
+SHARED = ("market_history.csv", "fee_cache.json", "admin_audit.csv", "report_cards.md")
 LOG_KEEP = 400                                               # lines of bot.log kept in the cloud
 
 
