@@ -296,6 +296,8 @@ async def main():
         assert "Yearly check-in" not in await pg.inner_text("main"), "check-in card should go away after 'Nothing changed'"
         await pg.goto(B+"#activity"); await pg.wait_for_timeout(500); await pg.click("details.trade summary"); await pg.wait_for_timeout(200)
         assert "lower your taxes" in await pg.inner_text("main"), "tapping a trade should explain why"
+        days = await pg.locator(".log .logdate").all_inner_texts()
+        assert days and days[0].strip().lower() == "today" and await pg.locator(".log .logday li time").count() >= 1, f"Your changes should be grouped by day, newest first, with times: {days[:3]}"
         await pg.screenshot(path=os.path.join(HERE, "phone_activity_busy.png"), full_page=True)
         await pg.goto(B+"#status"); await pg.wait_for_timeout(500)
         assert "Your bot" in await pg.inner_text("main"); await pg.screenshot(path=os.path.join(HERE, "phone_status.png"), full_page=True)
