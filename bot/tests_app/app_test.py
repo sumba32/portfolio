@@ -244,11 +244,13 @@ async def main():
         # The dock compacts without changing the scrollable document height.
         await pg.evaluate("window.scrollTo(0,0)")
         bar = pg.locator("#tabs")
-        full = (await bar.bounding_box())["height"]
+        full = (await bar.bounding_box())["y"]
         await pg.evaluate("window.scrollTo(0,120)")
         await pg.wait_for_selector("#tabs.compact", timeout=2500)
-        await pg.wait_for_function("h => document.querySelector('#tabs').offsetHeight <= h-9", arg=full, timeout=2000)
-        await pg.wait_for_function("h => document.querySelector('#tabs').offsetHeight >= h", arg=full, timeout=2000)
+        await pg.wait_for_function("h => document.querySelector('#tabs').getBoundingClientRect().top >= h+11 && getComputedStyle(document.querySelector('#tabs .tabLabel')).opacity === '0'", arg=full, timeout=2000)
+        await pg.wait_for_function("h => document.querySelector('#tabs').getBoundingClientRect().top <= h+.1 && getComputedStyle(document.querySelector('#tabs .tabLabel')).opacity === '1'", arg=full, timeout=2000)
+        assert await pg.evaluate("""() => [...document.querySelectorAll('#tabs a')].every(a =>
+            Math.min(innerHeight,a.getBoundingClientRect().bottom)-a.getBoundingClientRect().top >= 44)""")
         await pg.evaluate("window.scrollTo(0,220)")
         await pg.wait_for_selector("#tabs.compact", timeout=2500)
         await pg.evaluate("window.scrollTo(0,100)")
