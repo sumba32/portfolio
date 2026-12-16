@@ -409,6 +409,31 @@ async def main():
         # practice money through the bot, and the tax set aside shows for the next estimated tax date
         await pg.goto(B+"#payday"); await pg.wait_for_timeout(400)
         assert "Split a payment" in await pg.inner_text("main")
+        # Tax share estimate (#230 step 1): the brackets reproduce every amount printed in the source tables (IRS Rev. Proc.
+        # 2025-32 and 2026-35, FTB Tax News Oct 2026; the FTB rounds each line, so 2 cents of slack), and whole estimates
+        # match cases checked by hand and by a separate calculation (Dec 16, 2026)
+        assert await pg.evaluate("document.querySelector('#pdest').open"), "the first visit should offer to work out the tax share"
+        bad = await pg.evaluate("""() => {
+          const T = taxTables(), bad = [], printed = {
+            fed: {2026: {single: [1240, 5800, 17966, 41024, 58448, 192979.25], joint: [2480, 11600, 35932, 82048, 116896, 206583.5], head: [1770, 7740, 16155, 39207, 56631, 191171]},
+                  2027: {single: [1280, 5987, 18549, 42357, 60349, 199237.75], joint: [2560, 11974, 37098, 84714, 120698, 213290.5], head: [1825, 7993, 16672, 40480, 58480, 197360]}},
+            ca: {single: [114.56, 428.58, 1056.74, 2054.96, 3310.88, 32039.70, 39951.95, 74675.27], joint: [229.12, 857.16, 2113.48, 4109.92, 6621.76, 64079.39, 79903.90, 149350.54],
+                 head: [229.27, 857.05, 1485.13, 2483.29, 3739.45, 42802.15, 53563.49, 100786.98]}};
+          for (const y of [2026, 2027]) for (const s of ["single", "joint", "head"]) T.fed[y].fed[s].slice(0, -1).forEach(([hi], i) => { const v = bracketTax(T.fed[y].fed[s], hi); if (Math.abs(v - printed.fed[y][s][i]) > 0.02) bad.push(`${y} ${s} at ${hi}: ${v}`); });
+          for (const s of ["single", "joint", "head"]) T.ca.sched[s].slice(0, -1).forEach(([hi], i) => { const v = bracketTax(T.ca.sched[s], hi); if (Math.abs(v - printed.ca[s][i]) > 0.02) bad.push(`CA ${s} at ${hi}: ${v}`); });
+          const cases = [
+            [["single", "none", 40000, 0, 2026], 14.1296, 4.4378, 0, 18.5673, 19], [["single", "ca", 60000, 30000, 2026], 14.1295, 10.2733, 5.6287, 30.0315, 30],
+            [["joint", "ca", 120000, 0, 2027], 14.1295, 5.8391, 2.4612, 22.4299, 22], [["single", "other", 250000, 0, 2026], 11.9405, 14.6035, 0, 26.544, 27],
+            [["single", "none", 200, 0, 2026], 0, 0, 0, 0, 0], [["single", "ca", 20000, 190000, 2026], 3.0593, 18.9429, 9.1755, 31.1777, 31],
+            [["head", "ca", 75000, 0, 2026], 14.1295, 5.3586, 1.334, 20.8221, 21], [["joint", "none", 300000, 250000, 2027], 11.4577, 22.3049, 0, 33.7626, 34]];
+          for (const [[status, state, se, w2, year], ...want] of cases) { const r = taxShare({status, state, se, w2, year});
+            ["se", "fed", "state", "total", "pct"].forEach((k, i) => { if (Math.abs(r[k] - want[i]) > 0.001) bad.push(`${status} ${state} ${se}/${w2} ${year} ${k}: ${r[k]} vs ${want[i]}`); }); }
+          const later = taxShare({status: "single", state: "ca", se: 40000, year: 2031});
+          if (later.year !== 2027 || later.caYear !== 2026) bad.push("a later year should use the newest tables");
+          if ([["TX", "none"], ["Washington", "none"], ["Washington DC", "other"], ["california", "ca"], ["New York", "other"]].some(([st, k]) => stateKind(st) !== k)) bad.push("stateKind");
+          return bad;
+        }""")
+        assert bad == [], bad
         await pg.fill("#pda", "1200"); await pg.fill("#pdc", "10"); await pg.wait_for_timeout(100)
         out = await pg.inner_text("#pdout")
         assert "$360.00" in out and "$120.00" in out and "$180.00" in out and "$540.00" in out, out
@@ -420,7 +445,25 @@ async def main():
         assert await pg.evaluate("window.__mockDB().client_data.some(r => ((r.data.settings || {}).payday || {}).log && r.data.settings.payday.log[0].tax === 360)"), "the split should be saved"
         t = await pg.inner_text("#pdtax")
         assert "$360.00" in t, t
+        # work out the tax share: the page shows the parts and "Use this estimate" sets Taxes % and remembers it
+        assert not await pg.evaluate("document.querySelector('#pdest').open"), "after the first split the estimate stays folded"
+        await pg.click("#pdest > summary")
+        assert await pg.is_disabled("#peuse"), "nothing to use until there's a profit"
+        await pg.select_option("#pes", "single"); await pg.select_option("#pest", "none"); await pg.fill("#pese", "40000"); await pg.wait_for_timeout(100)
+        want = await pg.evaluate("taxShare({status: 'single', state: 'none', se: 40000, w2: 0})")
+        t = await pg.inner_text("#peout")
+        assert f"About {want['pct']}%" in t and "Self-employment tax" in t and "None" in t and "Federal income tax" in t, t
+        await pg.select_option("#pest", "other"); await pg.wait_for_timeout(100)
+        assert "Not included" in await pg.inner_text("#peout") and "isn't included" in await pg.inner_text("#peout"), "another state's tax should say it's not included"
+        await pg.press("#pese", "Enter"); await pg.wait_for_timeout(600)
+        assert await pg.input_value("#pdt") == str(want["pct"]), "using the estimate (Enter works too) should set Taxes %"
+        assert await pg.evaluate("window.__mockDB().client_data.some(r => (((r.data.settings || {}).payday || {}).log || []).length === 1)"), "Enter in the estimate shouldn't save another split"
+        assert await pg.evaluate(f"window.__mockDB().client_data.some(r => (((r.data.settings || {{}}).payday || {{}}).est || {{}}).pct === {want['pct']})"), "the estimate should be saved"
+        assert f"about {want['pct']}%" in await pg.inner_text("#pdest > summary")
         await pg.click('[name="pdw"][value="yes"]'); assert await pg.input_value("#pdt") == "0", "a paycheck with tax taken out shouldn't set aside more"
+        assert await pg.evaluate("document.querySelector('#pdest').hidden"), "no estimate needed when taxes were taken out"
+        await pg.click('[name="pdw"][value="no"]'); assert await pg.input_value("#pdt") == str(want["pct"]), "the estimate is the new default for untaxed pay"
+        await pg.click('[name="pdw"][value="yes"]')
         await pg.fill("#pdg", "12000"); await pg.click("#pdgs"); await pg.wait_for_timeout(500)
         assert "of your $12,000 goal" in await pg.inner_text("main")
         await pg.screenshot(path=os.path.join(HERE, "phone_payday.png"), full_page=True)
