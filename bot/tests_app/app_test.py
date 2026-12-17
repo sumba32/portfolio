@@ -86,6 +86,18 @@ async def main():
             await pg.set_viewport_size({"width": 390, "height": 844})
             print("Appearance OK", selector, "both themes across seven widths")
 
+        assert await pg.locator("footer.site .footLinks a").count() == 10
+        await pg.click('footer.site a[href="#help"]')
+        await pg.wait_for_selector(".helpContact")
+        for width in (320, 375, 1024, 1440):
+            await pg.set_viewport_size({"width": width, "height": 844})
+            assert await pg.evaluate("""() => {
+                const faq = document.querySelector('.faq').getBoundingClientRect();
+                const contact = document.querySelector('.helpContact').getBoundingClientRect();
+                return document.documentElement.scrollWidth <= innerWidth + 1 &&
+                    (innerWidth >= 960 ? contact.left >= faq.right - 1 : contact.top >= faq.bottom - 1);
+            }"""), ("help layout", width)
+        await pg.set_viewport_size({"width": 390, "height": 844})
         await pg.click('footer.site a[href="#help/safety"]')
         await pg.wait_for_selector('main h1:has-text("How we keep your account safe")')
         assert "Authorized staff" in await pg.inner_text("main")
@@ -268,6 +280,11 @@ async def main():
             else: await pg.click(f'.opt[data-v="{A[k]}"]')
             await pg.wait_for_timeout(120)
         await pg.wait_for_timeout(300); assert "#plan" in pg.url and "Save my plan" in await pg.inner_text("main"), "signed-out visitors should see their plan"
+        def check_mix_summary(stocks, bonds, summary):
+            expected = "Bonds make up" if bonds > stocks else "Stocks make up" if stocks > bonds else "Your plan splits evenly"
+            assert summary.startswith(expected), (stocks, bonds, summary)
+        stocks, bonds = (int(v.split("%")[0]) for v in (await pg.inner_text(".planReveal h2")).split(", "))
+        check_mix_summary(stocks, bonds, await pg.inner_text(".mixSummary"))
         await pg.screenshot(path=os.path.join(HERE, "phone_preview.png"), full_page=True)
         await pg.click("#ok"); await pg.wait_for_timeout(400)
         assert "#signup" in pg.url and "is saved on this device" in await pg.inner_text("main")
@@ -646,6 +663,15 @@ async def main():
         assert stamps == sorted(stamps, reverse=True), f"days should be newest first: {stamps}"
         kinds = await pg.evaluate("[...document.querySelectorAll('.feed .fi')].map(e => e.className.match(/k-(\\w+)/)[1])")
         assert {"trade", "change"} <= set(kinds), f"the feed should mix trades and the client's changes: {set(kinds)}"
+        for width in (320, 375, 430):
+            await pg.set_viewport_size({"width": width, "height": 844})
+            assert await pg.evaluate("""() => {
+                const filters = document.querySelector('.feedFilters');
+                return filters.scrollWidth <= filters.clientWidth + 1 &&
+                    [...filters.querySelectorAll('button')].every(b => b.offsetHeight >= 44 &&
+                        b.scrollWidth <= b.clientWidth + 1);
+            }"""), ("activity filters", width)
+        await pg.set_viewport_size({"width": 390, "height": 844})
         await pg.click('.feedFilters [data-f="trade"]'); await pg.wait_for_timeout(150)
         vis = await pg.evaluate("[...document.querySelectorAll('.feed .fi')].filter(e => e.offsetParent).map(e => e.className.match(/k-(\\w+)/)[1])")
         assert vis and set(vis) == {"trade"}, f"the Trades filter should show only trades: {set(vis)}"
