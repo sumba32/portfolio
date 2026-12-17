@@ -862,6 +862,9 @@ async def main():
         for lid in [l["id"] for l in json.load(open(os.path.join(REPO, "learn.json")))["lessons"]][1:]:
             ans = [l for l in json.load(open(os.path.join(REPO, "learn.json")))["lessons"] if l["id"] == lid][0]["check"]["answer"]
             await pg.goto(B+"#learn/"+lid); await pg.wait_for_timeout(400)
+            if lid == "uneven-pay":
+                assert await pg.get_attribute("#lessonPayday", "href") == "#payday"
+                assert "taxes" in (await pg.inner_text(f'#lcheck [data-k="{ans}"]')).lower()
             await pg.click(f'#lcheck [data-k="{ans}"]'); await pg.wait_for_timeout(120); await pg.click("#ldone"); await pg.wait_for_timeout(400)
         await pg.goto(B+"#learn"); await pg.wait_for_timeout(500)
         lb = await pg.inner_text("#lbadges"); print("BADGES:", lb.replace("\n", " | ")[:200])
