@@ -3821,9 +3821,16 @@ function atab(t) {
   const want = "#admin" + (t === "today" ? "" : "/" + t); if (location.hash !== want && history.replaceState) history.replaceState(null, "", want);
   if (t === "team") renderTeam();
 }
+/* Admin -> Team, top line (#152): what the trading bot is doing, from the runs Admin already loads (details: Today -> System) */
+function teamBot() {
+  const el = $("#teambot"), run = ADM.runs[0]; if (!el || !run) return;
+  const h = health(), going = !run.finished_at && run.ok !== false && Date.now() - new Date(run.started_at) < 30 * 60000;
+  el.innerHTML = `<p class="dim" style="font-size:14px;margin:0 2px 12px">Trading bot: ${esc(h.t)} · ${going ? "a run is going now" : "last run " + esc(ago(run.started_at))}. ${esc(h.d)}</p>`;
+}
 /* Admin -> Team: the work board (GitHub issues and pull requests), from team.json published with the site (team_board.py) */
 async function renderTeam() {
   const box = $("#teamb"); if (!box) return;
+  teamBot();
   let d; try { const r = await fetch("team.json?t=" + Date.now(), {cache: "no-store"}); if (!r.ok) throw 0; d = await r.json(); }
   catch (e) { box.innerHTML = `<div class="card"><p class="dim">The team board shows up after the next update goes live.</p></div>`; return; }
   const gh = "https://github.com/" + esc(d.repo);
@@ -3833,10 +3840,17 @@ async function renderTeam() {
   const ms = (d.milestones || []).map(m => { const tot = m.open + m.closed, pc = tot ? Math.round(m.closed / tot * 100) : 0;
     return `<div style="margin:10px 0"><a href="${esc(m.url)}" target="_blank" rel="noopener"><b>${esc(m.title)}</b></a> <span class="dim">${m.closed} of ${tot} done${m.due ? " · due " + esc(m.due) : ""}</span>
       <div class="bar" role="img" aria-label="${pc}% done" style="height:8px;border-radius:4px;background:var(--line);margin-top:6px"><div style="width:${pc}%;height:100%;border-radius:4px;background:var(--cy)"></div></div>${m.about ? `<p class="dim" style="font-size:13px;margin-top:4px">${esc(m.about)}</p>` : ""}</div>`; }).join("");
+  // worth a look (#152): two workers changing the same part of a file, and claimed jobs that went quiet (team_board.py)
+  const clashRows = (d.clashes || []).map(c => `<li>${link(c.a)} <span class="dim">(${esc(c.a.who)})</span> and ${link(c.b)} <span class="dim">(${esc(c.b.who)}) · both change ${(c.where || []).map(esc).join(", ")} in ${esc(c.file)}</span></li>`).join("");
+  const quietRows = (d.quiet || []).map(q => `<li>${link(q)} <span class="dim">· ${esc(q.who)} · nothing new for ${Number(q.days)} days, and no pull request yet</span></li>`).join("");
+  const worth = !Array.isArray(d.clashes) ? "" : card("Worth a look", "Two workers changing the same part of a file (merge one, then update the other), or a claimed job that has gone quiet.",
+    clashRows || quietRows ? `${clashRows ? `<h3>Same part of a file</h3><ul class="tlist">${clashRows}</ul>` : ""}${quietRows ? `<h3>Gone quiet</h3><ul class="tlist">${quietRows}</ul>` : ""}`
+      : `<p class="dim">Nothing stuck, and no two workers are changing the same part of a file.</p>`);
   const queue = Object.entries(d.queue || {}).filter(([w]) => w !== "Unassigned").map(([w, rows]) => `<h3>${esc(w)}</h3>${list(rows.slice(0, 6), null, "Nothing queued.")}`).join("");
   box.innerHTML = `<p class="dim" style="font-size:14px;margin:0 2px 12px">Who's working on what. Updated ${esc(ago(d.made))}, every time a change goes live. <a href="${gh}/issues" target="_blank" rel="noopener">All issues</a> · <a href="${gh}/pulls" target="_blank" rel="noopener">Pull requests</a> · <a href="${gh}/milestones" target="_blank" rel="noopener">Milestones</a></p>
     <div class="asplit">${card("Waiting on you", "Owner decisions, setup steps and changes that need your OK.", list(d.waiting, r => esc(r.why), "Nothing. You're all caught up."))}
     ${card("In progress", "Open pull requests and where each one stands.", list(d.prs, r => esc(r.who) + " · " + esc(r.status), "Nothing in progress."))}</div>
+    ${worth}
     ${ms ? card("Milestones", "Big goals and how close each one is.", ms) : ""}
     <div class="asplit">${card("This week", "Picked for this week (label this-week).", list(d.this_week, r => esc(r.who), "Nothing picked yet. Add the this-week label to an issue on Mondays."))}
     ${card("Up next", "Open issues by who they're for.", queue || '<p class="dim">Nothing queued.</p>')}</div>
@@ -3907,7 +3921,7 @@ async function admin(tab) {
          ["ovc", "Complaints", "log and close"], ["ovm", "Emails", "what the bot sent"], ["ovg", "Growth", "sign-ups and money"],
          ["ova", "Access review", "who has staff access"], ["ovx", "Records export", "for an exam or audit"], ["ovk", "Compliance calendar", "what's due"]]
         .map(([id, t, h]) => fold(id, t, h, `<div id="${id}-b" style="margin-top:12px"><p class="dim">Loading…</p></div>`, id + "-s")).join("")}`)}
-    ${pane("team", `<div id="teamb"><p class="dim">Loading…</p></div>`)}
+    ${pane("team", `<div id="teambot"></div><div id="teamb"><p class="dim">Loading…</p></div>`)}
     ${pane("tools", `<div class="card" id="talk"><h2>Talk to clients</h2>
       <h3 style="margin-top:6px">Banner on everyone's Home</h3><p class="dim" style="font-size:13.5px">Shows at the top of every client's Home screen, e.g. planned maintenance or a market note.</p>
       <label class="f" for="nt">Message</label><textarea id="nt" rows="2" maxlength="300" style="width:100%"></textarea>
@@ -4038,6 +4052,7 @@ async function adminData(quiet) {
   const upgraded = !RU.error;
   ADM.ports = P.data || []; if (!ADM.sel && ADM.ports[0]) ADM.sel = ADM.ports[0].id;
   ADM.runs = RU.data || []; ADM.alerts = AL.data || []; ADM.invites = IV.data || [];
+  teamBot();
   ADM.reqs = R.data || [];
   const people = ADM.people = C.data || [], cdata = ADM.cdata = Object.fromEntries((T.data || []).map(x => [x.user_id, x.data])), reqs = R.data || [];
   ADM.cupd = Object.fromEntries((T.data || []).map(x => [x.user_id, x.updated_at]));
