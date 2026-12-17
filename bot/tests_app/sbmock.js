@@ -16,6 +16,10 @@ const canSee = (t, r) => { const u = me(); if (!u) return false;
 window.__mockAlert = (email, title, level) => { const u = S.users.find(x => x.email === email); S.alerts.push({id: S.seq++, created_at: new Date().toISOString(), portfolio_id: "client_x", client: u ? u.id : null, level: level || "info", title, body: "test body", seen: false}); persist(); };
 window.__mockDB = () => S;
 const audit = (action, target, detail) => S.audit.push({id: S.seq++, at: new Date().toISOString(), actor_email: me() && me().email, action, target, detail});
+// Like the real database since #268, every change to a client's record gets a new updated_at, also a test editing it
+// here directly (that stands for another device or the bot). Without that, the app would rightly write over the edit.
+const seen = new Map();
+function stampEdits(r) { const j = JSON.stringify(r.data); if (seen.has(r.user_id) && seen.get(r.user_id) !== j) r.updated_at = new Date().toISOString(); seen.set(r.user_id, j); }
 function Q(t) { this.t = t; this.f = []; this.op = "select"; this.single = false; this.lim = 1e9; this.ord = null; }
 Q.prototype.select = function(){ if (this.op !== "select") this.ret = true; return this; };   // after a write: return the written rows
 window.__mockAddClientPortfolio = (email) => { const u = S.users.find(x => x.email === email); const snap = JSON.parse(JSON.stringify(window.__SNAP)); snap.plan.status = "pending approval"; snap.plan.made = new Date().toISOString().slice(0, 19); snap.plan.orders = [{side: "buy", symbol: "VTI", dollars: 8800, reason: "Invest cash: US stocks is underweight"}]; snap.plan.equity = 20000; snap.last = {deposits: 20000, equity: 20000}; snap.growth = []; snap.trades = [];
@@ -44,16 +48,17 @@ Q.prototype.run = function(){
     if (T.some(r => r.email.toLowerCase() === em && (r.kind || "person") === kind)) return {error: {code: "23505", message: "duplicate key value violates unique constraint \"waitlist_email_kind_once\""}};
     T.push({id: S.seq++, email: em, name: row.name || null, created_at: new Date().toISOString(), kind, business: row.business || null, crew_size: row.crew_size ?? null, has_plan: row.has_plan || null}); persist(); return {data: null, error: null}; }
   if (!u) return {data: null, error: {message: "not signed in"}};
+  if (this.t === "client_data") T.forEach(stampEdits);
   if (this.t === "client_data" && (this.op === "update" || this.op === "insert")) {   // #268: a client writes only their own record
     if (window.__failData > 0) { window.__failData--; return {data: null, error: {message: "TypeError: Failed to fetch", details: "", code: ""}}; }
     const row = JSON.parse(JSON.stringify(this.row));
     if (this.op === "insert") { if (row.user_id !== u.id) return {error: {message: "new row violates row-level security policy"}};
       if (T.some(r => r.user_id === row.user_id)) return {data: null, error: {code: "23505", message: "duplicate key value violates unique constraint \"client_data_pkey\""}};
-      T.push(row); audit("client update", u.id, ""); persist(); return {data: this.ret ? [{updated_at: row.updated_at}] : null, error: null}; }
+      T.push(row); seen.set(row.user_id, JSON.stringify(row.data)); audit("client update", u.id, ""); persist(); return {data: this.ret ? [{updated_at: row.updated_at}] : null, error: null}; }
     const hit = T.filter(r => (r.user_id === u.id || admin()) && this.f.every(f => f(r)));   // the filters include "still the copy I read"
-    hit.forEach(r => Object.assign(r, row)); if (hit.length) { audit("client update", u.id, ""); persist(); }
+    hit.forEach(r => { Object.assign(r, row); seen.set(r.user_id, JSON.stringify(r.data)); }); if (hit.length) { audit("client update", u.id, ""); persist(); }
     return {data: this.ret ? hit.map(r => ({updated_at: r.updated_at})) : null, error: null}; }
-  if (this.op === "upsert") { if (this.row.user_id !== u.id) return {error: {message: "new row violates row-level security policy"}}; const i = T.findIndex(r => r.user_id === this.row.user_id); if (i >= 0) T[i] = this.row; else T.push(this.row); audit("client update", u.id, ""); persist(); return {data: null, error: null}; }
+  if (this.op === "upsert") { if (this.row.user_id !== u.id) return {error: {message: "new row violates row-level security policy"}}; const i = T.findIndex(r => r.user_id === this.row.user_id), row = JSON.parse(JSON.stringify(this.row)); if (i >= 0) T[i] = row; else T.push(row); seen.set(row.user_id, JSON.stringify(row.data)); audit("client update", u.id, ""); persist(); return {data: null, error: null}; }   // a copy, like the network (#268)
   if (this.op === "insert") {
     if (["commands", "requests"].includes(this.t) && this.row.request_id) {   // bot/supabase_request_ids.sql: each ID only once
       if (window.__noRequestIds) return {error: {code: "PGRST204", message: `Could not find the 'request_id' column of '${this.t}' in the schema cache`}};
