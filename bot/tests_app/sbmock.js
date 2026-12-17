@@ -17,10 +17,11 @@ window.__mockAlert = (email, title, level) => { const u = S.users.find(x => x.em
 window.__mockDB = () => S;
 const audit = (action, target, detail) => S.audit.push({id: S.seq++, at: new Date().toISOString(), actor_email: me() && me().email, action, target, detail});
 function Q(t) { this.t = t; this.f = []; this.op = "select"; this.single = false; this.lim = 1e9; this.ord = null; }
-Q.prototype.select = function(){ return this; };
+Q.prototype.select = function(){ if (this.op !== "select") this.ret = true; return this; };   // after a write: return the written rows
 window.__mockAddClientPortfolio = (email) => { const u = S.users.find(x => x.email === email); const snap = JSON.parse(JSON.stringify(window.__SNAP)); snap.plan.status = "pending approval"; snap.plan.made = new Date().toISOString().slice(0, 19); snap.plan.orders = [{side: "buy", symbol: "VTI", dollars: 8800, reason: "Invest cash: US stocks is underweight"}]; snap.plan.equity = 20000; snap.last = {deposits: 20000, equity: 20000}; snap.growth = []; snap.trades = [];
   S.portfolios.push({id: "client_x", label: "Practice account", is_demo: false, client: u.id, snapshot: snap, heartbeat: new Date().toISOString(), updated_at: new Date().toISOString()}); persist(); };
 Q.prototype.eq = function(k, v){ this.f.push(r => r[k] === v); return this; };
+Q.prototype.is = function(k, v){ this.f.push(r => (r[k] ?? null) === v); return this; };
 Q.prototype.order = function(k, o){ this.ord = [k, !o || o.ascending !== false]; return this; };
 Q.prototype.limit = function(n){ this.lim = n; return this; };
 Q.prototype.in = function(k, vs){ this.f.push(r => vs.includes(r[k])); return this; };
@@ -43,6 +44,15 @@ Q.prototype.run = function(){
     if (T.some(r => r.email.toLowerCase() === em && (r.kind || "person") === kind)) return {error: {code: "23505", message: "duplicate key value violates unique constraint \"waitlist_email_kind_once\""}};
     T.push({id: S.seq++, email: em, name: row.name || null, created_at: new Date().toISOString(), kind, business: row.business || null, crew_size: row.crew_size ?? null, has_plan: row.has_plan || null}); persist(); return {data: null, error: null}; }
   if (!u) return {data: null, error: {message: "not signed in"}};
+  if (this.t === "client_data" && (this.op === "update" || this.op === "insert")) {   // #268: a client writes only their own record
+    if (window.__failData > 0) { window.__failData--; return {data: null, error: {message: "TypeError: Failed to fetch", details: "", code: ""}}; }
+    const row = JSON.parse(JSON.stringify(this.row));
+    if (this.op === "insert") { if (row.user_id !== u.id) return {error: {message: "new row violates row-level security policy"}};
+      if (T.some(r => r.user_id === row.user_id)) return {data: null, error: {code: "23505", message: "duplicate key value violates unique constraint \"client_data_pkey\""}};
+      T.push(row); audit("client update", u.id, ""); persist(); return {data: this.ret ? [{updated_at: row.updated_at}] : null, error: null}; }
+    const hit = T.filter(r => (r.user_id === u.id || admin()) && this.f.every(f => f(r)));   // the filters include "still the copy I read"
+    hit.forEach(r => Object.assign(r, row)); if (hit.length) { audit("client update", u.id, ""); persist(); }
+    return {data: this.ret ? hit.map(r => ({updated_at: r.updated_at})) : null, error: null}; }
   if (this.op === "upsert") { if (this.row.user_id !== u.id) return {error: {message: "new row violates row-level security policy"}}; const i = T.findIndex(r => r.user_id === this.row.user_id); if (i >= 0) T[i] = this.row; else T.push(this.row); audit("client update", u.id, ""); persist(); return {data: null, error: null}; }
   if (this.op === "insert") {
     if (["commands", "requests"].includes(this.t) && this.row.request_id) {   // bot/supabase_request_ids.sql: each ID only once
@@ -75,6 +85,7 @@ Q.prototype.run = function(){
   let rows = T.filter(r => canSee(this.t, r) && this.f.every(f => f(r)));
   if (this.ord) { const [k, asc] = this.ord; rows = rows.slice().sort((a, b) => (a[k] > b[k] ? 1 : -1) * (asc ? 1 : -1)); }
   rows = rows.slice(0, this.lim);
+  if (this.t === "client_data") rows = JSON.parse(JSON.stringify(rows));   // a copy, like the network: the app can't change the database by editing what it read
   return {data: this.single ? rows[0] || null : rows, error: null};
 };
 const listeners = [];
