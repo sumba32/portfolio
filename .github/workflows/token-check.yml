@@ -2,6 +2,8 @@
 # issue 14 days before, 3 days before, and every day from 1 day before. See .github/scripts/token_check.py.
 # PORTFOLIO_GH_TOKEN's date comes from GitHub itself. For the github_wake_token (Supabase Vault) and the Claude key,
 # the owners set repository VARIABLES (not secrets) WAKE_TOKEN_EXPIRES and CLAUDE_TOKEN_EXPIRES, like 2027-03-01.
+# It also tries the saved database password (PORTFOLIO_DB_URL) with "select 1", so a wrong one is found before an approved
+# database update fails on it (#259). It runs only on this schedule or by hand, never on pull requests (it uses secrets).
 name: Token check
 
 on:
@@ -19,9 +21,14 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
-      - name: Check token expiry dates
+        with:
+          persist-credentials: false
+      - name: Make sure psql is here (for the database password check)
+        run: command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+      - name: Check token expiry dates and the database password
         env:
           GH_TOKEN_TO_CHECK: ${{ secrets.PORTFOLIO_GH_TOKEN }}
+          DB_URL: ${{ secrets.PORTFOLIO_DB_URL }}
           GITHUB_TOKEN: ${{ github.token }}
           WAKE_TOKEN_EXPIRES: ${{ vars.WAKE_TOKEN_EXPIRES }}
           CLAUDE_TOKEN_EXPIRES: ${{ vars.CLAUDE_TOKEN_EXPIRES }}
