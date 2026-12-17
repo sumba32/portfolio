@@ -225,6 +225,16 @@ def check(profile, store, dry_run=False, force_execute=False):
                     twin["units"][f] = twin["units"].get(f, 0) + new_money * spec["target"] / 100 / prices[f]
             twin["deposits"] = state["deposits"]
             twin.setdefault("mix", {c: float(spec["target"]) for c, spec in profile["classes"].items()})
+        elif new_money < -1 and all(prices.get(f) for f in twin["units"]):
+            # Money taken out (a withdrawal, a paycheck) leaves the twin too, from every fund in the same proportion,
+            # so it still means "the same money in and out, never traded". It used to stay in the twin, so an account
+            # that took money out looked like it trailed doing nothing (#299).
+            tv = twin.get("cash", 0.0) + sum(q * prices[f] for f, q in twin["units"].items())
+            keep = max(0.0, 1 + new_money / tv) if tv > 0 else 0.0
+            twin["units"] = {f: q * keep for f, q in twin["units"].items()}
+            if "cash" in twin:
+                twin["cash"] = twin["cash"] * keep
+            twin["deposits"] = state["deposits"]
         # When the TARGET mix is changed on purpose (a new pilot, a new age plan), the twin moves to the new mix once,
         # keeping its value, so it still answers "what if the bot never traded after the plan was set". Slow
         # age-based drift (~1-2 pts a year) and a copied real portfolio ("keep what he had") never trigger this.
