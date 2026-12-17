@@ -448,6 +448,17 @@ async def main():
           return bad;
         }""")
         assert bad == [], bad
+        # no-penalty target (#230 step 2): a quarter of last year's federal tax (110% over $150,000 AGI) minus withholding,
+        # California 30/40/0/30 (IRS Pub 505, FTB 540-ES, checked Dec 16, 2026)
+        bad = await pg.evaluate("""() => { const bad = [], eq = (a, b, what) => { if (Math.abs(a - b) > 0.005) bad.push(`${what}: ${a} vs ${b}`); };
+          const sf = {fed: 8000, fedHigh: false, fedWh: 2000, ca: 1000, caHigh: false, caWh: 0};
+          [[1500, 300], [1500, 400], [1500, 0], [1500, 300]].forEach(([f, c], i) => { const h = safeHarbor(sf, i); eq(h.fed, f, `fed ${i}`); eq(h.ca, c, `ca ${i}`); eq(h.total, f + c, `total ${i}`); });
+          eq(safeHarbor({fed: 8000, fedHigh: true, fedWh: 2000}, 0).fed, 1700, "110% rule");
+          eq(safeHarbor({fed: 5000, fedWh: 6000}, 1).total, 0, "withholding covers it");
+          eq(safeHarbor({ca: 2000, caHigh: true, caWh: 200}, 1).ca, 800, "California 110% and 40%");
+          [["2026-04-15", 0], ["2026-06-15", 1], ["2026-09-15", 2], ["2027-01-19", 3]].forEach(([due, i]) => eq(taxPeriod({due}), i, `period ${due}`));
+          return bad; }""")
+        assert bad == [], bad
         await pg.fill("#pda", "1200"); await pg.fill("#pdc", "10"); await pg.wait_for_timeout(100)
         out = await pg.inner_text("#pdout")
         assert "$360.00" in out and "$120.00" in out and "$180.00" in out and "$540.00" in out, out
@@ -502,9 +513,17 @@ async def main():
         await pg.click('[name="pdw"][value="yes"]')
         await pg.fill("#pdg", "12000"); await pg.click("#pdgs"); await pg.wait_for_timeout(500)
         assert "of your $12,000 goal" in await pg.inner_text("main")
+        # the no-penalty target on the page: last year's $8,000 federal tax minus $2,000 taken out of job pay is $1,500 by
+        # each date; $360 is set aside for this one, so it's $1,140 short (the estimate above picked "another state")
+        assert "Avoid an underpayment penalty" in await pg.inner_text("#pdsafe > summary")
+        await pg.click("#pdsafe > summary"); await pg.fill("#sff", "8000"); await pg.fill("#sfw", "2000"); await pg.click("#sfsave"); await pg.wait_for_timeout(600)
+        t = await pg.inner_text("#pdtax")
+        assert "No-penalty target" in t and "$1,500" in t and "Short $1,140" in t and "California" not in t.split("No-penalty target")[1].split("Change last year")[0], t
+        assert await pg.evaluate("window.__mockDB().client_data.some(r => (((r.data.settings || {}).payday || {}).safe || {}).fed === 8000)"), "the target should be saved"
         await pg.screenshot(path=os.path.join(HERE, "phone_payday.png"), full_page=True)
         await pg.click("#pdpaid"); await pg.wait_for_timeout(500)
         assert "$0.00" in await pg.inner_text("#pdtax"), "marking it paid should clear the amount for that date"
+        assert "You marked this one paid" in await pg.inner_text("#pdtax"), "the no-penalty target should follow 'I've paid this one'"
         await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
         assert "Got paid? Split it" in await pg.inner_text("main"), "Home should show the Payday Split card once it's been used"
         await pg.goto(B+"#install"); await pg.wait_for_timeout(400)

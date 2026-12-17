@@ -1316,6 +1316,16 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 .peParts li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--ink)}
 .peParts span{min-width:0}.peParts b{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
 .peNote{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--dim)}
+/* Payday Split: no-penalty target (#230 step 2) */
+.safe{margin:14px 0 6px;padding:14px 16px;border-radius:14px;background:var(--wash);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--amber) 35%,transparent)}
+.safe.ok{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--up) 40%,transparent)}
+.safeTop{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14.5px;color:var(--ink)}
+.safeTop b{flex:none;font:800 22px/1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.safeBar{height:8px;margin:10px 0 8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.safeBar i{display:block;height:100%;border-radius:inherit;background:var(--amber)}
+.safe.ok .safeBar i{background:var(--up)}
+.safe small{display:block;font-size:13px;line-height:1.45;color:var(--dim)}
+#pdsafe .check{margin-top:10px}
 .tlist{margin:8px 0 0;padding-left:18px}.tlist li{margin:7px 0;line-height:1.45}
 .tag.bad{color:var(--hot);border-color:rgba(255,107,107,.5)} table.cmds td{vertical-align:top}
 </style>
@@ -3578,6 +3588,53 @@ function taxEstBox(pd, s) {
         <button class="btn alt" type="button" id="peuse" disabled>Use this estimate</button>
       </details>`;
 }
+/* No-penalty target (#230 step 2, Dec 16, 2026). Optional: from last year's tax, the least to have paid by each due date
+   so there's no underpayment penalty, compared with what's set aside for that date. Checked Dec 16, 2026:
+   - IRS Pub 505 (2026): the smaller of 90% of this year's tax or 100% of last year's total tax (2025: Form 1040 line 24),
+     110% if last year's AGI (2025: line 11b) was over $150,000 ($75,000 married filing separately); a quarter by each
+     due date, and tax withheld from pay counts as paid evenly. No estimated tax is needed if you'll owe under $1,000
+     after withholding. Last year's return has to cover all 12 months.
+   - FTB 2026 Form 540-ES instructions: the same 100%/110% rule on last year's California tax (2025: Form 540 line 64,
+     AGI line 17); 30%, 40%, nothing and 30% by the four dates; under $500 owed after withholding needs no payment;
+     with California AGI of $1,000,000 or more this year, last year's tax doesn't count (90% of this year's does).
+   This uses the last-year side only (a number people know, and a safe floor). Form line numbers are shown only for
+   the years checked above. Rules of thumb, not tax advice. */
+const SAFE_SHARE = {fed: [.25, .25, .25, .25], ca: [.30, .40, 0, .30]};   // by the April, June, September and January dates
+const TAX_LINES = {2025: {fed: "Form 1040, line 24", agi: "Form 1040, line 11b", ca: "Form 540, line 64", caAgi: "Form 540, line 17"}};
+function taxPeriod(t) { return [4, 6, 9, 1].indexOf(+String((t || {}).due || "").slice(5, 7)); }   // 0..3; a moved date stays in its month
+function safeHarbor(sf, i) {   // sf: {fed, fedHigh, fedWh, ca, caHigh, caWh} -> the least to have paid by date i
+  const n = x => Math.max(0, Math.min(+x || 0, 1e8));
+  const yearFed = Math.max(0, (sf.fedHigh ? 1.1 : 1) * n(sf.fed) - n(sf.fedWh)), yearCA = Math.max(0, (sf.caHigh ? 1.1 : 1) * n(sf.ca) - n(sf.caWh));
+  const fed = yearFed * (SAFE_SHARE.fed[i] || 0), ca = yearCA * (SAFE_SHARE.ca[i] || 0);
+  return {fed, ca, total: fed + ca, yearFed, yearCA};
+}
+function safeBox(pd, s, ca) {
+  const sf = pd.safe || {}, ty = +s.t.from.slice(0, 4), L = TAX_LINES[ty - 1] || {}, i = taxPeriod(s.t), cur = +sf.y === ty && (+sf.fed > 0 || +sf.ca > 0);
+  let top = "";
+  if (cur) {
+    const h = safeHarbor(sf, i), paid = !!(pd.paid || {})[s.t.due], short = Math.max(0, h.total - s.tax), pct = h.total > 0 ? Math.min(100, s.tax / h.total * 100) : 100;
+    const parts = `IRS ${esc(usd(h.fed))}${+sf.ca > 0 ? ` · California ${i === 2 ? "nothing in September" : esc(usd(h.ca))}` : ""}`;
+    top = `<div class="safe${h.total <= 0 || paid || short < 1 ? " ok" : ""}"><div class="safeTop"><span>No-penalty target for ${esc(niceDate(s.t.due))}</span><b>${esc(usd(h.total))}</b></div>
+      ${h.total > 0 ? `<div class="safeBar" aria-hidden="true"><i style="width:${paid ? 100 : pct.toFixed(1)}%"></i></div>` : ""}
+      <small>${h.total <= 0 ? "Nothing is needed by this date: tax taken out of your pay covers it." : paid ? "You marked this one paid." : short < 1 ? "On track: you've set aside enough for this date." : `Short ${esc(usd(short))}: set aside a bit more before ${esc(niceDate(s.t.due))}.`}${h.total > 0 && +sf.ca > 0 ? ` ${parts}.` : ""}</small></div>`;
+  }
+  const v = x => Number(x) || "", hint = (key, dflt) => L[key] ? `<small class="dim">${L[key]}</small>` : dflt ? `<small class="dim">${dflt}</small>` : "";
+  return `${top}<details class="pdest" id="pdsafe"${+sf.y && +sf.y < ty ? " open" : ""}>
+      <summary>${cur ? "Change last year's numbers" : +sf.y ? `Update your no-penalty target for ${ty}` : "Avoid an underpayment penalty (optional)"}</summary>
+      <p class="dim" style="font-size:14px;margin:8px 0 4px">The IRS charges a penalty if too little tax is paid during the year. There's none if, by each due date, you've paid a quarter of last year's total tax (110% of it if last year's adjusted gross income was over $150,000), counting tax taken out of job pay. You don't need estimated payments at all if you'll owe under $1,000 after withholding.${ca ? " California works the same way with 30%, 40%, nothing and 30% by the four dates, and under $500 owed needs no payment. If your California income is $1,000,000 or more this year, California counts 90% of this year's tax instead." : ""} This needs a full-year return for ${ty - 1}.</p>
+      <div class="grid2">
+        <div><label class="f" for="sff">Your ${ty - 1} total federal tax</label><input id="sff" type="number" inputmode="decimal" min="0" max="10000000" step="1" value="${v(sf.y === ty ? sf.fed : "")}" placeholder="0">${hint("fed", `The total tax on your ${ty - 1} return.`)}</div>
+        <div><label class="f" for="sfw">Federal tax taken out of job pay in ${ty}</label><input id="sfw" type="number" inputmode="decimal" min="0" max="10000000" step="1" value="${v(sf.y === ty ? sf.fedWh : "")}" placeholder="0"><small class="dim">Expected for the year. Leave it empty if none.</small></div>
+      </div>
+      <label class="check"><input type="checkbox" id="sfh"${sf.y === ty && sf.fedHigh ? " checked" : ""}> My ${ty - 1} adjusted gross income was over $150,000${L.agi ? ` (${L.agi})` : ""}</label>
+      ${ca ? `<div class="grid2">
+        <div><label class="f" for="sfc">Your ${ty - 1} total California tax</label><input id="sfc" type="number" inputmode="decimal" min="0" max="10000000" step="1" value="${v(sf.y === ty ? sf.ca : "")}" placeholder="0">${hint("ca", `The total tax on your ${ty - 1} California return.`)}</div>
+        <div><label class="f" for="sfcw">California tax taken out of job pay in ${ty}</label><input id="sfcw" type="number" inputmode="decimal" min="0" max="10000000" step="1" value="${v(sf.y === ty ? sf.caWh : "")}" placeholder="0"><small class="dim">Expected for the year. Leave it empty if none.</small></div>
+      </div>
+      <label class="check"><input type="checkbox" id="sfch"${sf.y === ty && sf.caHigh ? " checked" : ""}> My ${ty - 1} California adjusted gross income was over $150,000${L.caAgi ? ` (${L.caAgi})` : ""}</label>` : ""}
+      <button class="btn alt" type="button" id="sfsave">Save</button>
+    </details>`;
+}
 function payDefaults(pd, withheld, q = ME.quiz || {}) {
   const s = paySums(pd), full = +pd.cushGoal > 0 && s.cush >= +pd.cushGoal, p = pd.pct || {};
   const n = (x, dflt) => { const v = Number(x ?? dflt); return Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v * 100) / 100)) : dflt; };   // saved values are only ever numbers on screen
@@ -3594,7 +3651,7 @@ function paydayCard() {
     <a class="btn go" href="#payday" style="margin-top:12px">Split a payment</a></div>`;
 }
 function payday() {
-  const pd = payData(), q = ME.quiz || {}, s = paySums(pd), ca = isCA((ME.profile || {}).state), practice = CFG.mode !== "live";
+  const pd = payData(), q = ME.quiz || {}, s = paySums(pd), ca = pd.est && pd.est.state ? pd.est.state === "ca" : isCA((ME.profile || {}).state), practice = CFG.mode !== "live";   // where they live: the tax estimate's answer, else their profile
   const canAdd = DB && LIVE && LIVE.own && practice, d0 = payDefaults(pd, false);
   $("#view").innerHTML = `<h1>Split a payment</h1>
     <p class="lede">Got paid for a job? Put it in, and we'll split it four ways so taxes and slow months don't catch you off guard. Every number can be changed.</p>
@@ -3620,6 +3677,7 @@ function payday() {
     <div class="card" id="pdtax"><h2 class="ico ico-tax">Taxes</h2>
       <p style="margin:0">Set aside for the estimated tax payment due <b>${esc(niceDate(s.t.due))}</b> (money you were paid ${esc(niceDate(s.t.from))} to ${esc(niceDate(s.t.to))}): <b class="mono" style="font-size:20px">${usd(s.tax, 2)}</b></p>
       <p class="dim" style="font-size:14px">The IRS wants estimated tax four times a year: April 15, June 15, September 15 and January 15. If a date lands on a weekend or holiday, the next business day counts.${ca ? " California uses the same dates but different shares of the year's state tax: 30%, 40%, nothing in September, then 30%." : ""} Not sure if you need to pay? A tax preparer can tell you.</p>
+      ${safeBox(pd, s, ca)}
       ${s.tax > 0 ? `<button class="btn alt" id="pdpaid" type="button">I've paid this one</button>` : ""}
       <p class="note" style="margin-bottom:0">With phone notifications on, we remind you a week before each date you've set money aside for. <a href="#settings/notifications">Notification settings</a></p></div>
     <div class="card"><h2 class="ico ico-shield">Cushion for slow months</h2>
@@ -3680,6 +3738,13 @@ function payday() {
     logChange(`Payday Split: ${usd(r.amt, 2)} paid → taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${added ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}`);
     if (added || !add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account at the bot's next check.` : "Saved.");
     if ($("#pdf")) payday();
+  };
+  $("#sfsave").onclick = () => {
+    const val = id => $(id) ? Math.min(num(id), 1e7) : 0, ty = +s.t.from.slice(0, 4), fed = val("#sff"), caT = val("#sfc");
+    if (!fed && !caT) { delete pd.safe; logChange("Payday Split: no-penalty target removed"); toast("Removed."); payday(); return; }
+    pd.safe = {y: ty, fed, fedHigh: !!($("#sfh") && $("#sfh").checked), fedWh: val("#sfw"), ca: caT, caHigh: !!($("#sfch") && $("#sfch").checked), caWh: val("#sfcw")};
+    logChange(`Payday Split: no-penalty target from ${ty - 1} taxes (${usd(fed)} federal${caT ? `, ${usd(caT)} California` : ""})`);
+    toast("Saved."); payday();
   };
   if ($("#pdpaid")) $("#pdpaid").onclick = () => { pd.paid[s.t.due] = today(); logChange(`Payday Split: marked the ${niceDate(s.t.due)} estimated tax as paid`); toast("Marked as paid."); payday(); };
   $("#pdgs").onclick = () => { const g = Math.min(num("#pdg"), 1e7), st = Math.min(num("#pds"), 1e7); pd.cushGoal = g; pd.cushStart = st;
