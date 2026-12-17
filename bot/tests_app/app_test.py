@@ -189,12 +189,22 @@ async def main():
                 "this_week": [], "queue": {"Codex": [{"n": 231, "title": "Homepage", "url": "https://github.com/x/issues/231", "who": "Codex"}]},
                 "ideas": [{"n": 9, "title": "An idea", "url": "https://github.com/x/issues/9", "who": "Codex"}],
                 "milestones": [{"title": "Testing phase", "url": "https://github.com/x/milestone/1", "open": 3, "closed": 1, "due": "2027-03-31", "about": ""}],
-                "shipped": [{"n": 228, "title": "Lower liability", "url": "https://github.com/x/pull/228", "when": "2026-12-16", "who": "Sam's Claude"}]}
+                "shipped": [{"n": 228, "title": "Lower liability", "url": "https://github.com/x/pull/228", "when": "2026-12-16", "who": "Sam's Claude"}],
+                "clashes": [{"a": {"n": 237, "title": "Homepage preview <i>", "url": "https://github.com/x/pull/237", "who": "Codex"},
+                             "b": {"n": 241, "title": "Steady paycheck", "url": "https://github.com/x/pull/241", "who": "Ethan's Claude"},
+                             "file": "index.html", "where": ["payday()"]}],
+                "quiet": [{"n": 239, "title": "Polish layouts", "url": "https://github.com/x/issues/239", "who": "Codex", "days": 3}]}
         await pg.route("**/team.json*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(TEAM)))
         await at("team"); await pg.wait_for_timeout(500)
         tb = await pg.inner_text("#teamb")
         assert "Waiting on you" in tb and "Needs an owner's OK" in tb and "Testing phase" in tb and "1 of 4 done" in tb and "Homepage" in tb, tb[:400]
         assert await pg.evaluate("!document.querySelector('#teamb b')") or "Robot testers <b>" in tb, "titles must be escaped"
+        # worth a look (#152): two workers in the same part of a file, and a claimed job that went quiet
+        assert "Worth a look" in tb and "both change payday() in index.html" in tb and "#237 Homepage preview <i>" in tb, tb[:900]
+        assert "Polish layouts" in tb and "nothing new for 3 days" in tb, tb[:900]
+        assert await pg.evaluate("!document.querySelector('#teamb i')"), "clash titles must be escaped too"
+        bot = await pg.inner_text("#teambot")
+        assert "Trading bot:" in bot and ("last run" in bot or "a run is going now" in bot), bot
         await at("bots")
         await pg.evaluate("() => { const d = document.querySelector('#trob').closest('details'); if (d) d.open = true; }")
         await pg.click("#trob"); await pg.wait_for_timeout(400); await pg.click("#treport"); await pg.wait_for_timeout(400)

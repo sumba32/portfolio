@@ -112,6 +112,7 @@ A personal repo can't have two owners. Moving it into a free GitHub organization
 ## Your team board
 Open the app → **Admin → Team**. It shows what's waiting on you, every change in progress and where it stands, what each
 worker (Sam's Claude, Ethan's Claude, Codex) has queued, the three milestones with progress bars, and what shipped
-lately. It refreshes every time a change goes live. On Mondays, pick the week's work by adding the `this-week` label to
+lately. **Worth a look** flags two workers changing the same part of a file at once (merge one, then the other
+updates) and claimed jobs with nothing new for 2 days. It refreshes every time a change goes live. On Mondays, pick the week's work by adding the `this-week` label to
 issues; the nightly check posts a "Week of …" update issue every Monday morning.
 
