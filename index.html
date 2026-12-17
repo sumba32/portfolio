@@ -1358,6 +1358,8 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 .peParts li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--ink)}
 .peParts span{min-width:0}.peParts b{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
 .peNote{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--dim)}
+.tlist{margin:8px 0 0;padding-left:18px}.tlist li{margin:7px 0;line-height:1.45}
+.tag.bad{color:var(--hot);border-color:rgba(255,107,107,.5)} table.cmds td{vertical-align:top}
 </style>
 </head>
 <body>
@@ -1507,6 +1509,35 @@ function save() {
 function niceDate(iso) { if (!iso) return ""; const d = new Date(String(iso).length === 10 ? iso + "T12:00" : iso); return isNaN(d) ? String(iso) : d.toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"}); }
 function logChange(what) { (ME.history = ME.history || []).unshift({at: new Date().toISOString(), what}); ME.history = ME.history.slice(0, 200); save(); }
 const isAdmin = () => ROLE === "admin" || ROLE === "owner";
+/* ======================================================= never save or send the same thing twice (#245)
+   once(): while a save is on its way its buttons are off, so a second tap does nothing.
+   sendOnce(): every command and request carries its own ID number, and the database keeps each ID only once
+   (bot/supabase_request_ids.sql). If the connection drops before the answer arrives, trying again sends the SAME ID,
+   so it can't land twice. `what` tells apart things that look alike but aren't (say, two days' approvals); null means
+   never treat it as a repeat, for switches like pause or emergency stop, where doing it twice is harmless and skipping it isn't. */
+const SENDING = new Set(), UNSURE = new Map();
+function newId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;   // older phones
+  return Array.from(b, x => x.toString(16).padStart(2, "0")).join("").replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
+}
+async function once(buttons, go) {
+  if (SENDING.has(buttons)) { toast("Still sending. One moment."); return; }
+  const els = [...document.querySelectorAll(buttons)].filter(b => !b.disabled);
+  SENDING.add(buttons); els.forEach(b => { b.disabled = true; });
+  try { return await go(); } finally { SENDING.delete(buttons); els.forEach(b => { b.disabled = false; }); }
+}
+async function sendOnce(table, row, what = "") {
+  const key = JSON.stringify([USER && USER.id, table, row, what]), id = UNSURE.get(key) || newId();
+  let {error} = await DB.from(table).insert(Object.assign({request_id: id}, row));
+  const says = () => `${error.message || ""} ${error.details || ""}`;
+  if (error && /request_id/.test(says()) && /schema cache|does not exist/i.test(says())) ({error} = await DB.from(table).insert(row));   // the database update hasn't run yet
+  if (error && error.code === "23505" && /request_id/.test(says())) error = null;   // the first try did arrive
+  const lost = what !== null && !!error && (!error.code || /failed to fetch|load failed|network|timeout/i.test(says()));   // no answer: it may or may not have arrived
+  if (lost) UNSURE.set(key, id); else UNSURE.delete(key);
+  return {error, lost, id};
+}
+const sendProblem = (r, fallback) => r.lost ? "Connection lost. Reconnect and try again: it won’t be sent twice." : problem(r.error, fallback);
 // passwords: at least 10 characters, not a common one, not your email or name
 const COMMON_PW = ["password", "1234567890", "qwertyuiop", "letmein", "iloveyou", "welcome", "ballastline", "abc123", "111111", "monkey", "dragon", "football", "baseball"];
 function weakPassword(pw, email, name) {
@@ -2692,11 +2723,11 @@ function goals() {
     if (s.paycheck.on && !(s.paycheck.amount > 0 && /^\d{4}-\d{2}$/.test(s.paycheck.start))) { toast("Enter an amount and a month like 2040-07."); return; }
     if (s.paycheck.on && !wasOn) ME.checkupHint = {why: "You set up a retirement paycheck.", at: new Date().toISOString()};
     logChange(s.paycheck.on ? `Paycheck on: ${usd(s.paycheck.amount)}/month from ${s.paycheck.start}${s.paycheck.flex ? " (flexible)" : ""}` : "Paycheck off"); toast("Saved. Takes effect at the next check."); };
-  $("#wgo").onclick = () => { const a = +$("#wamt").value; if (!(a > 0)) { toast("Enter a withdrawal amount greater than zero."); return; } stayCourse(`take out ${usd(a)}`, async () => {
-    if (DB) { const {error} = await DB.from("requests").insert({kind: "withdraw", amount: a}); if (error) { toast(problem(error)); return; } }
+  $("#wgo").onclick = () => { const a = +$("#wamt").value; if (!(a > 0)) { toast("Enter a withdrawal amount greater than zero."); return; } stayCourse(`take out ${usd(a)}`, () => once("#wgo", async () => {
+    if (DB) { const r = await sendOnce("requests", {kind: "withdraw", amount: a}); if (r.error) { toast(sendProblem(r)); return; } }
     (ME.requests = ME.requests || []).unshift({date: today(), amount: a, status: DB ? "sent to us" : "demo only"});
     if (acctValue > 0 && a >= acctValue * 0.1) ME.checkupHint = {why: `You asked to take out ${usd(a)}.`, at: new Date().toISOString()};
-    logChange(`Requested withdrawal of ${usd(a)}`); goals(); toast(DB ? "Request sent. Practice money: nothing is actually paid out." : "Requested (demo only)."); }, "#goals"); };
+    logChange(`Requested withdrawal of ${usd(a)}`); if ($("#wgo")) goals(); toast(DB ? "Request sent. Practice money: nothing is actually paid out." : "Requested (demo only)."); }), "#goals"); };
 }
 // "Right now" on the Plan page: each group's share today, with a tick at the plan and how far off it is
 function driftRows(d) {
@@ -2919,7 +2950,7 @@ function settings() {
     await endSession("global"); };
   $("#close").onclick = () => stayCourse("close your account", async () => {
     if (DB) { if (!confirmBox("Ask us to close your account? We'll confirm by email, then delete your data.")) return;
-      const {error} = await DB.from("requests").insert({kind: "close"}); toast(error ? problem(error) : "Request sent."); return; }
+      await once("#close", async () => { const r = await sendOnce("requests", {kind: "close"}); toast(r.error ? sendProblem(r) : "Request sent."); }); return; }
     if (!confirmBox("Close your account? In the demo this erases everything saved in this browser.")) return; try { localStorage.removeItem(KEY); } catch (e) {} ME = {}; location.hash = "#welcome"; }, "#settings");
 }
 function confirmBox(t) { return window.confirm ? window.confirm(t) : true; }
@@ -3058,7 +3089,7 @@ function wirePush() {
       const up = await DB.from("client_data").upsert({user_id: USER.id, data: ME, updated_at: new Date().toISOString()});
       if (up.error) { say(problem(up.error)); return; }
       const asked = new Date(Date.now() - 5000).toISOString();
-      const {error} = await DB.from("commands").insert({portfolio_id: "_push_test", action: "mode", value: "push:test"});
+      const {error} = await sendOnce("commands", {portfolio_id: "_push_test", action: "mode", value: "push:test"}, null);
       if (error) { say("Test notifications aren't switched on for clients yet (an owner needs to run a database update). " + problem(error, "")); return; }
       say("Sent to the bot. Your phone should buzz in about a minute. Waiting for the result…");
       for (let i = 0; i < 45; i++) {
@@ -3675,19 +3706,23 @@ function payday() {
     toast(`Taxes set to ${x.r.pct}% of each payment.`);
     $("#pdest").open = false; $("#pdest > summary").textContent = `Your tax share: about ${x.r.pct}%. Work it out again`; };
   est();
-  $("#pdf").onsubmit = async e => {
-    e.preventDefault(); const r = calc();
+  $("#pdf").onsubmit = e => { e.preventDefault(); return once('#pdf button[type="submit"]', savePay); };
+  const savePay = async () => {
+    const r = calc(), w = withheld();                     // read the form now: it can change while we wait
     if (!(r.amt >= 1)) { toast("Enter how much you got paid."); return; }
     if (r.over) { toast("Keep taxes, cushion and investing at 100% or less."); return; }
     const add = !!($("#pdadd") && $("#pdadd").checked && r.inv >= 1);
-    if (add) { const {error} = await DB.from("commands").insert({portfolio_id: LIVE.id, action: "add_cash", value: r.inv.toFixed(2)});
-      if (error) { toast(/too many/i.test(error.message) ? error.message : problem(error, "We couldn't add the practice money. Your split is still saved.")); } }
-    const entry = {d: today(), amt: r.amt, w: withheld(), tax: r.tax, cush: r.cush, inv: r.inv, spend: r.spend, added: add};
+    let id = newId(), added = false;                      // each payment keeps the same ID number as its deposit
+    if (add) { const sent = await sendOnce("commands", {portfolio_id: LIVE.id, action: "add_cash", value: r.inv.toFixed(2)}, `pay ${r.amt}`);
+      if (sent.lost) { toast("Connection lost. Reconnect and tap Save this split again: it won’t be saved twice."); return; }
+      id = sent.id; added = !sent.error;
+      if (sent.error) toast(/too many/i.test(sent.error.message) ? sent.error.message : problem(sent.error, "We couldn't add the practice money. Your split is still saved.")); }
+    const entry = {id, d: today(), amt: r.amt, w, tax: r.tax, cush: r.cush, inv: r.inv, spend: r.spend, added};
     pd.log.unshift(entry); pd.log = pd.log.slice(0, 120);
-    pd.pct = {tax: withheld() ? (pd.pct || {}).tax ?? 30 : r.t, cush: r.c, inv: r.i};
-    logChange(`Payday Split: ${usd(r.amt, 2)} paid → taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${add ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}`);
-    toast(add ? `Saved. ${usd(r.inv, 2)} goes into your practice account at the bot's next check.` : "Saved.");
-    payday();
+    pd.pct = {tax: w ? (pd.pct || {}).tax ?? 30 : r.t, cush: r.c, inv: r.i};
+    logChange(`Payday Split: ${usd(r.amt, 2)} paid → taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${added ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}`);
+    if (added || !add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account at the bot's next check.` : "Saved.");
+    if ($("#pdf")) payday();
   };
   if ($("#pdpaid")) $("#pdpaid").onclick = () => { pd.paid[s.t.due] = today(); logChange(`Payday Split: marked the ${niceDate(s.t.due)} estimated tax as paid`); toast("Marked as paid."); payday(); };
   $("#pdgs").onclick = () => { const g = Math.min(num("#pdg"), 1e7), st = Math.min(num("#pds"), 1e7); pd.cushGoal = g; pd.cushStart = st;
@@ -3807,19 +3842,19 @@ function approve() {
     <ol class="feed approveList">${ord.map(o => `<li class="fi ic-${o.side === "buy" ? "buy" : "sell"}"><span class="fic" aria-hidden="true"><svg viewBox="0 0 24 24">${FEED_ICON[o.side === "buy" ? "buy" : "sell"]}</svg></span>
       <div class="fmain"><div class="arow"><span class="${o.side === "buy" ? "pos" : "neg"} sideTag">${o.side === "buy" ? "Buy" : "Sell"}</span><span class="tick">${esc(o.symbol)}</span><b class="aamt">${usd(o.dollars)}</b></div>${o.reason ? `<div class="dim fbody">${esc(o.reason)}</div>` : ""}</div></li>`).join("")}</ol>
     <div class="row" style="margin-top:14px"><button class="btn go" id="ya">Approve</button><button class="btn alt" id="na">Not today</button></div></div>` : `<p class="dim empty">You’re up to date. There are no trades to approve.</p>`}`;
-  const decide = async (action) => {
-    if (DB && LIVE && LIVE.own) { const {error} = await DB.from("commands").insert({portfolio_id: LIVE.id, action}); if (error) { toast(problem(error)); return; } }
+  const decide = action => once("#ya, #na", async () => {
+    if (DB && LIVE && LIVE.own) { const r = await sendOnce("commands", {portfolio_id: LIVE.id, action}, p && p.made); if (r.error) { toast(sendProblem(r)); return; } }
     ME.decided = {made: p && p.made, action, at: new Date().toISOString()};
     logChange(action === "approve" ? "Approved today's trades" : "Declined today's trades");
     toast(!DB ? "Demo: noted, nothing traded." : action === "approve" ? "Approved. Your bot places them " + PICKUP() + " while the market is open." : "Declined. Nothing trades today.");
-    location.hash = "#home"; };
+    location.hash = "#home"; });
   if ($("#ya")) { $("#ya").onclick = () => decide("approve"); $("#na").onclick = () => decide("reject"); }
 }
 
 
 /* ======================================================= admin (staff only; the database enforces it, this screen just shows it) */
 let ADM = {sel: null, ports: [], hist: [], client: null, runs: [], alerts: [], invites: [], people: [], cdata: {}};
-const ATABS = [["today", "Today"], ["clients", "Clients"], ["bots", "Bots"], ["oversight", "Oversight"], ["tools", "Tools"]];
+const ATABS = [["today", "Today"], ["clients", "Clients"], ["bots", "Bots"], ["oversight", "Oversight"], ["team", "Team"], ["tools", "Tools"]];
 /* Admin is split into tabs so each job is one short screen. The address keeps the tab (#admin/clients) without reloading. */
 function atab(t) {
   if (!ATABS.some(x => x[0] === t)) t = "today"; ADM.tab = t;
@@ -3827,6 +3862,58 @@ function atab(t) {
   document.querySelectorAll(".apane").forEach(p => p.hidden = p.dataset.pane !== t);
   document.querySelectorAll("[data-atab]").forEach(b => { b.setAttribute("aria-selected", String(b.dataset.atab === t)); b.tabIndex = b.dataset.atab === t ? 0 : -1; });
   const want = "#admin" + (t === "today" ? "" : "/" + t); if (location.hash !== want && history.replaceState) history.replaceState(null, "", want);
+  if (t === "team") renderTeam();
+}
+/* Admin -> Team: the work board (GitHub issues and pull requests), from team.json published with the site (team_board.py) */
+async function renderTeam() {
+  const box = $("#teamb"); if (!box) return;
+  let d; try { const r = await fetch("team.json?t=" + Date.now(), {cache: "no-store"}); if (!r.ok) throw 0; d = await r.json(); }
+  catch (e) { box.innerHTML = `<div class="card"><p class="dim">The team board shows up after the next update goes live.</p></div>`; return; }
+  const gh = "https://github.com/" + esc(d.repo);
+  const link = r => `<a href="${esc(r.url)}" target="_blank" rel="noopener">#${Number(r.n)} ${esc(r.title)}</a>`;
+  const list = (rows, extra, empty) => rows && rows.length ? `<ul class="tlist">${rows.map(r => `<li>${link(r)}${extra ? ` <span class="dim">· ${extra(r)}</span>` : ""}</li>`).join("")}</ul>` : `<p class="dim">${empty}</p>`;
+  const card = (h, sub, body) => `<div class="card"><h2>${h}</h2>${sub ? `<p class="dim" style="font-size:13.5px">${sub}</p>` : ""}${body}</div>`;
+  const ms = (d.milestones || []).map(m => { const tot = m.open + m.closed, pc = tot ? Math.round(m.closed / tot * 100) : 0;
+    return `<div style="margin:10px 0"><a href="${esc(m.url)}" target="_blank" rel="noopener"><b>${esc(m.title)}</b></a> <span class="dim">${m.closed} of ${tot} done${m.due ? " · due " + esc(m.due) : ""}</span>
+      <div class="bar" role="img" aria-label="${pc}% done" style="height:8px;border-radius:4px;background:var(--line);margin-top:6px"><div style="width:${pc}%;height:100%;border-radius:4px;background:var(--cy)"></div></div>${m.about ? `<p class="dim" style="font-size:13px;margin-top:4px">${esc(m.about)}</p>` : ""}</div>`; }).join("");
+  const queue = Object.entries(d.queue || {}).filter(([w]) => w !== "Unassigned").map(([w, rows]) => `<h3>${esc(w)}</h3>${list(rows.slice(0, 6), null, "Nothing queued.")}`).join("");
+  box.innerHTML = `<p class="dim" style="font-size:14px;margin:0 2px 12px">Who's working on what. Updated ${esc(ago(d.made))}, every time a change goes live. <a href="${gh}/issues" target="_blank" rel="noopener">All issues</a> · <a href="${gh}/pulls" target="_blank" rel="noopener">Pull requests</a> · <a href="${gh}/milestones" target="_blank" rel="noopener">Milestones</a></p>
+    <div class="asplit">${card("Waiting on you", "Owner decisions, setup steps and changes that need your OK.", list(d.waiting, r => esc(r.why), "Nothing. You're all caught up."))}
+    ${card("In progress", "Open pull requests and where each one stands.", list(d.prs, r => esc(r.who) + " · " + esc(r.status), "Nothing in progress."))}</div>
+    ${ms ? card("Milestones", "Big goals and how close each one is.", ms) : ""}
+    <div class="asplit">${card("This week", "Picked for this week (label this-week).", list(d.this_week, r => esc(r.who), "Nothing picked yet. Add the this-week label to an issue on Mondays."))}
+    ${card("Up next", "Open issues by who they're for.", queue || '<p class="dim">Nothing queued.</p>')}</div>
+    <div class="asplit">${card("Shipped", "The latest changes that went live.", list(d.shipped, r => esc(r.when) + " · " + esc(r.who), "Nothing yet."))}
+    ${card("Ideas", `${Number(d.ideas_count) || 0} waiting for a decision. Newest:`, list(d.ideas, r => esc(r.who), "No ideas waiting."))}</div>
+    ${d.releases && d.releases.length ? card("Releases", "Weekly release notes.", `<ul class="tlist">${d.releases.map(r => `<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a> <span class="dim">· ${esc(r.when)}</span></li>`).join("")}</ul>`) : ""}`;
+}
+/* Admin -> Bots -> Recent commands: plain words, which account, when, and a clear result (done / refused / waiting) */
+function cmdText(c) {
+  const v = c.value || "";
+  if (c.portfolio_id === "_push_all") { let m = {}; try { m = JSON.parse(v); } catch (e) {} return "Message to every client: " + (m.title || "(no title)"); }
+  if (c.portfolio_id === "_push_test") return "Test notification to my phone";
+  if (c.portfolio_id === "_test_clients") return ({"tests:create": "Create 10 test clients", "tests:remove": "Remove all test clients", "tests:lab": "Start the Strategy Lab",
+    "tests:robots": "Add 20 robot testers", "tests:robots:remove": "Remove robot testers", "tests:report": "Report card now"})[v] || "Test clients: " + v;
+  if (c.action === "add_cash") { const n = Number(v); return Number.isFinite(n) ? (n < 0 ? "Take out " : "Add ") + usd(Math.abs(n)) + " practice money" : "Practice money"; }
+  if (c.action === "mode") return "Set control to " + ({suggest: "Suggest only", approve: "Ask me first", auto: "Autopilot"}[v] || v);
+  return ({approve: "Approve trades", reject: "Reject trades", pause: "Pause the bot", resume: "Resume the bot", stop: "Emergency stop: all trading", unstop: "Lift the emergency stop"})[c.action] || (c.action + " " + v);
+}
+function cmdState(c) {
+  if (c.status === "done") return ["ok", "Done"];
+  if (c.status === "refused" || c.status === "failed" || c.status === "error") return ["bad", "Not done"];
+  return Date.now() - new Date(c.requested_at) > 45 * 60000 ? ["bad", "Not picked up"] : ["wait", "Waiting"];
+}
+function cmdTable(rows, sel, who) {
+  const names = Object.fromEntries((ADM.ports || []).map(p => [p.id, p.client ? (who[p.client] || p.label) : (p.label || p.id)]));
+  const acct = c => ({_push_all: "All clients", _push_test: "My phone", _test_clients: "Test clients"})[c.portfolio_id] || names[c.portfolio_id] || c.portfolio_id;
+  const mine = rows.filter(c => c.portfolio_id === sel), list = (ADM.cmdAll ? rows : mine).slice(0, ADM.cmdAll ? 40 : 10);
+  const body = list.length ? `<div style="overflow-x:auto"><table class="cmds"><thead><tr><th>When</th>${ADM.cmdAll ? "<th>Account</th>" : ""}<th>What</th><th>Result</th></tr></thead><tbody>${list.map(c => { const [k, t] = cmdState(c);
+    return `<tr><td class="dim" style="white-space:nowrap" title="${esc(new Date(c.requested_at).toLocaleString())}">${esc(ago(c.requested_at))}</td>${ADM.cmdAll ? `<td>${esc(acct(c))}</td>` : ""}
+      <td>${esc(cmdText(c))}${c.requested_email ? `<div class="dim" style="font-size:12.5px">by ${esc(c.requested_email)}</div>` : ""}</td>
+      <td><span class="tag ${k}">${t}</span>${c.result ? `<div class="dim" style="font-size:12.5px;margin-top:3px">${esc(c.result)}</div>` : k === "bad" && t === "Not picked up" ? `<div class="dim" style="font-size:12.5px;margin-top:3px">The bots haven't run since. Check Admin → Today → System.</div>` : ""}</td></tr>`; }).join("")}</tbody></table></div>`
+    : `<p class="dim" style="font-size:14px">${ADM.cmdAll ? "No commands yet." : "No commands for this account yet."}</p>`;
+  return `<div class="row" style="justify-content:space-between;align-items:center;margin-top:16px"><h3 style="margin:0">Recent commands</h3>
+    <button class="btn alt" id="cmdall" style="padding:6px 12px;font-size:13px" aria-pressed="${!!ADM.cmdAll}">${ADM.cmdAll ? "Only this account" : "All accounts (" + rows.length + ")"}</button></div>${body}`;
 }
 /* jump to a tab and one box on it (opening it if it folds) */
 function ajump(t, id) { atab(t); const el = id && $("#" + id); if (!el) return; if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({behavior: CALM.matches ? "instant" : "smooth", block: "start"}); }
@@ -3854,12 +3941,16 @@ async function admin(tab) {
       <form id="tf" autocomplete="off" style="display:flex;gap:8px;align-items:center;background:#03070B;border-top:1px solid var(--line);padding:8px 14px">
         <label for="cmd" class="mono" style="color:var(--cy);font-size:13px">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off" style="flex:1;background:transparent;border:0;min-height:40px;padding:0;font:16px var(--mono);color:var(--ink)"></form></div></details>
       ${fold("", "Test clients", "10 pretend clients", `<p class="dim" style="font-size:14px;margin-top:12px">10 pretend clients with different situations (young saver, nervous beginner, retiree with a paycheck…), each with its own practice bot, so you can watch plans, approvals and trades across every type. They have no logins, get no emails, and real clients never see them.</p>
-        <div id="labbox"></div><p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="${sm}">Create 10 test clients</button><button class="btn warn" id="tdel" style="${sm}">Remove all test clients</button><button class="btn alt" id="apush" style="${sm}">Send a test notification to my phone</button><button class="btn alt" id="tlab" style="${sm}">Start the Strategy Lab</button></div>`)}`)}
+        <div id="labbox"></div><p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="${sm}">Create 10 test clients</button><button class="btn warn" id="tdel" style="${sm}">Remove all test clients</button><button class="btn alt" id="apush" style="${sm}">Send a test notification to my phone</button><button class="btn alt" id="tlab" style="${sm}">Start the Strategy Lab</button></div>`)}
+      ${fold("", "Robot testers", "20 pretend clients living real money lives", `<p class="dim" style="font-size:14px;margin-top:12px">20 robots with everyday jobs (rideshare, tips, salaries, seasonal trades, freelancers, a retiree). Each day each one gets paid its way, invests its share, sometimes needs money back, gets nervous in drops, and answers "Ask me first" with its own habits. Practice money, staff only, no logins or emails. Your 10 test clients aren't touched.</p>
+        <p class="note">On the 1st of each month the bot grades every test account (stays on plan, no errors, "Ask me first" respected, keeps up with a never-traded twin) and pings your phone. The full card is in the alerts.</p>
+        <div class="row"><button class="btn go" id="trob" style="${sm}">Add 20 robot testers</button><button class="btn alt" id="treport" style="${sm}">Report card now</button><button class="btn warn" id="trobdel" style="${sm}">Remove robots only</button></div>`)}`)}
     ${pane("oversight", `<p class="dim" style="font-size:14px;margin:0 2px 12px">What a registered adviser checks. The line next to each one says where it stands; tap to open.</p>
       ${[["ovp", "Profits", "every client, best to worst"], ["ovt", "Trade review", "sign off on each day's trades"], ["ove", "Exceptions", "anything that looks off"], ["ovs", "Suitability", "plans that may not fit"],
          ["ovc", "Complaints", "log and close"], ["ovm", "Emails", "what the bot sent"], ["ovg", "Growth", "sign-ups and money"],
          ["ova", "Access review", "who has staff access"], ["ovx", "Records export", "for an exam or audit"], ["ovk", "Compliance calendar", "what's due"]]
         .map(([id, t, h]) => fold(id, t, h, `<div id="${id}-b" style="margin-top:12px"><p class="dim">Loading…</p></div>`, id + "-s")).join("")}`)}
+    ${pane("team", `<div id="teamb"><p class="dim">Loading…</p></div>`)}
     ${pane("tools", `<div class="card" id="talk"><h2>Talk to clients</h2>
       <h3 style="margin-top:6px">Banner on everyone's Home</h3><p class="dim" style="font-size:13.5px">Shows at the top of every client's Home screen, e.g. planned maintenance or a market note.</p>
       <label class="f" for="nt">Message</label><textarea id="nt" rows="2" maxlength="300" style="width:100%"></textarea>
@@ -3889,22 +3980,25 @@ async function admin(tab) {
     APPSET.announcement = v; toast(v.active ? "Notice is showing to clients." : "Notice saved (hidden)."); adminData(true); };
   $("#cq").oninput = () => renderClients();
   const testCmd = async (v, ask) => { if (!confirmBox(ask)) return;
-    const {error} = await DB.from("commands").insert({portfolio_id: "_test_clients", action: "mode", value: v});
-    toast(error ? problem(error) : "Sent. The bots do it " + PICKUP() + "."); adminData(true); };
+    await once("#tmake, #tlab, #tdel, #trob, #trobdel, #treport", async () => { const r = await sendOnce("commands", {portfolio_id: "_test_clients", action: "mode", value: v}, null);
+      toast(r.error ? sendProblem(r) : "Sent. The bots do it " + PICKUP() + "."); }); adminData(true); };
   $("#tmake").onclick = () => testCmd("tests:create", "Create 10 test clients with practice money? They trade at the next weekday check.");
   $("#tlab").onclick = () => testCmd("tests:lab", "Start the Strategy Lab? It makes 6 practice accounts with $100,000 each (standard plan, trend rule, small-value tilt, dual momentum, all-weather mix, 5% bitcoin), visible only to staff. If some already exist, only the missing ones are added. They invest at the next weekday check.");
   const bcount = () => { $("#btn_c").textContent = $("#bt").value.length + "/40"; $("#bbn").textContent = $("#bb").value.length + "/140"; };
   $("#bt").oninput = bcount; $("#bb").oninput = bcount;
-  $("#bsend").onclick = async () => { const title = $("#bt").value.trim(), body = $("#bb").value.trim();
+  $("#bsend").onclick = () => once("#bsend", async () => { const title = $("#bt").value.trim(), body = $("#bb").value.trim();
     if (!title || !body) { toast("Write a title and a message."); return; }
     if (/[$€£]|\d\s*%/.test(title + body)) { toast("Leave out dollar amounts and percentages: notifications show on lock screens."); return; }
     if (!confirmBox(`Send this to every client with notifications on?\n\n${title}\n${body}`)) return;
-    const {error} = await DB.from("commands").insert({portfolio_id: "_push_all", action: "mode", value: JSON.stringify({title, body})});
-    if (error) { toast(problem(error)); return; } $("#bt").value = ""; $("#bb").value = ""; bcount();
-    toast("Sent to the bot. Phones get it " + PICKUP() + "."); adminData(true); };
-  $("#apush").onclick = async () => { const {error} = await DB.from("commands").insert({portfolio_id: "_push_test", action: "mode", value: "push:test"});
-    toast(error ? problem(error) : "Sent to the bot. Your phone buzzes " + PICKUP() + " if notifications are on in Settings."); adminData(true); };
+    const r = await sendOnce("commands", {portfolio_id: "_push_all", action: "mode", value: JSON.stringify({title, body})});
+    if (r.error) { toast(sendProblem(r)); return; } $("#bt").value = ""; $("#bb").value = ""; bcount();
+    toast("Sent to the bot. Phones get it " + PICKUP() + "."); adminData(true); });
+  $("#apush").onclick = () => once("#apush", async () => { const r = await sendOnce("commands", {portfolio_id: "_push_test", action: "mode", value: "push:test"}, null);
+    toast(r.error ? sendProblem(r) : "Sent to the bot. Your phone buzzes " + PICKUP() + " if notifications are on in Settings."); adminData(true); });
   $("#tdel").onclick = () => testCmd("tests:remove", "Remove every test client and all their records? Real clients aren't touched.");
+  $("#trob").onclick = () => testCmd("tests:robots", "Add 20 robot testers with practice money? They start living their days at the next check. If some already exist, only the missing ones are added.");
+  $("#trobdel").onclick = () => testCmd("tests:robots:remove", "Remove the robot testers and all their records? Your other test clients and real clients aren't touched.");
+  $("#treport").onclick = () => testCmd("tests:report", "Make a report card for this month so far? It shows up in the alerts.");
   $("#csv").onclick = exportClients;
   out("Portfolio Ops. Changes ask first and are written to the audit log.", "d");
   await adminData();
@@ -3977,7 +4071,7 @@ async function adminData(quiet) {
     DB.from("requests").select("id, user_id, kind, amount, note, status, created_at").order("id", {ascending: false}).limit(50),
     DB.from("audit").select("at, actor_email, action, target, detail").order("id", {ascending: false}).limit(40),
     DB.from("client_data").select("user_id, data, updated_at"),
-    DB.from("commands").select("id, portfolio_id, action, value, status, result, requested_email, requested_at").order("id", {ascending: false}).limit(10),
+    DB.from("commands").select("id, portfolio_id, action, value, status, result, requested_email, requested_at, done_at").order("id", {ascending: false}).limit(40),
     DB.from("bot_runs").select("id, started_at, finished_at, runner, ok, checks, trades, summary, error").order("id", {ascending: false}).limit(30),
     DB.from("alerts").select("id, created_at, portfolio_id, client, level, title, body, seen").order("id", {ascending: false}).limit(40),
     DB.from("invites").select("code, note, uses_left, expires_at, created_by, created_at").order("created_at", {ascending: false}),
@@ -4031,9 +4125,10 @@ async function adminData(quiet) {
       <select id="mode" aria-label="Control level" style="width:auto">${["suggest", "approve", "auto"].map(m => `<option ${ss.control === m ? "selected" : ""}>${m}</option>`).join("")}</select><button class="btn alt" data-a="mode">Set mode</button>
       ${ss.plan && ss.plan.status === "pending approval" ? `<button class="btn go" data-a="approve">Approve trades</button><button class="btn alt" data-a="reject">Reject</button>` : ""}</div>
       ${ss.mode === "sim" || !ss.mode ? `<div class="row" style="margin-top:10px"><input id="cash" type="number" inputmode="decimal" placeholder="practice $ (negative takes out)" aria-label="Practice money to add or take out" style="flex:1;min-width:180px"><button class="btn alt" data-a="add_cash">Add practice money</button></div>` : ""}
-      ${(Q.data || []).length ? `<h3>Recent commands</h3><table><tbody>${Q.data.map(c => `<tr><td class="mono">${esc(c.action)} ${esc(c.value || "")}</td><td class="dim">${esc(c.requested_email || "")}</td><td><span class="tag ${c.status === "done" ? "ok" : "wait"}">${esc(c.status)}</span> <span class="dim" style="font-size:13px">${esc(c.result || "")}</span></td></tr>`).join("")}</tbody></table>` : ""}
+      ${cmdTable(Q.data || [], sp.id, who)}
       <p class="note">The bots pick commands up ${esc(PICKUP())}.</p>` : "";
   document.querySelectorAll("#ctl [data-a]").forEach(b => b.onclick = () => send(b.dataset.a, b.dataset.a === "mode" ? $("#mode").value : b.dataset.a === "add_cash" ? $("#cash").value : null));
+  if ($("#cmdall")) $("#cmdall").onclick = () => { ADM.cmdAll = !ADM.cmdAll; adminData(true); };
   renderClients();
   if (ADM.client) clientDetail(ADM.client);
   // requests
@@ -4517,9 +4612,11 @@ async function send(action, value) {
   const label = {pause: "Pause", resume: "Resume", mode: "Set mode to " + value + " for", approve: "Approve today's trades for", reject: "Reject today's trades for", stop: "PAUSE ALL TRADING for every portfolio", unstop: "Resume trading for every portfolio",
     add_cash: (+value > 0 ? "Add " : "Take out ") + usd(Math.abs(+value)) + " practice money " + (+value > 0 ? "to" : "from")}[action];
   if (!confirmBox(`${label}${["stop", "unstop"].includes(action) ? "" : " " + (sp.label || sp.id)}?`)) return false;
-  const {error} = await DB.from("commands").insert({portfolio_id: sp ? sp.id : "all", action, value: value || null});
-  if (error) { toast(problem(error)); out("refused: " + error.message, "e"); return false; }
-  out(`sent: ${action} ${value || ""}. The bots pick it up ${PICKUP()}.`, "g"); toast("Sent to the bots."); adminData(true); return true;
+  const toggle = !["add_cash", "approve", "reject"].includes(action), made = sp && sp.snapshot && sp.snapshot.plan && sp.snapshot.plan.made;
+  return once(["stop", "unstop"].includes(action) ? "#kill" : "#ctl [data-a]", async () => {   // a slow command never holds up the emergency stop
+    const r = await sendOnce("commands", {portfolio_id: sp ? sp.id : "all", action, value: value || null}, toggle ? null : made || "");
+    if (r.error) { toast(sendProblem(r)); out((r.lost ? "no answer, safe to send again: " : "refused: ") + r.error.message, "e"); return false; }
+    out(`sent: ${action} ${value || ""}. The bots pick it up ${PICKUP()}.`, "g"); toast("Sent to the bots."); adminData(true); return true; });
 }
 function out(text, cls) { const o = $("#out"); if (!o) return; const el = document.createElement("div"); el.style.color = {d: "var(--faint)", e: "var(--hot)", g: "var(--up)", w: "var(--amber)"}[cls] || ""; el.textContent = text; o.appendChild(el); o.scrollTop = 1e9; }
 async function term(line) {

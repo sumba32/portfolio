@@ -29,7 +29,11 @@ Q.prototype.maybeSingle = function(){ this.single = true; return this; };
 Q.prototype.upsert = function(row){ this.op = "upsert"; this.row = row; return this; };
 Q.prototype.insert = function(row){ this.op = "insert"; this.row = row; return this; };
 Q.prototype.update = function(row){ this.op = "update"; this.row = row; return this; };
-Q.prototype.then = function(res, rej){ return Promise.resolve(this.run()).then(res, rej); };
+// tests can make saves slow (window.__slow = ms) or lose the answer after the row is saved (window.__loseAnswer = how many)
+Q.prototype.then = function(res, rej){
+  let out = this.run(); const save = this.op === "insert";
+  if (save && window.__loseAnswer > 0) { window.__loseAnswer--; out = {data: null, error: {message: "TypeError: Failed to fetch", details: "", code: ""}}; }
+  return (save && window.__slow ? new Promise(r => setTimeout(() => r(out), window.__slow)) : Promise.resolve(out)).then(res, rej); };
 Q.prototype.run = function(){
   const T = S[this.t], u = me();
   if (this.op === "insert" && this.t === "waitlist") {   // anyone may join (bot/supabase_waitlist.sql); one entry per email
@@ -41,6 +45,9 @@ Q.prototype.run = function(){
   if (!u) return {data: null, error: {message: "not signed in"}};
   if (this.op === "upsert") { if (this.row.user_id !== u.id) return {error: {message: "new row violates row-level security policy"}}; const i = T.findIndex(r => r.user_id === this.row.user_id); if (i >= 0) T[i] = this.row; else T.push(this.row); audit("client update", u.id, ""); persist(); return {data: null, error: null}; }
   if (this.op === "insert") {
+    if (["commands", "requests"].includes(this.t) && this.row.request_id) {   // bot/supabase_request_ids.sql: each ID only once
+      if (window.__noRequestIds) return {error: {code: "PGRST204", message: `Could not find the 'request_id' column of '${this.t}' in the schema cache`}};
+      if (T.some(r => r.request_id === this.row.request_id)) return {error: {code: "23505", message: `duplicate key value violates unique constraint "${this.t}_request_id_once"`}}; }
     if (this.t === "commands") { const own = (["approve","reject"].includes(this.row.action) && S.portfolios.some(p => p.id === this.row.portfolio_id && p.client === u.id))
         || (this.row.portfolio_id === "_push_test" && this.row.value === "push:test")   // bot/supabase_push_test.sql
         || (this.row.action === "add_cash" && /^[0-9]{1,6}(\.[0-9]{1,2})?$/.test(this.row.value || "") && +this.row.value >= 1 && +this.row.value <= 100000
