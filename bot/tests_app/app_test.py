@@ -568,6 +568,29 @@ async def main():
         await pg.click("#pdpaid"); await pg.wait_for_timeout(500)
         assert "$0.00" in await pg.inner_text("#pdtax"), "marking it paid should clear the amount for that date"
         assert "You marked this one paid" in await pg.inner_text("#pdtax"), "the no-penalty target should follow 'I've paid this one'"
+        # after "I've paid this one" (#246): a payment split later still counts toward that date, "I've paid this too"
+        # covers it, and a mistaken tap can be undone
+        t = await pg.inner_text("#pdtax")
+        assert "marked it paid on" in t and "Set aside since you paid: $0.00" in t, t
+        await pg.fill("#pda", "500"); await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(900)
+        late = await pg.evaluate("window.__mockDB().client_data.map(r => ((r.data.settings || {}).payday || {}).log).find(l => l && l.length)[0].tax")
+        t = await pg.inner_text("#pdtax")
+        assert late > 0 and f"Set aside since you paid: ${late:,.2f}" in t and "I've paid this too" in t, t
+        await pg.click("#pdunpaid"); await pg.wait_for_timeout(500)
+        t = await pg.inner_text("#pdtax")
+        assert "marked it paid" not in t and "I've paid this one" in t, "Undo should take back a mistaken tap: " + t
+        await pg.click("#pdpaid"); await pg.wait_for_timeout(500)
+        assert "Set aside since you paid: $0.00" in await pg.inner_text("#pdtax")
+        sums = await pg.evaluate("""() => { const pd = {log: [{d: '2026-12-28', tax: 300}, {d: '2026-11-03', tax: 360}], paid: {'2027-01-15': '2026-12-20'}, paidAmt: {'2027-01-15': 360}};
+            const old = {log: pd.log, paid: pd.paid}; return [paySums(pd, '2026-12-29').tax, paySums(pd, '2026-12-29').total, paySums(old, '2026-12-29').tax]; }""")
+        assert sums == [300, 660, 0], f"$300 set aside after paying counts; a date marked paid before amounts were kept stays paid: {sums}"
+        # from January 1 to 15 new pay already belongs to the April date (#246): the card shows both (same in Apr, Jun, Sep)
+        jan = await pg.evaluate("""() => { const pd = {log: [{d: '2027-01-05', tax: 400}, {d: '2026-11-03', tax: 360}], paid: {}}, s = paySums(pd, '2027-01-05');
+            return {due: s.t.due, tax: s.tax, next: s.next && s.next.t.due, nextTax: s.next && s.next.tax, html: taxCard(pd, s, false),
+                    dec: paySums(pd, '2026-12-20').next, jun: paySums(pd, '2027-06-03').next.t.due, empty: taxCard({log: []}, paySums({log: []}, '2027-01-05'), false)}; }""")
+        assert (jan["due"], jan["tax"], jan["next"], jan["nextTax"], jan["dec"], jan["jun"]) == ("2027-01-15", 360, "2027-04-15", 400, None, "2027-09-15"), jan
+        assert "Already set aside for the payment due <b>Apr 15, 2027</b>" in jan["html"] and "$400.00" in jan["html"], jan["html"][:700]
+        assert "counts toward the payment due <b>Apr 15, 2027</b>" in jan["empty"], "with nothing set aside yet, say where new pay goes"
         # past due dates (#230 step 6): a payment from 200 days ago belongs to a due date that has passed
         await pg.evaluate("""() => { const S = window.__mockDB(), r = S.client_data.find(r => ((r.data.settings || {}).payday || {}).log);
           const d = new Date(Date.now() - 200 * 864e5), iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -578,6 +601,8 @@ async def main():
         await pg.fill("input[id^='pp-']", "250"); await pg.click("[data-paid]"); await pg.wait_for_timeout(600)
         t = await pg.inner_text(".pdpast")
         assert "paid $250.00" in t and "$50.00 left over" in t, t
+        await pg.click("[data-unpaid]"); await pg.wait_for_timeout(600)
+        assert "not marked paid" in await pg.inner_text(".pdpast"), "a past date marked paid by mistake can be undone (#246)"
         await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
         assert "Got paid? Split it" in await pg.inner_text("main"), "Home should show the Payday Split card once it's been used"
         await pg.goto(B+"#install"); await pg.wait_for_timeout(400)
