@@ -208,6 +208,45 @@
         "answer": 0,
         "why": "Paying yourself during a drop means selling shares while they're cheap. Those shares can't recover, so early drops do more lasting damage. That's sequence risk."
       }
+    },
+    {
+      "id": "uneven-pay",
+      "title": "When your pay goes up and down",
+      "minutes": 2,
+      "summary": "Use a good month to cover a slow one.",
+      "parts": [
+        {
+          "h": "Start with a slow month",
+          "text": [
+            "Say you bring home $2,400 in a good month and $1,400 in a slow one. The average is $1,900. If you plan to spend that much every month, you could come up $500 short when work slows down.",
+            "Add up the basics first. Include rent, groceries, your phone and getting to work. Compare that total with what you usually take home in a slow month."
+          ]
+        },
+        {
+          "h": "Split each payment",
+          "text": [
+            "When a payment arrives, check whether taxes were taken out. Set aside any money you’ll need for taxes before deciding what to spend.",
+            "Cover the basics, then decide how much can go toward a cash cushion and investing. Those amounts can change from one payment to the next."
+          ]
+        },
+        {
+          "h": "Give yourself a buffer",
+          "text": [
+            "A rule of thumb is to start with a small amount, then aim for one month of essentials. Two months could be your next goal. Pick a target that fits your expenses and how long slow stretches last.",
+            "If your basics cost $1,600 and you bring home $1,400, the gap is $200. You could pause new investing and use $200 from your cushion. Leave money set aside for taxes alone."
+          ]
+        }
+      ],
+      "check": {
+        "q": "Work slows down and you’re short this month. Which money should you leave alone?",
+        "options": [
+          "The cushion you built for slow months",
+          "The money set aside for taxes",
+          "The amount you planned to invest from your next payment"
+        ],
+        "answer": 1,
+        "why": "Your cushion is there for slow months. You can adjust new investments, but you may still need the tax money when a payment is due."
+      }
     }
   ]
 }

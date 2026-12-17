@@ -3247,7 +3247,8 @@ async function learn(id) {
     ${c && (c.options || []).length ? `<div class="card" id="lcheck"><h2>Quick check</h2><p>${esc(c.q)}</p>
       <div class="opts">${c.options.map((o, k) => `<button class="opt" type="button" data-k="${k}" aria-pressed="false"><span><b>${esc(o)}</b></span></button>`).join("")}</div>
       <p class="note" id="lwhy" role="status" hidden></p></div>` : ""}
-    <div class="row" style="margin-top:14px"><button class="btn go" id="ldone" type="button">${next ? "Next lesson →" : "Done"}</button><a class="btn alt" href="#learn">All lessons</a></div>${foot}`;
+    <div class="row" style="margin-top:14px"><button class="btn go" id="ldone" type="button">${next ? "Next lesson →" : "Done"}</button><a class="btn alt" href="#learn">All lessons</a></div>
+    ${l.id === "uneven-pay" ? `<p class="note"><a id="lessonPayday" href="${mine && CFG.mode !== "demo" ? "#payday" : "#welcome"}">${mine && CFG.mode !== "demo" ? "Open Payday Split" : "Try Payday Split on the homepage"} →</a></p>` : ""}${foot}`;
   document.querySelectorAll("#lcheck [data-k]").forEach(b => b.onclick = () => {
     const right = +b.dataset.k === +c.answer;
     document.querySelectorAll("#lcheck [data-k]").forEach(x => { x.setAttribute("aria-pressed", String(x === b)); x.classList.toggle("right", +x.dataset.k === +c.answer && right); x.classList.toggle("wrong", x === b && !right); });
