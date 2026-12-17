@@ -178,7 +178,14 @@ class Cloud:
         return f"cloud: uploaded {sent} portfolio(s)"
 
     # ------------------------------------------------------------ incoming commands
-    def poll(self, log=print, cloud_mode=False):
+    def poll(self, log=print, cloud_mode=False, later=None):
+        """Carry out the commands the app sent and mark each one done (or refused).
+
+        later: a list to keep the answers for account changes (deposits, approve / not today, pause, control) in, instead
+        of marking them done here. The cloud run saves the bots' files first and then marks them done (mark_done, #255):
+        until the files are saved the change exists only on this runner, and if the run stops in between, the next run
+        must do it again. That's safe: a deposit keeps its ID and an answered plan remembers it, so neither is done twice.
+        Notifications are always marked at once, so a run that stops can't send "message every client" twice."""
         code, rows = self._req("GET", "commands?status=eq.pending&order=id.asc&limit=20")
         if code != 200 or not rows:
             return 0
@@ -241,12 +248,22 @@ class Cloud:
                 continue
             ok, msg = apply_command(c.get("portfolio_id", ""), c.get("action", ""), c.get("value"),
                                     cloud=self if cloud_mode else None, pay_id=f"cmd-{int(c['id'])}")
-            self._req("PATCH", f"commands?id=eq.{int(c['id'])}",
-                      {"status": "done" if ok else "refused", "result": msg, "done_at": datetime.now(timezone.utc).isoformat()},
-                      prefer="return=minimal")
+            answer = {"status": "done" if ok else "refused", "result": msg, "done_at": datetime.now(timezone.utc).isoformat()}
+            if later is None:
+                self._req("PATCH", f"commands?id=eq.{int(c['id'])}", answer, prefer="return=minimal")
+            else:
+                later.append((int(c["id"]), answer))
             PD.audit("cloud", "/api/" + str(c.get("action")), c.get("portfolio_id", ""), c.get("value") or "", 200 if ok else 400)
             log(f"   app command from {c.get('requested_email') or 'admin'}: {c.get('action')} {c.get('value') or ''} -> {msg}")
         return len(rows)
+
+    def mark_done(self, answers):
+        """Send the answers poll(later=...) kept back, once the files with those changes are saved (#255)."""
+        for cid, answer in answers:
+            code, _ = self._req("PATCH", f"commands?id=eq.{int(cid)}", answer, prefer="return=minimal")
+            if code not in (200, 204):
+                raise RuntimeError(f"could not mark command {cid} done (Supabase said {code}); the next run does it again")
+        return len(answers)
 
 
 # ---------------------------------------------------------------- one practice bot per client
@@ -530,7 +547,8 @@ def sync_clients(cloud, start_bot=None, log=print):
 
 def apply_command(name, action, value=None, cloud=None, pay_id=None):
     """Same rules as the dashboard's buttons. Returns (ok, message).
-    pay_id: the payment's own ID number; the same one is never added to an account twice (#245)."""
+    pay_id: the command's own ID number (cmd-<id>). A payment with it is never added to an account twice (#245), and a
+    plan answered with it isn't answered again (#255): a repeat after a run that couldn't report back says it's done."""
     if action not in ACTIONS:
         return False, "unknown action"
     if action in ("stop", "unstop") and cloud is not None:   # in the cloud the switch lives in the database
@@ -548,6 +566,11 @@ def apply_command(name, action, value=None, cloud=None, pay_id=None):
     if name not in PD.profiles():
         return False, "unknown portfolio"
     if action in ("approve", "reject"):
+        from portfolio_bot import run_portfolio as RP
+        store = RP.Store(name)
+        st = store.load_state()
+        if pay_id and pay_id in (st.get("answered") or []):  # done on an earlier run that couldn't report back (#255)
+            return True, f"{'approved' if action == 'approve' else 'rejected'} (already done, not repeated)"
         path = os.path.join(PD.ROOT, "logs", "portfolio", name, "plan.json")
         if not os.path.exists(path):
             return False, "no plan"
@@ -565,6 +588,9 @@ def apply_command(name, action, value=None, cloud=None, pay_id=None):
                 f.write("date,choice,trades,dollars\n")
             f.write(f"{doc['date']},{doc['status']},{len(doc.get('orders') or [])},"
                     f"{round(sum(o.get('dollars', 0) for o in doc.get('orders') or []), 2)}\n")
+        if pay_id:                                           # the plan file is rewritten after trading, so keep it here
+            st["answered"] = (st.get("answered") or [])[-49:] + [pay_id]
+            store.save_state(st)
         return True, doc["status"]
     prof = json.load(open(os.path.join(PD.HERE, "profiles", name + ".json")))
     if action == "add_cash":                                 # practice money only
