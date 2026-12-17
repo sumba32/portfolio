@@ -935,7 +935,9 @@ body footer.site a{display:inline-flex;align-items:center;min-height:36px}
 .toast{display:flex;align-items:center;gap:12px;width:max-content;max-width:min(92vw,480px);padding:8px 8px 10px 16px;overflow:hidden;line-height:1.45;pointer-events:none}
 .toast span{min-width:0;overflow-wrap:anywhere;max-height:36vh;overflow:auto}
 .toast button{pointer-events:auto;flex:none;min-height:44px;min-width:54px;border:0;border-radius:9px;background:var(--panel2);color:var(--cy);font:700 14px var(--head);cursor:pointer}
-.toast.urgent{border-color:var(--hot);border-left-width:4px}
+.toast.urgent{position:sticky;top:env(safe-area-inset-top,0px);bottom:auto;left:auto;transform:none;animation:none;margin:8px auto;border-color:var(--hot);border-left-width:4px;pointer-events:auto}
+body:has(>.toast.urgent){scroll-padding-top:24vh}
+@media(min-width:1000px){body:has(.tabs:not([hidden]))>.toast.urgent{max-width:min(48vw,480px)}}
 .toast.urgent span{pointer-events:auto}
 .toast.urgent::after{display:none}
 .toast::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--cy);opacity:.55;transform-origin:left;animation:toastbar var(--toast-time,5s) linear forwards}
@@ -1423,7 +1425,7 @@ function toast(message, urgent = false) {
   close.textContent = "Close";
   close.setAttribute("aria-label", "Close message");
   el.append(text, close);
-  document.body.appendChild(el);
+  if (urgent) document.body.prepend(el); else document.body.appendChild(el);
   text.textContent = String(message);
   let timer;
   function dismiss() { clearTimeout(timer); el.remove(); }
