@@ -10,12 +10,20 @@ HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.environ.get("APP_RO
 B = "http://localhost:8811/"
 SNAP = "window.__SNAP=" + json.dumps(json.load(open(os.path.join(REPO, "view", "data.json")))["data"][0]) + ";\n"
 MOCK = SNAP + open(os.path.join(HERE, "sbmock.js")).read()
+# From the 1st of January, April, June and September until that month's estimated tax date (the 15th, at most the 18th when
+# a weekend or holiday moves it), new pay already counts toward the NEXT date, so the Taxes card rightly shows $0 for this
+# one and the Payday Split checks below would fail. On those days every page's clock runs ahead to the 19th.
+def days_ahead(d): return 19 - d.day if d.month in (1, 4, 6, 9) and d.day < 19 else 0
+AHEAD = days_ahead(datetime.date.today())
+LATER = """(() => { const Real = Date, ms = %d * 864e5;
+  window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + ms); } static now() { return Real.now() + ms; } }; })()""" % AHEAD
 SERVER = subprocess.Popen([sys.executable, "-m", "http.server", "8811"], cwd=REPO, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); errs=[]
         ctx = await b.new_context(viewport={"width": 390, "height": 844}, service_workers="block", accept_downloads=True)
+        if AHEAD: await ctx.add_init_script(LATER); print("CLOCK: pages run", AHEAD, "day(s) ahead, past an estimated tax date")
         pg = await ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: m.type=="error" and errs.append("console: "+m.text))
         accept_dialog = lambda d: asyncio.ensure_future(d.accept())
         pg.on("dialog", accept_dialog)
@@ -86,6 +94,18 @@ async def main():
             await pg.set_viewport_size({"width": 390, "height": 844})
             print("Appearance OK", selector, "both themes across seven widths")
 
+        assert await pg.locator("footer.site .footLinks a").count() == 10
+        await pg.click('footer.site a[href="#help"]')
+        await pg.wait_for_selector(".helpContact")
+        for width in (320, 375, 1024, 1440):
+            await pg.set_viewport_size({"width": width, "height": 844})
+            assert await pg.evaluate("""() => {
+                const faq = document.querySelector('.faq').getBoundingClientRect();
+                const contact = document.querySelector('.helpContact').getBoundingClientRect();
+                return document.documentElement.scrollWidth <= innerWidth + 1 &&
+                    (innerWidth >= 960 ? contact.left >= faq.right - 1 : contact.top >= faq.bottom - 1);
+            }"""), ("help layout", width)
+        await pg.set_viewport_size({"width": 390, "height": 844})
         await pg.click('footer.site a[href="#help/safety"]')
         await pg.wait_for_selector('main h1:has-text("How we keep your account safe")')
         assert "Authorized staff" in await pg.inner_text("main")
@@ -189,12 +209,22 @@ async def main():
                 "this_week": [], "queue": {"Codex": [{"n": 231, "title": "Homepage", "url": "https://github.com/x/issues/231", "who": "Codex"}]},
                 "ideas": [{"n": 9, "title": "An idea", "url": "https://github.com/x/issues/9", "who": "Codex"}],
                 "milestones": [{"title": "Testing phase", "url": "https://github.com/x/milestone/1", "open": 3, "closed": 1, "due": "2027-03-31", "about": ""}],
-                "shipped": [{"n": 228, "title": "Lower liability", "url": "https://github.com/x/pull/228", "when": "2026-12-16", "who": "Sam's Claude"}]}
+                "shipped": [{"n": 228, "title": "Lower liability", "url": "https://github.com/x/pull/228", "when": "2026-12-16", "who": "Sam's Claude"}],
+                "clashes": [{"a": {"n": 237, "title": "Homepage preview <i>", "url": "https://github.com/x/pull/237", "who": "Codex"},
+                             "b": {"n": 241, "title": "Steady paycheck", "url": "https://github.com/x/pull/241", "who": "Ethan's Claude"},
+                             "file": "index.html", "where": ["payday()"]}],
+                "quiet": [{"n": 239, "title": "Polish layouts", "url": "https://github.com/x/issues/239", "who": "Codex", "days": 3}]}
         await pg.route("**/team.json*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(TEAM)))
         await at("team"); await pg.wait_for_timeout(500)
         tb = await pg.inner_text("#teamb")
         assert "Waiting on you" in tb and "Needs an owner's OK" in tb and "Testing phase" in tb and "1 of 4 done" in tb and "Homepage" in tb, tb[:400]
         assert await pg.evaluate("!document.querySelector('#teamb b')") or "Robot testers <b>" in tb, "titles must be escaped"
+        # worth a look (#152): two workers in the same part of a file, and a claimed job that went quiet
+        assert "Worth a look" in tb and "both change payday() in index.html" in tb and "#237 Homepage preview <i>" in tb, tb[:900]
+        assert "Polish layouts" in tb and "nothing new for 3 days" in tb, tb[:900]
+        assert await pg.evaluate("!document.querySelector('#teamb i')"), "clash titles must be escaped too"
+        bot = await pg.inner_text("#teambot")
+        assert "Trading bot:" in bot and ("last run" in bot or "a run is going now" in bot), bot
         await at("bots")
         await pg.evaluate("() => { const d = document.querySelector('#trob').closest('details'); if (d) d.open = true; }")
         await pg.click("#trob"); await pg.wait_for_timeout(400); await pg.click("#treport"); await pg.wait_for_timeout(400)
@@ -258,6 +288,11 @@ async def main():
             else: await pg.click(f'.opt[data-v="{A[k]}"]')
             await pg.wait_for_timeout(120)
         await pg.wait_for_timeout(300); assert "#plan" in pg.url and "Save my plan" in await pg.inner_text("main"), "signed-out visitors should see their plan"
+        def check_mix_summary(stocks, bonds, summary):
+            expected = "Bonds make up" if bonds > stocks else "Stocks make up" if stocks > bonds else "Your plan splits evenly"
+            assert summary.startswith(expected), (stocks, bonds, summary)
+        stocks, bonds = (int(v.split("%")[0]) for v in (await pg.inner_text(".planReveal h2")).split(", "))
+        check_mix_summary(stocks, bonds, await pg.inner_text(".mixSummary"))
         await pg.screenshot(path=os.path.join(HERE, "phone_preview.png"), full_page=True)
         await pg.click("#ok"); await pg.wait_for_timeout(400)
         assert "#signup" in pg.url and "is saved on this device" in await pg.inner_text("main")
@@ -448,17 +483,48 @@ async def main():
           return bad;
         }""")
         assert bad == [], bad
+        # no-penalty target (#230 step 2): a quarter of last year's federal tax (110% over $150,000 AGI) minus withholding,
+        # California 30/40/0/30 (IRS Pub 505, FTB 540-ES, checked Dec 16, 2026)
+        bad = await pg.evaluate("""() => { const bad = [], eq = (a, b, what) => { if (Math.abs(a - b) > 0.005) bad.push(`${what}: ${a} vs ${b}`); };
+          const sf = {fed: 8000, fedHigh: false, fedWh: 2000, ca: 1000, caHigh: false, caWh: 0};
+          [[1500, 300], [1500, 400], [1500, 0], [1500, 300]].forEach(([f, c], i) => { const h = safeHarbor(sf, i); eq(h.fed, f, `fed ${i}`); eq(h.ca, c, `ca ${i}`); eq(h.total, f + c, `total ${i}`); });
+          eq(safeHarbor({fed: 8000, fedHigh: true, fedWh: 2000}, 0).fed, 1700, "110% rule");
+          eq(safeHarbor({fed: 5000, fedWh: 6000}, 1).total, 0, "withholding covers it");
+          eq(safeHarbor({ca: 2000, caHigh: true, caWh: 200}, 1).ca, 800, "California 110% and 40%");
+          [["2026-04-15", 0], ["2026-06-15", 1], ["2026-09-15", 2], ["2027-01-19", 3]].forEach(([due, i]) => eq(taxPeriod({due}), i, `period ${due}`));
+          // steady paycheck (#230 step 3): essentials pace by today, and money taken out of the cushion
+          eq(essentialsTotal({rent: 1500, util: 200, fuel: 300, phone: 100, food: 900}), 3000, "essentials");
+          const L = leanCheck({ess: {rent: 3100}, log: [{d: "2026-12-03", spend: 500}, {d: "2026-11-30", spend: 9999}]}, "2026-12-15", 400);
+          eq(L.pace, 1500, "pace"); eq(L.mtd, 900, "month so far"); eq(L.short, 600, "short");
+          if (leanCheck({}, "2026-12-15", 0) !== null) bad.push("no essentials, no check");
+          eq(paySums({cushStart: 100, log: [{d: "2026-12-01", cush: 50, out: 30}]}, "2026-12-15").cush, 120, "cushion after taking some out");
+          // where the money came from, and past due dates (#230 steps 5 and 6)
+          const Y = payYear({log: [{d: "2026-03-01", amt: 100, src: "tips"}, {d: "2026-05-01", amt: 300, src: "app"}, {d: "2026-06-01", amt: 50}, {d: "2026-07-01", amt: 25, src: "tips"}, {d: "2025-12-31", amt: 999, src: "job"}]}, 2026);
+          eq(Y.total, 475, "year total"); eq(Y.n, 4, "year count");
+          if (JSON.stringify(Y.by) !== JSON.stringify([["app", 300, 1], ["tips", 125, 2], ["", 50, 1]])) bad.push("by source " + JSON.stringify(Y.by));
+          if (srcName("app") !== "App work (rides, delivery)" || srcName(undefined) !== "Not tagged") bad.push("source names");
+          const P = payPast({log: [{d: "2026-07-10", tax: 300}, {d: "2026-08-01", tax: 200}, {d: "2026-04-20", tax: 100}], paid: {"2026-09-15": "2026-09-10"}, paidAmt: {"2026-09-15": 450}}, "2026-12-16");
+          if (P.map(p => p.due).join() !== "2026-09-15,2026-06-15") bad.push("past dates " + P.map(p => p.due).join());
+          else { eq(P[0].aside, 500, "set aside"); eq(P[0].paidAmt, 450, "paid"); eq(P[0].left, 50, "left over"); eq(P[1].aside, 100, "June set aside"); if (P[1].paid) bad.push("June isn't paid"); }
+          return bad; }""")
+        assert bad == [], bad
         await pg.fill("#pda", "1200"); await pg.fill("#pdc", "10"); await pg.wait_for_timeout(100)
         out = await pg.inner_text("#pdout")
         assert "$360.00" in out and "$120.00" in out and "$180.00" in out and "$540.00" in out, out
         await pg.fill("#pdt", "60"); await pg.fill("#pdi", "40"); await pg.wait_for_timeout(100)
         assert "adds up to 110%" in await pg.inner_text("#pdout"), "over 100% should be explained"
-        await pg.fill("#pdt", "30"); await pg.fill("#pdi", "15")
+        await pg.fill("#pdt", "30"); await pg.fill("#pdi", "15"); await pg.select_option("#pdsrc", "tips")
         await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(900)
         assert await pg.evaluate("window.__mockDB().commands.some(c => c.action === 'add_cash' && c.value === '180.00' && c.status === 'pending')"), "the investing part should go to the bot as practice money"
         assert await pg.evaluate("window.__mockDB().client_data.some(r => ((r.data.settings || {}).payday || {}).log && r.data.settings.payday.log[0].tax === 360)"), "the split should be saved"
         t = await pg.inner_text("#pdtax")
         assert "$360.00" in t, t
+        # where the money came from (#230 step 5): the year view and the CSV for a tax preparer
+        t = await pg.inner_text("#pdyear")
+        assert "Tips" in t and "$1,200.00" in t and "1 payment in" in t, t
+        async with pg.expect_download() as dl: await pg.click("#pdcsv")
+        csv = open(await (await dl.value).path()).read()
+        assert csv.startswith('"Date","Amount","Where it came from"') and '"1200.00","Tips","no","360.00","120.00","180.00","540.00","0.00"' in csv, csv
         # never twice (#245): a double tap saves one payment; a lost connection and a second try add one deposit; and two
         # real payments of the same size both count. Afterwards the extra ones are taken out again for the checks below.
         paid = "(() => { const S = window.__mockDB(), log = S.client_data.map(r => ((r.data.settings || {}).payday || {}).log).find(l => l && l.length); return {deposits: S.commands.filter(c => c.action === 'add_cash').length, splits: log.length, last: log[0]}; })()"
@@ -507,9 +573,41 @@ async def main():
         await pg.click('[name="pdw"][value="yes"]')
         await pg.fill("#pdg", "12000"); await pg.click("#pdgs"); await pg.wait_for_timeout(500)
         assert "of your $12,000 goal" in await pg.inner_text("main")
+        # the no-penalty target on the page: last year's $8,000 federal tax minus $2,000 taken out of job pay is $1,500 by
+        # each date; $360 is set aside for this one, so it's $1,140 short (the estimate above picked "another state")
+        assert "Avoid an underpayment penalty" in await pg.inner_text("#pdsafe > summary")
+        await pg.click("#pdsafe > summary"); await pg.fill("#sff", "8000"); await pg.fill("#sfw", "2000"); await pg.click("#sfsave"); await pg.wait_for_timeout(600)
+        t = await pg.inner_text("#pdtax")
+        assert "No-penalty target" in t and "$1,500" in t and "Short $1,140" in t and "California" not in t.split("No-penalty target")[1].split("Change last year")[0], t
+        assert await pg.evaluate("window.__mockDB().client_data.some(r => (((r.data.settings || {}).payday || {}).safe || {}).fed === 8000)"), "the target should be saved"
+        # steady paycheck (#230 step 3): $91,000 a month of essentials makes any day of the month lean. A $1,000 payment then
+        # skips investing, offers the $120 in the cushion, records taking it, and keeps the 15% investing default
+        await pg.click("#pdess > summary"); await pg.fill("#pde-rent", "90000"); await pg.fill("#pde-food", "1000")
+        assert "$91,000" in await pg.inner_text("#pdesst")
+        await pg.click("#pdesss"); await pg.wait_for_timeout(600)
+        assert "Steady paycheck: $91,000 a month" in await pg.inner_text("#pdess > summary")
+        assert "$182,000" in await pg.inner_text("main"), "two months of essentials should be shown"
+        await pg.fill("#pda", "1000"); await pg.wait_for_timeout(150)
+        assert await pg.input_value("#pdi") == "0", "a lean month should skip investing for this payment"
+        t = await pg.inner_text("#pdlean")
+        assert "Lean month so far" in t and "Take $120 from my cushion" in t and "Investing is set to 0%" in t, t
+        await pg.check("#pdtake"); await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(900)
+        assert await pg.evaluate("window.__mockDB().client_data.some(r => { const p = (r.data.settings || {}).payday || {}; return p.log && p.log[0].out === 120 && p.log[0].lean === true && p.pct.inv === 15; })"), "taking from the cushion should be saved, and the investing default kept"
+        assert "Saved so far: $100.00" in await pg.inner_text("main"), "the cushion should show $120 + $100 - $120"
         await pg.screenshot(path=os.path.join(HERE, "phone_payday.png"), full_page=True)
         await pg.click("#pdpaid"); await pg.wait_for_timeout(500)
         assert "$0.00" in await pg.inner_text("#pdtax"), "marking it paid should clear the amount for that date"
+        assert "You marked this one paid" in await pg.inner_text("#pdtax"), "the no-penalty target should follow 'I've paid this one'"
+        # past due dates (#230 step 6): a payment from 200 days ago belongs to a due date that has passed
+        await pg.evaluate("""() => { const S = window.__mockDB(), r = S.client_data.find(r => ((r.data.settings || {}).payday || {}).log);
+          const d = new Date(Date.now() - 200 * 864e5), iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+          r.data.settings.payday.log.push({d: iso, amt: 1000, tax: 300, cush: 0, inv: 0, spend: 700, src: "app"}); localStorage.setItem('MOCKDB', JSON.stringify(S)); }""")
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        t = await pg.inner_text(".pdpast")
+        assert "Past due dates" in t and "Set aside $300.00" in t and "not marked paid" in t, t
+        await pg.fill("input[id^='pp-']", "250"); await pg.click("[data-paid]"); await pg.wait_for_timeout(600)
+        t = await pg.inner_text(".pdpast")
+        assert "paid $250.00" in t and "$50.00 left over" in t, t
         await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
         assert "Got paid? Split it" in await pg.inner_text("main"), "Home should show the Payday Split card once it's been used"
         await pg.goto(B+"#install"); await pg.wait_for_timeout(400)
@@ -560,6 +658,7 @@ async def main():
         # --- an iPhone app added with an older icon is told to re-add it; Android/new installs aren't
         mockdb = await pg.evaluate("localStorage.MOCKDB")
         ictx = await b.new_context(viewport={"width": 390, "height": 844}, service_workers="block", user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148")
+        if AHEAD: await ictx.add_init_script(LATER)
         await ictx.add_init_script("Object.defineProperty(navigator, 'standalone', {get: () => true}); if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.setItem('MOCKDB', " + json.dumps(mockdb) + "); localStorage.setItem('ballastline.iconv', '0.5'); }")
         ip = await ictx.new_page(); ip.on("pageerror", lambda e: errs.append(str(e)))
         await ip.route("**/vendor/supabase-2.119.2.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
@@ -578,6 +677,15 @@ async def main():
         assert stamps == sorted(stamps, reverse=True), f"days should be newest first: {stamps}"
         kinds = await pg.evaluate("[...document.querySelectorAll('.feed .fi')].map(e => e.className.match(/k-(\\w+)/)[1])")
         assert {"trade", "change"} <= set(kinds), f"the feed should mix trades and the client's changes: {set(kinds)}"
+        for width in (320, 375, 430):
+            await pg.set_viewport_size({"width": width, "height": 844})
+            assert await pg.evaluate("""() => {
+                const filters = document.querySelector('.feedFilters');
+                return filters.scrollWidth <= filters.clientWidth + 1 &&
+                    [...filters.querySelectorAll('button')].every(b => b.offsetHeight >= 44 &&
+                        b.scrollWidth <= b.clientWidth + 1);
+            }"""), ("activity filters", width)
+        await pg.set_viewport_size({"width": 390, "height": 844})
         await pg.click('.feedFilters [data-f="trade"]'); await pg.wait_for_timeout(150)
         vis = await pg.evaluate("[...document.querySelectorAll('.feed .fi')].filter(e => e.offsetParent).map(e => e.className.match(/k-(\\w+)/)[1])")
         assert vis and set(vis) == {"trade"}, f"the Trades filter should show only trades: {set(vis)}"
@@ -794,10 +902,13 @@ async def main():
         for lid in [l["id"] for l in json.load(open(os.path.join(REPO, "learn.json")))["lessons"]][1:]:
             ans = [l for l in json.load(open(os.path.join(REPO, "learn.json")))["lessons"] if l["id"] == lid][0]["check"]["answer"]
             await pg.goto(B+"#learn/"+lid); await pg.wait_for_timeout(400)
+            if lid == "uneven-pay":
+                assert await pg.get_attribute("#lessonPayday", "href") == "#payday"
+                assert "taxes" in (await pg.inner_text(f'#lcheck [data-k="{ans}"]')).lower()
             await pg.click(f'#lcheck [data-k="{ans}"]'); await pg.wait_for_timeout(120); await pg.click("#ldone"); await pg.wait_for_timeout(400)
         await pg.goto(B+"#learn"); await pg.wait_for_timeout(500)
         lb = await pg.inner_text("#lbadges"); print("BADGES:", lb.replace("\n", " | ")[:200])
-        OLD_RW = datetime.date.today().isoformat() < "2027-01-15"   # rewards got smaller from Jan 15, 2027; earlier ones keep the old amounts
+        OLD_RW = (datetime.date.today() + datetime.timedelta(days=AHEAD)).isoformat() < "2027-01-15"   # rewards got smaller from Jan 15, 2027; earlier ones keep the old amounts
         assert "Investing basics: done" in lb and ("3 fee-free months" if OLD_RW else "1 fee-free month") in lb, "finishing every lesson should earn the course reward"
         await pg.screenshot(path=os.path.join(HERE, "phone_badges.png"), full_page=True)
         await pg.goto(B+"#rewards"); await pg.wait_for_timeout(700)

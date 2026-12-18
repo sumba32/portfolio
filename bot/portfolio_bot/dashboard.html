@@ -312,6 +312,21 @@ main .card:nth-child(2){animation-delay:.06s} main .card:nth-child(3){animation-
 .tabs button,.viewbtn,#themeSwitch{transition:transform .16s var(--spring)} .tabs button:active,.viewbtn:active{transform:scale(.96)}
 @media(max-width:560px){.summary .amt{font-size:clamp(40px,12vw,56px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Keep the three public status values readable without a sideways scroll. */
+@media(max-width:700px){
+ .top:has(#checked:not(:empty)) #checked{order:5;line-height:1.45;overflow-wrap:anywhere}
+ .top:has(#checked:not(:empty)) #viewbtn{order:4}
+ .top:has(#checked:not(:empty)) ~ .sys{
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible;padding:0
+ }
+ .top:has(#checked:not(:empty)) ~ .sys .chip{
+   display:grid;grid-template-columns:7px minmax(0,1fr);gap:3px 7px;align-content:start;
+   padding:10px 12px;line-height:1.4;border-radius:13px
+ }
+ .top:has(#checked:not(:empty)) ~ .sys b{grid-column:2;overflow-wrap:anywhere;font-size:14px}
+ .top:has(#checked:not(:empty)) ~ .sys .chip:last-child{grid-column:1/-1;grid-template-columns:7px auto 1fr;align-items:center}
+ .top:has(#checked:not(:empty)) ~ .sys .chip:last-child b{grid-column:3;text-align:right}
+}
 </style>
 </head>
 <body>
