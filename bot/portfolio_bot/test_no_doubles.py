@@ -175,3 +175,121 @@ def test_alpaca_real_refusal_is_still_an_error(alpaca):
     alpaca.refuse = True
     with pytest.raises(RuntimeError, match="refused"):
         B.AlpacaBroker().place_order("VTI", "sell", 600, 0, 300, order_id="bl-3")
+
+
+# ---------------------------------------------------------------- saved first, then marked done (#255)
+class Pending(CS.Cloud):
+    """A database with one pending command. Marking it done is recorded in `sent`; `down` makes that fail."""
+    def __init__(self, command):
+        super().__init__("http://x", "k")
+        self.command, self.sent, self.down = command, [], False
+
+    def _req(self, method, path, body=None, prefer=None):
+        if method == "GET":
+            return 200, [self.command]
+        if self.down:
+            raise OSError("connection lost")
+        self.sent.append((method, path, body))
+        return 204, None
+
+
+def saved_copy(store):
+    return {f: open(store.p(f)).read() for f in os.listdir(store.dir) if os.path.isfile(store.p(f))}
+
+
+def back_to(store, files):
+    """A new runner starts from the files last saved to the database: anything this one did after that is gone."""
+    for f in os.listdir(store.dir):
+        if os.path.isfile(store.p(f)):
+            os.remove(store.p(f))
+    for f, body in files.items():
+        open(store.p(f), "w").write(body)
+
+
+def test_a_run_that_stops_before_saving_adds_the_deposit_again_once(acct):
+    R.check(R.load_profile("zz_test"), acct)
+    before, last_saved = cash(acct), saved_copy(acct)
+    c, answers = Pending({"id": 41, "portfolio_id": "zz_test", "action": "add_cash", "value": "500"}), []
+    c.poll(lambda m: None, later=answers)
+    assert cash(acct) == pytest.approx(before + 500)
+    assert c.sent == [] and answers[0][0] == 41, "not marked done before the files with the deposit are saved"
+    back_to(acct, last_saved)                           # the run stopped before saving: still pending, so it's done again
+    answers = []
+    c.poll(lambda m: None, later=answers)
+    c.mark_done(answers)
+    assert cash(acct) == pytest.approx(before + 500), "added exactly once"
+    assert c.sent[-1][2]["status"] == "done" and "commands?id=eq.41" in c.sent[-1][1]
+
+
+def test_saved_but_not_marked_done_is_not_added_again(acct):
+    R.check(R.load_profile("zz_test"), acct)
+    before = cash(acct)
+    c, answers = Pending({"id": 42, "portfolio_id": "zz_test", "action": "add_cash", "value": "300"}), []
+    c.poll(lambda m: None, later=answers)               # carried out and saved...
+    c.down = True
+    with pytest.raises(OSError):                         # ...but marking it done fails, so it's still pending
+        c.mark_done(answers)
+    c.down, answers = False, []
+    c.poll(lambda m: None, later=answers)
+    c.mark_done(answers)
+    assert cash(acct) == pytest.approx(before + 300)
+    assert c.sent[-1][2]["status"] == "done" and "not repeated" in c.sent[-1][2]["result"]
+
+
+def test_an_answered_plan_that_wasnt_reported_says_done_again(acct):
+    """The client's OK was carried out and saved, the plan traded (the plan file is rewritten), then marking it done
+    failed. Doing it again must say done, not "plan is 'done'", which the app would show as a refusal."""
+    json.dump(dict(PROFILE, approval=True), open(PPATH, "w"))
+    prof = R.load_profile("zz_test")
+    assert R.check(prof, acct)["status"] == "pending approval"
+    assert CS.apply_command("zz_test", "approve", pay_id="cmd-9") == (True, "approved")
+    assert R.run_approved(prof, acct)                    # traded: plan.json is a new plan now
+    ok, msg = CS.apply_command("zz_test", "approve", pay_id="cmd-9")
+    assert ok and "already done" in msg, msg
+    assert not CS.apply_command("zz_test", "approve", pay_id="cmd-10")[0], "a new OK for a plan that's done is still refused"
+    assert open(acct.p("decisions.csv")).read().count("approved") == 1, "the answer is written down once"
+
+
+def test_the_run_saves_files_before_marking_commands_done(monkeypatch):
+    from portfolio_bot import cloud_run as CR
+    from portfolio_bot import mailer as M
+    from portfolio_bot import push as PUSH
+    from portfolio_bot import report_card as RC
+    calls = []
+
+    class Run:
+        fail_save = False
+        def settings(self): return {"runner": "cloud"}
+        def get_files(self): return {}
+        def poll(self, log, cloud_mode=False, later=None):
+            calls.append("poll"); later.append((7, {"status": "done", "result": "practice cash +$5.00"}))
+        def put_files(self, files):
+            calls.append("save")
+            if self.fail_save:
+                raise RuntimeError("could not save bot files")
+        def mark_done(self, answers): calls.append(("done", [a[0] for a in answers]))
+        def push_snapshot(self): return "pushed"
+        def heartbeat(self): pass
+
+    class NoMail:
+        ready = False
+        def close(self): pass
+    monkeypatch.setattr(R, "alert", R.alert)            # run_once swaps in its own alert hook: put it back afterwards
+    monkeypatch.setattr(CS, "sync_clients", lambda *a, **k: 0)
+    monkeypatch.setattr(CS, "write_files", lambda files, root: None)
+    monkeypatch.setattr(CS, "local_files", lambda names, root: {"logs/portfolio/zz/state.json": '{"deposits": 5}'})
+    monkeypatch.setattr(CR, "names", lambda: [])
+    monkeypatch.setattr(CR, "reprice_plans", lambda *a, **k: 0)
+    monkeypatch.setattr(CR, "monthly_security", lambda *a, **k: None)
+    monkeypatch.setattr(RC, "monthly", lambda *a, **k: None)
+    monkeypatch.setattr(M, "Mailer", NoMail)
+    monkeypatch.setattr(PUSH, "ready", lambda: False)
+    monkeypatch.setattr(B, "nyse_open", lambda now=None: False)
+    r = CR.run_once(Run())
+    assert calls == ["poll", "save", ("done", [7])] and r["ok"], (calls, r)
+    calls.clear()
+    broken = Run()
+    broken.fail_save = True
+    with pytest.raises(RuntimeError):
+        CR.run_once(broken)
+    assert calls == ["poll", "save"], "if the files can't be saved, the command stays pending for the next run"
