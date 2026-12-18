@@ -58,6 +58,8 @@ async def main():
             await pg.set_viewport_size({"width": 390, "height": 844})
 
         async def at(tab):   # Admin is split into tabs; switch the way a person would, by tapping the tab
+            if tab in ("oversight", "team", "tools"):   # these three live under More (#287)
+                await pg.click('#atabs [data-atab="more"]'); await pg.wait_for_timeout(100)
             await pg.click(f'[data-atab="{tab}"]'); await pg.wait_for_timeout(150)
 
         async def check_appearance(selector):
@@ -188,7 +190,26 @@ async def main():
         await pg.wait_for_timeout(1200)
         await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
         # Admin tabs: five tabs, one showing at a time, remembered in the address
-        assert await pg.locator("[data-atab]").count() == 6 and await pg.locator(".apane:not([hidden])").count() == 1, "Admin should show one tab at a time"
+        assert await pg.locator("#atabs [data-atab]").all_inner_texts() == ["Today", "Clients", "Bots", "More"], "four tabs on top (#287)"
+        assert await pg.locator("#amore [data-atab]").count() == 3 and await pg.locator(".apane:not([hidden])").count() == 1, "Admin should show one tab at a time"
+        assert await pg.locator("#amore").is_hidden(), "the More row shows only under More"
+        await at("tools"); assert pg.url.endswith("#admin/tools") and await pg.locator("#amore").is_visible() and await pg.get_attribute("#at-more", "aria-selected") == "true", "Tools should sit under More, with its own address"
+        await pg.click('#atabs [data-atab="today"]'); await pg.wait_for_timeout(150); await pg.click('#atabs [data-atab="more"]'); await pg.wait_for_timeout(150)
+        assert pg.url.endswith("#admin/tools"), "More should reopen the last section used"
+        await pg.focus("#at-more"); await pg.keyboard.press("ArrowLeft"); await pg.wait_for_timeout(150)
+        assert pg.url.endswith("#admin/bots") and await pg.evaluate("document.activeElement.id") == "at-bots", "arrow keys should move between the top tabs"
+        await pg.goto(B+"#admin/oversight"); await pg.wait_for_timeout(900)
+        assert await pg.locator('[data-pane="oversight"]').is_visible() and await pg.get_attribute("#at-oversight", "aria-selected") == "true", "old links like #admin/oversight should still work"
+        await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+        await at("bots")
+        assert await pg.evaluate("['tdel', 'trobdel'].every(id => document.getElementById(id).closest('.adanger'))") and "Accounts" in await pg.inner_text('[data-pane="bots"] .asplit h2'), "remove buttons should sit apart, and Portfolios reads Accounts"
+        assert await pg.evaluate("[...document.querySelectorAll('[data-pane=bots] > *')].pop().id") == "termbox", "the Terminal goes last on Bots"
+        await at("today"); assert await pg.evaluate("!!document.getElementById('kill').closest('.adanger')"), "Pause all trading should sit apart from everyday buttons"
+        await pg.set_viewport_size({"width": 390, "height": 1700}); await at("tools"); await pg.evaluate("scrollTo(0, 0)")
+        await pg.screenshot(path=os.path.join(HERE, "admin_more.png"), clip={"x": 0, "y": 0, "width": 390, "height": 560})
+        await at("bots"); await pg.evaluate("document.querySelectorAll('[data-pane=bots] details').forEach(d => d.open = true)")
+        await pg.locator('[data-pane="bots"] details:has(#tdel)').screenshot(path=os.path.join(HERE, "admin_danger.png"))
+        await pg.set_viewport_size({"width": 390, "height": 844})
         print("SYSTEM:", (await pg.inner_text("#sys"))[:260].replace("\n"," | "))
         assert await pg.evaluate("problem({message: 'policy xyz blocked'}).includes('For staff: policy xyz blocked')"), "staff should see the real reason an action failed"
         await at("tools"); assert pg.url.endswith("#admin/tools"), "the address should keep the tab"
