@@ -171,10 +171,12 @@ def weekly_summary(folder, profile, state):
         bv = float(bench[-1]["value"])
         lines.append(f"Target-date fund from the same start: ${bv:,.0f} ({'ahead' if eq >= bv else 'behind'} by ${abs(eq - bv):,.0f})")
     lines.append(f"Trades this week: {len(trades)}" + (" -- " + ", ".join(f"{t['side']} {t['symbol']} ${float(t['dollars']):,.0f}" for t in trades[:5]) if trades else ""))
-    if plan.get("status") in ("blocked", "waiting for approval", "suggested"):
-        lines.append(f"Needs a look: {plan.get('status')}")
-    else:
-        lines.append("Nothing needs you this week.")
+    # the plan's own status words (run_portfolio.py): it used to look for "waiting for approval" and "suggested", which
+    # never happen, so it said "Nothing needs you this week" while trades were waiting for the client's OK
+    need = {"pending approval": "Trades are waiting for your OK. Open the app to approve or decline them.",
+            "blocked": "The bot held off on trades for safety. It tries again at the next check.",
+            "suggestion (you make the trades)": "Suggested trades are ready for you to place yourself."}.get(plan.get("status"))
+    lines.append(need or "Nothing needs you this week.")
     return f"Portfolio weekly: {profile['name']}", "\n".join(lines)
 
 
@@ -395,7 +397,7 @@ def monthly_statement(folder, month, title):
     start = before[-1] if before else inside[0]
     end = inside[-1]
     v0, v1 = _f(start["equity"]), _f(end["equity"])
-    dep = _f(end["deposits"]) - _f(start["deposits"]) if before else 0.0
+    dep = _f(end["deposits"]) - _f(start["deposits"])     # since the starting check, also in the first month (#306)
     change = v1 - v0 - dep
     trades = [t for t in read_csv(os.path.join(folder, "trades.csv")) if t["time"].startswith(month)]
     divs = [r for r in read_csv(os.path.join(folder, "dividends.csv")) if r["date"].startswith(month)]
