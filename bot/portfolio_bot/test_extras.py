@@ -57,6 +57,19 @@ class Extras(unittest.TestCase):
         self.assertIn("+$1,000", msg); self.assertIn("+2.0% this week", msg); self.assertIn("S&P 500 +1.0%", msg)
         self.assertIn("sell BND $7,600", msg)
 
+    def test_weekly_summary_says_when_trades_wait(self):
+        # The plan's real status words are "pending approval" and "suggestion (you make the trades)". The summary looked for
+        # "waiting for approval" and "suggested", so it said "Nothing needs you this week" while trades waited for an OK.
+        write_csv(os.path.join(self.d, "snapshots.csv"), ["date", "equity", "cash", "deposits", "spy"], [
+            ["2026-12-04", 50000, 0, 50000, 700], ["2026-12-11", 51000, 0, 50000, 707]])
+        for status, want in (("pending approval", "Trades are waiting for your OK"), ("blocked", "held off on trades for safety"),
+                             ("suggestion (you make the trades)", "Suggested trades are ready for you to place"),
+                             ("done", "Nothing needs you this week."), ("nothing to do", "Nothing needs you this week.")):
+            json.dump({"status": status}, open(os.path.join(self.d, "plan.json"), "w"))
+            title, msg = X.weekly_summary(self.d, {"name": "t"}, {"deposits": 50000})
+            self.assertIn(want, msg, status)
+            self.assertEqual("Nothing needs you" in msg, want.startswith("Nothing"), status)
+
     def test_benchmark_follows_deposits(self):
         st = {}
         prof = {"benchmark": {"symbol": "VFORX"}}

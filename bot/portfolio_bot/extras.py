@@ -171,10 +171,12 @@ def weekly_summary(folder, profile, state):
         bv = float(bench[-1]["value"])
         lines.append(f"Target-date fund from the same start: ${bv:,.0f} ({'ahead' if eq >= bv else 'behind'} by ${abs(eq - bv):,.0f})")
     lines.append(f"Trades this week: {len(trades)}" + (" -- " + ", ".join(f"{t['side']} {t['symbol']} ${float(t['dollars']):,.0f}" for t in trades[:5]) if trades else ""))
-    if plan.get("status") in ("blocked", "waiting for approval", "suggested"):
-        lines.append(f"Needs a look: {plan.get('status')}")
-    else:
-        lines.append("Nothing needs you this week.")
+    # the plan's own status words (run_portfolio.py): it used to look for "waiting for approval" and "suggested", which
+    # never happen, so it said "Nothing needs you this week" while trades were waiting for the client's OK
+    need = {"pending approval": "Trades are waiting for your OK. Open the app to approve or decline them.",
+            "blocked": "The bot held off on trades for safety. It tries again at the next check.",
+            "suggestion (you make the trades)": "Suggested trades are ready for you to place yourself."}.get(plan.get("status"))
+    lines.append(need or "Nothing needs you this week.")
     return f"Portfolio weekly: {profile['name']}", "\n".join(lines)
 
 
