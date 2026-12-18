@@ -139,6 +139,25 @@ class StatusAndStatement(unittest.TestCase):
         self.assertIsNone(X.monthly_statement(self.d, "2025-01", "Test"))
         self.assertEqual(X.statement_months(self.d), ["2026-12", "2026-11"])
 
+    def test_first_month_statement_counts_later_deposits(self):
+        # #306: an account's first month has no check before it, so money added after its first day used to count as
+        # market gain: "added $0, gain $5,100" instead of "added $5,000, gain $100" (email numbers and statement alike)
+        from portfolio_bot import cloud_run as CR
+        self.w("snapshots.csv", [["date", "equity", "cash", "deposits", "spy"],
+                                 ["2026-12-10", "10000", "100", "10000", "700"],
+                                 ["2026-12-21", "15050", "100", "15000", "701"],
+                                 ["2026-12-31", "15100", "100", "15000", "702"]])
+        h = X.monthly_statement(self.d, "2026-12", "Test")
+        self.assertIn("<b>$10,000.00</b><span>starting value</span>", h)
+        self.assertIn("<b>$5,000.00</b><span>added (or taken out)</span>", h)
+        self.assertIn("<b>$100.00</b><span>market gain or loss</span>", h)
+        s = CR.month_summary(self.d, "2026-12")
+        self.assertEqual((s["start"], s["added"], s["change"], s["end"]), (10000.0, 5000.0, 100.0, 15100.0))
+        self.w("snapshots.csv", [["date", "equity", "cash", "deposits", "spy"],      # nothing added after day one: $0, as before
+                                 ["2026-12-10", "10000", "100", "10000", "700"], ["2026-12-31", "10100", "100", "10000", "702"]])
+        self.assertEqual((CR.month_summary(self.d, "2026-12")["added"], CR.month_summary(self.d, "2026-12")["change"]), (0.0, 100.0))
+        self.assertIn("<b>$0.00</b><span>added (or taken out)</span>", X.monthly_statement(self.d, "2026-12", "Test"))
+
 
 class ClientAppPublish(unittest.TestCase):
     def test_blob_sha_matches_git(self):

@@ -395,7 +395,7 @@ def monthly_statement(folder, month, title):
     start = before[-1] if before else inside[0]
     end = inside[-1]
     v0, v1 = _f(start["equity"]), _f(end["equity"])
-    dep = _f(end["deposits"]) - _f(start["deposits"]) if before else 0.0
+    dep = _f(end["deposits"]) - _f(start["deposits"])     # since the starting check, also in the first month (#306)
     change = v1 - v0 - dep
     trades = [t for t in read_csv(os.path.join(folder, "trades.csv")) if t["time"].startswith(month)]
     divs = [r for r in read_csv(os.path.join(folder, "dividends.csv")) if r["date"].startswith(month)]
