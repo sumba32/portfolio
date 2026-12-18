@@ -2482,7 +2482,8 @@ function newpass() {
 }
 /* two-step codes (authenticator app). Required for admins: the database ignores admin powers without one. */
 async function code() {
-  const {data: f} = await DB.auth.mfa.listFactors(); const verified = (f && f.totp || []).filter(x => x.status === "verified");
+  const n = ++PAGE_N, {data: f} = await DB.auth.mfa.listFactors(); const verified = (f && f.totp || []).filter(x => x.status === "verified");
+  if (n !== PAGE_N) return;   // moved on while it loaded (#330)
   if (verified.length) {
     $("#view").innerHTML = `<h1>Enter your code</h1><p class="lede">${staffLocked() ? "For safety, Admin asks for your code again after 30 minutes without activity. " : ""}Open your authenticator app and type the 6-digit code for Ballastline.</p>
       <form id="f" class="card"><input id="c" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6-digit code">
@@ -2494,6 +2495,7 @@ async function code() {
   }
   for (const x of (f && f.all || []).filter(x => x.status !== "verified")) await DB.auth.mfa.unenroll({factorId: x.id});
   const {data, error} = await DB.auth.mfa.enroll({factorType: "totp", friendlyName: "Ballastline " + Date.now()});
+  if (n !== PAGE_N) return;   // the unused code is removed the next time this page opens
   if (error) { $("#view").innerHTML = `<p class="msg bad">${esc(error.message)}</p>`; return; }
   $("#view").innerHTML = `<h1>Set up two-step sign-in</h1><p class="lede">Install an authenticator app (Google Authenticator, Microsoft Authenticator or 1Password), then scan this code with it.</p>
     <div class="card" style="text-align:center"><img id="qr" alt="QR code to scan with your authenticator app" width="200" height="200" style="background:#fff;border-radius:10px;padding:8px">
@@ -3631,7 +3633,8 @@ function lessonText(lines) {
   flush(); return h;
 }
 async function learn(id) {
-  const L = (((await loadLearn()) || {}).lessons || []).filter(l => l && l.id && l.title), mine = !DB || !!USER, read = mine ? ((ME.learn || {}).read || {}) : {};
+  const n = ++PAGE_N, L = (((await loadLearn()) || {}).lessons || []).filter(l => l && l.id && l.title), mine = !DB || !!USER, read = mine ? ((ME.learn || {}).read || {}) : {};
+  if (n !== PAGE_N) return;   // moved on while it loaded (#330)
   const foot = `<p class="note">Education only, not advice for your situation. Past results, including practice results, don't guarantee future ones.</p>`;
   if (!L.length) { $("#view").innerHTML = `<h1>Learn</h1><div class="card"><p class="dim" style="margin:0">The lessons couldn't load. Check your connection and try again.</p></div>`; return; }
   const i = L.findIndex(l => l.id === id);
@@ -3870,6 +3873,7 @@ async function renderWaitlist() {
   const box = $("#wlbox-a"); if (!box || !DB) return;
   let {data, error} = await DB.from("waitlist").select("id, email, name, created_at, kind, business, crew_size, has_plan").order("created_at", {ascending: false}).limit(2000);
   if (error && /column|schema cache/i.test(error.message || "")) ({data, error} = await DB.from("waitlist").select("id, email, name, created_at").order("created_at", {ascending: false}).limit(2000));   // before supabase_crews.sql
+  if (!box.isConnected) return;   // (#330)
   if (error) { box.innerHTML = `<p class="dim" style="font-size:14px">Needs the database setup: an owner runs <b>bot/supabase_waitlist.sql</b> in Supabase, SQL Editor. Until then, the waitlist page asks people to email ${esc(CFG.support)}.</p>`; if ($("#wl-s")) $("#wl-s").textContent = "needs setup"; return; }
   const L = data || [], sm = "min-height:34px;padding:0 10px;font-size:12.5px";
   if ($("#wl-s")) $("#wl-s").textContent = `${L.length} ${L.length === 1 ? "person" : "people"}`;
@@ -4394,7 +4398,8 @@ function docChangeCard(list) {
     <a class="btn go" href="#resign" style="margin-top:12px">Review and sign</a></div>`;
 }
 async function resign() {
-  const list = await docChanges(), A = ME.agreed || {};
+  const n = ++PAGE_N, list = await docChanges(), A = ME.agreed || {};
+  if (n !== PAGE_N) return;   // moved on while it loaded (#330)
   if (!list.length) { $("#view").innerHTML = `<h1>Agreements</h1><div class="card"><p style="margin:0">You've signed the latest version of every document. <a href="#documents">See your documents</a>.</p></div>`; return; }
   $("#view").innerHTML = `<h1>Sign the updated documents</h1><p class="lede">Read each one, check the box, and sign. These are drafts until the business is registered and a lawyer has reviewed them.</p>
     <div class="card">${list.map(d => `<div style="padding:10px 0;border-top:1px solid var(--line)"><b>${esc(d.t)}</b>${d.v ? ` <span class="dim" style="font-size:13px">(version ${esc(d.v)})</span>` : ""}
@@ -4493,6 +4498,7 @@ async function renderTeam() {
   teamBot();
   let d; try { const r = await fetch("team.json?t=" + Date.now(), {cache: "no-store"}); if (!r.ok) throw 0; d = await r.json(); }
   catch (e) { box.innerHTML = `<div class="card"><p class="dim">The team board shows up after the next update goes live.</p></div>`; return; }
+  if (!box.isConnected) return;   // (#330)
   const gh = "https://github.com/" + esc(d.repo);
   const link = r => `<a href="${esc(r.url)}" target="_blank" rel="noopener">#${Number(r.n)} ${esc(r.title)}</a>`;
   const list = (rows, extra, empty) => rows && rows.length ? `<ul class="tlist">${rows.map(r => `<li>${link(r)}${extra ? ` <span class="dim">· ${extra(r)}</span>` : ""}</li>`).join("")}</ul>` : `<p class="dim">${empty}</p>`;
@@ -4713,6 +4719,7 @@ async function adminData(quiet) {
     DB.from("alerts").select("id, created_at, portfolio_id, client, level, title, body, seen").order("id", {ascending: false}).limit(40),
     DB.from("invites").select("code, note, uses_left, expires_at, created_by, created_at").order("created_at", {ascending: false}),
     DB.from("app_settings").select("key, value, updated_at, updated_by")]);
+  if (!$("#ports")) return;   // left Admin while it loaded (#330): it loads again when Admin opens
   if (P.error) { $("#ports").innerHTML = `<p class="msg bad">${esc(P.error.message)}</p>`; return; }
   if (!ST.error) APPSET = Object.fromEntries((ST.data || []).map(r => [r.key, r.value]));
   const upgraded = !RU.error;
@@ -5075,7 +5082,7 @@ function clientDetail(uid) {
 async function clientNotes(uid) {
   const box = $("#cnotes"); if (!box) return;
   const {data, error} = await DB.from("client_notes").select("id, at, author_email, note").eq("client", uid).order("id", {ascending: false}).limit(200);
-  if (ADM.client !== uid || !$("#cnotes")) return;
+  if (ADM.client !== uid || !box.isConnected) return;   // another client, or a newer load fills the new box (#330)
   if (error) { box.innerHTML = `<p class="msg warn" style="font-size:13.5px">Run <b>bot/supabase_records.sql</b> in Supabase (SQL Editor) to turn on notes.<br><span class="dim" style="font-size:12.5px">Database said: ${esc(error.message)}</span></p>`; return; }
   const sm = "min-height:36px;padding:0 12px;font-size:13px";
   box.innerHTML = `${(data || []).length ? data.map(n => `<div style="padding:8px 0;border-top:1px solid var(--line)"><div style="font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.note)}</div>
@@ -5093,7 +5100,7 @@ async function clientLegal(uid) {
   const d = ADM.cdata[uid] || {}, A = d.agreed || {}, sm = "min-height:34px;padding:0 12px;font-size:13px";
   const [SG, HD, now] = await Promise.all([DB.from("signatures").select("doc, version, sha256, typed_name, signed_at").eq("client", uid).order("id", {ascending: false}).limit(200),
     DB.from("legal_holds").select("id, client, reason, placed_by_email, placed_at, released_at, release_note").eq("client", uid).order("id", {ascending: false}), docPrints()]);
-  if (ADM.client !== uid || !$("#clegal")) return;
+  if (ADM.client !== uid || !box.isConnected) return;   // (#330)
   const setup = SG.error || HD.error, hold = (HD.data || []).find(h => !h.released_at);
   const latest = {}; (SG.data || []).forEach(r => { if (!latest[r.doc]) latest[r.doc] = r; });
   const rows = DOCS.map(([k, t]) => { const r = latest[k], p = (A.docs || {})[k], v = r ? r.version : p && p.v, sha = r ? r.sha256 : p && p.sha, when = r ? r.signed_at : A.at || A[k];
@@ -5250,7 +5257,7 @@ function renderTests(focus) {
 async function clientAccount(uid) {
   const box = $("#cacct"); if (!box) return;
   const {data: a, error} = await DB.rpc("admin_account_info", {uid});
-  if (ADM.client !== uid || !$("#cacct")) return;
+  if (ADM.client !== uid || !box.isConnected) return;   // (#330)
   const sm = "min-height:34px;padding:0 12px;font-size:13px", when = t => t ? new Date(t).toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"}) : "never";
   if (error) { box.innerHTML = /function|schema cache|does not exist/i.test(error.message) ? `<p class="msg warn" style="font-size:13px">Run <b>bot/supabase_records.sql</b> in Supabase to turn on account tools.</p>`
       : `<p class="dim" style="font-size:14px">${esc(error.message)}</p>`;
@@ -5297,6 +5304,7 @@ async function clientHistory(uid) {
   const box = $("#chist"), pt = portOf(uid), d = ADM.cdata[uid] || {}; if (!box || !pt) return;
   box.innerHTML = `<p class="dim">Loading every move…</p>`;
   const s = pt.snapshot || {}, st = s.start, C = await DB.from("commands").select("id, action, value, status, result, requested_email, requested_at").eq("portfolio_id", pt.id).order("id", {ascending: true}).limit(2000);
+  if (!box.isConnected) return;   // (#330)
   const ev = [];   // [time, kind, text, money]
   (s.trades || []).forEach(t => ev.push([t.time, "trade", `${t.side === "buy" ? "Bought" : "Sold"} ${(+t.shares || 0).toFixed(3)} ${t.symbol} at ${usd(+t.price || 0, 2)}. ${t.reason || ""}${+t.est_tax > 0 ? ` (est. tax ${usd(+t.est_tax, 2)})` : ""}`, (t.side === "buy" ? -1 : 1) * (+t.dollars || 0)]));
   (C.data || []).forEach(c => { const by = c.requested_email || "";
@@ -5512,10 +5520,13 @@ function showPage(page, arg) {
 }
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (DB && USER && !isAdmin() && !(ME.profile || {}).state) return "about"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 let ROUTED = null;                                   // the hash the page on screen was drawn for (page-change animation)
+/* #330: pages that load first (Learn, signing again, the 2-step code page) take a number when they start and draw
+   nothing if the page changed while they waited, so a slow load can't land on top of the page you moved to. */
+let PAGE_N = 0;
 function route() {
 
   if (sessionBlocked || ending) return;
-  ROUTED = location.hash;
+  ROUTED = location.hash; PAGE_N++;
   let h = location.hash.slice(1); if (/error_description|[&?]?error=/.test(h) && oauthError(h)) h = "signup"; if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
   const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about", "payday", "crews"];
