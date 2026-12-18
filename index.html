@@ -932,8 +932,15 @@ body footer.site a{display:inline-flex;align-items:center;min-height:36px}
    text stays readable in dark mode (white on mint was 1.7:1) */
 .scale button[aria-pressed=true]{background:var(--action);border-color:var(--action);color:var(--on-action)}
 /* messages ("Saved.", "Done...") show how long they'll stay: a thin line that shrinks until they go */
-.toast{overflow:hidden;padding-bottom:13px}
-.toast::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--cy);opacity:.55;transform-origin:left;animation:toastbar 2.6s linear forwards}
+.toast{display:flex;align-items:center;gap:12px;width:max-content;max-width:min(92vw,480px);padding:8px 8px 10px 16px;overflow:hidden;line-height:1.45;pointer-events:none}
+.toast span{min-width:0;overflow-wrap:anywhere;max-height:36vh;overflow:auto}
+.toast button{pointer-events:auto;flex:none;min-height:44px;min-width:54px;border:0;border-radius:9px;background:var(--panel2);color:var(--cy);font:700 14px var(--head);cursor:pointer}
+.toast.urgent{position:sticky;top:env(safe-area-inset-top,0px);bottom:auto;left:auto;transform:none;animation:none;margin:8px auto;border-color:var(--hot);border-left-width:4px;pointer-events:auto}
+body:has(>.toast.urgent){scroll-padding-top:24vh}
+@media(min-width:1000px){body:has(.tabs:not([hidden]))>.toast.urgent{max-width:min(48vw,480px)}}
+.toast.urgent span{pointer-events:auto}
+.toast.urgent::after{display:none}
+.toast::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--cy);opacity:.55;transform-origin:left;animation:toastbar var(--toast-time,5s) linear forwards}
 @keyframes toastbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.toast::after{animation:none;display:none}}
 /* Keep provider and email options together, including when providers load late. */
@@ -1017,7 +1024,6 @@ h2.ico::after{content:"";position:absolute;left:9px;top:50%;width:20px;height:20
 /* Activity feed */
 .feedFilters{display:flex;gap:8px;overflow-x:auto;margin:0 -2px 14px;padding:2px;scrollbar-width:none}
 .feedFilters::-webkit-scrollbar{display:none}
-@media(max-width:520px){.feedFilters{padding-right:44px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}}
 .feedFilters button{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line2);background:var(--panel);color:var(--ink);font:700 14.5px var(--display);cursor:pointer}
 .feedFilters button span{font:700 12px var(--head);min-width:22px;padding:2px 6px;border-radius:99px;background:var(--soft);color:var(--dim);text-align:center}
 .feedFilters button[aria-pressed=true]{background:var(--action);border-color:var(--action);color:var(--on-action)}
@@ -1092,7 +1098,7 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 @media(max-width:999px){
   body:has(#tabs:not([hidden])){padding-bottom:calc(80px + env(safe-area-inset-bottom))}
   body nav.tabs#tabs{
-    --glass:rgba(12,30,38,.76);--lens:rgba(119,245,202,.18);--accent:#9dffda;
+    --glass:rgba(12,30,38,.86);--lens:rgba(119,245,202,.18);--accent:#9dffda;
     --rim:#ffffff38;--glint:#ffffff63;
     inset:auto 0 0;max-width:none;margin:0;touch-action:pan-y pinch-zoom;
     user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
@@ -1102,7 +1108,7 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
     box-shadow:inset 0 1px 0 var(--glint),0 -4px 18px #051e2010;
   }
   [data-theme=light] body nav.tabs#tabs{
-    --glass:rgba(249,255,252,.73);--lens:rgba(24,147,110,.17);--accent:#00543c;
+    --glass:rgba(249,255,252,.85);--lens:rgba(24,147,110,.17);--accent:#00543c;
     --rim:#ffffffbf;--glint:white
   }
   @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
@@ -1303,6 +1309,49 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
  .payFacts{display:grid;gap:12px}
 }
 @media(prefers-reduced-motion:reduce){#view:has(.intro) *{animation:none!important;transition:none!important}}
+/* Shared reading rhythm, secondary navigation and compact screens. */
+#view>h1,.accessIntro h1,.admin h1{font-stretch:98%;letter-spacing:-.035em;line-height:1.13;text-wrap:balance}
+#view .card h2,.admin h2{letter-spacing:-.022em;line-height:1.24;text-wrap:pretty}
+#view :is(.list,.card,.lede,.note,footer.site) {overflow-wrap:anywhere}
+#view>.journey~h1::after{display:none}
+#view>.journey~h1{margin:18px 0 16px}
+#view>.journey~.row:empty{display:none}
+#view>.journey~#nf input{min-height:50px;font-size:18px;font-variant-numeric:tabular-nums}
+#view>.journey~.opts .opt small{line-height:1.45}
+body .accessIntro~#f a{min-height:44px}
+body .admin .chips button{min-height:40px}
+body .feedFilters button{min-height:44px}
+body .feedFilters button:disabled{opacity:.78}
+@media(max-width:580px){
+ .feedFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible;margin:0 0 16px;padding:0}
+ .feedFilters button{justify-content:space-between;white-space:normal;text-align:left;min-width:0;padding:6px 12px;gap:4px;font-size:14px;line-height:1.2}
+ .feedFilters button:last-child:nth-child(odd){grid-column:1/-1}
+ .feedFilters button span{flex:none}
+ body .admin .chips button{min-height:44px}
+ .accessIntro~#f .row{flex-wrap:wrap;row-gap:2px}
+ .accessIntro~#f :is(input,select){font-size:16px}
+}
+#view .helpContact a[href^="mailto:"]{display:inline-flex;align-items:center;min-height:44px;color:var(--cy);font-weight:650;text-underline-offset:4px}
+#view .helpContact .list a{flex-wrap:wrap;gap:6px 12px}
+@media(min-width:960px){
+ #view:has(>.helpContact){display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);grid-template-rows:auto auto 1fr auto;gap:18px;align-items:start}
+ #view:has(>.helpContact)>:is(h1,footer,.helpLegal){grid-column:1/-1}
+ #view:has(>.helpContact)>.card{margin:0;min-width:0}
+ #view:has(>.helpContact)>.faq{grid-row:2/4;grid-column:1}
+ #view>.helpContact,#view>.helpLinks{grid-column:2}
+ #view>.helpLegal p{max-width:85ch;line-height:1.6}
+}
+body footer.site{margin-top:32px;padding:24px 0 4px}
+body footer.site nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin:0}
+footer.site .footLinks{display:flex;flex-direction:column;align-items:flex-start}
+footer.site .footLinks h2{font:750 15px/1.35 var(--head);color:var(--ink);letter-spacing:0;margin:0 0 6px}
+body footer.site .footLinks a{color:var(--dim);font-size:14px;min-height:38px;line-height:1.35;padding:5px 0}
+body footer.site .footLinks a:hover{color:var(--cy);text-decoration:underline;text-underline-offset:4px}
+body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:13px;line-height:1.6;color:var(--dim);text-wrap:pretty}
+@media(max-width:760px){
+ body footer.site nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+ body footer.site .footLinks a{min-height:44px}
+}
 /* Payday Split: work out the tax share (#230) */
 .pdest{margin:14px 0 4px}
 .pdest>summary{color:var(--cy);font-weight:700}
@@ -1316,6 +1365,47 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 .peParts li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--ink)}
 .peParts span{min-width:0}.peParts b{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
 .peNote{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--dim)}
+.splitLab [hidden]{display:none!important}
+.splitTop,.payChoice{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.splitTop .kicker{margin:0}
+.splitTop button,.payChoice button{background:none;color:var(--cy);border:0;box-shadow:none;padding:5px 8px;font:700 14px var(--head);min-height:44px;cursor:pointer}
+.payChoice{border-radius:16px;padding:4px;background:var(--panel2);margin:5px 0 16px}
+.payChoice button{flex:1;color:var(--dim);border-radius:12px}
+.payChoice [aria-pressed=true]{background:var(--panel);color:var(--cy);box-shadow:0 2px 6px #001b2420}
+.splitFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.splitFields label{display:flex;flex-direction:column;justify-content:space-between;gap:6px;font-size:14px}
+.splitFields :is(input,select){width:100%;min-width:0;font-size:16px;padding:10px;margin:0;min-height:44px;border-color:var(--dim)}
+.splitLab summary{min-height:44px}
+.splitLab .splitBar{margin:8px 0 6px}
+#splitResult>div:last-child{border:0;font-weight:750;color:var(--cy);padding-top:5px}
+#splitResult>div:last-child b{font:800 clamp(20px,2vw,26px) var(--head);letter-spacing:-.035em}
+.splitLab .labNote{margin:6px 0;font-size:13px}
+#view:has(.intro)>.intro{align-items:start}
+.intro>div:first-child{position:sticky;top:22px}
+.intro h1{font-size:clamp(42px,4.6vw,62px)}
+.payFacts{margin:0;padding:22px 26px}
+.payFacts span{border-left:2px solid var(--cy);padding-left:14px}
+@media(max-width:999px){
+ .intro>div:first-child{position:static}
+ .intro h1{font-size:clamp(32px,8vw,46px);max-width:22ch}
+ #view:has(.intro)>.intro{gap:14px}
+ .intro .lede{font-size:15px}
+ .intro .row{margin-top:12px}
+ .splitLab{padding:10px 17px 14px;border-radius:22px}
+ .intro .note{margin-top:8px}
+}
+@media(min-width:365px) and (max-width:520px){
+ .intro .row{grid-template-columns:1fr 1.22fr}
+ .intro .row .btn{font-size:14px;padding:0 4px}
+ .intro .go::after{display:none}
+}
+@media(max-width:400px){.splitFields label{font-size:13px}.payChoice button{padding:4px;font-size:13px}}
+@media(max-width:520px){
+ #tryEstimate .splitFields{grid-template-columns:minmax(0,1fr)}
+ #tryEstimate .splitFields label{font-size:14px}
+ .splitLab input[type=number]{appearance:textfield}
+ .splitLab input::-webkit-inner-spin-button{appearance:none}
+}
 /* Payday Split: no-penalty target (#230 step 2) */
 .safe{margin:14px 0 6px;padding:14px 16px;border-radius:14px;background:var(--wash);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--amber) 35%,transparent)}
 .safe.ok{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--up) 40%,transparent)}
@@ -1427,11 +1517,39 @@ function problem(e, fallback) {
   const out = plainProblem(e, fallback), m = String(e?.message || "").trim();
   return m && USER && isAdmin() ? `${out} (For staff: ${m.slice(0, 160)})` : out;
 }
-function toast(t) { const el = document.createElement("div"); el.className = "toast"; el.dataset.at = Date.now(); el.setAttribute("role", "status"); el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
+function toastError(message) { toast(message, true); }
+function toast(message, urgent = false) {
+  const previous = document.querySelector(".toast");
+  if (previous) previous.remove();
+  const el = document.createElement("div"), text = document.createElement("span");
+  el.className = "toast";
+  el.dataset.at = Date.now();
+  text.setAttribute("role", urgent ? "alert" : "status");
+  text.setAttribute("aria-atomic", "true");
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "Close";
+  close.setAttribute("aria-label", "Close message");
+  el.append(text, close);
+  if (urgent) document.body.prepend(el); else document.body.appendChild(el);
+  text.textContent = String(message);
+  let timer;
+  function dismiss() { clearTimeout(timer); el.remove(); }
+  close.addEventListener("click", dismiss);
+  if (urgent) {
+    el.classList.add("urgent");
+    return;
+  }
+  const duration = Math.max(5000, 1800 + text.textContent.trim().split(/\s+/).length * 350);
+  el.style.setProperty("--toast-time", duration + "ms");
+  timer = setTimeout(dismiss, duration);
+}
 
 /* ======================================================= data: the client's own records */
 // demo: kept in this browser. test/live: kept in the database, each person sees only their own (enforced by the database).
-const DB = CFG.mode !== "demo" && window.supabase && CFG.supabase.url ? window.supabase.createClient(CFG.supabase.url, CFG.supabase.key, {auth: {flowType: "implicit", persistSession: true, detectSessionInUrl: true}}) : null;
+// a save sent while the app is being hidden or closed is marked keepalive, so the browser can finish it after the page is gone (#268)
+const keepFetch = (u, o) => fetch(u, document.hidden && o && typeof o.body === "string" && o.body.length < 30000 ? Object.assign({}, o, {keepalive: true}) : o);
+const DB = CFG.mode !== "demo" && window.supabase && CFG.supabase.url ? window.supabase.createClient(CFG.supabase.url, CFG.supabase.key, {auth: {flowType: "implicit", persistSession: true, detectSessionInUrl: true}, global: {fetch: keepFetch}}) : null;
 const KEY = "pc_client_v1";
 let ME = DB ? {} : load(), USER = null, ROLE = "client", AAL = "aal1", APPSET = {}, VIEW_AS = null;
 const RUNNER = () => APPSET.runner === "cloud" ? "cloud" : "pc";
@@ -1484,8 +1602,137 @@ function save() {
   if (!DB) { try { localStorage.setItem(KEY, JSON.stringify(ME)); } catch (e) {} return; }
   if (!USER) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => { const {error} = await DB.from("client_data").upsert({user_id: USER.id, data: ME, updated_at: new Date().toISOString()}); if (error) toast(problem(error,"We couldn’t save your changes. Check your connection and try again.")); }, 400);
+  saveTimer = setTimeout(saveNow, 400);
 }
+/* ======================================================= saving the client's record safely (#268)
+   Answers, settings and the Payday Split list live in one record (client_data), and every save writes the whole record.
+   Two devices used to overwrite each other: a laptop left open wrote its old copy over a payment logged on a phone. And a
+   change made just before closing the app waited 0.4 seconds and was never sent. Now:
+   - every save names the copy it started from (the record's updated_at). If another device saved since, nothing is
+     written: the app reads the newer copy, puts this device's changes on top (mergeData) and saves again.
+   - lists merge record by record (payments by their id, #254), so both devices' payments are kept, and a record either
+     device removed stays removed (#247). If both changed the same setting, the change being saved now wins.
+   - a waiting save goes out at once when the app is hidden or closed. A failed save is tried again (when the connection
+     comes back, and every so often), and Payday Split says "Saved" only once the database has the payment.
+   - coming back to the app picks up what another device saved, and redraws the page only if nothing is half-typed.
+   The bot writes this record in one place (dropping a phone that unsubscribed) and follows the same rule (cloud_sync.py). */
+const SYNC = {at: undefined, base: {}, lock: Promise.resolve(), failed: false, retry: null, wait: 15e3, pulled: 0, merged: false};
+const copyOf = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
+const canon = x => JSON.stringify(x, (k, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.keys(v).sort().reduce((o, key) => (o[key] = v[key], o), {}) : v);
+const unsaved = () => !!DB && !!USER && !VIEW_AS && canon(ME) !== canon(SYNC.base);
+const inTurn = fn => { const p = SYNC.lock.then(fn); SYNC.lock = p.catch(() => {}); return p; };   // one save or check at a time
+// the copy just loaded from or saved to the database: what this device's changes are measured against
+function synced(row) { SYNC.at = row ? row.updated_at ?? null : undefined; SYNC.base = copyOf((row && row.data) || {}); }
+// Three copies: base (what this device last loaded or saved), mine (this device now), theirs (the database now).
+function mergeData(base, mine, theirs) {
+  const b = canon(base), m = canon(mine), t = canon(theirs);
+  if (m === b) return copyOf(theirs);                    // only the other device changed this part (or nobody did)
+  if (t === b || t === m) return copyOf(mine);           // only this device did
+  const obj = x => !!x && typeof x === "object" && !Array.isArray(x);
+  if (obj(mine) && obj(theirs)) {
+    const was = obj(base) ? base : {}, out = {};
+    new Set(Object.keys(theirs).concat(Object.keys(mine))).forEach(k => { const v = mergeData(was[k], mine[k], theirs[k]); if (v !== undefined) out[k] = v; });
+    return out;
+  }
+  if (Array.isArray(mine) && Array.isArray(theirs) && mine.concat(theirs).every(obj)) return mergeList(Array.isArray(base) ? base.filter(obj) : [], mine, theirs);
+  return copyOf(mine);                                    // both changed the same setting: the change being saved now wins
+}
+// Lists of records (payments, history, phones): every record either device added is kept, and one either removed stays
+// gone. A record is known by its id (payments, #254), a phone by its address, anything else by what's in it.
+function mergeList(base, mine, theirs) {
+  const key = x => x.id != null ? "id " + x.id : x.endpoint ? "device " + x.endpoint : "same " + canon(x);
+  const B = new Map(base.map(x => [key(x), x])), M = new Map(mine.map(x => [key(x), x])), T = new Map(theirs.map(x => [key(x), x]));
+  const out = [], seen = new Set(), add = x => { const k = key(x); if (seen.has(k)) return; seen.add(k);
+    if (B.has(k) && !(M.has(k) && T.has(k))) return;      // one device removed it
+    out.push(M.has(k) && T.has(k) ? mergeData(B.get(k), M.get(k), T.get(k)) : copyOf(x)); };
+  mine.concat(theirs).filter(x => !B.has(key(x))).forEach(add);   // new on either device first: these lists are newest first
+  mine.concat(theirs).forEach(add);
+  if (out.length && out.every(x => typeof x.at === "string")) out.sort((x, y) => x.at < y.at ? 1 : x.at > y.at ? -1 : 0);   // history: by time
+  return out;
+}
+// make ME match the merged copy without swapping out its objects and lists: an open page holds on to them (pd = payData())
+function syncInto(into, from) {
+  Object.keys(into).forEach(k => { if (!(k in from)) delete into[k]; });
+  Object.keys(from).forEach(k => { const a = into[k], b = from[k];
+    if (a && b && typeof a === "object" && typeof b === "object" && Array.isArray(a) === Array.isArray(b)) { if (Array.isArray(a)) a.splice(0, a.length, ...b); else syncInto(a, b); }
+    else into[k] = b; });
+}
+// another device saved: put this device's unsaved changes on top of its copy. True if what this device shows changed.
+function takeTheirs(row) {
+  if (VIEW_AS || !USER) return false;
+  const theirs = row.data || {}, merged = mergeData(SYNC.base, ME, theirs), changed = canon(merged) !== canon(ME);
+  syncInto(ME, merged); SYNC.at = row.updated_at ?? null; SYNC.base = copyOf(theirs);
+  if (changed) SYNC.merged = true;
+  return changed;
+}
+// one write of this device's record, merging first if another device saved in between. Null once it's saved, else the error.
+async function pushData() {
+  for (let n = 0; n < 5; n++) {
+    const mine = copyOf(ME), now = new Date().toISOString();
+    if (SYNC.at !== undefined) {                          // the record exists: write only if it's still the copy we started from
+      const q = DB.from("client_data").update({data: mine, updated_at: now}).eq("user_id", USER.id);
+      const {data, error} = await (SYNC.at === null ? q.is("updated_at", null) : q.eq("updated_at", SYNC.at)).select("updated_at");
+      if (error) return error;
+      if (data && data.length) { SYNC.at = data[0].updated_at ?? now; SYNC.base = mine; return null; }
+    }
+    const {data: row, error} = await DB.from("client_data").select("data, updated_at").eq("user_id", USER.id).maybeSingle();
+    if (error) return error;
+    if (row) { takeTheirs(row); continue; }               // another device saved first: merge, then try again
+    const {data, error: made} = await DB.from("client_data").insert({user_id: USER.id, data: mine, updated_at: now}).select("updated_at");
+    if (!made) { SYNC.at = ((data && data[0]) || {}).updated_at ?? now; SYNC.base = mine; return null; }
+    if (made.code !== "23505") return made;               // 23505: another device made the record a moment ago, so merge
+  }
+  return {message: "Another device kept saving at the same moment."};
+}
+// Send this device's changes now. Resolves to null once the database has them, or to the error (it's tried again later).
+// quiet: the caller says what happened itself.
+function saveNow(quiet) {
+  clearTimeout(saveTimer);
+  if (!DB || !USER || VIEW_AS || sessionBlocked) return Promise.resolve(null);
+  return inTurn(async () => {
+    let error = null;
+    try { for (let n = 0; n < 3 && !error && unsaved(); n++) error = await pushData(); } catch (e) { error = e; }
+    clearTimeout(SYNC.retry);
+    if (error) {
+      if (!SYNC.failed && !quiet) toastError(problem(error, "We couldn’t save your changes yet. We’ll keep trying while the app is open."));
+      SYNC.failed = true; SYNC.retry = setTimeout(saveNow, SYNC.wait); SYNC.wait = Math.min(SYNC.wait * 2, 120e3);
+    } else {
+      if (SYNC.failed) toast("Your changes are saved now.");
+      SYNC.failed = false; SYNC.wait = 15e3;
+      if (SYNC.merged) { SYNC.merged = false; redrawIfIdle(); }   // the other device's changes came in with this save
+    }
+    return error;
+  });
+}
+// what another device saved: picked up when the app comes back to the front, and every 5 minutes while it's open
+function pullData() {
+  if (!DB || !USER || VIEW_AS || sessionBlocked || ending) return Promise.resolve(false);
+  return inTurn(async () => {
+    const {data: v, error} = await DB.from("client_data").select("updated_at").eq("user_id", USER.id).maybeSingle();
+    if (error || !v || (v.updated_at ?? null) === SYNC.at) return false;
+    const {data: row, error: e2} = await DB.from("client_data").select("data, updated_at").eq("user_id", USER.id).maybeSingle();
+    if (e2 || !row) return false;
+    const changed = takeTheirs(row); SYNC.merged = false;
+    if (unsaved()) save();                                // this device's own changes still go on top
+    return changed;
+  });
+}
+// nothing half-typed and no pop-up open: safe to draw the page again
+function untouched() {
+  if (document.querySelector("dialog[open], .viewas") || (document.activeElement && document.activeElement.matches("input, textarea, select"))) return false;
+  return ![...document.querySelectorAll("#view input, #view textarea, #view select")].some(el => el.type === "checkbox" || el.type === "radio" ? el.checked !== el.defaultChecked
+    : el.tagName === "SELECT" ? el.selectedIndex !== Math.max(0, [...el.options].findIndex(o => o.defaultSelected)) : el.value !== el.defaultValue);
+}
+async function redrawIfIdle() { if (!untouched() || sessionBlocked || ending) return; const y = scrollY; await Promise.resolve(route()); scrollTo(0, y); }
+async function pullAndShow() {
+  if (Date.now() - SYNC.pulled < 10e3) return;
+  SYNC.pulled = Date.now();
+  if (await pullData()) redrawIfIdle();
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) { if (unsaved()) saveNow(); } else pullAndShow(); });
+addEventListener("pagehide", () => { if (unsaved()) saveNow(); });
+addEventListener("online", () => { if (unsaved()) saveNow(); });
+setInterval(() => { if (!document.hidden) pullAndShow(); }, 5 * 60e3);
 // "2026-12-14" -> "Dec 14, 2026" (plain dates on client screens)
 function niceDate(iso) { if (!iso) return ""; const d = new Date(String(iso).length === 10 ? iso + "T12:00" : iso); return isNaN(d) ? String(iso) : d.toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"}); }
 function logChange(what) { (ME.history = ME.history || []).unshift({at: new Date().toISOString(), what}); ME.history = ME.history.slice(0, 200); save(); }
@@ -1565,7 +1812,7 @@ function recordActivity() {
 }
 function lockScreen(message) {
   sessionBlocked = true;
-  clearTimeout(saveTimer);
+  clearTimeout(saveTimer); clearTimeout(SYNC.retry);
   clearInterval(ADM.timer);
   document.querySelectorAll(".viewas,dialog,.toast,#splash").forEach(el => el.remove());
   $("#tabs").hidden = true;
@@ -1604,7 +1851,7 @@ async function endSession(scope, idle = false) {
     if (idle) {
       lockScreen("Your session is locked. Reconnect and try signing out again.");
       $("#retrySession").onclick = () => endSession("local", true);
-    } else toast("Sign-out couldn’t be confirmed. Reconnect and try again.");
+    } else toastError("Sign-out couldn’t be confirmed. Reconnect and try again.");
   }
 }
 function checkIdle(active = false) {
@@ -1635,14 +1882,14 @@ async function loadSession(fresh = false) {
     if (!USER) { ME = readPreview(); ROLE = "client"; return; }
     const [{data: prof, error: pe}, {data: cd, error: ce}, aal, st] = await Promise.all([
       DB.from("profiles").select("email, full_name, role").eq("id", USER.id).maybeSingle(),
-      DB.from("client_data").select("data").eq("user_id", USER.id).maybeSingle(),
+      DB.from("client_data").select("data, updated_at").eq("user_id", USER.id).maybeSingle(),
       DB.auth.mfa.getAuthenticatorAssuranceLevel(),
       DB.from("app_settings").select("key, value")]);
     if (pe || ce || aal?.error || !aal?.data || !prof) throw new Error("Session unavailable");
     APPSET = Object.fromEntries(((st && st.data) || []).map(r => [r.key, r.value]));
     ROLE = prof ? prof.role : "client";
     AAL = aal && aal.data ? aal.data.currentLevel : "aal1";
-    ME = cd && cd.data ? cd.data : {};
+    ME = cd && cd.data ? cd.data : {}; synced(cd);
     ME.profile = Object.assign({name: (prof && prof.full_name) || (USER.user_metadata || {}).full_name || "", email: USER.email, state: (USER.user_metadata || {}).state || ""}, ME.profile || {});
     needsCode = aal.data.nextLevel === "aal2" && AAL !== "aal2";
     lastActivity = fresh ? 0 : sharedTime();
@@ -1811,22 +2058,46 @@ function welcome() {
       <div>
         <div class="practiceTag">Practice money, real prices</div>
         <h1>Investing for <span>uneven paychecks</span></h1>
-        <p class="lede">From tips to contract work, split each payment as it comes in. Turn on “Ask me first” to approve every practice trade.</p>
+        <p class="lede">See what’s left to spend after taxes, savings and investing. You choose the split.</p>
         ${DB ? inviteNote() : ""}<div class="row"><a class="btn go" href="#payday">Split a payment</a><a class="btn alt" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a></div>
-        ${DB ? `<p class="note">No account needed. Already a member? <a href="#signin">Sign in</a></p>` : ""}
+        ${DB ? `<p class="note">No account needed. <a href="#signin">Sign in</a></p>` : ""}
       </div>
       <section class="saveLab splitLab" aria-labelledby="splitTitle">
-        <h2 class="kicker" id="splitTitle">Try Payday Split</h2>
-        <label for="tryPay">Payment before taxes ($)</label>
+        <div class="splitTop"><h2 class="kicker" id="splitTitle">Try Payday Split</h2><button type="button" id="resetSplit">Reset</button></div>
+        <div class="payChoice" role="group" aria-label="Payment type">
+          <button type="button" id="grossPay" aria-pressed="true">Before tax</button>
+          <button type="button" id="netPay" aria-pressed="false">Take-home pay</button>
+        </div>
+        <label for="tryPay" id="payLabel">Payment before taxes ($)</label>
         <input id="tryPay" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" autocomplete="off" value="800" required aria-describedby="splitHint">
+        <details id="tuneSplit"><summary>Adjust taxes &amp; savings</summary>
+          <div class="splitFields">
+            <label id="costLabel">Work expenses ($)<input id="tryCosts" type="number" min="0" max="1000000" step=".01" inputmode="decimal" value="0" required></label>
+            <label id="taxLabel">Tax reserve (%)<input id="tryTax" type="number" min="0" max="100" step=".1" inputmode="decimal" required></label>
+            <label>Cushion (%)<input id="tryCush" type="number" min="0" max="100" step=".1" inputmode="decimal" required></label>
+            <label>Invest (%)<input id="tryInv" type="number" min="0" max="100" step=".1" inputmode="decimal" required></label>
+          </div>
+          ${typeof taxShare === "function" ? `<details id="tryEstimate"><summary>Estimate my tax rate</summary>
+            <div class="splitFields">
+              <label>Filing status<select id="tryStatus"><option value="single">Single</option><option value="joint">Married jointly</option><option value="head">Head of household</option></select></label>
+              <label>State<select id="tryState"><option value="other">Other state</option><option value="ca">California</option><option value="none">No income tax</option></select></label>
+              <label>Annual net self-employment profit ($)<input type="number" id="tryProfit" required min="1" max="100000000" step=".01" inputmode="decimal"></label>
+              <label>Annual W-2 wages ($)<input type="number" id="tryWages" required min="0" max="100000000" step=".01" value="0" inputmode="decimal"></label>
+            </div>
+            <p class="labNote" id="taxExample" aria-live="polite"></p>
+            <button type="button" class="btn alt" id="useRate">Use estimate</button>
+          </details>` : ""}
+        </details>
         <div class="splitBar" aria-hidden="true"></div>
         <div id="splitResult" aria-live="polite" aria-atomic="true"></div>
-        <p class="labNote" id="splitHint">Assumes no tax was withheld. Rules of thumb, not tax advice. Nothing is saved.</p>
+        <p class="labNote" id="splitHint"></p>
+        <p class="labNote">Practice only. Nothing saved. Not tax advice.</p>
       </section>
     </section>
+    <section class="payFacts"><h2>Built for uneven pay</h2><span>No fixed monthly deposit</span><span>No minimum to start</span><span>Estimated tax dates for self-employed workers</span></section>
     <section class="whyUs" aria-labelledby="whyTitle">
       <div class="kicker">Why Ballastline</div>
-      <h2 id="whyTitle" class="stepsTitle">What you control</h2>
+      <h2 id="whyTitle" class="stepsTitle">How you stay in control</h2>
       <div class="benefits">
         <div class="benefit">
           <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
@@ -1858,7 +2129,6 @@ function welcome() {
         </div>
       </div>
     </section>
-    <section class="payFacts"><h2>Built for uneven pay</h2><span>No fixed monthly deposit</span><span>No minimum to start</span><span>Estimated tax dates for self-employed workers</span></section>
     <section class="tour">
       <div><div class="kicker">Inside Ballastline</div><h2>See a plan in action</h2>
       <p>Explore a practice portfolio at real market prices. See what it holds and how the mix changes over time.</p>
@@ -1913,29 +2183,95 @@ function welcome() {
 
 // Local illustration only. Never copy example values into a client's plan.
 function welcomePreview() {
-  const input = $("#tryPay"), {tax, cush, inv} = payDefaults({}, false, {});
-  const parts = [["Taxes", tax], ["Cushion", cush], ["Invest", inv], ["Spend", 100-tax-cush-inv]];
-  $(".splitBar").innerHTML = parts.map(([,pct]) => `<i style="flex:${pct}"></i>`).join("");
+  const input = $("#tryPay"), costs = $("#tryCosts"), reserve = $("#tryTax"), cushion = $("#tryCush"), invest = $("#tryInv");
+  const defaults = payDefaults({}, false, {}), estimate = $("#tryEstimate");
+  const bar = $(".splitBar"), result = $("#splitResult"), hint = $("#splitHint");
+  let net = false;
+  // Use the shared estimator only when available. No account or settings access.
+  function previewRate() {
+    const profit = $("#tryProfit"), wages = $("#tryWages"), state = $("#tryState").value;
+    const valid = profit.validity.valid && wages.validity.valid;
+    const rate = valid && taxShare({status: $("#tryStatus").value, state, se: profit.valueAsNumber, w2: wages.valueAsNumber});
+    $("#useRate").disabled = !valid || rate.year !== +today().slice(0,4) || rate.total > 60;
+    $("#taxExample").textContent = !valid ? "Enter this year’s expected profit after expenses and any wages." :
+      $("#useRate").disabled ? "This example is outside the supported range. Enter your own rate." :
+      `Approximate ${rate.year} reserve: ${rate.pct}%. Self-employment ${rate.se.toFixed(1)}%, federal income ${rate.fed.toFixed(1)}%. ` +
+      (state === "ca" ? `California ${rate.state.toFixed(1)}% (${rate.caYear} tables).` : "State tax excluded.") +
+      " Uses standard deductions. Credits, withholding and prior payments excluded.";
+    return rate;
+  }
+  if (estimate) {
+    estimate.addEventListener("input", previewRate);
+    $("#useRate").addEventListener("click", () => {
+      const rate = previewRate();
+      if ($("#useRate").disabled) return;
+      reserve.value = rate.pct;
+      estimate.open = false;
+      reserve.focus();
+      split();
+    });
+  }
   function split() {
-    const amount = input.valueAsNumber;
-    if (!input.validity.valid) {
-      $("#splitResult").textContent = "Enter $0.01 to $1,000,000 with up to two decimal places.";
-      return;
-    }
-    let left = Math.round(amount * 100);
-    $("#splitResult").innerHTML = parts.map(([label,pct], i) => {
-      const cents = i === 3 ? left : Math.round(amount * pct);
+    const fail = message => { bar.replaceChildren(); result.textContent = message; hint.textContent = ""; };
+    if (!input.validity.valid) return fail("Enter $0.01 to $1,000,000 with up to two decimal places.");
+    const paid = Math.round(input.valueAsNumber * 100);
+    const expense = net ? 0 : Math.round(costs.valueAsNumber * 100);
+    if (!net && (!costs.validity.valid || expense > paid)) return fail("Enter work expenses between zero and the payment amount.");
+    if (!(net ? [cushion, invest] : [reserve, cushion, invest]).every(el => el.validity.valid))
+      return fail("Enter percentages from 0 to 100 with up to one decimal place.");
+    const rates = [net ? 0 : reserve.valueAsNumber, cushion.valueAsNumber, invest.valueAsNumber].map(n => Math.round(n*10));
+    const remaining = 1000 - rates.reduce((a,b) => a+b, 0);
+    if (remaining < 0) return fail("Reduce the percentages by " + (-remaining/10) + "% to stay within the payment.");
+    rates.push(remaining);
+    const base = paid - expense;
+    hint.textContent = net ? "Uses pay after withholding. No extra tax reserve included." :
+      (expense ? usd(base/100,2) + " after " + usd(expense/100,2) + " in expenses. " : "") +
+      "The " + (rates[0]/10) + "% reserve is a planning assumption, not tax owed.";
+    bar.innerHTML = rates.map(n => `<i style="flex:${n}"${!n || !base ? " hidden" : ""}></i>`).join("");
+    let left = base;
+    result.innerHTML = ["Tax reserve", "Cushion", "Invest", "Left to spend"].map((label,i) => {
+      const cents = rates.slice(i+1).every(n => !n) ? left : Math.min(left, Math.round(base*rates[i]/1000));
       left -= cents;
-      return `<div><span>${label} <small>${pct}%</small></span><b>${usd(cents/100, 2)}</b></div>`;
+      return `<div><span>${label} <small>${rates[i]/10}%</small></span><b>${usd(cents/100,2)}</b></div>`;
     }).join("");
   }
+  function setPayMode(takeHome) {
+    net = takeHome;
+    $("#grossPay").setAttribute("aria-pressed", String(!net));
+    $("#netPay").setAttribute("aria-pressed", String(net));
+    $("#payLabel").textContent = net ? "Take-home pay ($)" : "Payment before taxes ($)";
+    $("#costLabel").hidden = $("#taxLabel").hidden = net;
+    if (estimate) estimate.hidden = net;
+    $("#tuneSplit summary").textContent = net ? "Adjust savings" : "Adjust taxes & savings";
+    split();
+  }
+  function resetSplit() {
+    input.value = 800;
+    costs.value = 0;
+    reserve.value = defaults.tax;
+    cushion.value = defaults.cush;
+    invest.value = defaults.inv;
+    $("#tuneSplit").open = false;
+    if (estimate) {
+      estimate.open = false;
+      $("#tryProfit").value = "";
+      $("#tryWages").value = 0;
+      $("#tryStatus").selectedIndex = $("#tryState").selectedIndex = 0;
+      previewRate();
+    }
+    setPayMode(false);
+  }
+  $("#resetSplit").addEventListener("click", resetSplit);
+  $("#netPay").addEventListener("click", () => setPayMode(true));
+  $("#grossPay").addEventListener("click", () => setPayMode(false));
+  $(".splitLab").addEventListener("input", split);
+  resetSplit();
   $(".intro [href='#payday']").addEventListener("click", event => {
     event.preventDefault();
     input.focus();
     input.scrollIntoView({block:"center"});
   });
-  input.addEventListener("input", split);
-  split();
+
   const box = $("#saveAge").closest(".saveLab");
   function render() {
     const age = $("#saveAge"), end = $("#saveEnd");
@@ -1987,7 +2323,7 @@ async function oauthButtons(box, verb) {
   box.querySelectorAll("[data-oauth]").forEach(b => b.onclick = async () => {
     b.disabled = true;
     const {error} = await DB.auth.signInWithOAuth({provider: b.dataset.oauth, options: {redirectTo: location.origin + location.pathname}});
-    if (error) { b.disabled = false; toast(problem(error, "That sign-in option isn't working right now. Use your email instead.")); }
+    if (error) { b.disabled = false; toastError(problem(error, "That sign-in option isn't working right now. Use your email instead.")); }
   });
 }
 // Coming back from Google with an error (for example sign-ups are invite-only): say what to do in plain words.
@@ -1995,7 +2331,7 @@ function oauthError(h) {
   const q = new URLSearchParams(h.replace(/^#/, "")), why = q.get("error_description") || "";
   if (!q.get("error") && !why) return false;
   history.replaceState(null, "", location.pathname + location.search + "#signup");
-  setTimeout(() => toast(/saving new user|invite/i.test(why) ? "New accounts need an invite code right now. Sign up with your email and enter the code you were given."
+  setTimeout(() => toastError(/saving new user|invite/i.test(why) ? "New accounts need an invite code right now. Sign up with your email and enter the code you were given."
     : /closed/i.test(why) ? "New accounts are paused right now. Join the waitlist and we'll let you know."
     : "That sign-in didn't finish. Try again, or use your email instead."), 300);
   return true;
@@ -2010,7 +2346,7 @@ function about() {
       <div style="margin-top:14px"><button class="btn go full" type="submit">Continue</button></div></form>`;
   $("#f").onsubmit = e => { e.preventDefault();
     const nm = $("#nm").value.trim(), st = $("#st").value.trim();
-    if (!nm || !st) { toast("Fill in your name and your state."); return; }
+    if (!nm || !st) { toastError("Fill in your name and your state."); return; }
     const first = !pr.created;
     ME.profile = Object.assign({}, pr, {name: nm, state: st, created: pr.created || today()});
     if (first) logChange("Created account" + ((USER && USER.app_metadata && USER.app_metadata.provider) && USER.app_metadata.provider !== "email" ? ` (signed in with ${USER.app_metadata.provider})` : ""));
@@ -2032,14 +2368,14 @@ function signup() {
   oauthButtons($("#oauthbox"), "Sign up");
   $("#f").onsubmit = async e => { e.preventDefault();
     const nm = $("#nm").value.trim(), em = $("#em").value.trim(), st = $("#st").value.trim();
-    if (!nm || !/^\S+@\S+\.\S+$/.test(em) || !st) { toast("Fill in your name, a valid email and your state."); return; }
+    if (!nm || !/^\S+@\S+\.\S+$/.test(em) || !st) { toastError("Fill in your name, a valid email and your state."); return; }
     if (!DB) { ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); save(); location.hash = "#quiz/0"; return; }
-    const pw = $("#pw").value, weak = weakPassword(pw, em, nm); if (weak) { toast(weak); return; }
+    const pw = $("#pw").value, weak = weakPassword(pw, em, nm); if (weak) { toastError(weak); return; }
     $("#go").disabled = true;
     const inv = ($("#inv").value || "").trim().toUpperCase();
     const {data, error} = await DB.auth.signUp({email: em, password: pw, options: {data: Object.assign({full_name: nm, state: st, invite: inv}, pendingRef() ? {ref: pendingRef()} : {}), emailRedirectTo: location.origin + location.pathname}});
     $("#go").disabled = false;
-    if (error) { toast(/database error saving new user/i.test(error.message) ? (inv ? "That invite code didn't work. Check it, or ask for a new one." : "Sign-ups need an invite code right now. Enter the code you were given.") : problem(error,"Sign-up didn’t finish. Check your details or try signing in.")); return; }
+    if (error) { toastError(/database error saving new user/i.test(error.message) ? (inv ? "That invite code didn't work. Check it, or ask for a new one." : "Sign-ups need an invite code right now. Enter the code you were given.") : problem(error,"Sign-up didn’t finish. Check your details or try signing in.")); return; }
     if (!data.session) { $("#view").innerHTML = `<h1>Check your email</h1><p class="lede">We sent a confirmation link to <b>${esc(em)}</b>. Open it on this device to finish signing up.</p><a class="btn alt" href="#signin">Back to sign in</a>`; return; }
     await afterSignIn(); if (sessionBlocked || !USER) return; ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); location.hash = "#" + stage(); };
 }
@@ -2056,7 +2392,7 @@ function signin() {
   $("#f").onsubmit = async e => { e.preventDefault(); $("#go").disabled = true;
     SIGNING = true; const {error} = await DB.auth.signInWithPassword({email: $("#em").value.trim(), password: $("#pw").value}); SIGNING = false;
     $("#go").disabled = false;
-    if (error) { toast(error.message === "Email not confirmed" ? "Confirm your email first: check your inbox for the link." : problem(error,"Sign-in failed. Check your details and try again.")); return; }
+    if (error) { toastError(error.message === "Email not confirmed" ? "Confirm your email first: check your inbox for the link." : problem(error,"Sign-in failed. Check your details and try again.")); return; }
     await afterSignIn(); };
 }
 let SIGNING = false;
@@ -2071,13 +2407,13 @@ function reset() {
   $("#view").innerHTML = `<h1>Reset password</h1><form id="f" class="card" novalidate><label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required>
     <div style="margin-top:14px"><button class="btn go full" type="submit">Email me a reset link</button></div></form>`;
   $("#f").onsubmit = async e => { e.preventDefault(); const {error} = await DB.auth.resetPasswordForEmail($("#em").value.trim(), {redirectTo: location.origin + location.pathname});
-    toast(error ? problem(error) : "If that email has an account, a reset link is on its way."); };
+    toast(error ? problem(error) : "If that email has an account, a reset link is on its way.", !!error); };
 }
 function newpass() {
   $("#view").innerHTML = `<h1>New password</h1><form id="f" class="card" novalidate><label class="f" for="pw">New password (at least 10 characters)</label><input id="pw" type="password" autocomplete="new-password">
     <div style="margin-top:14px"><button class="btn go full" type="submit">Save password</button></div></form>`;
-  $("#f").onsubmit = async e => { e.preventDefault(); const pw = $("#pw").value, weak = weakPassword(pw, USER && USER.email, ME.profile && ME.profile.name); if (weak) { toast(weak); return; }
-    const {error} = await DB.auth.updateUser({password: pw}); if (error) { toast(problem(error)); return; } toast("Password saved."); location.hash = "#home"; };
+  $("#f").onsubmit = async e => { e.preventDefault(); const pw = $("#pw").value, weak = weakPassword(pw, USER && USER.email, ME.profile && ME.profile.name); if (weak) { toastError(weak); return; }
+    const {error} = await DB.auth.updateUser({password: pw}); if (error) { toastError(problem(error)); return; } toast("Password saved."); location.hash = "#home"; };
 }
 /* two-step codes (authenticator app). Required for admins: the database ignores admin powers without one. */
 async function code() {
@@ -2088,7 +2424,7 @@ async function code() {
       <div style="margin-top:14px"><button class="btn go full" type="submit">Verify</button></div></form>`;
     $("#c").focus();
     $("#f").onsubmit = async e => { e.preventDefault(); const {error} = await DB.auth.mfa.challengeAndVerify({factorId: verified[0].id, code: $("#c").value.trim()});
-      if (error) { toast("That code didn't work. Try the newest one."); return; } if (USER) { setStaffLock(false); recordActivity(); } await loadSession(); toast("Verified."); location.hash = isAdmin() ? "#admin" : "#home"; };
+      if (error) { toastError("That code didn't work. Try the newest one."); return; } if (USER) { setStaffLock(false); recordActivity(); } await loadSession(); toast("Verified."); location.hash = isAdmin() ? "#admin" : "#home"; };
     return;
   }
   for (const x of (f && f.all || []).filter(x => x.status !== "verified")) await DB.auth.mfa.unenroll({factorId: x.id});
@@ -2103,7 +2439,7 @@ async function code() {
   const qr = data.totp.qr_code || "";
   $("#qr").src = qr.startsWith("data:image/svg+xml;utf-8,") ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(qr.slice(25)) : qr;
   $("#f").onsubmit = async e => { e.preventDefault(); const r = await DB.auth.mfa.challengeAndVerify({factorId: data.id, code: $("#c").value.trim()});
-    if (r.error) { toast("That code didn't work. Try the newest one."); return; } await loadSession(); logChange("Turned on two-step sign-in"); toast("Two-step sign-in is on."); location.hash = isAdmin() ? "#admin" : "#settings"; };
+    if (r.error) { toastError("That code didn't work. Try the newest one."); return; } await loadSession(); logChange("Turned on two-step sign-in"); toast("Two-step sign-in is on."); location.hash = isAdmin() ? "#admin" : "#settings"; };
 }
 function quiz(i) {
   i = Math.max(0, Math.min(QUIZ.length - 1, +i || 0)); ME.quiz = ME.quiz || {};
@@ -2119,7 +2455,7 @@ function quiz(i) {
   const next = val => { ME.quiz[Q.k] = val; save(); location.hash = i + 1 < QUIZ.length ? `#quiz/${i + 1}` : "#plan"; };
   document.querySelectorAll(".opt").forEach(b => b.onclick = () => next(b.dataset.v));
   if ($("#nf")) { $("#num").focus(); $("#nf").onsubmit = e => { e.preventDefault(); const n = +$("#num").value;
-    if (!$("#num").value || n < Q.min || n > Q.max) { toast(`Enter a number from ${Q.min} to ${Q.max}.`); return; } next(n); }; }
+    if (!$("#num").value || n < Q.min || n > Q.max) { toastError(`Enter a number from ${Q.min} to ${Q.max}.`); return; } next(n); }; }
 }
 function finalMix(q, adjust) {
   const m = mixFor(q), fin = Object.assign({}, m);
@@ -2146,7 +2482,8 @@ function planView() {
     <p class="lede">${m.toRetire > 0 ? `You're ${m.age}, about ${m.toRetire} years from retiring.` : `You're ${m.age} and retired.`} Here's the mix the bot will run for you, and how it changes over time.</p>
     ${c.map(t => `<div class="msg warn">${esc(t)}</div>`).join("")}
     <div class="card planReveal"><h2 class="ico ico-mix">${fin.stocks}% stocks, ${fin.Bonds}% bonds</h2>${targetMix(fin) || stripHtml(fin)}
-      <p class="dim" style="font-size:14px;margin-top:12px">${m.toRetire >= 20 ? "Mostly stocks while retirement is far away; it starts shifting toward bonds 20 years out." : m.toRetire > 0 ? "It moves a little toward bonds each year until 60% stocks at retirement, when a crash would hurt most, then rises back toward 80% over your first 10 retired years. Research by Kitces and Pfau found a rising path like this makes money last longer, and it beat the usual target-date path in our tests on 150 years of markets." : "Retired: the mix rises back toward 80% stocks over your first 10 retired years. Research by Kitces and Pfau found this protects against a bad market early in retirement and helps the money last."} About a third of the stocks are outside the US, so you're not betting everything on one country. Your plan updates itself as you get older.</p>
+      <p class="dim mixSummary" style="font-size:14px;margin-top:12px">${fin.stocks > fin.Bonds ? "Stocks make up the larger share of your plan." : fin.Bonds > fin.stocks ? "Bonds make up the larger share of your plan." : "Your plan splits evenly between stocks and bonds."} About a third of the stock portion is invested outside the US.</p>
+      <p class="dim" style="font-size:14px">${m.toRetire >= 20 ? "Starting 20 years before retirement, the age-based target gradually shifts toward bonds." : m.toRetire > 0 ? "The age-based target shifts toward bonds as retirement approaches, then back toward stocks over the first 10 years of retirement." : "The age-based target shifts toward stocks over the first 10 years of retirement."} Your answers can keep your stock share below that target.</p>
       <h3>Why this mix</h3><p class="dim" style="font-size:14px">Your timeline alone points to about <b class="pnum">${m.need}%</b> stocks.${m.limiter ? ` We set it at <b class="pnum">${m.stocks}%</b> because ${esc(m.limiter)}. We always use the most careful of your timeline, what you can afford to lose, and what you're comfortable with.` : " Nothing in your answers called for less, so the plan follows your timeline."}${q.experience === "none" ? " New to investing? A drop of 20% or more happens every several years; the plan is built so you can sit through it." : ""}</p>
       <label class="f" for="adj">Want it a bit safer or bolder? <b id="adjv" class="pnum">${adjust > 0 ? "+" : ""}${adjust} pts stocks</b></label>
       <input id="adj" type="range" min="-10" max="10" step="5" value="${adjust}" style="width:100%;accent-color:var(--cy)">
@@ -2185,8 +2522,8 @@ function agree() {
       <label class="f" for="sig">Type your full name to sign</label><input id="sig" type="text" autocomplete="name" value="${esc(ME.agreed.signature || "")}">
       <div style="margin-top:14px"><button class="btn go full" id="sign">Sign and continue</button></div></div>`;
   $("#sign").onclick = () => {
-    const all = [...document.querySelectorAll("[data-k]")]; if (!all.every(x => x.checked)) { toast("Check every box first."); return; }
-    const sig = $("#sig").value.trim(); if (sig.toLowerCase() !== ((ME.profile || {}).name || "").toLowerCase()) { toast("Type your name exactly as on your account."); return; }
+    const all = [...document.querySelectorAll("[data-k]")]; if (!all.every(x => x.checked)) { toastError("Check every box first."); return; }
+    const sig = $("#sig").value.trim(); if (sig.toLowerCase() !== ((ME.profile || {}).name || "").toLowerCase()) { toastError("Type your name exactly as on your account."); return; }
     $("#sign").disabled = true;
     all.forEach(x => ME.agreed[x.dataset.k] = today()); ME.agreed.signature = sig; ME.agreed.date = today(); ME.agreed.at = new Date().toISOString();
     docPrints().then(async prints => {
@@ -2225,7 +2562,7 @@ function fund() {
          <button class="btn go full" id="done" style="margin-top:12px">Continue</button></div>`;
     $("#done").onclick = () => {
       const typed = $("#amt") ? +String($("#amt").value).replace(/[$,\s]/g, "") || 0 : qa;
-      if ($("#amt") && typed < 100) { toast("Enter at least $100 of practice money."); $("#amt").focus(); return; }
+      if ($("#amt") && typed < 100) { toastError("Enter at least $100 of practice money."); $("#amt").focus(); return; }
       ME.funded = {method: m, amount: Math.min(typed, 1e7), from: $("#frm") ? $("#frm").value : "", singles: $("#ss") ? $("#ss").checked : false, monthly: $("#mo") ? $("#mo").checked : false, date: today()};
       ME.settings = ME.settings || {control: "approve", paused: false, weekly: true, tradeAlerts: true, taxCap: 0, keep: [], paycheck: {on: false, amount: 0, start: ""}};
       logChange(`Funding: ${m}${ME.funded.amount ? " " + usd(ME.funded.amount) : ""}`); save(); location.hash = "#home"; };
@@ -2531,7 +2868,7 @@ function saveMoreWire() {
   $("#smnow").oninput = () => draw(false); draw(true);
   $("#smsave").onclick = () => {
     const now = Math.round((+$("#smnow").value || 0) * 100) / 100, S = ME.settings = ME.settings || {}, was = S.saveMore || {}, q0 = +q.monthly || 0;
-    if (!(now >= 0) || now > 1e6) { toast("Enter a monthly amount from $0 to $1,000,000."); return; }
+    if (!(now >= 0) || now > 1e6) { toastError("Enter a monthly amount from $0 to $1,000,000."); return; }
     if (now !== q0) { q.monthly = now; logChange(`Changed monthly saving from ${usd(q0)} to ${usd(now)}`); }
     S.saveMore = {on: true, step, since: was.on && was.since ? was.since : today(), next: was.on && was.next ? was.next : addYear(today())};
     logChange(was.on ? `Save a little more each year: raise is now ${usd(step)} a month` : `Turned on save a little more each year: ${usd(step)} more a month, asked once a year`);
@@ -2700,11 +3037,11 @@ function goals() {
   $("#pamt").oninput = rateNote; $("#pflex").onchange = rateNote; rateNote();
   $("#psave").onclick = () => { const s = ME.settings = ME.settings || {}, wasOn = !!(s.paycheck && s.paycheck.on); const ym = /^(\d{4})-(\d{2})$/.exec($("#pst").value.trim());   // only a real "YYYY-MM" is kept, rebuilt from numbers
     s.paycheck = {on: $("#pon").checked, amount: +$("#pamt").value || 0, start: ym ? `${+ym[1]}-${String(+ym[2]).padStart(2, "0")}` : "", flex: $("#pflex").checked};
-    if (s.paycheck.on && !(s.paycheck.amount > 0 && /^\d{4}-\d{2}$/.test(s.paycheck.start))) { toast("Enter an amount and a month like 2040-07."); return; }
+    if (s.paycheck.on && !(s.paycheck.amount > 0 && /^\d{4}-\d{2}$/.test(s.paycheck.start))) { toastError("Enter an amount and a month like 2040-07."); return; }
     if (s.paycheck.on && !wasOn) ME.checkupHint = {why: "You set up a retirement paycheck.", at: new Date().toISOString()};
     logChange(s.paycheck.on ? `Paycheck on: ${usd(s.paycheck.amount)}/month from ${s.paycheck.start}${s.paycheck.flex ? " (flexible)" : ""}` : "Paycheck off"); toast("Saved. Takes effect at the next check."); };
-  $("#wgo").onclick = () => { const a = +$("#wamt").value; if (!(a > 0)) { toast("Enter a withdrawal amount greater than zero."); return; } stayCourse(`take out ${usd(a)}`, () => once("#wgo", async () => {
-    if (DB) { const r = await sendOnce("requests", {kind: "withdraw", amount: a}); if (r.error) { toast(sendProblem(r)); return; } }
+  $("#wgo").onclick = () => { const a = +$("#wamt").value; if (!(a > 0)) { toastError("Enter a withdrawal amount greater than zero."); return; } stayCourse(`take out ${usd(a)}`, () => once("#wgo", async () => {
+    if (DB) { const r = await sendOnce("requests", {kind: "withdraw", amount: a}); if (r.error) { toastError(sendProblem(r)); return; } }
     (ME.requests = ME.requests || []).unshift({date: today(), amount: a, status: DB ? "sent to us" : "demo only"});
     if (acctValue > 0 && a >= acctValue * 0.1) ME.checkupHint = {why: `You asked to take out ${usd(a)}.`, at: new Date().toISOString()};
     logChange(`Requested withdrawal of ${usd(a)}`); if ($("#wgo")) goals(); toast(DB ? "Request sent. Practice money: nothing is actually paid out." : "Requested (demo only)."); }), "#goals"); };
@@ -2774,7 +3111,7 @@ function matchWire() {
     $("#matchcard").querySelectorAll(`[data-k="${b.dataset.k}"]`).forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
   ["#mform", "#mput", "#mpay"].forEach(id => $(id).oninput = draw); draw();
   $("#msave").onclick = () => {
-    if (m.put !== "" && !(m.put >= 0 && m.put <= 100)) { toast("Enter what you put in as a percent of pay, from 0 to 100."); return; }
+    if (m.put !== "" && !(m.put >= 0 && m.put <= 100)) { toastError("Enter what you put in as a percent of pay, from 0 to 100."); return; }
     ME.match = {offers: m.offers || "", matches: m.matches || "", formula: m.formula || "", put: m.put, pay: m.pay > 0 ? m.pay : 0, at: today()};
     const mm = matchGap(); logChange(mm ? `Free money check: missing about ${mm.missUsd != null ? usd(mm.missUsd) + " a year" : mm.miss.toFixed(1) + "% of pay"} of match` : "Free money check saved");
     toast(mm ? "Saved. Home will remind you how to get the full match." : "Saved."); };
@@ -2923,14 +3260,14 @@ function settings() {
   if ($("#mfanew")) $("#mfanew").onclick = async () => {
     if (!confirmBox("Replace your two-step code? Your old code stops working, and you'll scan a new one now.")) return;
     const {data: f} = await DB.auth.mfa.listFactors();
-    for (const x of (f && f.all || [])) { const {error} = await DB.auth.mfa.unenroll({factorId: x.id}); if (error) { toast(problem(error)); return; } }
+    for (const x of (f && f.all || [])) { const {error} = await DB.auth.mfa.unenroll({factorId: x.id}); if (error) { toastError(problem(error)); return; } }
     logChange("Replaced two-step code"); await DB.auth.refreshSession(); await loadSession(); location.hash = "#code"; };
   if ($("#out1")) $("#out1").onclick = signOutHere;
   if ($("#outall")) $("#outall").onclick = async () => { if (!confirmBox("Sign out on every phone and computer, including this one?")) return;
     await endSession("global"); };
   $("#close").onclick = () => stayCourse("close your account", async () => {
     if (DB) { if (!confirmBox("Ask us to close your account? We'll confirm by email, then delete your data.")) return;
-      await once("#close", async () => { const r = await sendOnce("requests", {kind: "close"}); toast(r.error ? sendProblem(r) : "Request sent."); }); return; }
+      await once("#close", async () => { const r = await sendOnce("requests", {kind: "close"}); toast(r.error ? sendProblem(r) : "Request sent.", !!r.error); }); return; }
     if (!confirmBox("Close your account? In the demo this erases everything saved in this browser.")) return; try { localStorage.removeItem(KEY); } catch (e) {} ME = {}; location.hash = "#welcome"; }, "#settings");
 }
 function confirmBox(t) { return window.confirm ? window.confirm(t) : true; }
@@ -3010,10 +3347,10 @@ async function pushForget(all) {
   PUSH.want(false);
   if (!DB || !USER) return;
   try {
-    const S = ME.settings || {}, sub = PUSH.can() ? await pushSub() : null, before = (S.pushDevices || []).length;
+    const S = ME.settings || {}, sub = PUSH.can() ? await pushSub() : null;
     S.pushDevices = all ? [] : (S.pushDevices || []).filter(d => !sub || d.endpoint !== sub.endpoint);
     if (sub) await sub.unsubscribe();
-    if (S.pushDevices.length !== before) { clearTimeout(saveTimer); await DB.from("client_data").upsert({user_id: USER.id, data: ME, updated_at: new Date().toISOString()}); }
+    await saveNow(true);                                  // the device list, and anything else still waiting, before signing out
   } catch (e) {}
 }
 function pushHtml() {
@@ -3044,11 +3381,11 @@ function wirePush() {
     e.target.disabled = true;
     if (e.target.checked) {
       const p = await Notification.requestPermission();
-      if (p !== "granted") { toast(p === "denied" ? "Allow notifications for Ballastline in your device settings, then try again." : "No problem. You can turn them on any time."); redraw(); return; }
+      if (p !== "granted") { toast(p === "denied" ? "Allow notifications for Ballastline in your device settings, then try again." : "No problem. You can turn them on any time.", p === "denied"); redraw(); return; }
       PUSH.want(true); logChange("Phone notifications on: " + deviceName());
       const ok = await pushSync();
       if (!ok && PUSH.key()) PUSH.want(false);
-      toast(ok ? "Notifications are on for this " + deviceName() + "." : PUSH.key() ? "Couldn't connect this device. Try again in a minute." : "Saved. Notifications start once Ballastline finishes setting them up.");
+      toast(ok ? "Notifications are on for this " + deviceName() + "." : PUSH.key() ? "Couldn't connect this device. Try again in a minute." : "Saved. Notifications start once Ballastline finishes setting them up.", !ok && !!PUSH.key());
     } else {
       PUSH.want(false);
       const sub = await pushSub();
@@ -3065,9 +3402,8 @@ function wirePush() {
     b.disabled = true; say("Connecting this device…");
     try {
       if (!await pushSync()) { say("This device couldn't connect to notifications. Turn the switch off and on, then try again."); return; }
-      clearTimeout(saveTimer);
-      const up = await DB.from("client_data").upsert({user_id: USER.id, data: ME, updated_at: new Date().toISOString()});
-      if (up.error) { say(problem(up.error)); return; }
+      const notSaved = await saveNow(true);
+      if (notSaved) { say(problem(notSaved)); return; }
       const asked = new Date(Date.now() - 5000).toISOString();
       const {error} = await sendOnce("commands", {portfolio_id: "_push_test", action: "mode", value: "push:test"}, null);
       if (error) { say("Test notifications aren't switched on for clients yet (an owner needs to run a database update). " + problem(error, "")); return; }
@@ -3173,7 +3509,7 @@ function feedback() {
       else if (el.type === "checkbox") { if (el.checked) ans[k] = true; }
       else if (el.value.trim()) ans[k] = el.value.trim().slice(0, 1000); });
     const said = Q.some(q => (q.type === "scale" && typeof ans[qid(q)] === "number") || ((q.type || "text") === "text" && ans[qid(q)]));
-    if (!said) { toast("Pick a number or write a sentence first."); return; }
+    if (!said) { toastError("Pick a number or write a sentence first."); return; }
     const b = ME.beta = ME.beta || {};
     b.feedback = [{at: new Date().toISOString(), answers: ans}].concat(b.feedback || []).slice(0, 30);
     save(); toast("Thanks! The team reads every message."); feedback(); };
@@ -3200,7 +3536,7 @@ function renderBeta() {
     const f = ADM.beta[+b.dataset.cpl]; if (!f) return;
     if (!confirmBox(`Log this message from ${nm(f.uid)} as a complaint? Complaint records are kept and can't be deleted.`)) return;
     const {error} = await DB.from("complaints").insert({client: f.uid, from_text: nm(f.uid), summary: ("Tester feedback " + String(f.at).slice(0, 10) + ": " + feedbackText(f)).slice(0, 2000)});
-    toast(error ? problem(error) : "Logged in Oversight, Complaints."); if (!error && typeof oversightData === "function") oversightData(); });
+    toast(error ? problem(error) : "Logged in Oversight, Complaints.", !!error); if (!error && typeof oversightData === "function") oversightData(); });
   if ($("#bcsv")) $("#bcsv").onclick = () => {
     const Q = (BETA && BETA.questions) || [], cell = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
     const rows = [["date", "tester"].concat(Q.map(qid))].concat(ADM.beta.map(f => [String(f.at).slice(0, 16).replace("T", " "), nm(f.uid)].concat(Q.map(q => (f.answers || {})[qid(q)]))));
@@ -3395,8 +3731,8 @@ function waitlist() {
   $("#wlf").onsubmit = async e => {
     e.preventDefault();
     const em = $("#wle").value.trim().toLowerCase(), nm = $("#wln").value.trim().slice(0, 80);
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || em.length > 200) { toast("Enter a valid email address."); return; }
-    if (!$("#wlok").checked) { toast("Tick the box so we know it's OK to email you."); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || em.length > 200) { toastError("Enter a valid email address."); return; }
+    if (!$("#wlok").checked) { toastError("Tick the box so we know it's OK to email you."); return; }
     const ok = () => { try { localStorage.setItem(WL_DONE, "1"); } catch (err) {} $("#wlbox").innerHTML = thanks; };
     if ($("#wlc").value) { ok(); return; }   // a bot filled the hidden field: pretend it worked
     if (!DB) { ok(); return; }
@@ -3406,7 +3742,7 @@ function waitlist() {
     if (!error || /duplicate|unique/i.test(error.message || "") || error.code === "23505") { ok(); return; }
     if (/does not exist|schema cache|permission denied|violates row-level/i.test(error.message || "")) {
       $("#wlbox").innerHTML = `<h2 class="ico ico-cal">Almost ready</h2><p style="margin:0">The waitlist opens soon. For now, email <a href="mailto:${esc(CFG.support)}?subject=Waitlist">${esc(CFG.support)}</a> and we'll add you.</p>`; return; }
-    toast(problem(error,"We couldn’t add you to the waitlist. Check your email address and try again."));
+    toastError(problem(error,"We couldn’t add you to the waitlist. Check your email address and try again."));
   };
 }
 /* "A retirement plan for your crew" (#191): California shop owners say they're interested. Nothing is offered yet.
@@ -3441,9 +3777,9 @@ function crews() {
     e.preventDefault();
     const em = $("#cre").value.trim().toLowerCase(), nm = $("#crn").value.trim().slice(0, 80), biz = $("#crb").value.trim().slice(0, 120);
     const size = Math.round(Number($("#crs").value)), plan = $("#crp").value;
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || em.length > 200) { toast("Enter a valid email address."); return; }
-    if (!(size >= 1 && size <= 500)) { toast("Enter how many people work for you (1 to 500)."); return; }
-    if (!$("#crok").checked) { toast("Tick the box so we know it's OK to email you."); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || em.length > 200) { toastError("Enter a valid email address."); return; }
+    if (!(size >= 1 && size <= 500)) { toastError("Enter how many people work for you (1 to 500)."); return; }
+    if (!$("#crok").checked) { toastError("Tick the box so we know it's OK to email you."); return; }
     const ok = () => { try { localStorage.setItem(CREW_DONE, "1"); } catch (err) {} $("#crewbox").innerHTML = thanks; };
     if ($("#crc").value) { ok(); return; }
     if (!DB) { ok(); return; }
@@ -3453,7 +3789,7 @@ function crews() {
     if (!error || /duplicate|unique/i.test(error.message || "") || error.code === "23505") { ok(); return; }
     if (/does not exist|schema cache|column|permission denied|violates row-level/i.test(error.message || "")) {
       $("#crewbox").innerHTML = `<h2>Almost ready</h2><p style="margin:0">This list opens soon. For now, email <a href="mailto:${esc(CFG.support)}?subject=Crew%20plan">${esc(CFG.support)}</a> with your business and team size.</p>`; return; }
-    toast(problem(error, "We couldn't add you. Check your email address and try again."));
+    toastError(problem(error, "We couldn't add you. Check your email address and try again."));
   };
 }
 const CREW_PLAN = {none: "nothing yet", calsavers: "CalSavers", plan: "has a plan", unsure: "not sure"};
@@ -3469,7 +3805,7 @@ async function renderWaitlist() {
     <button class="btn alt" id="wlcsv" type="button" style="min-height:36px;padding:0 12px;font-size:13px;margin-top:10px">Download CSV</button>` : `<p class="dim">Nobody yet. The page is at <a href="#waitlist">#waitlist</a>, linked from the site footer.</p>`}
     <p class="note">These people asked for one email when real accounts open. Emailing them is an owners' decision (CLAUDE.md rule 7).</p>`;
   box.querySelectorAll("[data-wl]").forEach(b => b.onclick = async () => { if (!confirmBox("Remove this person from the waitlist?")) return;
-    const {error: er} = await DB.from("waitlist").delete().eq("id", +b.dataset.wl); toast(er ? problem(er) : "Removed."); renderWaitlist(); });
+    const {error: er} = await DB.from("waitlist").delete().eq("id", +b.dataset.wl); toast(er ? problem(er) : "Removed.", !!er); renderWaitlist(); });
   if ($("#wlcsv")) $("#wlcsv").onclick = () => { const cell = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[["email", "name", "joined", "list", "business", "crew size", "plan now"]].concat(L.map(w => [w.email, w.name, String(w.created_at).slice(0, 10), w.kind || "person", w.business, w.crew_size, w.kind === "crew" ? CREW_PLAN[w.has_plan] || "" : ""])).map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
     a.download = `waitlist-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove(); toast("Waitlist downloaded."); };
@@ -3500,8 +3836,8 @@ function talk() {
   $("#tf2").onsubmit = e => {
     e.preventDefault();
     const how = document.querySelector('[name="how"]:checked').value, phone = $("#tph").value.trim(), when = $("#twhen").value.trim().slice(0, 120), about = $("#tabout").value.trim().slice(0, 500);
-    if (how === "phone" && phone.replace(/\D/g, "").length < 10) { toast("Enter a phone number with the area code."); return; }
-    if (!when) { toast("Tell us a couple of times that work for you."); return; }
+    if (how === "phone" && phone.replace(/\D/g, "").length < 10) { toastError("Enter a phone number with the area code."); return; }
+    if (!when) { toastError("Tell us a couple of times that work for you."); return; }
     ME.talk = [{at: new Date().toISOString(), how, phone: how === "phone" ? phone.slice(0, 30) : "", when, about}].concat(ME.talk || []).slice(0, 10);
     logChange("Asked for a call"); save(); toast("Thanks! We'll reach out to set a time."); talk(); };
 }
@@ -3811,21 +4147,22 @@ function payday() {
   $("#pdf").onsubmit = e => { e.preventDefault(); return once('#pdf button[type="submit"]', savePay); };
   const savePay = async () => {
     const r = calc(), w = withheld();                     // read the form now: it can change while we wait
-    if (!(r.amt >= 1)) { toast("Enter how much you got paid."); return; }
-    if (r.over) { toast("Keep taxes, cushion and investing at 100% or less."); return; }
+    if (!(r.amt >= 1)) { toastError("Enter how much you got paid."); return; }
+    if (r.over) { toastError("Keep taxes, cushion and investing at 100% or less."); return; }
     const add = !!($("#pdadd") && $("#pdadd").checked && r.inv >= 1);
     const out = $("#pdtake") && $("#pdtake").checked ? leanUse : 0, lean = leanSet, inv = leanSet && !invTouched ? d0.inv : r.i, src = $("#pdsrc").value;   // the lean-month parts and where it came from too
     let id = newId(), added = false;                      // each payment keeps the same ID number as its deposit
     if (add) { const sent = await sendOnce("commands", {portfolio_id: LIVE.id, action: "add_cash", value: r.inv.toFixed(2)}, `pay ${r.amt}`);
-      if (sent.lost) { toast("Connection lost. Reconnect and tap Save this split again: it won’t be saved twice."); return; }
+      if (sent.lost) { toastError("Connection lost. Reconnect and tap Save this split again: it won’t be saved twice."); return; }
       id = sent.id; added = !sent.error;
-      if (sent.error) toast(/too many/i.test(sent.error.message) ? sent.error.message : problem(sent.error, "We couldn't add the practice money. Your split is still saved.")); }
+      if (sent.error) toastError(/too many/i.test(sent.error.message) ? sent.error.message : problem(sent.error, "We couldn't add the practice money. Your split is still saved.")); }
     const entry = Object.assign({id, d: today(), amt: r.amt, w, tax: r.tax, cush: r.cush, inv: r.inv, spend: r.spend, added}, out ? {out} : {}, lean ? {lean: true} : {});
     if (PAY_SOURCES.some(([v]) => v === src)) { entry.src = src; pd.lastSrc = src; }
     pd.log.unshift(entry); pd.log = pd.log.slice(0, 400);
     pd.pct = {tax: w ? (pd.pct || {}).tax ?? 30 : r.t, cush: r.c, inv};   // a lean month's 0% isn't the new default
     logChange(`Payday Split: ${usd(r.amt, 2)} paid → taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${added ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}${out ? `, took ${usd(out, 2)} from the cushion` : ""}`);
-    if (added || !add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account at the bot's next check.` : "Saved.");
+    if (await saveNow(true)) toastError(`${added ? "Your practice money was added, but this split" : "This split"} isn’t saved yet: we couldn’t reach the server. Keep the app open and we’ll try again.`);   // #268: "Saved" only once the database has it
+    else if (added || !add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account at the bot's next check.` : "Saved.");
     if ($("#pdf")) payday();
   };
   const essSum = () => ESSENTIALS.reduce((a, [k]) => a + Math.min(num("#pde-" + k), 1e6), 0);
@@ -3931,8 +4268,8 @@ async function resign() {
       <div style="margin-top:14px"><button class="btn go full" id="rsign">Sign</button></div>
       <p class="note">If you don't agree, you can close your account in Settings. A change the law says needs your consent won't apply to you until you give it.</p></div>`;
   $("#rsign").onclick = async () => {
-    const boxes = [...document.querySelectorAll("[data-rs]")]; if (!boxes.every(x => x.checked)) { toast("Check every box first."); return; }
-    const sig = $("#rsig").value.trim(); if (sig.toLowerCase() !== ((ME.profile || {}).name || "").toLowerCase()) { toast("Type your name exactly as on your account."); return; }
+    const boxes = [...document.querySelectorAll("[data-rs]")]; if (!boxes.every(x => x.checked)) { toastError("Check every box first."); return; }
+    const sig = $("#rsig").value.trim(); if (sig.toLowerCase() !== ((ME.profile || {}).name || "").toLowerCase()) { toastError("Type your name exactly as on your account."); return; }
     $("#rsign").disabled = true;
     const now = await DOCNOW;
     if (DB) { const {error} = await DB.from("signatures").insert(list.map(d => ({doc: d.k, typed_name: sig, user_agent: navigator.userAgent.slice(0, 400), version: now[d.k].v, sha256: now[d.k].sha})));
@@ -3966,9 +4303,9 @@ function help(topic) {
     ["How do I complain or report a problem?", "Contact support first. You can also contact your state securities regulator or the SEC."],
   ];
   $("#view").innerHTML = `<h1>How can we help?</h1><div class="card faq">${QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
-    <div class="card"><h2 class="ico ico-chat">Contact</h2><p class="dim">${esc(CFG.support)}</p><div class="list"><a href="#talk">Talk to a person<span class="dim">15-minute call</span></a></div></div>
-    <div class="card"><div class="list"><a href="#learn">Learn: short lessons in plain words<span class="dim">›</span></a><a href="#install">Add Ballastline to your home screen<span class="dim">›</span></a></div></div>
-    <div class="card"><h2 class="ico ico-doc">Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p><div class="list"><a href="legal/" target="_blank" rel="noopener">Agreements and disclosures (drafts)<span class="dim">›</span></a></div></div>`;
+    <div class="card helpContact"><h2 class="ico ico-chat">Contact</h2><a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a><div class="list"><a href="#talk">Talk to a person<span class="dim">15-minute call</span></a></div></div>
+    <div class="card helpLinks"><h2>Quick links</h2><div class="list"><a href="#learn">Browse short lessons<span class="dim">›</span></a><a href="#install">Add Ballastline to your home screen<span class="dim">›</span></a></div></div>
+    <div class="card helpLegal"><h2 class="ico ico-doc">Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p><div class="list"><a href="legal/" target="_blank" rel="noopener">Agreements and disclosures (drafts)<span class="dim">›</span></a></div></div>`;
 }
 function approve() {
   const p = P() && P().plan;
@@ -3980,7 +4317,7 @@ function approve() {
       <div class="fmain"><div class="arow"><span class="${o.side === "buy" ? "pos" : "neg"} sideTag">${o.side === "buy" ? "Buy" : "Sell"}</span><span class="tick">${esc(o.symbol)}</span><b class="aamt">${usd(o.dollars)}</b></div>${o.reason ? `<div class="dim fbody">${esc(o.reason)}</div>` : ""}</div></li>`).join("")}</ol>
     <div class="row" style="margin-top:14px"><button class="btn go" id="ya">Approve</button><button class="btn alt" id="na">Not today</button></div></div>` : `<p class="dim empty">You’re up to date. There are no trades to approve.</p>`}`;
   const decide = action => once("#ya, #na", async () => {
-    if (DB && LIVE && LIVE.own) { const r = await sendOnce("commands", {portfolio_id: LIVE.id, action}, p && p.made); if (r.error) { toast(sendProblem(r)); return; } }
+    if (DB && LIVE && LIVE.own) { const r = await sendOnce("commands", {portfolio_id: LIVE.id, action}, p && p.made); if (r.error) { toastError(sendProblem(r)); return; } }
     ME.decided = {made: p && p.made, action, at: new Date().toISOString()};
     logChange(action === "approve" ? "Approved today's trades" : "Declined today's trades");
     toast(!DB ? "Demo: noted, nothing traded." : action === "approve" ? "Approved. Your bot places them " + PICKUP() + " while the market is open." : "Declined. Nothing trades today.");
@@ -4124,28 +4461,28 @@ async function admin(tab) {
   $("#tf").onsubmit = e => { e.preventDefault(); const v = $("#cmd").value; $("#cmd").value = ""; term(v); };
   if ($("#af")) $("#af").onsubmit = async e => { e.preventDefault(); const em = $("#ae").value.trim(); if (!em) return;
     if (!confirmBox(`Make ${em} an admin? They'll see every client and can control the bots.`)) return;
-    const {error} = await DB.rpc("set_role", {p_email: em, p_role: "admin"}); toast(error ? problem(error) : em + " is now an admin."); adminData(); };
+    const {error} = await DB.rpc("set_role", {p_email: em, p_role: "admin"}); toast(error ? problem(error) : em + " is now an admin.", !!error); adminData(); };
   const an = APPSET.announcement || {}; $("#nt").value = an.text || ""; $("#nl").value = an.level || "info"; $("#na").checked = !!an.active;
   $("#ns").onclick = async () => { const v = {text: $("#nt").value.trim(), level: $("#nl").value, active: $("#na").checked && !!$("#nt").value.trim()};
-    const {error} = await DB.from("app_settings").update({value: v}).eq("key", "announcement"); if (error) { toast(problem(error)); return; }
+    const {error} = await DB.from("app_settings").update({value: v}).eq("key", "announcement"); if (error) { toastError(problem(error)); return; }
     APPSET.announcement = v; toast(v.active ? "Notice is showing to clients." : "Notice saved (hidden)."); adminData(true); };
   $("#cq").oninput = () => renderClients();
   const testCmd = async (v, ask) => { if (!confirmBox(ask)) return;
     await once("#tmake, #tlab, #tdel, #trob, #trobdel, #treport", async () => { const r = await sendOnce("commands", {portfolio_id: "_test_clients", action: "mode", value: v}, null);
-      toast(r.error ? sendProblem(r) : "Sent. The bots do it " + PICKUP() + "."); }); adminData(true); };
+      toast(r.error ? sendProblem(r) : "Sent. The bots do it " + PICKUP() + ".", !!r.error); }); adminData(true); };
   $("#tmake").onclick = () => testCmd("tests:create", "Create 10 test clients with practice money? They trade at the next weekday check.");
   $("#tlab").onclick = () => testCmd("tests:lab", "Start the Strategy Lab? It makes 6 practice accounts with $100,000 each (standard plan, trend rule, small-value tilt, dual momentum, all-weather mix, 5% bitcoin), visible only to staff. If some already exist, only the missing ones are added. They invest at the next weekday check.");
   const bcount = () => { $("#btn_c").textContent = $("#bt").value.length + "/40"; $("#bbn").textContent = $("#bb").value.length + "/140"; };
   $("#bt").oninput = bcount; $("#bb").oninput = bcount;
   $("#bsend").onclick = () => once("#bsend", async () => { const title = $("#bt").value.trim(), body = $("#bb").value.trim();
-    if (!title || !body) { toast("Write a title and a message."); return; }
-    if (/[$€£]|\d\s*%/.test(title + body)) { toast("Leave out dollar amounts and percentages: notifications show on lock screens."); return; }
+    if (!title || !body) { toastError("Write a title and a message."); return; }
+    if (/[$€£]|\d\s*%/.test(title + body)) { toastError("Leave out dollar amounts and percentages: notifications show on lock screens."); return; }
     if (!confirmBox(`Send this to every client with notifications on?\n\n${title}\n${body}`)) return;
     const r = await sendOnce("commands", {portfolio_id: "_push_all", action: "mode", value: JSON.stringify({title, body})});
-    if (r.error) { toast(sendProblem(r)); return; } $("#bt").value = ""; $("#bb").value = ""; bcount();
+    if (r.error) { toastError(sendProblem(r)); return; } $("#bt").value = ""; $("#bb").value = ""; bcount();
     toast("Sent to the bot. Phones get it " + PICKUP() + "."); adminData(true); });
   $("#apush").onclick = () => once("#apush", async () => { const r = await sendOnce("commands", {portfolio_id: "_push_test", action: "mode", value: "push:test"}, null);
-    toast(r.error ? sendProblem(r) : "Sent to the bot. Your phone buzzes " + PICKUP() + " if notifications are on in Settings."); adminData(true); });
+    toast(r.error ? sendProblem(r) : "Sent to the bot. Your phone buzzes " + PICKUP() + " if notifications are on in Settings.", !!r.error); adminData(true); });
   $("#tdel").onclick = () => testCmd("tests:remove", "Remove every test client and all their records? Real clients aren't touched.");
   $("#trob").onclick = () => testCmd("tests:robots", "Add 20 robot testers with practice money? They start living their days at the next check. If some already exist, only the missing ones are added.");
   $("#trobdel").onclick = () => testCmd("tests:robots:remove", "Remove the robot testers and all their records? Your other test clients and real clients aren't touched.");
@@ -4287,7 +4624,7 @@ async function adminData(quiet) {
   $("#reqs").innerHTML = reqs.length ? reqs.map(r => `<div style="padding:11px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>${esc(r.kind)} ${r.amount ? usd(r.amount) : ""}</b>${(ADM.holds || []).some(h => h.client === r.user_id) ? ' <span class="tag" style="color:var(--hot)">legal hold: keep everything</span>' : ""}${r.status === "pending" ? "" : `<span class="tag">${esc(r.status)}</span>`}</div>
       <div class="dim" style="font-size:13px">${esc(who[r.user_id] || "client")} · ${esc(new Date(r.created_at).toLocaleDateString())}${r.note ? " · " + esc(r.note) : ""}</div>
       ${r.status === "pending" ? `<div class="row" style="margin-top:6px"><button class="btn alt" data-r="${r.id}" data-s="done" style="${sm}">Done</button><button class="btn alt" data-r="${r.id}" data-s="declined" style="${sm}">Decline</button></div>` : ""}</div>`).join("") : `<p class="dim">None.</p>`;
-  document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { const {error} = await DB.from("requests").update({status: b.dataset.s}).eq("id", +b.dataset.r); toast(error ? problem(error) : "Updated."); adminData(true); });
+  document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { const {error} = await DB.from("requests").update({status: b.dataset.s}).eq("id", +b.dataset.r); toast(error ? problem(error) : "Updated.", !!error); adminData(true); });
   renderBeta(); renderWaitlist();
   // sign-ups and invite codes
   const mode = APPSET.signup_mode || "open";
@@ -4303,21 +4640,21 @@ async function adminData(quiet) {
     <button class="btn go" id="imake" style="margin-top:10px">Create invite code</button>` : `<p class="dim">Needs the database upgrade.</p>`;
   if ($("#ssave")) $("#ssave").onclick = async () => { const v = $("#smode").value;
     if (!confirmBox(v === "open" ? "Let anyone create an account?" : v === "invite" ? "Require an invite code for new accounts?" : "Stop all new sign-ups?")) return;
-    const {error} = await DB.from("app_settings").update({value: v}).eq("key", "signup_mode"); toast(error ? problem(error) : "Saved."); adminData(true); };
+    const {error} = await DB.from("app_settings").update({value: v}).eq("key", "signup_mode"); toast(error ? problem(error) : "Saved.", !!error); adminData(true); };
   if ($("#imake")) $("#imake").onclick = async () => {
     const a = new Uint8Array(6); crypto.getRandomValues(a); const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", code = "PC-" + Array.from(a, x => abc[x % abc.length]).join("");
     const days = +$("#idays").value || 0, uses = Math.max(1, Math.min(1000, +$("#iuses").value || 1));
     const {error} = await DB.from("invites").insert({code, note: $("#inote").value.trim() || null, uses_left: uses, expires_at: days ? new Date(Date.now() + days * 864e5).toISOString() : null});
-    if (error) { toast(problem(error)); return; }
+    if (error) { toastError(problem(error)); return; }
     try { await navigator.clipboard.writeText(code); toast(code + " created and copied."); } catch (e) { toast(code + " created."); }
     adminData(true); };
   document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (!confirmBox(`Delete invite ${b.dataset.del}?`)) return;
-    const {error} = await DB.from("invites").delete().eq("code", b.dataset.del); toast(error ? problem(error) : "Deleted."); adminData(true); });
+    const {error} = await DB.from("invites").delete().eq("code", b.dataset.del); toast(error ? problem(error) : "Deleted.", !!error); adminData(true); });
   // team + audit
   if ($("#team")) $("#team").innerHTML = people.filter(p => p.role !== "client").map(p => `<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)"><span style="overflow-wrap:anywhere">${esc(p.email)} <span class="tag ok">${esc(p.role)}</span></span>
       ${p.role === "admin" ? `<button class="btn alt" data-demote="${esc(p.email)}" style="${sm}">Remove admin</button>` : ""}</div>`).join("");
   document.querySelectorAll("[data-demote]").forEach(b => b.onclick = async () => { if (!confirmBox(`Remove admin from ${b.dataset.demote}?`)) return;
-    const {error} = await DB.rpc("set_role", {p_email: b.dataset.demote, p_role: "client"}); toast(error ? problem(error) : "Removed."); adminData(); });
+    const {error} = await DB.rpc("set_role", {p_email: b.dataset.demote, p_role: "client"}); toast(error ? problem(error) : "Removed.", !!error); adminData(); });
   $("#aud").innerHTML = (A.data || []).length ? A.data.map(a => `<div style="padding:9px 0;border-top:1px solid var(--line);font-size:14px"><span class="mono">${esc(a.action)}${a.detail ? " " + esc(a.detail) : ""}</span>
       <div class="dim" style="font-size:12.5px;overflow-wrap:anywhere">${esc(a.actor_email || "system")} · ${esc(new Date(a.at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</div></div>`).join("") : `<p class="dim">Staff activity will appear here after the first recorded action.</p>`;
   if (!quiet) out(`${ADM.ports.length} portfolio(s), ${people.length} account(s), ${reqs.filter(r => r.status === "pending").length} open request(s). System: ${h.t}.`, h.c === "ok" ? "d" : "w");
@@ -4392,7 +4729,7 @@ function renderOversight() {
     ${rv ? `<p class="pos" style="font-size:14px">Reviewed by ${esc(rv.reviewer_email || "staff")} on ${esc(new Date(rv.reviewed_at).toLocaleString())}.${rv.note ? " Note: " + esc(rv.note) : ""}</p>`
       : ov.missing ? "" : `<label class="f" for="ovnote">Note (optional)</label><input id="ovnote" type="text" maxlength="300" placeholder="Anything unusual?"><button class="btn go" id="ovok" style="${sm};margin-top:8px">Mark ${esc(niceDate(day))} reviewed</button>`}` : `<p class="dim">No trades are waiting for review. Check again after the next trading day.</p>`));
   if ($("#ovday")) $("#ovday").onchange = e => { ADM.ovDay = e.target.value; renderOversight(); };
-  if ($("#ovok")) $("#ovok").onclick = async () => { const {error} = await DB.from("reviews").insert({kind: "trades", day, note: $("#ovnote").value.trim() || null}); toast(error ? problem(error) : "Marked reviewed."); ADM.ovDay = day; await oversightData(); renderOversight(); };
+  if ($("#ovok")) $("#ovok").onclick = async () => { const {error} = await DB.from("reviews").insert({kind: "trades", day, note: $("#ovnote").value.trim() || null}); toast(error ? problem(error) : "Marked reviewed.", !!error); ADM.ovDay = day; await oversightData(); renderOversight(); };
   // exceptions
   const ex = exceptionsList(), col = {bad: "var(--hot)", warn: "var(--amber)", info: "var(--cy)"};
   set("ove", ex.length ? `${ex.length} to look at` : "none", ex.length ? ex.map(([l, w, t]) => `<div class="row" style="gap:10px;padding:7px 0;border-top:1px solid var(--line);flex-wrap:nowrap;align-items:baseline"><span aria-hidden="true" style="flex:none;width:9px;height:9px;border-radius:50%;background:${col[l]}"></span><span style="font-size:14px"><b>${esc(w)}</b>: ${esc(t)}</span></div>`).join("")
@@ -4412,12 +4749,12 @@ function renderOversight() {
     <label class="f" for="cfrom">From (name or email)</label><input id="cfrom" type="text" maxlength="200">
     <label class="f" for="csum">What they said</label><textarea id="csum" rows="2" maxlength="2000" style="width:100%"></textarea>
     <button class="btn go" id="cadd" style="${sm};margin-top:8px">Add complaint</button>`);
-  if ($("#cadd")) $("#cadd").onclick = async () => { const sum = $("#csum").value.trim(); if (!sum) { toast("Write what they said."); return; }
+  if ($("#cadd")) $("#cadd").onclick = async () => { const sum = $("#csum").value.trim(); if (!sum) { toastError("Write what they said."); return; }
     const from = $("#cfrom").value.trim(), match = (ADM.people || []).find(p => p.email.toLowerCase() === from.toLowerCase());
-    const {error} = await DB.from("complaints").insert({from_text: from || null, client: match ? match.id : null, summary: sum}); toast(error ? problem(error) : "Logged."); await oversightData(); renderOversight(); };
+    const {error} = await DB.from("complaints").insert({from_text: from || null, client: match ? match.id : null, summary: sum}); toast(error ? problem(error) : "Logged.", !!error); await oversightData(); renderOversight(); };
   document.querySelectorAll("[data-close]").forEach(b => b.onclick = async () => { const act = (window.prompt ? window.prompt("What did we do about it?") : "") || "";
-    if (!act.trim()) { toast("Write what was done before closing."); return; }
-    const {error} = await DB.from("complaints").update({status: "closed", action: act.trim().slice(0, 2000)}).eq("id", +b.dataset.close); toast(error ? problem(error) : "Closed."); await oversightData(); renderOversight(); });
+    if (!act.trim()) { toastError("Write what was done before closing."); return; }
+    const {error} = await DB.from("complaints").update({status: "closed", action: act.trim().slice(0, 2000)}).eq("id", +b.dataset.close); toast(error ? problem(error) : "Closed.", !!error); await oversightData(); renderOversight(); });
   // emails
   const E = ov.emails || [], bad = E.filter(m => m.ok === false);
   set("ovm", ov.missing ? "needs setup" : `${E.length} recent${bad.length ? `, ${bad.length} failed` : ""}`, ov.missing ? ovNeedsSql() : E.length ? `<div tabindex="0" style="overflow-x:auto"><table class="ledger"><thead><tr><th>When</th><th>To</th><th>Email</th><th><span class="sr">Status</span></th></tr></thead><tbody>${E.map(m => `<tr><td data-key="When" class="dim" style="white-space:nowrap;font-size:13px">${esc(new Date(m.sent_at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</td><td data-key="To" style="font-size:13px;overflow-wrap:anywhere">${esc(m.to_email || "")}</td><td data-key="Email" style="font-size:13px">${esc(m.subject || m.kind || "")}${m.error ? `<div class="neg" style="font-size:12px">${esc(m.error)}</div>` : ""}</td><td data-key="Status">${m.ok ? '<span class="tag ok">sent</span>' : '<span class="tag" style="color:var(--hot)">failed</span>'}</td></tr>`).join("")}</tbody></table></div>
@@ -4594,8 +4931,8 @@ async function clientNotes(uid) {
       <div class="dim" style="font-size:12.5px">${esc(n.author_email || "staff")} · ${esc(new Date(n.at).toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"}))}</div></div>`).join("") : `<p class="dim" style="font-size:14px">No notes yet. Write down calls, emails and anything you told them.</p>`}
     <label class="f" for="cnt">Add a note <span class="dim">(only staff see it; it can't be edited later)</span></label><textarea id="cnt" rows="2" maxlength="4000" style="width:100%"></textarea>
     <button class="btn alt" id="cnadd" style="${sm};margin-top:6px">Save note</button>`;
-  $("#cnadd").onclick = async () => { const note = $("#cnt").value.trim(); if (!note) { toast("Write the note first."); return; }
-    const {error} = await DB.from("client_notes").insert({client: uid, note}); if (error) { toast(problem(error)); return; }
+  $("#cnadd").onclick = async () => { const note = $("#cnt").value.trim(); if (!note) { toastError("Write the note first."); return; }
+    const {error} = await DB.from("client_notes").insert({client: uid, note}); if (error) { toastError(problem(error)); return; }
     toast("Note saved."); clientNotes(uid); };
 }
 /* What we can prove for one client: what they signed (version, fingerprint, when), any legal hold, and their whole file.
@@ -4620,11 +4957,11 @@ async function clientLegal(uid) {
       ${setup ? "" : hold ? `<button class="btn alt" id="hrel" style="${sm}">Release legal hold</button>` : `<button class="btn warn" id="hput" style="${sm}">Put on legal hold</button>`}</div>
     <p class="note">Put a client on hold as soon as a lawsuit, complaint to a regulator, or investigation seems likely, even before anything is filed. Courts expect records to be kept from that moment.</p>`;
   $("#cfile").onclick = () => clientFile(uid);
-  if ($("#hput")) $("#hput").onclick = async () => { const why = ((window.prompt && window.prompt("Why? (e.g. 'Says he'll sue over the March trades')")) || "").trim(); if (!why) { toast("Write the reason first."); return; }
-    const {error} = await DB.from("legal_holds").insert({client: uid, reason: why.slice(0, 1000)}); toast(error ? problem(error) : "Legal hold placed."); await oversightData(); clientLegal(uid); renderNeeds(ADM.people, ADM.reqs || [], ADM.runs.filter(r => Date.now() - new Date(r.started_at) < 864e5)); };
-  if ($("#hrel")) $("#hrel").onclick = async () => { const why = ((window.prompt && window.prompt("Why is the hold over? (e.g. 'Settled, no claim')")) || "").trim(); if (!why) { toast("Write why it's over first."); return; }
+  if ($("#hput")) $("#hput").onclick = async () => { const why = ((window.prompt && window.prompt("Why? (e.g. 'Says he'll sue over the March trades')")) || "").trim(); if (!why) { toastError("Write the reason first."); return; }
+    const {error} = await DB.from("legal_holds").insert({client: uid, reason: why.slice(0, 1000)}); toast(error ? problem(error) : "Legal hold placed.", !!error); await oversightData(); clientLegal(uid); renderNeeds(ADM.people, ADM.reqs || [], ADM.runs.filter(r => Date.now() - new Date(r.started_at) < 864e5)); };
+  if ($("#hrel")) $("#hrel").onclick = async () => { const why = ((window.prompt && window.prompt("Why is the hold over? (e.g. 'Settled, no claim')")) || "").trim(); if (!why) { toastError("Write why it's over first."); return; }
     if (!confirmBox("Release the legal hold? Their data can then be deleted if they asked.")) return;
-    const {error} = await DB.from("legal_holds").update({release_note: why.slice(0, 1000)}).eq("id", hold.id); toast(error ? problem(error) : "Hold released."); await oversightData(); clientLegal(uid); };
+    const {error} = await DB.from("legal_holds").update({release_note: why.slice(0, 1000)}).eq("id", hold.id); toast(error ? problem(error) : "Hold released.", !!error); await oversightData(); clientLegal(uid); };
 }
 /* Everything we hold on one client, in one file: for a lawsuit, a regulator, or their own request for a copy. */
 async function clientFile(uid) {
@@ -4695,8 +5032,8 @@ async function clientAccount(uid) {
   $("#vas").onclick = () => viewAs(uid);
   const ask = {signout: "Why sign them out everywhere?", lock: "Why lock this account? (e.g. 'Sign-ins from another country, can't reach them')", unlock: "Why unlock it? (e.g. 'Confirmed it's them by phone')", reset_2fa: "How did you confirm it's really them? (e.g. 'Called the number on file')"};
   box.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => { const act = b.dataset.act, why = ((window.prompt && window.prompt(ask[act])) || "").trim();
-    if (why.length < 5) { toast("Write the reason first."); return; }
-    const {data, error} = await DB.rpc("admin_account_action", {uid, act, reason: why.slice(0, 300)}); toast(error ? problem(error) : data); clientAccount(uid); });
+    if (why.length < 5) { toastError("Write the reason first."); return; }
+    const {data, error} = await DB.rpc("admin_account_action", {uid, act, reason: why.slice(0, 300)}); toast(error ? problem(error) : data, !!error); clientAccount(uid); });
 }
 /* "See what they see": the client's Home screen built from their data, shown read-only on top of Admin. Nothing in it can be
    clicked and nothing is saved (save() refuses while VIEW_AS is set), and it's written to the audit log. */
@@ -4759,15 +5096,15 @@ function exportClients() {
   toast("Client list downloaded.");
 }
 async function send(action, value) {
-  const sp = ADM.ports.find(p => p.id === ADM.sel); if (!sp && !["stop", "unstop"].includes(action)) { toast("Pick a portfolio."); return; }
-  if (action === "add_cash") { value = +value; if (!value || Math.abs(value) > 1e6) { toast("Enter an amount up to $1,000,000 (negative takes money out)."); return; } value = String(value); }
+  const sp = ADM.ports.find(p => p.id === ADM.sel); if (!sp && !["stop", "unstop"].includes(action)) { toastError("Pick a portfolio."); return; }
+  if (action === "add_cash") { value = +value; if (!value || Math.abs(value) > 1e6) { toastError("Enter an amount up to $1,000,000 (negative takes money out)."); return; } value = String(value); }
   const label = {pause: "Pause", resume: "Resume", mode: "Set mode to " + value + " for", approve: "Approve today's trades for", reject: "Reject today's trades for", stop: "PAUSE ALL TRADING for every portfolio", unstop: "Resume trading for every portfolio",
     add_cash: (+value > 0 ? "Add " : "Take out ") + usd(Math.abs(+value)) + " practice money " + (+value > 0 ? "to" : "from")}[action];
   if (!confirmBox(`${label}${["stop", "unstop"].includes(action) ? "" : " " + (sp.label || sp.id)}?`)) return false;
   const toggle = !["add_cash", "approve", "reject"].includes(action), made = sp && sp.snapshot && sp.snapshot.plan && sp.snapshot.plan.made;
   return once(["stop", "unstop"].includes(action) ? "#kill" : "#ctl [data-a]", async () => {   // a slow command never holds up the emergency stop
     const r = await sendOnce("commands", {portfolio_id: sp ? sp.id : "all", action, value: value || null}, toggle ? null : made || "");
-    if (r.error) { toast(sendProblem(r)); out((r.lost ? "no answer, safe to send again: " : "refused: ") + r.error.message, "e"); return false; }
+    if (r.error) { toastError(sendProblem(r)); out((r.lost ? "no answer, safe to send again: " : "refused: ") + r.error.message, "e"); return false; }
     out(`sent: ${action} ${value || ""}. The bots pick it up ${PICKUP()}.`, "g"); toast("Sent to the bots."); adminData(true); return true; });
 }
 function out(text, cls) { const o = $("#out"); if (!o) return; const el = document.createElement("div"); el.style.color = {d: "var(--faint)", e: "var(--hot)", g: "var(--up)", w: "var(--amber)"}[cls] || ""; el.textContent = text; o.appendChild(el); o.scrollTop = 1e9; }
@@ -4889,7 +5226,12 @@ function status() {
     ${notice()}`;
 }
 function siteFooter() {
-  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#learn">Learn</a><a href="#waitlist">Waitlist</a><a href="#crews">For your crew</a><a href="#help">Help</a><a href="#help/safety">Account safety</a><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a><a href="#status">Status</a><a href="view/">Live practice portfolio</a></nav>
+  return `<footer class="site"><nav aria-label="Footer">
+    <div class="footLinks"><h2>Explore</h2><a href="#welcome">How it works</a><a href="view/">Practice portfolio</a><a href="#learn">Learn</a></div>
+    <div class="footLinks"><h2>Get involved</h2><a href="#waitlist">Join the waitlist</a><a href="#crews">For your crew</a></div>
+    <div class="footLinks"><h2>Support</h2><a href="#help">Help</a><a href="#help/safety">Account safety</a><a href="#status">System status</a></div>
+    <div class="footLinks"><h2>Legal</h2><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a></div>
+  </nav>
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
@@ -4933,7 +5275,7 @@ function showPage(page, arg) {
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (DB && USER && !isAdmin() && !(ME.profile || {}).state) return "about"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 let ROUTED = null;                                   // the hash the page on screen was drawn for (page-change animation)
 function route() {
-  document.querySelectorAll(".toast").forEach(t => { if (Date.now() - (+t.dataset.at || 0) > 1500) t.remove(); });   // old messages don't follow you to the next page
+
   if (sessionBlocked || ending) return;
   ROUTED = location.hash;
   let h = location.hash.slice(1); if (/error_description|[&?]?error=/.test(h) && oauthError(h)) h = "signup"; if (/access_token|error_description|type=/.test(h)) h = "";
