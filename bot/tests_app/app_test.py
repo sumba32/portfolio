@@ -465,7 +465,9 @@ async def main():
         assert "Phone notifications" in await pg.inner_text("main")
         assert "proposed trades" in await pg.inner_text('[data-c="suggest"]')
         assert await pg.is_visible("#cap") and await pg.is_hidden("#keep")
+        await pg.wait_for_function("!document.documentElement.dataset.nav")
         await pg.click("details.settingHelp:has(#keep) > summary")
+        await pg.wait_for_selector("details.settingHelp[open] #keep", state="visible")
         assert await pg.is_visible("#keep")
         await pg.click("#pn"); await pg.wait_for_timeout(700)
         assert await pg.locator("[data-pk]").count() == 6, "switching notifications on should show the 6 kinds"
