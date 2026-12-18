@@ -87,6 +87,10 @@ async def main():
                                 && items.every(el => el.scrollWidth <= el.clientWidth+1 &&
                                     el.getBoundingClientRect().right <= innerWidth+1);
                         }"""), ("welcome features", width)
+                        intro = await pg.inner_text(".intro")
+                        assert intro.index("Just got paid?") < intro.index("Payday Split")
+                        assert all(word in intro for word in ["Set aside for taxes", "Save for slow months", "Yours to spend"])
+                        assert await pg.locator('.intro a[href="#payday"], .invitation a[href="#payday"]').all_text_contents() == ["Try it with your last payment"] * 2
                         if width in (375,390,1440):
                             await pg.locator(".intro").screenshot(path=os.path.join(HERE, f"preview_{width}_{before}.png"))
                             await pg.locator(".whyUs").screenshot(path=os.path.join(HERE, f"welcome_{width}_{before}.png"))
@@ -115,6 +119,8 @@ async def main():
             && problem({message:'failed to fetch'}).includes('Reconnect')
             && !problem({message:'raw backend message'}).includes('raw backend message')""")
         assert "Investing for uneven paychecks" in await pg.text_content(".intro h1")
+        await pg.click('.invitation [href="#payday"]')
+        assert await pg.evaluate("document.activeElement.id") == "tryPay"
         await pg.click('.intro [href="#payday"]')
         assert await pg.evaluate("document.activeElement.id") == "tryPay"
         await pg.fill("#tryPay", "1200")

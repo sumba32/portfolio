@@ -1367,7 +1367,10 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 .peNote{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--dim)}
 .splitLab [hidden]{display:none!important}
 .splitTop,.payChoice{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.splitTop .kicker{margin:0}
+#splitTitle{font:750 clamp(21px,2vw,26px)/1.15 var(--head);letter-spacing:-.025em;margin:0;text-wrap:balance}
+.splitLab .splitIntro{font-size:15px;line-height:1.45;margin:8px 0 0}
+.splitTop strong{font-size:14px;color:var(--cy)}
+#splitResult>div span{flex:1 1 110px}
 .splitTop button,.payChoice button{background:none;color:var(--cy);border:0;box-shadow:none;padding:5px 8px;font:700 14px var(--head);min-height:44px;cursor:pointer}
 .payChoice{border-radius:16px;padding:4px;background:var(--panel2);margin:5px 0 16px}
 .payChoice button{flex:1;color:var(--dim);border-radius:12px}
@@ -1431,6 +1434,11 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 .pastPay{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:8px}.pastPay>div{flex:1 1 140px}
 .tlist{margin:8px 0 0;padding-left:18px}.tlist li{margin:7px 0;line-height:1.45}
 .tag.bad{color:var(--hot);border-color:rgba(255,107,107,.5)} table.cmds td{vertical-align:top}
+@media(max-width:720px){
+ .intro .row{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+ .intro .row .btn{width:100%;min-height:44px;padding:8px;font-size:15px}
+ .intro .row .go::after{content:none}
+}
 </style>
 </head>
 <body>
@@ -1927,23 +1935,25 @@ function welcome() {
       <div>
         <div class="practiceTag">Practice money, real prices</div>
         <h1>Investing for <span>uneven paychecks</span></h1>
-        <p class="lede">See what’s left to spend after taxes, savings and investing. You choose the split.</p>
-        ${DB ? inviteNote() : ""}<div class="row"><a class="btn go" href="#payday">Split a payment</a><a class="btn alt" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a></div>
+        <p class="lede">Earn tips or get paid by the job? See what to save for taxes and slow months, what to invest and what’s yours to spend.</p>
+        ${DB ? inviteNote() : ""}<div class="row"><a class="btn go" href="#payday">Try it with your last payment</a><a class="btn alt" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a></div>
         ${DB ? `<p class="note">No account needed. <a href="#signin">Sign in</a></p>` : ""}
       </div>
       <section class="saveLab splitLab" aria-labelledby="splitTitle">
-        <div class="splitTop"><h2 class="kicker" id="splitTitle">Try Payday Split</h2><button type="button" id="resetSplit">Reset</button></div>
+        <h2 id="splitTitle">Just got paid? See where the money could go.</h2>
+        <p class="splitIntro">Type a payment. We’ll show how much you could set aside for taxes, slow months and investing, and what’s left to spend.</p>
+        <div class="splitTop"><strong>This is Payday Split, free to try.</strong><button type="button" id="resetSplit">Reset</button></div>
         <div class="payChoice" role="group" aria-label="Payment type">
           <button type="button" id="grossPay" aria-pressed="true">Before tax</button>
           <button type="button" id="netPay" aria-pressed="false">Take-home pay</button>
         </div>
-        <label for="tryPay" id="payLabel">Payment before taxes ($)</label>
+        <label for="tryPay" id="payLabel">How much did you get paid? (before taxes)</label>
         <input id="tryPay" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" autocomplete="off" value="800" required aria-describedby="splitHint">
         <details id="tuneSplit"><summary>Adjust taxes &amp; savings</summary>
           <div class="splitFields">
             <label id="costLabel">Work expenses ($)<input id="tryCosts" type="number" min="0" max="1000000" step=".01" inputmode="decimal" value="0" required></label>
             <label id="taxLabel">Tax reserve (%)<input id="tryTax" type="number" min="0" max="100" step=".1" inputmode="decimal" required></label>
-            <label>Cushion (%)<input id="tryCush" type="number" min="0" max="100" step=".1" inputmode="decimal" required></label>
+            <label>Slow months (%)<input id="tryCush" type="number" min="0" max="100" step=".1" inputmode="decimal" required></label>
             <label>Invest (%)<input id="tryInv" type="number" min="0" max="100" step=".1" inputmode="decimal" required></label>
           </div>
           ${typeof taxShare === "function" ? `<details id="tryEstimate"><summary>Estimate my tax rate</summary>
@@ -1960,7 +1970,7 @@ function welcome() {
         <div class="splitBar" aria-hidden="true"></div>
         <div id="splitResult" aria-live="polite" aria-atomic="true"></div>
         <p class="labNote" id="splitHint"></p>
-        <p class="labNote">Practice only. Nothing saved. Not tax advice.</p>
+        <p class="labNote">Rules of thumb, not tax advice. Nothing is saved.</p>
       </section>
     </section>
     <section class="payFacts"><h2>Built for uneven pay</h2><span>No fixed monthly deposit</span><span>No minimum to start</span><span>Estimated tax dates for self-employed workers</span></section>
@@ -2046,7 +2056,7 @@ function welcome() {
       <p>Two-step sign-in is available. You can leave the test at any time. Ballastline is not a registered adviser.</p>
       <a href="#help/safety">How we protect your account →</a>
       <a href="#crews">Own a shop? Explore the crew plan →</a></section>
-    <section class="invitation"><h2>What could your mix look like?</h2><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Get started</a></section>`;
+    <section class="invitation"><h2>Ready to try your numbers?</h2><a class="btn go" href="#payday">Try it with your last payment</a></section>`;
   welcomePreview();
 }
 
@@ -2098,7 +2108,7 @@ function welcomePreview() {
       "The " + (rates[0]/10) + "% reserve is a planning assumption, not tax owed.";
     bar.innerHTML = rates.map(n => `<i style="flex:${n}"${!n || !base ? " hidden" : ""}></i>`).join("");
     let left = base;
-    result.innerHTML = ["Tax reserve", "Cushion", "Invest", "Left to spend"].map((label,i) => {
+    result.innerHTML = ["Set aside for taxes", "Save for slow months", "Invest", "Yours to spend"].map((label,i) => {
       const cents = rates.slice(i+1).every(n => !n) ? left : Math.min(left, Math.round(base*rates[i]/1000));
       left -= cents;
       return `<div><span>${label} <small>${rates[i]/10}%</small></span><b>${usd(cents/100,2)}</b></div>`;
@@ -2108,7 +2118,7 @@ function welcomePreview() {
     net = takeHome;
     $("#grossPay").setAttribute("aria-pressed", String(!net));
     $("#netPay").setAttribute("aria-pressed", String(net));
-    $("#payLabel").textContent = net ? "Take-home pay ($)" : "Payment before taxes ($)";
+    $("#payLabel").textContent = net ? "Take-home pay ($)" : "How much did you get paid? (before taxes)";
     $("#costLabel").hidden = $("#taxLabel").hidden = net;
     if (estimate) estimate.hidden = net;
     $("#tuneSplit summary").textContent = net ? "Adjust savings" : "Adjust taxes & savings";
@@ -2135,11 +2145,11 @@ function welcomePreview() {
   $("#grossPay").addEventListener("click", () => setPayMode(false));
   $(".splitLab").addEventListener("input", split);
   resetSplit();
-  $(".intro [href='#payday']").addEventListener("click", event => {
+  document.querySelectorAll(".intro [href='#payday'], .invitation [href='#payday']").forEach(link => link.addEventListener("click", event => {
     event.preventDefault();
     input.focus();
     input.scrollIntoView({block:"center"});
-  });
+  }));
 
   const box = $("#saveAge").closest(".saveLab");
   function render() {
@@ -3931,7 +3941,7 @@ function payday() {
         <label class="check"><input type="radio" name="pdw" value="yes"> Yes: a regular paycheck with taxes taken out</label></fieldset>
       <div class="grid2 pdpct">
         <div><label class="f" for="pdt">Taxes %</label><input id="pdt" type="number" inputmode="decimal" min="0" max="60" step="1" value="${Number(d0.tax)}"></div>
-        <div><label class="f" for="pdc">Cushion for slow months %</label><input id="pdc" type="number" inputmode="decimal" min="0" max="100" step="1" value="${Number(d0.cush)}"></div>
+        <div><label class="f" for="pdc">Cushion (for slow months) %</label><input id="pdc" type="number" inputmode="decimal" min="0" max="100" step="1" value="${Number(d0.cush)}"></div>
         <div><label class="f" for="pdi">Invest %</label><input id="pdi" type="number" inputmode="decimal" min="0" max="100" step="1" value="${Number(d0.inv)}"></div>
         <div><span class="f">Yours to spend</span><b id="pdsp" class="mono" style="display:block;font-size:20px;padding-top:6px">—</b></div>
       </div>
