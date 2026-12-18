@@ -657,6 +657,20 @@ async def main():
         async with pg.expect_download() as dl: await pg.click("#pdcsv")
         csv = open(await (await dl.value).path()).read()
         assert csv.startswith('"Date","Amount","Where it came from"') and '"1200.00","Tips","no","360.00","120.00","180.00","540.00","0.00"' in csv, csv
+        # a payment typed wrong (#247): Remove takes it out of the list and the totals, says the practice money already
+        # added stays, keeps a line in the history, and Undo puts it back where it was
+        log0 = "(window.__mockDB().client_data.map(r => ((r.data.settings || {}).payday || {}).log).find(l => l) || [])"
+        before = await pg.evaluate(f"{log0}.length")
+        await pg.click("[data-rm='0']"); await pg.wait_for_timeout(700)
+        t = await pg.inner_text("#pdlist")
+        assert "Removed the $1,200.00 payment" in t and "doesn't take back the $180.00" in t and "Take money out" in t, t
+        assert await pg.evaluate(f"{log0}.length") == before - 1, "the removed payment should be gone from the saved list"
+        assert "$0.00" in await pg.inner_text("#pdtax"), "its taxes should come off the Taxes card"
+        assert await pg.evaluate("window.__mockDB().client_data.some(r => (r.data.history || []).some(h => h.what.includes('removed the $1,200.00 payment')))"), "the history keeps a record"
+        assert await pg.evaluate("document.activeElement && document.activeElement.id") == "pdundo", "Undo gets the focus, so it's one tap (or Enter) away"
+        await pg.click("#pdundo"); await pg.wait_for_timeout(700)
+        assert await pg.evaluate(f"{log0}.length") == before and await pg.evaluate(f"{log0}[0].amt") == 1200, "Undo should put it back"
+        assert "Removed the" not in await pg.inner_text("main") and "$360.00" in await pg.inner_text("#pdtax")
         # never twice (#245): a double tap saves one payment; a lost connection and a second try add one deposit; and two
         # real payments of the same size both count. Afterwards the extra ones are taken out again for the checks below.
         paid = "(() => { const S = window.__mockDB(), log = S.client_data.map(r => ((r.data.settings || {}).payday || {}).log).find(l => l && l.length); return {deposits: S.commands.filter(c => c.action === 'add_cash').length, splits: log.length, last: log[0]}; })()"

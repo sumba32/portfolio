@@ -83,6 +83,7 @@ p{margin:0 0 12px} .lede{color:var(--dim);font-size:15px;max-width:62ch}
 .pdbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin-top:12px}
 .pdbar i{display:block;height:100%}.pd-tax{background:var(--amber)}.pd-cush{background:var(--violet)}.pd-inv{background:var(--cy)}.pd-spend{background:var(--line2)}
 .pdrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.pdrow small{grid-column:1/-1}
+.pdrow:has(.pdrm) small{grid-column:1}.pdrm{grid-row:2;grid-column:2;align-self:start;background:none;border:0;padding:2px 0 2px 8px;color:var(--cy);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:2px;cursor:pointer;min-height:24px}
 .k{border:1px solid var(--line);border-left:2px solid var(--cy);border-radius:9px;padding:10px 13px;background:rgba(5,9,14,.5)}
 .k span{display:block;font-size:12px;color:var(--dim)} .k b{display:block;font:600 20px/1.3 var(--mono)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 20px;border-radius:11px;border:0;font:600 16px var(--head);cursor:pointer;text-decoration:none}
@@ -4121,6 +4122,17 @@ function paydayCard() {
       : `<p style="margin:0">Paid for a job, in tips or for side work? In a few seconds we'll split it into taxes, a cushion for slow months, investing and spending.</p>`}
     <a class="btn go" href="#payday" style="margin-top:12px">Split a payment</a></div>`;
 }
+/* A payment typed wrong (#247): "Remove" on each row of Your splits, a "Removed. Undo" message for ten minutes, and a
+   line in the client's history either way. Removing doesn't take back practice money already added (clients can only
+   add it: bot/supabase_payday.sql), so the message says so and points to Take money out. A removed payment also stays
+   removed when another device saves (mergeData, #268). */
+let PAY_RM = null;
+function removedMsg(rm) {
+  const e = rm.e;
+  return `<div class="msg" id="pdrmmsg" role="status">Removed the <b>${esc(usd(+e.amt, 2))}</b> payment from ${esc(niceDate(e.d))}. <button class="pdrm" type="button" id="pdundo" style="padding-left:2px">Undo</button>
+    ${e.added && +e.inv > 0 ? `<br>This doesn't take back the ${esc(usd(+e.inv, 2))} already added to your practice account. To take money out, use <a href="#goals">Take money out on Your plan</a>.` : ""}
+    ${rm.paid ? `<br>It counted toward the ${esc(niceDate(rm.paid))} tax payment you marked paid, which stays marked paid.` : ""}</div>`;
+}
 /* The Taxes card on Payday Split (#246: a function, so the app test can draw it for any day). Marked paid: what was set
    aside since then, with "I've paid this too" and an Undo. Between the end of a pay period and its due date: what
    already counts toward the next date. */
@@ -4144,6 +4156,7 @@ function taxCard(pd, s, ca) {
       <p class="note" style="margin-bottom:0">With phone notifications on, we remind you a week before each date you've set money aside for. <a href="#settings/notifications">Notification settings</a></p></div>`;
 }
 function payday() {
+  const rm = PAY_RM && Date.now() - PAY_RM.at < 10 * 60e3 ? PAY_RM : null;
   const pd = payData(), q = ME.quiz || {}, s = paySums(pd), ca = pd.est && pd.est.state ? pd.est.state === "ca" : isCA((ME.profile || {}).state), practice = CFG.mode !== "live";   // where they live: the tax estimate's answer, else their profile
   const canAdd = DB && LIVE && LIVE.own && practice, d0 = payDefaults(pd, false);
   const years = [...new Set(pd.log.map(e => String(e.d).slice(0, 4)))].sort().reverse();
@@ -4189,7 +4202,7 @@ function payday() {
         <div class="grid2">${ESSENTIALS.map(([k, label]) => `<div><label class="f" for="pde-${k}">${label}</label><input id="pde-${k}" type="number" inputmode="decimal" min="0" max="1000000" step="10" value="${Number((pd.ess || {})[k]) || ""}" placeholder="0"></div>`).join("")}</div>
         <p id="pdesst" style="margin:10px 0 0">Total: <b>${esc(usd(essentialsTotal(pd.ess)))}</b> a month</p>
         <button class="btn alt" id="pdesss" type="button">Save essentials</button></details></div>
-    ${s.n ? `<div class="card"><h2 class="ico ico-own">Your splits</h2><p class="dim" style="font-size:14px;margin-top:0">Invested through Payday Split so far: <b class="mono">${usd(s.inv, 2)}</b></p>${pd.log.slice(0, 12).map(e => `<div class="pdrow"><span>${esc(niceDate(e.d))}</span><b class="mono">${usd(+e.amt, 2)}</b><small class="dim">taxes ${usd(+e.tax)} · cushion ${usd(+e.cush)} · invest ${usd(+e.inv)}${e.added ? " (added)" : ""} · spend ${usd(+e.spend)}${+e.out ? ` · took ${usd(+e.out)} from the cushion` : ""}${e.src ? ` · ${esc(srcName(e.src))}` : ""}</small></div>`).join("")}</div>` : ""}
+    ${s.n || rm ? `<div class="card" id="pdlist"><h2 class="ico ico-own">Your splits</h2>${rm ? removedMsg(rm) : ""}${s.n ? `<p class="dim" style="font-size:14px;margin-top:0">Invested through Payday Split so far: <b class="mono">${usd(s.inv, 2)}</b></p>${pd.log.slice(0, 12).map((e, i) => `<div class="pdrow"><span>${esc(niceDate(e.d))}</span><b class="mono">${usd(+e.amt, 2)}</b><small class="dim">taxes ${usd(+e.tax)} · cushion ${usd(+e.cush)} · invest ${usd(+e.inv)}${e.added ? " (added)" : ""} · spend ${usd(+e.spend)}${+e.out ? ` · took ${usd(+e.out)} from the cushion` : ""}${e.src ? ` · ${esc(srcName(e.src))}` : ""}</small><button class="pdrm" type="button" data-rm="${i}" aria-label="Remove the ${esc(usd(+e.amt, 2))} payment from ${esc(niceDate(e.d))}">Remove</button></div>`).join("")}` : `<p class="dim" style="margin:0">No splits saved.</p>`}</div>` : ""}
     ${s.n ? `<div class="card" id="pdyear"><h2 class="ico ico-pay">Where your money came from</h2>${yearSel}<div id="pdyrout"></div>
       <button class="btn alt" id="pdcsv" type="button"></button>
       <p class="note" style="margin-bottom:0">A list of the payments you split, as you typed them, for you or a tax preparer.${pd.log.length >= 400 ? " Payday Split keeps your last 400 payments, so older ones aren't in it." : ""}</p></div>` : ""}`;
@@ -4267,7 +4280,7 @@ function payday() {
       if (sent.error) toastError(/too many/i.test(sent.error.message) ? sent.error.message : problem(sent.error, "We couldn't add the practice money. Your split is still saved.")); }
     const entry = Object.assign({id, d: today(), amt: r.amt, w, tax: r.tax, cush: r.cush, inv: r.inv, spend: r.spend, added}, out ? {out} : {}, lean ? {lean: true} : {});
     if (PAY_SOURCES.some(([v]) => v === src)) { entry.src = src; pd.lastSrc = src; }
-    pd.log.unshift(entry); pd.log = pd.log.slice(0, 400);
+    pd.log.unshift(entry); pd.log = pd.log.slice(0, 400); PAY_RM = null;
     pd.pct = {tax: w ? (pd.pct || {}).tax ?? 30 : r.t, cush: r.c, inv};   // a lean month's 0% isn't the new default
     logChange(`Payday Split: ${usd(r.amt, 2)} paid → taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${added ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}${out ? `, took ${usd(out, 2)} from the cushion` : ""}`);
     if (await saveNow(true)) toastError(`${added ? "Your practice money was added, but this split" : "This split"} isn’t saved yet: we couldn’t reach the server. Keep the app open and we’ll try again.`);   // #268: "Saved" only once the database has it
@@ -4307,6 +4320,15 @@ function payday() {
   document.querySelectorAll("[data-paid]").forEach(b => b.onclick = () => { const due = b.dataset.paid, amt = Math.min(num("#pp-" + due), 1e7);
     pd.paid[due] = today(); pd.paidAmt = Object.assign({}, pd.paidAmt, {[due]: amt});
     logChange(`Payday Split: marked the ${niceDate(due)} estimated tax as paid (${usd(amt, 2)})`); toast("Marked as paid."); payday(); });
+  document.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => {
+    const i = +b.dataset.rm, e = pd.log[i]; if (!e) return;
+    const [gone] = pd.log.splice(i, 1), y = +String(gone.d).slice(0, 4), p = taxDates([y]).find(x => x.from <= gone.d && gone.d <= x.to);
+    PAY_RM = {e: gone, i, at: Date.now(), paid: p && (pd.paid || {})[p.due] ? p.due : ""};
+    logChange(`Payday Split: removed the ${usd(+gone.amt, 2)} payment from ${niceDate(gone.d)}`); payday();
+    if ($("#pdundo")) $("#pdundo").focus(); });
+  if ($("#pdundo")) $("#pdundo").onclick = () => { const r = PAY_RM; PAY_RM = null; if (!r) return;
+    pd.log.splice(Math.min(r.i, pd.log.length), 0, r.e);
+    logChange(`Payday Split: put back the ${usd(+r.e.amt, 2)} payment from ${niceDate(r.e.d)}`); toast("Put back."); payday(); };
   if ($("#pdpaid")) $("#pdpaid").onclick = () => { pd.paidAmt = Object.assign({}, pd.paidAmt, {[s.t.due]: s.total}); pd.paid[s.t.due] = today();   // all set aside so far counts as paid (#246)
     logChange(`Payday Split: marked the ${niceDate(s.t.due)} estimated tax as paid${s.paid ? " (the rest too)" : ""}`); toast("Marked as paid."); payday(); };
   const unpaid = due => { delete pd.paid[due]; if (pd.paidAmt) delete pd.paidAmt[due];   // a mistaken tap (#246)
