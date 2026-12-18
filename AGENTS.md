@@ -228,6 +228,11 @@ The workflow, every time:
 - **Client data added in Dec 2026** (all in `client_data`, nothing new in the database): `ME.match` (free money at work,
   #174), `ME.pause` ("Decide tomorrow" in the stay-the-course pause, #175), `ME.reviews` / `ME.reviewFrom` /
   `ME.checkupHint` (plan check-ups with what changed, #166; shown in Admin → Clients), `ME.settings.saveMore` (#160).
+- **Saving `client_data` (#268):** each save writes the whole record, so it's written only if it's still the copy this device
+  read: `save()` (0.4 s later) or `await saveNow()` (at once; `null` once the database has it) update with the `updated_at` it
+  loaded. If another device saved since, the app merges (`mergeData`: lists record by record by `id`, so give new list records
+  an `id`) and saves again. Never upsert `client_data` directly. The bot does the same in `drop_push_devices`. Tests:
+  `test_client_record.py` and "two devices" in the app test.
 
 ## What's next (ideas, not commitments)
 - Phone notifications (web push, #53) are built end to end: app side (Settings → Notifications, `#install`, `sw.js`),
