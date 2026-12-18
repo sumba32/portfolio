@@ -119,6 +119,27 @@ async def main():
         assert await pg.evaluate("document.activeElement.id") == "tryPay"
         await pg.fill("#tryPay", "1200")
         assert await pg.locator("#splitResult b").all_text_contents() == ["$360.00", "$60.00", "$180.00", "$600.00"]
+        await pg.click("#netPay")
+        assert await pg.locator("#splitResult b").all_text_contents() == ["$0.00", "$60.00", "$180.00", "$960.00"]
+        await pg.click("#grossPay")
+        await pg.click("#tuneSplit > summary")
+        await pg.fill("#tryCosts", "200")
+        await pg.fill("#tryTax", "20")
+        assert await pg.locator("#splitResult b").all_text_contents() == ["$200.00", "$50.00", "$150.00", "$600.00"]
+        await pg.fill("#tryInv", "90")
+        assert "Reduce" in await pg.inner_text("#splitResult")
+        await pg.fill("#tryInv", "15")
+        if await pg.locator("#tryEstimate").count():
+            await pg.click("#tryEstimate summary")
+            await pg.select_option("#tryState", "ca")
+            await pg.fill("#tryProfit", "40000")
+            if await pg.is_enabled("#useRate"):
+                await pg.click("#useRate")
+                assert await pg.input_value("#tryTax") == await pg.evaluate("String(taxShare({state:'ca', se:40000}).pct)")
+        await pg.click("#resetSplit")
+        assert await pg.input_value("#tryPay") == "800"
+        await pg.fill("#tryPay", "0.01")
+        assert await pg.locator("#splitResult b").all_text_contents() == ["$0.00", "$0.00", "$0.00", "$0.01"]
         await pg.fill("#tryPay", "")
         assert "Enter" in await pg.inner_text("#splitResult")
         await pg.fill("#tryPay", "800")
