@@ -98,6 +98,38 @@ class EndToEnd(unittest.TestCase):
         self.assertAlmostEqual(before, after, delta=1)
         self.assertEqual(st["twin"]["mix"][cls[0]], prof2["classes"][cls[0]]["target"])
 
+    def test_twin_gives_up_money_taken_out(self):
+        # Money taken out (here a $1,000 paycheck) leaves the "doing nothing" twin too. It used to stay in the twin,
+        # so any account that took money out looked like it trailed doing nothing: a robot that takes $500 back
+        # from $2,500 failed the report card by about 20%.
+        prof = self.write()
+        prof["paycheck"] = {"enabled": True, "amount": 1000, "start": "2000-01-01", "day": 1}
+        R.check(prof, self.store)                                  # day 1: invest; the twin buys the same mix
+        R.check(prof, self.store)                                  # paycheck: $1,000 goes to checking
+        st = self.store.load_state()
+        self.assertAlmostEqual(st["twin"]["deposits"], st["deposits"], delta=0.01)
+        twin = st["twin"].get("cash", 0) + sum(q * self.prices[f] for f, q in st["twin"]["units"].items())
+        cash, pos = B.SimBroker(self.store.p("sim_account.json")).account()
+        bot = cash + sum(q * self.prices[s] for s, q in pos.items())
+        self.assertLess(bot, 9100, "the paycheck should have left the account")
+        self.assertAlmostEqual(twin, bot, delta=40, msg="same prices, so only the bid/ask spread apart")
+        deps = st["deposits"]
+        st["deposits"] = deps + 500; self.store.save_state(st)     # money put back in later is the twin's again too
+        R.check(prof, self.store)
+        st = self.store.load_state()
+        self.assertAlmostEqual(st["twin"]["deposits"], deps + 500, delta=0.01)
+        self.assertAlmostEqual(st["twin"].get("cash", 0) + sum(q * self.prices[f] for f, q in st["twin"]["units"].items()),
+                               twin + 500, delta=1)
+
+    def test_twin_withdrawal_bigger_than_the_twin(self):
+        prof = self.write()
+        R.check(prof, self.store)
+        st = self.store.load_state(); st["deposits"] = -50.0; self.store.save_state(st)
+        R.check(prof, self.store)                                  # must not crash or go below zero
+        st = self.store.load_state()
+        self.assertTrue(all(q >= 0 for q in st["twin"]["units"].values()))
+        self.assertAlmostEqual(st["twin"]["deposits"], -50.0, delta=0.01)
+
     def test_paycheck_sells_least_tax_and_withdraws(self):
         prof = self.write()
         prof["paycheck"] = {"enabled": True, "amount": 1000, "start": "2000-01-01", "day": 1}
