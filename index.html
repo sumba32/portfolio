@@ -62,6 +62,23 @@ p{margin:0 0 12px} .lede{color:var(--dim);font-size:15px;max-width:62ch}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
 /* Payday Split (#187): the four-way bar and the list of past splits */
+#pdf .pdStage{display:flex;gap:10px;align-items:center;margin:22px 0 10px;font-size:19px}
+#pdf .pdStage:first-child{margin-top:0}
+.pdStage span{display:grid;place-items:center;background:var(--panel2);color:var(--cy);border-radius:50%;width:30px;height:30px;font:750 16px var(--head);flex:none}
+#pdf input[type=number],#pdf select{font-size:17px;min-height:46px;min-width:0;max-width:100%}
+#pdf #pda{font:750 25px var(--head)}
+#pdf button[type=submit]{width:100%;min-height:50px}
+#pdf .check{min-height:44px;align-items:center}
+#pdf .pdpct>div{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+#pdf .pdpct{grid-template-columns:repeat(2,minmax(0,1fr))}
+#pdsp{overflow-wrap:anywhere;color:var(--cy)}
+.pdReview{margin:14px 0 0;border-radius:15px;background:var(--panel2);padding:4px 15px}
+.pdReview>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);min-height:44px;padding:7px 0}
+.pdReview dt{display:flex;align-items:center;gap:8px}
+.pdReview i{flex:none;width:10px;height:10px;border-radius:3px}
+.pdReview dd{margin:0 0 0 auto;font-weight:750;font-variant-numeric:tabular-nums}
+.pdReview>div:last-child{border:0;color:var(--cy);font-weight:750;font-size:18px}
+#pdStart{min-height:44px;white-space:normal;margin-top:8px}
 .pdbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin-top:12px}
 .pdbar i{display:block;height:100%}.pd-tax{background:var(--amber)}.pd-cush{background:var(--violet)}.pd-inv{background:var(--cy)}.pd-spend{background:var(--line2)}
 .pdrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.pdrow small{grid-column:1/-1}
@@ -3919,24 +3936,29 @@ function payday() {
   let yr = years.includes(today().slice(0, 4)) ? today().slice(0, 4) : years[0];
   const yearSel = years.length > 1 ? `<label class="f" for="pdyr">Year</label><select id="pdyr">${years.map(y => `<option${y === yr ? " selected" : ""}>${esc(y)}</option>`).join("")}</select>` : "";
   $("#view").innerHTML = `<h1>Split a payment</h1>
-    <p class="lede">Got paid for a job? Put it in, and we'll split it four ways so taxes and slow months don't catch you off guard. Every number can be changed.</p>
+    <p class="lede">Enter one payment to see what’s left after taxes, savings and investing. You can change the amounts before saving.</p>
     ${q.debt === "yes" ? `<div class="msg warn">You said you carry credit card or other high-interest debt. Paying that off usually comes before investing: card interest tends to cost more than investing earns.</div>` : ""}
     <form id="pdf" class="card" novalidate>
-      <label class="f" for="pda">How much did you get paid?</label>
-      <input id="pda" type="number" inputmode="decimal" min="1" max="1000000" step="0.01" placeholder="For example 1200">
+      <h2 class="pdStage"><span>1</span>Your payment</h2>
+      <label class="f" for="pda">How much did you get paid ($)?</label>
+      <input id="pda" type="number" inputmode="decimal" min="1" max="1000000" step="0.01" placeholder="Example: 1200">
       <label class="f" for="pdsrc">Where did it come from?</label>
       <select id="pdsrc"><option value="">Choose (optional)</option>${PAY_SOURCES.map(([v, label]) => `<option value="${v}"${v === pd.lastSrc ? " selected" : ""}>${label}</option>`).join("")}</select>
       <fieldset class="fq"><legend class="f">Were taxes already taken out?</legend>
         <label class="check"><input type="radio" name="pdw" value="no" checked> No: cash, tips, 1099 work or my own business</label>
         <label class="check"><input type="radio" name="pdw" value="yes"> Yes: a regular paycheck with taxes taken out</label></fieldset>
+      <h2 class="pdStage"><span>2</span>Choose your percentages</h2>
+      <p class="note">The cushion is money for slow months. Change any percentage to see the new amounts.</p>
       <div class="grid2 pdpct">
         <div><label class="f" for="pdt">Taxes %</label><input id="pdt" type="number" inputmode="decimal" min="0" max="60" step="1" value="${Number(d0.tax)}"></div>
         <div><label class="f" for="pdc">Cushion for slow months %</label><input id="pdc" type="number" inputmode="decimal" min="0" max="100" step="1" value="${Number(d0.cush)}"></div>
         <div><label class="f" for="pdi">Invest %</label><input id="pdi" type="number" inputmode="decimal" min="0" max="100" step="1" value="${Number(d0.inv)}"></div>
         <div><span class="f">Yours to spend</span><b id="pdsp" class="mono" style="display:block;font-size:20px;padding-top:6px">—</b></div>
       </div>
-      ${taxEstBox(pd, s)}
+      <h2 class="pdStage"><span>3</span>Review your split</h2>
       <div id="pdout" aria-live="polite"></div>
+      ${taxEstBox(pd, s)}
+      ${practice ? '<p class="note">Saving records this payment in your plan. No money moves in your bank account.</p>' : ''}
       ${canAdd ? `<label class="check" style="margin-top:10px"><input type="checkbox" id="pdadd" checked> Add the investing part to my practice account</label>` : ""}
       <button class="btn go" type="submit" style="margin-top:12px">Save this split</button>
       <p class="note">Rules of thumb, not tax advice. People who are self-employed often set aside 25–30% for taxes: that covers the 15.3% self-employment tax (Social Security and Medicare) plus income tax, which depends on your income and state. A tax preparer can give you your real number.${practice ? " Practice money: nothing leaves your bank." : ""}</p>
@@ -3967,15 +3989,27 @@ function payday() {
       <button class="btn alt" id="pdcsv" type="button"></button>
       <p class="note" style="margin-bottom:0">A list of the payments you split, as you typed them, for you or a tax preparer.${pd.log.length >= 400 ? " Payday Split keeps your last 400 payments, so older ones aren't in it." : ""}</p></div>` : ""}`;
   const num = id => Math.max(0, +$(id).value || 0), withheld = () => document.querySelector('[name="pdw"]:checked').value === "yes";
+  const start = document.createElement("div");
+  start.id = "pdGuide";
+  start.innerHTML = `<p class="note">Enter a payment above to see the dollar amounts here.</p>
+    ${essentialsTotal(pd.ess) ? "" : '<button class="btn alt" type="button" id="pdStart">Set up a slow-month warning</button><p class="note">Add your monthly bills first to see when your spending money may fall short.</p>'}`;
+  $("#pdout").before(start);
+  if ($("#pdStart")) $("#pdStart").onclick = () => {
+    $("#pdess").open = true;
+    $("#pdess input").focus();
+    $("#pdess").scrollIntoView({block:"start"});
+  };
   let invTouched = false, leanSet = false, leanUse = 0;
   const calc = () => {
     const took = !!($("#pdtake") && $("#pdtake").checked);   // redrawing the message mustn't untick "take from my cushion"
     const amt = Math.min(num("#pda"), 1e6), t = num("#pdt"), c = num("#pdc"), i = num("#pdi"), over = t + c + i > 100;
     const cents = x => Math.round(amt * x) / 100, tax = cents(t), cush = cents(c), inv = cents(i), spend = Math.round((amt - tax - cush - inv) * 100) / 100;
+    start.hidden = !!amt;
     $("#pdsp").textContent = over || !amt ? "—" : usd(spend, 2);
     $("#pdout").innerHTML = !amt ? "" : over ? `<p class="msg warn">That adds up to ${t + c + i}%. Keep taxes, cushion and investing at 100% or less.</p>`
       : `<div class="pdbar" role="img" aria-label="Taxes ${t}%, cushion ${c}%, invest ${i}%, spend ${Math.max(0, 100 - t - c - i)}%">${[["tax", t], ["cush", c], ["inv", i], ["spend", 100 - t - c - i]].map(([k, w]) => w > 0 ? `<i class="pd-${k}" style="width:${w}%"></i>` : "").join("")}</div>
-        <p style="margin:8px 0 0">Taxes <b class="mono">${usd(tax, 2)}</b> · Cushion <b class="mono">${usd(cush, 2)}</b> · Invest <b class="mono">${usd(inv, 2)}</b> · Spend <b class="mono">${usd(spend, 2)}</b></p>`;
+        <dl class="pdReview">${[["tax","Set aside for taxes",tax],["cush","Save for slow months",cush],["inv","Invest",inv],["spend","Yours to spend",spend]].map(([key,label,value]) =>
+          `<div><dt><i aria-hidden="true" class="pd-${key}"></i>${label}</dt><dd>${usd(value, 2)}</dd></div>`).join("")}</dl>`;
     // a lean month: below the essentials pace by today (taxes already taken out = a paycheck, not a slow month)
     // lean or not is judged at the usual investing share, so turning investing off can't flip it back and forth
     const iBase = leanSet && !invTouched ? d0.inv : i, spendBase = Math.round((amt - tax - cush - cents(iBase)) * 100) / 100;
@@ -3984,8 +4018,8 @@ function payday() {
     if (!isLean && leanSet && !invTouched) { leanSet = false; $("#pdi").value = d0.inv; return calc(); }
     const now = isLean ? leanCheck(pd, today(), spend) : null;
     leanUse = now ? Math.floor(Math.min(now.short, Math.max(0, s.cush)) * 100) / 100 : 0;
-    if (now) $("#pdout").insertAdjacentHTML("beforeend", `<div class="msg warn pdlean" id="pdlean"><b>Lean month so far.</b> Your essentials need about ${esc(usd(now.pace))} by today, and this month you've kept ${esc(usd(now.mtd))} to spend, with this payment.
-      ${leanUse >= 1 ? `You can take up to <b>${esc(usd(leanUse))}</b> from your cushion.` : now.short < 1 ? "Skipping investing this time covers it." : "Your cushion is empty for now, so go easy where you can."}${leanSet && !invTouched ? " Investing is set to 0% for this payment; you can change it." : ""}
+    if (now) $("#pdout").insertAdjacentHTML("beforeend", `<div class="msg warn pdlean" id="pdlean"><b>Lean month so far.</b> Based on your monthly bills, you’d need about ${esc(usd(now.pace))} by today. Your payments this month leave ${esc(usd(now.mtd))} to spend, including this one.
+      ${leanUse >= 1 ? `You can take up to <b>${esc(usd(leanUse))}</b> from your cushion.` : now.short < 1 ? "Skipping investing this time covers it." : "Your cushion is empty for now, so go easy where you can."}${leanSet && !invTouched ? " Investing is set to 0% for this payment only. You can change it." : ""}
       ${leanUse >= 1 ? `<label class="check" style="margin-top:8px"><input type="checkbox" id="pdtake"${took ? " checked" : ""}> Take ${esc(usd(leanUse))} from my cushion</label>` : ""}</div>`);
     return {amt, t, c, i, over, tax, cush, inv, spend};
   };

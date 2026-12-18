@@ -480,6 +480,9 @@ async def main():
         # practice money through the bot, and the tax set aside shows for the next estimated tax date
         await pg.goto(B+"#payday"); await pg.wait_for_timeout(400)
         assert "Split a payment" in await pg.inner_text("main")
+        await pg.click("#pdStart")
+        assert await pg.evaluate("document.querySelector('#pdess').open && document.activeElement.id === 'pde-rent'")
+        await pg.click("#pdess > summary")
         # Tax share estimate (#230 step 1): the brackets reproduce every amount printed in the source tables (IRS Rev. Proc.
         # 2025-32 and 2026-35, FTB Tax News Oct 2026; the FTB rounds each line, so 2 cents of slack), and whole estimates
         # match cases checked by hand and by a separate calculation (Dec 16, 2026)
@@ -531,6 +534,9 @@ async def main():
           return bad; }""")
         assert bad == [], bad
         await pg.fill("#pda", "1200"); await pg.fill("#pdc", "10"); await pg.wait_for_timeout(100)
+        assert await pg.locator(".pdReview dd").all_text_contents() == ["$360.00","$120.00","$180.00","$540.00"]
+        assert await pg.is_hidden("#pdGuide")
+        assert await pg.evaluate("document.querySelector('#pdout').compareDocumentPosition(document.querySelector('#pdest')) & 4")
         out = await pg.inner_text("#pdout")
         assert "$360.00" in out and "$120.00" in out and "$180.00" in out and "$540.00" in out, out
         await pg.fill("#pdt", "60"); await pg.fill("#pdi", "40"); await pg.wait_for_timeout(100)
@@ -611,6 +617,7 @@ async def main():
         assert "$182,000" in await pg.inner_text("main"), "two months of essentials should be shown"
         await pg.fill("#pda", "1000"); await pg.wait_for_timeout(150)
         assert await pg.input_value("#pdi") == "0", "a lean month should skip investing for this payment"
+        assert await pg.locator(".pdReview dd").nth(2).inner_text() == "$0.00"
         t = await pg.inner_text("#pdlean")
         assert "Lean month so far" in t and "Take $120 from my cushion" in t and "Investing is set to 0%" in t, t
         await pg.check("#pdtake"); await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(900)
