@@ -5380,6 +5380,10 @@ function performanceCard(d) {
     <span id="fundKey" style="--c:var(--amber)">${esc(d.bench?.label || "Target-date fund")}</span></div></section>`;
 }
 
+function chartStep(span) {   // a round gap between the chart's guide lines, at most 5 across the range, and the decimals its labels need (#333)
+  const [s, d] = [[0.001, 1], [0.0025, 2], [0.005, 1], [0.01, 0], [0.02, 0], [0.025, 1], [0.05, 0], [0.1, 0], [0.2, 0], [0.25, 0], [0.5, 0], [1, 0], [2, 0], [5, 0]].find(([s]) => span / s <= 5) || [10, 0];
+  return {s, d};
+}
 function chart(g) {
   const c = $("#ch"); if (!c) return;
   const history = $("#inspect"), end = g.at(-1);
@@ -5407,7 +5411,7 @@ function chart(g) {
   history.max = Math.max(0, data.length - 1);
   function inspect(i) {
     const q = data[i];
-    const label = q ? [q.date, "Portfolio " + pct(q.bot - 1), q.spy != null && "S&P 500 " + pct(q.spy - 1), q.tdf != null && "Fund " + pct(q.tdf - 1)].filter(Boolean).join(" · ") : "";
+    const label = q ? [niceDate(q.date), "Portfolio " + pct(q.bot - 1), q.spy != null && "S&P 500 " + pct(q.spy - 1), q.tdf != null && "Fund " + pct(q.tdf - 1)].filter(Boolean).join(" · ") : "";
     $("#reading").textContent = label;
     history.value = i;
     history.setAttribute("aria-valuetext", label);
@@ -5428,14 +5432,17 @@ function drawReturns(g, selected) {
   const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
   c.width = W * dpr; c.height = H * dpr;
   const x = c.getContext("2d"); x.scale(dpr, dpr);
-  x.font = "12px Consolas, monospace"; x.fillStyle = tone("dim");
+  x.font = `12px ${getComputedStyle(document.documentElement).getPropertyValue("--mono").trim() || "ui-monospace, monospace"}`; x.fillStyle = tone("dim");   // the app's number font (#333)
   if (g.length < 2) { x.fillText("Waiting for a second data point", 0, 24); return; }
   const all = g.flatMap(p => [p.bot, p.spy].filter(v => v != null).concat(p.tdf != null ? [p.tdf] : []));
   let lo = Math.min(...all, 1), hi = Math.max(...all, 1); const pad = (hi - lo) * 0.12 || 0.01; lo -= pad; hi += pad;
   const L = 52, R = 6, T = 10, B = 22, X = i => L + (W - L - R) * i / (g.length - 1), Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
   x.strokeStyle = tone("line");
-  const dg = hi - lo < 0.06 ? 1 : 0;
-  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(W - R, Y(v)); x.stroke(); x.fillText(pct(v - 1, dg), 2, Y(v) + 4); }
+  // guide lines at round steps (#333), always with 0%, where you started: above it you're up, below it you're down
+  const {s: step, d: dg} = chartStep(hi - lo);
+  for (let k = Math.ceil((lo - 1) / step - 1e-9); k * step <= hi - 1 + 1e-9; k++) {
+    const r = k * step; x.strokeStyle = k ? tone("line") : tone("dim"); x.beginPath(); x.moveTo(L, Y(1 + r)); x.lineTo(W - R, Y(1 + r)); x.stroke();
+    x.fillText(k ? pct(r, dg) : "0%", 2, Y(1 + r) + 4); }
   const f = s => new Date(s + "T12:00").toLocaleDateString([], {month: "short", day: "numeric"});
   x.fillText(f(g[0].date), L, H - 4); const e = f(g[g.length - 1].date); x.fillText(e, W - R - x.measureText(e).width, H - 4);
   const grad = x.createLinearGradient(0, T, 0, H - B); grad.addColorStop(0, tone("chartWash")); grad.addColorStop(1, "rgba(59,227,212,0)");
