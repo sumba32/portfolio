@@ -1565,7 +1565,9 @@ function toast(message, urgent = false) {
 
 /* ======================================================= data: the client's own records */
 // demo: kept in this browser. test/live: kept in the database, each person sees only their own (enforced by the database).
-const DB = CFG.mode !== "demo" && window.supabase && CFG.supabase.url ? window.supabase.createClient(CFG.supabase.url, CFG.supabase.key, {auth: {flowType: "implicit", persistSession: true, detectSessionInUrl: true}}) : null;
+// a save sent while the app is being hidden or closed is marked keepalive, so the browser can finish it after the page is gone (#268)
+const keepFetch = (u, o) => fetch(u, document.hidden && o && typeof o.body === "string" && o.body.length < 30000 ? Object.assign({}, o, {keepalive: true}) : o);
+const DB = CFG.mode !== "demo" && window.supabase && CFG.supabase.url ? window.supabase.createClient(CFG.supabase.url, CFG.supabase.key, {auth: {flowType: "implicit", persistSession: true, detectSessionInUrl: true}, global: {fetch: keepFetch}}) : null;
 const KEY = "pc_client_v1";
 let ME = DB ? {} : load(), USER = null, ROLE = "client", AAL = "aal1", APPSET = {}, VIEW_AS = null;
 const RUNNER = () => APPSET.runner === "cloud" ? "cloud" : "pc";
@@ -1618,8 +1620,137 @@ function save() {
   if (!DB) { try { localStorage.setItem(KEY, JSON.stringify(ME)); } catch (e) {} return; }
   if (!USER) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => { const {error} = await DB.from("client_data").upsert({user_id: USER.id, data: ME, updated_at: new Date().toISOString()}); if (error) toastError(problem(error,"We couldn’t save your changes. Check your connection and try again.")); }, 400);
+  saveTimer = setTimeout(saveNow, 400);
 }
+/* ======================================================= saving the client's record safely (#268)
+   Answers, settings and the Payday Split list live in one record (client_data), and every save writes the whole record.
+   Two devices used to overwrite each other: a laptop left open wrote its old copy over a payment logged on a phone. And a
+   change made just before closing the app waited 0.4 seconds and was never sent. Now:
+   - every save names the copy it started from (the record's updated_at). If another device saved since, nothing is
+     written: the app reads the newer copy, puts this device's changes on top (mergeData) and saves again.
+   - lists merge record by record (payments by their id, #254), so both devices' payments are kept, and a record either
+     device removed stays removed (#247). If both changed the same setting, the change being saved now wins.
+   - a waiting save goes out at once when the app is hidden or closed. A failed save is tried again (when the connection
+     comes back, and every so often), and Payday Split says "Saved" only once the database has the payment.
+   - coming back to the app picks up what another device saved, and redraws the page only if nothing is half-typed.
+   The bot writes this record in one place (dropping a phone that unsubscribed) and follows the same rule (cloud_sync.py). */
+const SYNC = {at: undefined, base: {}, lock: Promise.resolve(), failed: false, retry: null, wait: 15e3, pulled: 0, merged: false};
+const copyOf = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
+const canon = x => JSON.stringify(x, (k, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.keys(v).sort().reduce((o, key) => (o[key] = v[key], o), {}) : v);
+const unsaved = () => !!DB && !!USER && !VIEW_AS && canon(ME) !== canon(SYNC.base);
+const inTurn = fn => { const p = SYNC.lock.then(fn); SYNC.lock = p.catch(() => {}); return p; };   // one save or check at a time
+// the copy just loaded from or saved to the database: what this device's changes are measured against
+function synced(row) { SYNC.at = row ? row.updated_at ?? null : undefined; SYNC.base = copyOf((row && row.data) || {}); }
+// Three copies: base (what this device last loaded or saved), mine (this device now), theirs (the database now).
+function mergeData(base, mine, theirs) {
+  const b = canon(base), m = canon(mine), t = canon(theirs);
+  if (m === b) return copyOf(theirs);                    // only the other device changed this part (or nobody did)
+  if (t === b || t === m) return copyOf(mine);           // only this device did
+  const obj = x => !!x && typeof x === "object" && !Array.isArray(x);
+  if (obj(mine) && obj(theirs)) {
+    const was = obj(base) ? base : {}, out = {};
+    new Set(Object.keys(theirs).concat(Object.keys(mine))).forEach(k => { const v = mergeData(was[k], mine[k], theirs[k]); if (v !== undefined) out[k] = v; });
+    return out;
+  }
+  if (Array.isArray(mine) && Array.isArray(theirs) && mine.concat(theirs).every(obj)) return mergeList(Array.isArray(base) ? base.filter(obj) : [], mine, theirs);
+  return copyOf(mine);                                    // both changed the same setting: the change being saved now wins
+}
+// Lists of records (payments, history, phones): every record either device added is kept, and one either removed stays
+// gone. A record is known by its id (payments, #254), a phone by its address, anything else by what's in it.
+function mergeList(base, mine, theirs) {
+  const key = x => x.id != null ? "id " + x.id : x.endpoint ? "device " + x.endpoint : "same " + canon(x);
+  const B = new Map(base.map(x => [key(x), x])), M = new Map(mine.map(x => [key(x), x])), T = new Map(theirs.map(x => [key(x), x]));
+  const out = [], seen = new Set(), add = x => { const k = key(x); if (seen.has(k)) return; seen.add(k);
+    if (B.has(k) && !(M.has(k) && T.has(k))) return;      // one device removed it
+    out.push(M.has(k) && T.has(k) ? mergeData(B.get(k), M.get(k), T.get(k)) : copyOf(x)); };
+  mine.concat(theirs).filter(x => !B.has(key(x))).forEach(add);   // new on either device first: these lists are newest first
+  mine.concat(theirs).forEach(add);
+  if (out.length && out.every(x => typeof x.at === "string")) out.sort((x, y) => x.at < y.at ? 1 : x.at > y.at ? -1 : 0);   // history: by time
+  return out;
+}
+// make ME match the merged copy without swapping out its objects and lists: an open page holds on to them (pd = payData())
+function syncInto(into, from) {
+  Object.keys(into).forEach(k => { if (!(k in from)) delete into[k]; });
+  Object.keys(from).forEach(k => { const a = into[k], b = from[k];
+    if (a && b && typeof a === "object" && typeof b === "object" && Array.isArray(a) === Array.isArray(b)) { if (Array.isArray(a)) a.splice(0, a.length, ...b); else syncInto(a, b); }
+    else into[k] = b; });
+}
+// another device saved: put this device's unsaved changes on top of its copy. True if what this device shows changed.
+function takeTheirs(row) {
+  if (VIEW_AS || !USER) return false;
+  const theirs = row.data || {}, merged = mergeData(SYNC.base, ME, theirs), changed = canon(merged) !== canon(ME);
+  syncInto(ME, merged); SYNC.at = row.updated_at ?? null; SYNC.base = copyOf(theirs);
+  if (changed) SYNC.merged = true;
+  return changed;
+}
+// one write of this device's record, merging first if another device saved in between. Null once it's saved, else the error.
+async function pushData() {
+  for (let n = 0; n < 5; n++) {
+    const mine = copyOf(ME), now = new Date().toISOString();
+    if (SYNC.at !== undefined) {                          // the record exists: write only if it's still the copy we started from
+      const q = DB.from("client_data").update({data: mine, updated_at: now}).eq("user_id", USER.id);
+      const {data, error} = await (SYNC.at === null ? q.is("updated_at", null) : q.eq("updated_at", SYNC.at)).select("updated_at");
+      if (error) return error;
+      if (data && data.length) { SYNC.at = data[0].updated_at ?? now; SYNC.base = mine; return null; }
+    }
+    const {data: row, error} = await DB.from("client_data").select("data, updated_at").eq("user_id", USER.id).maybeSingle();
+    if (error) return error;
+    if (row) { takeTheirs(row); continue; }               // another device saved first: merge, then try again
+    const {data, error: made} = await DB.from("client_data").insert({user_id: USER.id, data: mine, updated_at: now}).select("updated_at");
+    if (!made) { SYNC.at = ((data && data[0]) || {}).updated_at ?? now; SYNC.base = mine; return null; }
+    if (made.code !== "23505") return made;               // 23505: another device made the record a moment ago, so merge
+  }
+  return {message: "Another device kept saving at the same moment."};
+}
+// Send this device's changes now. Resolves to null once the database has them, or to the error (it's tried again later).
+// quiet: the caller says what happened itself.
+function saveNow(quiet) {
+  clearTimeout(saveTimer);
+  if (!DB || !USER || VIEW_AS || sessionBlocked) return Promise.resolve(null);
+  return inTurn(async () => {
+    let error = null;
+    try { for (let n = 0; n < 3 && !error && unsaved(); n++) error = await pushData(); } catch (e) { error = e; }
+    clearTimeout(SYNC.retry);
+    if (error) {
+      if (!SYNC.failed && !quiet) toastError(problem(error, "We couldn’t save your changes yet. We’ll keep trying while the app is open."));
+      SYNC.failed = true; SYNC.retry = setTimeout(saveNow, SYNC.wait); SYNC.wait = Math.min(SYNC.wait * 2, 120e3);
+    } else {
+      if (SYNC.failed) toast("Your changes are saved now.");
+      SYNC.failed = false; SYNC.wait = 15e3;
+      if (SYNC.merged) { SYNC.merged = false; redrawIfIdle(); }   // the other device's changes came in with this save
+    }
+    return error;
+  });
+}
+// what another device saved: picked up when the app comes back to the front, and every 5 minutes while it's open
+function pullData() {
+  if (!DB || !USER || VIEW_AS || sessionBlocked || ending) return Promise.resolve(false);
+  return inTurn(async () => {
+    const {data: v, error} = await DB.from("client_data").select("updated_at").eq("user_id", USER.id).maybeSingle();
+    if (error || !v || (v.updated_at ?? null) === SYNC.at) return false;
+    const {data: row, error: e2} = await DB.from("client_data").select("data, updated_at").eq("user_id", USER.id).maybeSingle();
+    if (e2 || !row) return false;
+    const changed = takeTheirs(row); SYNC.merged = false;
+    if (unsaved()) save();                                // this device's own changes still go on top
+    return changed;
+  });
+}
+// nothing half-typed and no pop-up open: safe to draw the page again
+function untouched() {
+  if (document.querySelector("dialog[open], .viewas") || (document.activeElement && document.activeElement.matches("input, textarea, select"))) return false;
+  return ![...document.querySelectorAll("#view input, #view textarea, #view select")].some(el => el.type === "checkbox" || el.type === "radio" ? el.checked !== el.defaultChecked
+    : el.tagName === "SELECT" ? el.selectedIndex !== Math.max(0, [...el.options].findIndex(o => o.defaultSelected)) : el.value !== el.defaultValue);
+}
+async function redrawIfIdle() { if (!untouched() || sessionBlocked || ending) return; const y = scrollY; await Promise.resolve(route()); scrollTo(0, y); }
+async function pullAndShow() {
+  if (Date.now() - SYNC.pulled < 10e3) return;
+  SYNC.pulled = Date.now();
+  if (await pullData()) redrawIfIdle();
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) { if (unsaved()) saveNow(); } else pullAndShow(); });
+addEventListener("pagehide", () => { if (unsaved()) saveNow(); });
+addEventListener("online", () => { if (unsaved()) saveNow(); });
+setInterval(() => { if (!document.hidden) pullAndShow(); }, 5 * 60e3);
 // "2026-12-14" -> "Dec 14, 2026" (plain dates on client screens)
 function niceDate(iso) { if (!iso) return ""; const d = new Date(String(iso).length === 10 ? iso + "T12:00" : iso); return isNaN(d) ? String(iso) : d.toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"}); }
 function logChange(what) { (ME.history = ME.history || []).unshift({at: new Date().toISOString(), what}); ME.history = ME.history.slice(0, 200); save(); }
@@ -1699,7 +1830,7 @@ function recordActivity() {
 }
 function lockScreen(message) {
   sessionBlocked = true;
-  clearTimeout(saveTimer);
+  clearTimeout(saveTimer); clearTimeout(SYNC.retry);
   clearInterval(ADM.timer);
   document.querySelectorAll(".viewas,dialog,.toast,#splash").forEach(el => el.remove());
   $("#tabs").hidden = true;
@@ -1769,14 +1900,14 @@ async function loadSession(fresh = false) {
     if (!USER) { ME = readPreview(); ROLE = "client"; return; }
     const [{data: prof, error: pe}, {data: cd, error: ce}, aal, st] = await Promise.all([
       DB.from("profiles").select("email, full_name, role").eq("id", USER.id).maybeSingle(),
-      DB.from("client_data").select("data").eq("user_id", USER.id).maybeSingle(),
+      DB.from("client_data").select("data, updated_at").eq("user_id", USER.id).maybeSingle(),
       DB.auth.mfa.getAuthenticatorAssuranceLevel(),
       DB.from("app_settings").select("key, value")]);
     if (pe || ce || aal?.error || !aal?.data || !prof) throw new Error("Session unavailable");
     APPSET = Object.fromEntries(((st && st.data) || []).map(r => [r.key, r.value]));
     ROLE = prof ? prof.role : "client";
     AAL = aal && aal.data ? aal.data.currentLevel : "aal1";
-    ME = cd && cd.data ? cd.data : {};
+    ME = cd && cd.data ? cd.data : {}; synced(cd);
     ME.profile = Object.assign({name: (prof && prof.full_name) || (USER.user_metadata || {}).full_name || "", email: USER.email, state: (USER.user_metadata || {}).state || ""}, ME.profile || {});
     needsCode = aal.data.nextLevel === "aal2" && AAL !== "aal2";
     lastActivity = fresh ? 0 : sharedTime();
@@ -3234,10 +3365,10 @@ async function pushForget(all) {
   PUSH.want(false);
   if (!DB || !USER) return;
   try {
-    const S = ME.settings || {}, sub = PUSH.can() ? await pushSub() : null, before = (S.pushDevices || []).length;
+    const S = ME.settings || {}, sub = PUSH.can() ? await pushSub() : null;
     S.pushDevices = all ? [] : (S.pushDevices || []).filter(d => !sub || d.endpoint !== sub.endpoint);
     if (sub) await sub.unsubscribe();
-    if (S.pushDevices.length !== before) { clearTimeout(saveTimer); await DB.from("client_data").upsert({user_id: USER.id, data: ME, updated_at: new Date().toISOString()}); }
+    await saveNow(true);                                  // the device list, and anything else still waiting, before signing out
   } catch (e) {}
 }
 function pushHtml() {
@@ -3289,9 +3420,8 @@ function wirePush() {
     b.disabled = true; say("Connecting this device…");
     try {
       if (!await pushSync()) { say("This device couldn't connect to notifications. Turn the switch off and on, then try again."); return; }
-      clearTimeout(saveTimer);
-      const up = await DB.from("client_data").upsert({user_id: USER.id, data: ME, updated_at: new Date().toISOString()});
-      if (up.error) { say(problem(up.error)); return; }
+      const notSaved = await saveNow(true);
+      if (notSaved) { say(problem(notSaved)); return; }
       const asked = new Date(Date.now() - 5000).toISOString();
       const {error} = await sendOnce("commands", {portfolio_id: "_push_test", action: "mode", value: "push:test"}, null);
       if (error) { say("Test notifications aren't switched on for clients yet (an owner needs to run a database update). " + problem(error, "")); return; }
@@ -4066,7 +4196,8 @@ function payday() {
     pd.log.unshift(entry); pd.log = pd.log.slice(0, 400);
     pd.pct = {tax: w ? (pd.pct || {}).tax ?? 30 : r.t, cush: r.c, inv};   // a lean month's 0% isn't the new default
     logChange(`Payday Split: ${usd(r.amt, 2)} paid → taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${added ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}${out ? `, took ${usd(out, 2)} from the cushion` : ""}`);
-    if (added || !add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account at the bot's next check.` : "Saved.");
+    if (await saveNow(true)) toastError(`${added ? "Your practice money was added, but this split" : "This split"} isn’t saved yet: we couldn’t reach the server. Keep the app open and we’ll try again.`);   // #268: "Saved" only once the database has it
+    else if (added || !add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account at the bot's next check.` : "Saved.");
     if ($("#pdf")) payday();
   };
   const essSum = () => ESSENTIALS.reduce((a, [k]) => a + Math.min(num("#pde-" + k), 1e6), 0);
