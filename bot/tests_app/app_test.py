@@ -463,6 +463,12 @@ async def main():
             Object.defineProperty(navigator, 'serviceWorker', {get: () => ({ready: Promise.resolve(reg), getRegistration: async () => reg})}); }""")
         await pg.goto(B+"#settings"); await pg.wait_for_timeout(500)
         assert "Phone notifications" in await pg.inner_text("main")
+        assert "proposed trades" in await pg.inner_text('[data-c="suggest"]')
+        assert await pg.is_visible("#cap") and await pg.is_hidden("#keep")
+        await pg.wait_for_selector("html:not([data-nav])", state="attached")
+        await pg.click("details.settingHelp:has(#keep) > summary")
+        await pg.wait_for_selector("details.settingHelp[open] #keep", state="visible")
+        assert await pg.is_visible("#keep")
         await pg.click("#pn"); await pg.wait_for_timeout(700)
         assert await pg.locator("[data-pk]").count() == 6, "switching notifications on should show the 6 kinds"
         assert "test-phone" in await pg.evaluate("JSON.stringify(window.__mockDB().client_data)"), "the phone's address should be saved for the bot"
@@ -876,6 +882,7 @@ async def main():
         await pg.screenshot(path=os.path.join(HERE, "phone_milestones.png"), full_page=True)
         # --- flexible retirement paycheck: guidance on the amount, saved with the flexible choice
         assert await pg.locator(".historyMix .lowPoint").count() == 3
+        assert await pg.evaluate("!document.querySelector('.whatIf') || (document.querySelector('.whatIf').compareDocumentPosition(document.querySelector('.historyMix')) & 4)")
         assert "$100" in await pg.inner_text(".historyMix")
         print("PAYCHECK CARD:", await pg.locator("#pamt").count())
         if await pg.locator("#pamt").count():
@@ -976,6 +983,7 @@ async def main():
         await pg.screenshot(path=os.path.join(HERE, "phone_badges.png"), full_page=True)
         await pg.goto(B+"#rewards"); await pg.wait_for_timeout(700)
         rw = await pg.inner_text("#rwbox"); print("REWARDS:", rw.replace("\n", " | ")[:220])
+        assert ("keep your 3 fee-free months" in rw) == OLD_RW
         assert ("From the Learn lessons: 3" if OLD_RW else "From the Learn lessons: 1") in rw, "the rewards page should count the lesson months"
         assert "Invite a friend: 1 fee-free month each" in rw.replace("\n", " ") or "Invite a friend: 1 fee-free month each" in await pg.inner_text("main"), "the rewards page should show the new, smaller invite reward"
         jake_link = await pg.input_value("#rwlink"); jake_code = jake_link.split("ref=")[1]
