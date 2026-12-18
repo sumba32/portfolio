@@ -277,6 +277,10 @@ async def main():
         await pg.goto(B+"#welcome"); await pg.wait_for_timeout(800)
         await pg.goto(B+"#status"); await pg.wait_for_timeout(500)
         assert "Example practice portfolio" in await pg.inner_text("main"), "status page should work signed out"
+        assert await pg.title() == "Status · Ballastline", "the Status tab title: " + await pg.title()
+        for page in ("welcome", "help", "learn", "waitlist", "crews", "signin", "signup", "quiz/0"):
+            await pg.goto(B+"#"+page); await pg.wait_for_timeout(250)
+            assert "undefined" not in await pg.title() and (await pg.title()).endswith("Ballastline"), (page, await pg.title())
         # --- plan preview: answer the questions and see the plan with no account
         await pg.goto(B+"#welcome")
         await pg.click('.intro [href="#quiz/0"]')
