@@ -1486,6 +1486,34 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
  .intro .row .btn{width:100%;min-height:44px;padding:8px;font-size:15px}
  .intro .row .go::after{content:none}
 }
+.purchaseLaunch{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;cursor:pointer;font:700 17px var(--head);color:var(--ink);padding:14px 18px;align-items:center}
+.purchaseLaunch .buyName{margin-bottom:3px}
+.purchaseLaunch small{grid-column:1;margin-left:0;font:400 14px/1.4 var(--head);color:var(--dim)}
+.purchaseLaunch:after{content:"→";grid-column:2;grid-row:1/3;font-size:24px;color:var(--cy)}
+.purchaseLaunch:hover{border-color:var(--cy)}
+.purchaseCheck{width:min(560px,calc(100% - 20px));max-width:none;max-height:92vh;max-height:92dvh;overscroll-behavior:contain;box-sizing:border-box;padding:0 20px 22px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:22px;margin:auto}
+.purchaseCheck::backdrop{background:rgba(3,18,27,.68)}
+.purchaseCheck header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 0;margin:0 0 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.purchaseCheck h2{font-size:clamp(18px,4vw,24px);margin:0}
+.buyClose{min-height:44px;padding:0 8px;font:700 15px var(--head);border:none;background:none;color:var(--cy);cursor:pointer}
+.purchaseCheck p{font-size:15px;line-height:1.45}
+.buyInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.purchaseCheck label{display:block;font-weight:700;font-size:15px}
+.purchaseCheck input[type=text]{margin:5px 0;min-height:46px;font-size:17px;scroll-margin-top:88px;width:100%;min-width:0}
+.purchaseCheck small{display:block;line-height:1.4;font-size:14px;color:var(--dim)}
+.purchaseCheck .btn{width:100%;margin:18px 0 8px}
+.purchaseCheck .buyError{font-weight:650;margin-bottom:6px;color:var(--ink)}
+.buyError:empty{display:none}
+.purchaseCheck input[aria-invalid=true]{border:2px solid var(--hot)}
+.buySummary,.buyDelay{background:var(--panel2);padding:16px;border-radius:16px;overflow-wrap:anywhere}
+.buySummary h3{font:750 clamp(24px,6vw,34px)/1.2 var(--head);margin:6px 0}
+.buySummary p,.purchaseCheck .buyDelay{margin:0}
+.buyShort{border-left:4px solid var(--amber)}
+.buyDelay b{font-size:20px}
+.purchaseCheck dl>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.purchaseCheck dd{margin:0 0 0 auto;font-weight:650;font-variant-numeric:tabular-nums}
+.purchaseCheck dl>div:nth-last-child(2){font-weight:750}
+@media(max-width:510px){.purchaseCheck{padding:0 15px 18px}.buyInputs{grid-template-columns:minmax(0,1fr);gap:12px}}
 </style>
 </head>
 <body>
@@ -2941,6 +2969,96 @@ function saveMoreWire() {
   };
   if ($("#smoff")) $("#smoff").onclick = () => { ME.settings.saveMore.on = false; logChange("Turned off save a little more each year"); toast("Off. What you add each month stays as it is."); goals(); $("#smcard").scrollIntoView({block: "center"}); };
 }
+// Purchase scenarios use only the values in this dialog, in integer cents.
+function purchaseButton() {
+  return `<button type="button" class="card purchaseLaunch" aria-haspopup="dialog">
+    <span class="buyName">Can I afford this?</span><small>Check what’s left before payday</small></button>`;
+}
+function purchaseCheck() {
+  const dlg = document.createElement("dialog");
+  dlg.className = "purchaseCheck";
+  dlg.setAttribute("aria-labelledby","buyTitle");
+  const fields = [
+    ["price","Purchase price","Include fees and sales tax."],
+    ["cash","Cash you have now","Use real cash after pending charges. Exclude credit and expected pay."],
+    ["bills","Bills and essentials","Unpaid costs through your next payday, including food and travel."],
+    ["tax","Tax money","Amount to keep for taxes."],
+    ["reserve","Savings to protect","Include your emergency cushion."],
+    ["late","Extra week (optional)","Extra costs if pay arrives a week late."]
+  ];
+  dlg.innerHTML = `<header><h2 id="buyTitle" tabindex="-1">Can I afford this?</h2><button class="buyClose" type="button">Close</button></header>
+    <form autocomplete="off" novalidate>
+      <p>Start with cash you have today. Only count bills, taxes and savings that still need to come out of it. Enter 0 for none.</p>
+      <div class="buyInputs">${fields.map(([id,label,hint])=>`<div>
+        <label for="buy-${id}">${label}</label>
+        <input id="buy-${id}" type="text" inputmode="decimal" placeholder="$0.00" aria-describedby="buy-${id}-hint" ${id==="late"?"":"required"}>
+        <small id="buy-${id}-hint">${hint}</small></div>`).join("")}</div>
+      <p role="alert" class="buyError"></p>
+      <button type="submit" class="btn go">Check this purchase</button>
+      <small>Only uses what you enter. Closing clears your numbers.</small>
+    </form>
+    <section hidden></section>`;
+  const form = dlg.querySelector("form"), result = dlg.querySelector("section"), error = dlg.querySelector(".buyError");
+  const money = cents => (cents < 0 ? "−" : "") + "$" + (Math.abs(cents) / 100).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+  form.onsubmit = event => {
+    event.preventDefault();
+    form.querySelectorAll("[aria-invalid]").forEach(el => el.removeAttribute("aria-invalid"));
+    error.textContent = "";
+    const amounts = [];
+    for (const [id, label] of fields) {
+      const input = dlg.querySelector("#buy-"+id), raw = input.value.trim();
+      if (id==="late" && !raw) { amounts.push(null); continue; }
+      const valid = raw.length <= 24 && /^\$?(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{0,2})?|\.\d{1,2})$/.test(raw);
+      const [whole, fraction=""] = raw.replace(/[$,]/g,"").split(".");
+      const cents = Number(whole)*100 + Number(fraction.padEnd(2,"0"));
+      if (!valid || cents > 99999999999 || (id==="price" && cents===0)) {
+        error.textContent = label + " — " + (!valid ? "enter dollars like 125.50, with no minus sign." : cents===0 ? "enter more than $0." : "enter less than $1 billion.");
+        input.setAttribute("aria-invalid","true");
+        input.after(error);
+        input.focus();
+        return;
+      }
+      amounts.push(cents);
+    }
+    const [price,cash,bills,tax,reserve,late] = amounts;
+    const before = cash - bills - tax - reserve, after = before - price;
+    const balance = v => v < 0 ? money(-v)+" short" : v === 0 ? "$0.00 left" : money(v)+" left";
+    result.innerHTML = `<div class="buySummary${after < 0 ? " buyShort" : ""}" tabindex="-1">
+      <small>After a ${money(price)} purchase</small>
+      <h3>${balance(after)}</h3>
+      <p>${before < 0 ? `Even without buying, you’re ${money(-before)} short of covering the amounts below.` :
+        after < 0 ? `The price is ${money(-after)} over what’s available after setting money aside.` :
+        after === 0 ? "That uses every dollar outside your set-asides. There’s no room for extra costs." :
+        "That’s the amount left after the purchase and everything you set aside."}</p></div>
+      <dl>${[["Cash now",cash],["Bills and essentials",-bills],["Taxes",-tax],["Protected savings",-reserve],["Before buying",before],["Purchase",-price]].map(([key,v])=>`<div><dt>${key}</dt><dd>${money(v)}</dd></div>`).join("")}</dl>
+      ${late===null ? "" : `<p class="buyDelay${after < late ? " buyShort" : ""}">If payday is a week late, with ${money(late)} more in costs<br><b>${balance(after-late)}</b></p>`}
+      <button type="button" class="btn go">Try another amount</button>
+      <small>Estimate only. No money moved or payment recorded.</small>`;
+    form.hidden = true;
+    result.hidden = false;
+    result.querySelector("button").onclick = () => {
+      result.hidden = true;
+      form.hidden = false;
+      const priceField = dlg.querySelector("#buy-price");
+      priceField.focus();
+      priceField.select();
+      dlg.scrollTop = 0;
+    };
+    result.querySelector(".buySummary").focus();
+    dlg.scrollTop = 0;
+  };
+  form.oninput = e => {
+    if (e.target.hasAttribute("aria-invalid")) {
+      error.textContent = "";
+      e.target.removeAttribute("aria-invalid");
+    }
+  };
+  dlg.querySelector(".buyClose").onclick = () => dlg.close();
+  dlg.onclose = () => dlg.remove();
+  document.querySelector("#view").appendChild(dlg);
+  dlg.showModal();
+  dlg.querySelector("h2").focus();
+}
 function home() {
   if (DB && (!LIVE || !LIVE.d)) return settingUp();
   const d = P(), p = d && d.plan, g = d ? d.growth || [] : [], a = g.length ? g[g.length - 1] : null, S = ME.settings || {};
@@ -2962,6 +3080,7 @@ function home() {
     ${d ? `<div class="card nextAction" style="margin-top:12px;${waiting ? "border-color:var(--amber)" : ""}"><div class="kicker">Start here</div><h2>${waiting ? "Ready for review" : "What's next"}</h2>
       <p style="font-size:15px;margin:0">${CFG.mode === "demo" ? (p ? esc(p.status) : "") : nextStep(d)}</p>
       ${waiting ? `<a class="btn go" href="#approve" style="margin-top:12px">Review trades</a>` : ""}</div>` : ""}
+    ${purchaseButton()}
     ${newIcon ? iconCard() : ""}
     ${ownCard(d)}
     <div id="docupd"></div>
@@ -2980,6 +3099,7 @@ function home() {
     ${goalCard(value || +((ME.funded || {}).amount) || 0)}
     ${moneyCard(d)}
     ${DB ? `<div class="card"><h2 class="ico ico-bell">Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${tradeList(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
+  $(".purchaseLaunch").onclick = purchaseCheck;
   if (showChart) chart(g);
   if ($("#iconok")) $("#iconok").onclick = () => { try { localStorage.setItem(ICON_KEY, String(ICON_V)); } catch (e) {} $("#iconcard").remove(); };
   if ($("#ck0")) $("#ck0").onclick = () => { const w = checkupWhy(); recordReview("nothing changed", w && w.why || "Yearly check-in");
@@ -4190,6 +4310,7 @@ function payday() {
       <button class="btn go" type="submit" style="margin-top:12px">Save this split</button>
       <p class="note">Rules of thumb, not tax advice. People who are self-employed often set aside 25–30% for taxes: that covers the 15.3% self-employment tax (Social Security and Medicare) plus income tax, which depends on your income and state. A tax preparer can give you your real number.${practice ? " Practice money: nothing leaves your bank." : ""}</p>
     </form>
+    ${purchaseButton()}
     ${taxCard(pd, s, ca)}
     <div class="card"><h2 class="ico ico-shield">Cushion for slow months</h2>
       <p style="margin:0">Saved so far: <b class="mono" style="font-size:20px">${usd(s.cush, 2)}</b>${+pd.cushGoal ? ` of your ${usd(+pd.cushGoal)} goal` : ""}</p>
@@ -4206,6 +4327,7 @@ function payday() {
     ${s.n ? `<div class="card" id="pdyear"><h2 class="ico ico-pay">Where your money came from</h2>${yearSel}<div id="pdyrout"></div>
       <button class="btn alt" id="pdcsv" type="button"></button>
       <p class="note" style="margin-bottom:0">A list of the payments you split, as you typed them, for you or a tax preparer.${pd.log.length >= 400 ? " Payday Split keeps your last 400 payments, so older ones aren't in it." : ""}</p></div>` : ""}`;
+  $(".purchaseLaunch").onclick = purchaseCheck;
   const num = id => Math.max(0, +$(id).value || 0), withheld = () => document.querySelector('[name="pdw"]:checked').value === "yes";
   const start = document.createElement("div");
   start.id = "pdGuide";
