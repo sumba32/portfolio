@@ -78,6 +78,7 @@ p{margin:0 0 12px} .lede{color:var(--dim);font-size:15px;max-width:62ch}
 .pdReview i{flex:none;width:10px;height:10px;border-radius:3px}
 .pdReview dd{margin:0 0 0 auto;font-weight:750;font-variant-numeric:tabular-nums}
 .pdReview>div:last-child{border:0;color:var(--cy);font-weight:750;font-size:18px}
+#view #pdess::details-content{transition:none}
 #pdStart{min-height:44px;white-space:normal;margin-top:8px}
 .pdbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin-top:12px}
 .pdbar i{display:block;height:100%}.pd-tax{background:var(--amber)}.pd-cush{background:var(--violet)}.pd-inv{background:var(--cy)}.pd-spend{background:var(--line2)}
@@ -3996,8 +3997,8 @@ function payday() {
   $("#pdout").before(start);
   if ($("#pdStart")) $("#pdStart").onclick = () => {
     $("#pdess").open = true;
-    $("#pdess input").focus();
-    $("#pdess").scrollIntoView({block:"start"});
+    $("#pdess").scrollIntoView({block:"center",behavior:"instant"});
+    $("#pde-rent").focus({preventScroll:true});
   };
   let invTouched = false, leanSet = false, leanUse = 0;
   const calc = () => {
