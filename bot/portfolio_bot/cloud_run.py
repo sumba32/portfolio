@@ -381,7 +381,9 @@ def month_summary(folder, month):
         return None
     f = lambda v: float(v or 0)
     start, end = (before[-1] if before else inside[0]), inside[-1]
-    added = f(end["deposits"]) - f(start["deposits"]) if before else 0.0
+    # deposits since the starting check. In an account's first month that check is its first one, so money added after
+    # day one counts as added, not as market gain (#306). The money that opened the account is in the starting value.
+    added = f(end["deposits"]) - f(start["deposits"])
     trades = sum(1 for t in X.read_csv(os.path.join(folder, "trades.csv")) if t["time"].startswith(month))
     return {"start": f(start["equity"]), "added": added, "change": f(end["equity"]) - f(start["equity"]) - added,
             "end": f(end["equity"]), "trades": trades}
