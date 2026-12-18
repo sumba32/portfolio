@@ -454,8 +454,9 @@ async def main():
         # two quick taps while the first is still on its way: one answer (#245)
         answers = "window.__mockDB().commands.filter(c => ['approve', 'reject'].includes(c.action)).length"
         before = await pg.evaluate(answers)
-        await pg.evaluate("() => { window.__slow = 300; const y = document.querySelector('#ya'), n = document.querySelector('#na'); y.click(); y.click(); n.click(); }")
-        assert await pg.is_disabled("#ya") and await pg.is_disabled("#na"), "both buttons should be off while the answer is on its way"
+        # checked in the same step as the taps: on a slow run the answer can arrive and the page move on before a later check
+        off = await pg.evaluate("() => { window.__slow = 300; const y = document.querySelector('#ya'), n = document.querySelector('#na'); y.click(); y.click(); n.click(); return y.disabled && n.disabled; }")
+        assert off, "both buttons should be off while the answer is on its way"
         await pg.wait_for_timeout(900); await pg.evaluate("window.__slow = 0")
         assert await pg.evaluate(answers) == before + 1, "tapping Approve twice should send one answer"
         print("APPROVE TOAST:", await pg.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"))
