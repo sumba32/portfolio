@@ -2482,7 +2482,7 @@ function newpass() {
 }
 /* two-step codes (authenticator app). Required for admins: the database ignores admin powers without one. */
 async function code() {
-  const n = ++PAGE_N, {data: f} = await DB.auth.mfa.listFactors(); const verified = (f && f.totp || []).filter(x => x.status === "verified");
+  const n = PAGE_N, {data: f} = await DB.auth.mfa.listFactors(); const verified = (f && f.totp || []).filter(x => x.status === "verified");
   if (n !== PAGE_N) return;   // moved on while it loaded (#330)
   if (verified.length) {
     $("#view").innerHTML = `<h1>Enter your code</h1><p class="lede">${staffLocked() ? "For safety, Admin asks for your code again after 30 minutes without activity. " : ""}Open your authenticator app and type the 6-digit code for Ballastline.</p>
@@ -3633,7 +3633,7 @@ function lessonText(lines) {
   flush(); return h;
 }
 async function learn(id) {
-  const n = ++PAGE_N, L = (((await loadLearn()) || {}).lessons || []).filter(l => l && l.id && l.title), mine = !DB || !!USER, read = mine ? ((ME.learn || {}).read || {}) : {};
+  const n = PAGE_N, L = (((await loadLearn()) || {}).lessons || []).filter(l => l && l.id && l.title), mine = !DB || !!USER, read = mine ? ((ME.learn || {}).read || {}) : {};
   if (n !== PAGE_N) return;   // moved on while it loaded (#330)
   const foot = `<p class="note">Education only, not advice for your situation. Past results, including practice results, don't guarantee future ones.</p>`;
   if (!L.length) { $("#view").innerHTML = `<h1>Learn</h1><div class="card"><p class="dim" style="margin:0">The lessons couldn't load. Check your connection and try again.</p></div>`; return; }
@@ -4398,7 +4398,7 @@ function docChangeCard(list) {
     <a class="btn go" href="#resign" style="margin-top:12px">Review and sign</a></div>`;
 }
 async function resign() {
-  const n = ++PAGE_N, list = await docChanges(), A = ME.agreed || {};
+  const n = PAGE_N, list = await docChanges(), A = ME.agreed || {};
   if (n !== PAGE_N) return;   // moved on while it loaded (#330)
   if (!list.length) { $("#view").innerHTML = `<h1>Agreements</h1><div class="card"><p style="margin:0">You've signed the latest version of every document. <a href="#documents">See your documents</a>.</p></div>`; return; }
   $("#view").innerHTML = `<h1>Sign the updated documents</h1><p class="lede">Read each one, check the box, and sign. These are drafts until the business is registered and a lawyer has reviewed them.</p>
@@ -5520,13 +5520,14 @@ function showPage(page, arg) {
 }
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (DB && USER && !isAdmin() && !(ME.profile || {}).state) return "about"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 let ROUTED = null;                                   // the hash the page on screen was drawn for (page-change animation)
-/* #330: pages that load first (Learn, signing again, the 2-step code page) take a number when they start and draw
-   nothing if the page changed while they waited, so a slow load can't land on top of the page you moved to. */
+/* #330: route() numbers every page change. Pages that load first (Learn, signing again, the 2-step code page) note the
+   number when they start and draw nothing if it changed while they waited, so a slow load can't land on top of the page
+   you moved to (and route() doesn't add that page's footer to it). */
 let PAGE_N = 0;
 function route() {
 
   if (sessionBlocked || ending) return;
-  ROUTED = location.hash; PAGE_N++;
+  ROUTED = location.hash; const n = ++PAGE_N;
   let h = location.hash.slice(1); if (/error_description|[&?]?error=/.test(h) && oauthError(h)) h = "signup"; if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
   const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about", "payday", "crews"];
@@ -5549,6 +5550,7 @@ function route() {
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
   const shown = Promise.resolve(showPage(r, arg)).then(() => {
+    if (n !== PAGE_N) return;   // another page took over while this one loaded (#330)
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "crews", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
   // one list of page names: "status" was missing from a second copy, so its tab said "undefined · Ballastline" (#312)
