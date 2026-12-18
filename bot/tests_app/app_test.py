@@ -994,6 +994,8 @@ async def main():
         assert (await pg.inner_text("#lwhy")).startswith("Not quite."), "a wrong answer should say so"
         await pg.click('#lcheck [data-k="1"]'); await pg.wait_for_timeout(150)
         assert (await pg.inner_text("#lwhy")).startswith("Right."), "the right answer should say so"
+        marks = await pg.evaluate("""() => [...document.querySelectorAll('#lcheck [data-k]')].map(b => getComputedStyle(b, '::before').content)""")
+        assert '"✓"' in marks and '"✕"' not in marks, f"the right answer should get a check mark, and the earlier wrong one lose its x: {marks}"
         await pg.screenshot(path=os.path.join(HERE, "phone_lesson.png"), full_page=True)
         await pg.click("#ldone"); await pg.wait_for_timeout(700)
         assert pg.url.endswith("#learn/rebalancing"), "Next lesson should open the second lesson"
