@@ -231,8 +231,6 @@ async def main():
         assert pg.url.endswith("#admin/tools")
         await pg.select_option("#aJump",label="Find a client")
         assert await pg.evaluate("document.activeElement.id") == "cq"
-        await pg.select_option("#aJump",label="Owner approvals")
-        assert await pg.is_visible("#reviewQueue") and "-label%3Aowner-approved" in await pg.get_attribute("#reviewQueue","href")
         await at("today")
         await pg.evaluate("scrollTo(0,0)")
         await pg.screenshot(path=os.path.join(HERE, "admin_desktop.png"))
@@ -296,7 +294,9 @@ async def main():
                              "file": "index.html", "where": ["payday()"]}],
                 "quiet": [{"n": 239, "title": "Polish layouts", "url": "https://github.com/x/issues/239", "who": "Codex", "days": 3}]}
         await pg.route("**/team.json*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(TEAM)))
-        await at("team"); await pg.wait_for_timeout(500)
+        await pg.select_option("#aJump",label="Owner approvals")
+        assert await pg.is_visible("#reviewQueue") and "-label%3Aowner-approved" in await pg.get_attribute("#reviewQueue","href")
+        await pg.wait_for_timeout(500)
         tb = await pg.inner_text("#teamb")
         assert "Waiting on you" in tb and "Needs an owner's OK" in tb and "Testing phase" in tb and "1 of 4 done" in tb and "Homepage" in tb, tb[:400]
         assert await pg.evaluate("!document.querySelector('#teamb b')") or "Robot testers <b>" in tb, "titles must be escaped"
