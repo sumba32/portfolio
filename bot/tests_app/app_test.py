@@ -57,6 +57,11 @@ async def main():
                 }"""), ("tabs", width)
             await pg.set_viewport_size({"width": 390, "height": 844})
 
+        async def theme_settled():   # dark/light now spreads out in a circle; wait until it's done (the app's CSP blocks wait_for_function)
+            for _ in range(60):
+                if not await pg.evaluate("document.documentElement.dataset.vt || ''"): return
+                await pg.wait_for_timeout(50)
+
         async def at(tab):   # Admin is split into tabs; switch the way a person would, by tapping the tab
             await pg.click(f'[data-atab="{tab}"]'); await pg.wait_for_timeout(150)
 
@@ -66,7 +71,7 @@ async def main():
                 await pg.set_viewport_size({"width": width, "height": 844})
                 for _ in range(2):
                     before = await pg.evaluate("document.documentElement.dataset.theme")
-                    await pg.click("#appearance")
+                    await pg.click("#appearance"); await theme_settled()   # the theme circle has finished
                     await pg.wait_for_timeout(100)
                     assert await pg.evaluate("""old => {
                         const theme = document.documentElement.dataset.theme;
@@ -161,11 +166,11 @@ async def main():
         assert await pg.inner_text("#saveTotal") == "$2,700"
         await pg.fill("#saveAge","30")
         await check_appearance(".intro")
-        await pg.click("#appearance")
+        await pg.click("#appearance"); await theme_settled()   # the theme circle has finished
         saved = await pg.evaluate("document.documentElement.dataset.theme")
         await pg.reload(wait_until="networkidle")
         assert await pg.evaluate("document.documentElement.dataset.theme") == saved
-        await pg.click("#appearance")
+        await pg.click("#appearance"); await theme_settled()   # the theme circle has finished
         # --- owner signs up, two-step, admin
         assert await pg.locator(".intro [href=\"#quiz/0\"]").count(), "welcome should offer the plan preview"
         async def check_access(page):
@@ -174,7 +179,7 @@ async def main():
             for width in (320, 375, 390, 430, 768, 1024, 1440):
                 await pg.set_viewport_size({"width": width, "height": 844})
                 for _ in range(2):
-                    await pg.click("#appearance")
+                    await pg.click("#appearance"); await theme_settled()   # the theme circle has finished
                     await pg.wait_for_timeout(120)
                     assert await pg.evaluate("""() => {
                         const box = s => document.querySelector(s).getBoundingClientRect();
@@ -426,8 +431,8 @@ async def main():
         assert await pg.evaluate("""() => [...document.querySelectorAll('#tabs a')].every(a =>
             a.offsetHeight >= 24 && a.offsetWidth >= 24)""")
         await check_appearance(".profilePage")
-        await pg.click("#profileTheme")
-        await pg.click("#profileTheme")
+        await pg.click("#profileTheme"); await theme_settled()   # the theme circle has finished
+        await pg.click("#profileTheme"); await theme_settled()   # the theme circle has finished
         await pg.click('.profileLinks a[href="#documents"]')
         await pg.wait_for_selector('#tabs a[href="#profile"][aria-current="page"]')
         await pg.click('#tabs a[href="#profile"]')
@@ -557,6 +562,11 @@ async def main():
         assert await pg.evaluate("document.querySelector('#pdout').compareDocumentPosition(document.querySelector('#pdest')) & 4")
         out = await pg.inner_text("#pdout")
         assert "$360.00" in out and "$120.00" in out and "$180.00" in out and "$540.00" in out, out
+        # polish (Dec 18): the bar slides to new amounts instead of jumping; "Yours to spend" sits in a box like its neighbors
+        await pg.fill("#pdt", "35"); await pg.wait_for_timeout(40)
+        assert await pg.evaluate("document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.pdbar')).length") >= 1, "the split bar should slide to the new amounts"
+        await pg.fill("#pdt", "30"); await pg.wait_for_timeout(400)
+        assert await pg.evaluate("getComputedStyle(document.querySelector('#pdsp')).minHeight") == "46px" and await pg.evaluate("getComputedStyle(document.querySelector('#pdf fieldset.fq')).marginTop") == "16px"
         await pg.fill("#pdt", "60"); await pg.fill("#pdi", "40"); await pg.wait_for_timeout(100)
         assert "adds up to 110%" in await pg.inner_text("#pdout"), "over 100% should be explained"
         await pg.fill("#pdt", "30"); await pg.fill("#pdi", "15"); await pg.select_option("#pdsrc", "tips")
@@ -965,6 +975,10 @@ async def main():
         assert await pg.evaluate("document.documentElement.dataset.nav") == "back", "going to an earlier tab should wash in from the left"
         await pg.wait_for_timeout(900)
         await pg.emulate_media(reduced_motion="reduce"); await pg.goto(B+"#goals"); await pg.wait_for_timeout(500)
+        assert all(float(x) >= 12 for x in await pg.evaluate("[...document.querySelectorAll('.ring span')].map(s => parseFloat(getComputedStyle(s).fontSize))")), "ring labels should be 12px or more"
+        th0 = await pg.evaluate("document.documentElement.dataset.theme"); await pg.click("#appearance")
+        assert await pg.evaluate("document.documentElement.dataset.theme") != th0 and not await pg.evaluate("document.documentElement.dataset.vt"), "with reduced motion the theme should switch at once, no circle"
+        await pg.click("#appearance"); await pg.wait_for_timeout(100)
         assert await pg.locator("#tabs .tabink").count() == 0 and await pg.evaluate("document.documentElement.dataset.nav === undefined"), "with reduce motion on, page changes shouldn't animate"
         assert await pg.locator("#view .rv").count() == 0, "with reduce motion on, nothing should animate in"
         await pg.emulate_media(reduced_motion="no-preference"); await pg.evaluate("scrollTo(0, 0)")

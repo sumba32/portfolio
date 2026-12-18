@@ -766,6 +766,33 @@ canvas.chart{animation:wipe 1.3s var(--spring) .15s both}
   :is(a.card,.lessons>a):hover{transform:none}
 }
 @media print{.rv{opacity:1;transform:none}}
+/* polish pass (Dec 18, 2026): more things that move, and small fixes. All of it is decoration: reduced motion turns it off.
+   Rows inside a card follow it in, one after another, the first time it scrolls into view; Activity's filter buttons bring
+   the matching rows in; dark/light mode spreads out from its button in a circle; the Payday Split bar slides between
+   amounts (the last two in the script). */
+.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi){animation:rowin .55s var(--spring) .18s both}
+.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi):nth-child(2){animation-delay:0.24s}.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi):nth-child(3){animation-delay:0.30s}.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi):nth-child(4){animation-delay:0.36s}.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi):nth-child(5){animation-delay:0.42s}.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi):nth-child(6){animation-delay:0.48s}.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi):nth-child(7){animation-delay:0.54s}.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi):nth-child(8){animation-delay:0.60s}
+.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi):nth-child(n+9){animation-delay:.62s}
+@keyframes rowin{from{opacity:0;transform:translateY(12px)}}
+.feed[data-f=trade] .k-trade,.feed[data-f=update] .k-update,.feed[data-f=change] .k-change{animation:rowin .42s var(--spring) both}
+.feed:not([data-f=all]) .fi:nth-child(2){animation-delay:0.04s}.feed:not([data-f=all]) .fi:nth-child(3){animation-delay:0.08s}.feed:not([data-f=all]) .fi:nth-child(4){animation-delay:0.12s}.feed:not([data-f=all]) .fi:nth-child(5){animation-delay:0.16s}.feed:not([data-f=all]) .fi:nth-child(6){animation-delay:0.20s}.feed:not([data-f=all]) .fi:nth-child(7){animation-delay:0.24s}.feed:not([data-f=all]) .fi:nth-child(8){animation-delay:0.28s}
+:root[data-vt=theme] nav.tabs{view-transition-name:none}
+:root[data-vt=theme]::view-transition-old(root){animation:none}
+:root[data-vt=theme]::view-transition-new(root){-webkit-mask:none;mask:none;animation:themein .62s var(--spring) both}
+@keyframes themein{from{clip-path:circle(0 at var(--tx,50%) var(--ty,0))}to{clip-path:circle(var(--tr,150vmax) at var(--tx,50%) var(--ty,0))}}
+#appearance svg{animation:themeicon .55s var(--bounce)}
+@keyframes themeicon{from{transform:rotate(-120deg) scale(.4);opacity:0}}
+/* small labels stay readable (12px or more) */
+.ring.sm>div span,.ring:not(.sm)>div span{font-size:12px}
+.mseye{font-size:12px}
+@media(max-width:520px){.mixWheel b,.intro .sample .mixWheel b{font-size:12px}}
+/* a milestone's date stays on one line; the name wraps instead */
+.mslist small{white-space:nowrap}
+/* Payday Split: room above "Were taxes already taken out?", and "Yours to spend" reads like the boxes next to it */
+#pdf fieldset.fq{margin-top:16px}
+#pdf .pdpct span.f{display:block;font-size:14px;color:var(--dim);margin:12px 0 6px}
+#pdf .pdpct #pdsp{display:flex!important;align-items:center;min-height:46px;margin-top:6px;padding:0 14px!important;border:1.5px dashed var(--line2);border-radius:12px;font-size:19px!important}
+@media(prefers-reduced-motion:reduce){.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi),.feed .fi,#appearance svg{animation:none!important}}
 /* signature details: sea-chart lines behind the page, a waterline under page titles, ledger-style trades */
 body{background:url("sea-chart-dark.svg") right -140px top -90px/1400px auto no-repeat fixed,var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 :root[data-theme=light] body{background:url("sea-chart-light.svg") right -140px top -90px/1400px auto no-repeat fixed,var(--bg)}
@@ -1522,12 +1549,26 @@ function updateAppearance() {
   document.querySelector('meta[name="theme-color"]').content = light ? "#f2f6fb" : "#070f1b";
   if ($("#ch")) repaintChart?.();
 }
-$("#appearance").onclick = () => {
-  const root = document.documentElement;
-  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-  try { localStorage.setItem("ballastline.theme", root.dataset.theme); } catch {}
-  updateAppearance();
-};
+/* dark/light: the new colors spread out in a circle from the button that was tapped (the top button or Profile's
+   Appearance row). Browsers with view transitions; instant with reduced motion. */
+function toggleTheme(from) {
+  const root = document.documentElement, flip = () => {
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("ballastline.theme", root.dataset.theme); } catch {}
+    updateAppearance();
+  };
+  const still = typeof CALM === "undefined" || CALM.matches;
+  if (still || !document.startViewTransition || document.hidden || !from || (typeof FX !== "undefined" && FX.vt)) return flip();
+  const r = from.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  root.style.setProperty("--tx", x + "px"); root.style.setProperty("--ty", y + "px");
+  root.style.setProperty("--tr", Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + "px");
+  root.dataset.vt = "theme";
+  let vt;
+  try { vt = document.startViewTransition(flip); } catch (err) { delete root.dataset.vt; return flip(); }
+  FX.theme = vt;   // a second tap starts a new circle; only the newest one tidies up when it's done
+  vt.finished.catch(() => {}).then(() => { if (FX.theme === vt) { FX.theme = null; delete root.dataset.vt; } });
+}
+$("#appearance").onclick = e => toggleTheme(e.currentTarget);
 updateAppearance();
 window.addEventListener("resize", () => { if ($("#ch")) repaintChart?.(); });
 
@@ -2701,7 +2742,7 @@ function todayStory(d) {
     const b = t.filter(x => x.side === "buy"), sl = t.filter(x => x.side === "sell");
     text = `${when} your bot ${[sl.length ? `sold ${usd(sumD(sl))}` : "", b.length ? `bought ${usd(sumD(b))}` : ""].filter(Boolean).join(" and ")} in ${t.length} trade${t.length === 1 ? "" : "s"} to keep your account on plan. <a href="#activity">See why</a>.`;
   } else text = `${when} your bot checked your account. Every part is within ${band} points of your plan${far && Math.abs(far[1]) >= 0.5 ? ` (the furthest is ${esc(far[0])}, ${Math.abs(far[1]).toFixed(1)} points ${far[1] > 0 ? "over" : "under"})` : ""}, so no trades were needed.`;
-  const hb = LIVE && LIVE.heartbeat ? `<p class="botPulse"><i aria-hidden="true"></i>Bot last checked in ${esc(ago(LIVE.heartbeat))}. <a href="#status">Status</a></p>` : "";
+  const hb = LIVE && LIVE.heartbeat ? `<p class="botPulse"><i aria-hidden="true"></i>Bot last checked in ${esc(agoWords(LIVE.heartbeat))}. <a href="#status">Status</a></p>` : "";
   return `<div class="card botCard"><h2 class="ico ico-bot">What your bot did</h2><p style="font-size:15px;margin:0">${text}</p>${hb}${pointsHelp(band)}</div>`;
 }
 // why each trade happened, from the reason the bot wrote down
@@ -3232,7 +3273,7 @@ function profile() {
     </div>
     ${DB ? '<button class="btn alt full" id="profileOut" type="button">Sign out</button>' : ""}
   </section>`;
-  $("#profileTheme").onclick = () => $("#appearance").click();
+  $("#profileTheme").onclick = e => toggleTheme(e.currentTarget);
   updateAppearance();
   if ($("#profileOut")) $("#profileOut").onclick = signOutHere;
 }
@@ -4552,6 +4593,9 @@ async function admin(tab) {
   clearInterval(ADM.timer); ADM.timer = setInterval(() => { if (location.hash === "#admin" && !document.hidden) adminData(true); }, 20000);
 }
 const ago = t => { if (!t) return "never"; const m = (Date.now() - new Date(t)) / 60000; return m < 1 ? "just now" : m < 60 ? Math.round(m) + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
+// the same in plain words, for screens clients see: "5 minutes ago", "1 hour ago", "3 days ago"
+const agoWords = t => { if (!t) return "never"; const m = (Date.now() - new Date(t)) / 60000, n = (x, w) => `${x} ${w}${x === 1 ? "" : "s"} ago`;
+  return m < 1 ? "just now" : m < 60 ? n(Math.round(m), "minute") : m < 1440 ? n(Math.round(m / 60), "hour") : n(Math.round(m / 1440), "day"); };
 /* How often the bots should be running right now: every 15 min on weekdays 5am-3pm Pacific in the cloud, otherwise every 3 hours;
    GitHub can start scheduled runs late, so "late" allows for that before raising an alarm. */
 function cloudGap(t) { const d = t || new Date(), h = d.getUTCHours(), w = d.getUTCDay(); return w >= 1 && w <= 5 && h >= 13 && h <= 22 ? 15 : 180; }
@@ -5278,7 +5322,7 @@ function status() {
   const mine = DB && USER && LIVE && LIVE.own ? LIVE : null, d = mine && mine.d;
   const ex = DEMO && DEMO.d && DEMO.d.system;
   $("#view").innerHTML = `<h1>Status</h1><p class="lede">Is the bot running? It checks in every 15 minutes on weekdays during market hours, and every few hours otherwise.</p>
-    ${mine ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2>${line(fresh(mine.heartbeat), fresh(mine.heartbeat) ? "Running normally" : "Running late", `Last checked in ${esc(ago(mine.heartbeat))}.${d && d.last_run ? ` Last daily check: ${esc(niceDate(d.last_run))}.` : ""} Next daily check: ${esc(nextAt(d))}.`)}
+    ${mine ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2>${line(fresh(mine.heartbeat), fresh(mine.heartbeat) ? "Running normally" : "Running late", `Last checked in ${esc(agoWords(mine.heartbeat))}.${d && d.last_run ? ` Last daily check: ${esc(niceDate(d.last_run))}.` : ""} Next daily check: ${esc(nextAt(d))}.`)}
       <p class="note">If it's late, GitHub (where the bot runs) is usually just busy. Nothing is lost: a late check catches up on the next run.</p></div>`
       : DB && USER ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2><p class="dim">Your bot is made at the next run after you fund your practice account.</p></div>` : ""}
     <div class="card"><h2 class="ico ico-own">Example practice portfolio</h2>${DEMO ? line(!!(ex ? ex.alive : true), ex && ex.alive === false ? "Not checking in" : "Running", `Last updated ${esc(DEMO.updated || "recently")}.${ex && ex.next_check ? ` Next daily check: ${esc(nextAt(DEMO.d))}.` : ""}`) : `<p class="dim">Couldn't load right now. Try again in a minute.</p>`}</div>
@@ -5424,6 +5468,14 @@ function fxPage() {
   fxNumbers();
 }
 if ($("#view")) new MutationObserver(() => { cancelAnimationFrame(FX.raf); FX.raf = requestAnimationFrame(fxPage); }).observe($("#view"), {childList: true});
+// Payday Split: its four-part bar is drawn again on every keystroke; slide each part from its last width to the new one
+if ($("#view")) new MutationObserver(() => {
+  const bar = document.querySelector("#pdout .pdbar"), now = bar ? [...bar.children].map(i => [i.className, i.style.width]) : null;
+  const was = FX.bar; FX.bar = now;
+  if (!bar || !was || CALM.matches) return;
+  [...bar.children].forEach(i => { const o = was.find(([c]) => c === i.className), from = o ? o[1] : "0%";
+    if (from !== i.style.width && i.animate) i.animate([{width: from}, {width: i.style.width}], {duration: 320, easing: "cubic-bezier(.2,.8,.2,1)"}); });
+}).observe($("#view"), {childList: true, subtree: true});
 const TAP = ".btn, .opt, #appearance, .sample > a, nav.tabs a, .list > a, .list > button, a.card, .scale button, .profileLinks a, .profileLinks button, .faq summary, #workspaceLink, .atabs button";
 addEventListener("pointerdown", e => {
   if (CALM.matches || e.button > 0) return;
