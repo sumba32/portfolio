@@ -71,6 +71,13 @@ jobs:
           if gh api "repos/$REPO/issues/$NUM/comments" --paginate --jq '.[].body' | grep -qF "$MARK"; then
             echo "Owners were already asked about this pull request: no second ping."; exit 0
           fi
+          # a database change (#259): say whether the saved database password works, so it isn't approved only to fail
+          db=""
+          if gh api "repos/$REPO/pulls/$NUM/files" --paginate --jq '.[].filename' | grep -q '^bot/supabase_.*\.sql$'; then
+            bad=$(gh api "repos/$REPO/issues?state=open&labels=owner-action&per_page=100" --jq '.[] | select((.body // "") | contains("<!-- db-password-check -->")) | .number' | head -1)
+            if [ -n "$bad" ]; then db="Heads up: this changes the database, but the saved database password failed its daily check (#$bad). Fix that first, or the update won't run after it merges."
+            else db="This changes the database. The daily check hasn't found a problem with the saved database password."; fi
+          fi
           body="$MARK
           $OWNERS this change needs an owner's OK before it can go live: it touches money, trades, emails, the database, sign-in, legal pages or how the app is published.
 
@@ -78,8 +85,11 @@ jobs:
           2. If it looks right: **Labels** on the right side, then \`owner-approved\`. It goes live by itself once the checks are green.
 
           If you're not sure, ask in a comment and leave the label off."
+          [ -n "$db" ] && body="$body
+
+          $db"
           gh api "repos/$REPO/issues/$NUM/comments" -f body="$body" >/dev/null && echo "Comment posted for both owners."
           [ -z "$NTFY" ] && { echo "No PORTFOLIO_NTFY_TOPIC secret: no phone ping."; exit 0; }
           code=$(curl -s -m 10 -o /dev/null -w "%{http_code}" -H "Title: Approve PR #$NUM?" -H "Priority: high" -H "Tags: rotating_light" \
-            -H "Click: https://github.com/$REPO/pull/$NUM" -d "Waiting for owner-approved: $TITLE" "https://ntfy.sh/$NTFY" || true)
+            -H "Click: https://github.com/$REPO/pull/$NUM" -d "Waiting for owner-approved: $TITLE${db:+ $db}" "https://ntfy.sh/$NTFY" || true)
           echo "Phone ping sent: HTTP $code (200 = delivered to the alert service)"

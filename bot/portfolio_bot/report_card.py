@@ -11,6 +11,7 @@ the owners, and the full card added to logs/portfolio/report_cards.md (kept in t
 now" makes one for the month so far. Practice money only; nothing here is shown to clients."""
 import csv
 import os
+import re
 from datetime import date, datetime
 
 from portfolio_bot import portfolio_dashboard as PD
@@ -20,6 +21,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 CARDS = os.path.join(ROOT, "logs", "portfolio", "report_cards.md")
 TWIN_OK = -0.03          # the bot may trail the never-traded twin by up to 3% (taxes, timing) and still pass
 BAND_OK = 0.95           # share of days inside the band
+# the line each check writes (run_portfolio.py): "2026-12-17 07:22:01  [name] value $1.00  cash $1.00  drift(pts): US stocks +0.8, ..."
+DRIFT_LINE = re.compile(r"^(\d{4}-\d{2}-\d{2}) \d{2}:\d{2}:\d{2}\s+\[[^\]]*\] value .*?drift\(pts\): (.*)$")
 
 
 def _csv(path):
@@ -52,13 +55,28 @@ def grade_account(name, prof, d, month):
         offs = [abs(_num(r.get(c)) / eq * 100 - s["target"]) for c, s in classes.items() if c in r]
         worst = max([worst] + offs)
         inside += all(o < band + 0.5 for o in offs)
-    errs = 0
     try:
-        for line in open(os.path.join(d, "bot.log"), encoding="utf-8"):
-            if line[:7] == month and ("ERROR" in line or "ORDER FAILED" in line):
-                errs += 1
+        log = open(os.path.join(d, "bot.log"), encoding="utf-8").read().splitlines()
     except OSError:
-        pass
+        log = []
+    errs = sum(1 for line in log if line[:7] == month and ("ERROR" in line or "ORDER FAILED" in line))
+    rule = bool(prof.get("trend"))
+    if rule:
+        # A Strategy Lab rule (lab.py: trend or momentum) moves the mix on purpose, so the usual targets above aren't what the
+        # bot aimed at. Grade it on the drift the bot logged at each day's first check, which is measured against that day's
+        # targets (#304). A later check the same day (an approval, a retry) doesn't count again.
+        inside = total = 0
+        worst, seen = 0.0, set()
+        for line in log:
+            m = DRIFT_LINE.match(line)
+            if not m or m.group(1)[:7] != month or m.group(1) in seen:
+                continue
+            seen.add(m.group(1))
+            offs = [abs(_num(x.rsplit(" ", 1)[-1])) for x in m.group(2).split(", ") if " " in x.strip()]
+            if offs:
+                total += 1
+                worst = max([worst] + offs)
+                inside += all(o < band + 0.5 for o in offs)
     asks = (prof.get("control") or ("approve" if prof.get("approval") else "auto")) == "approve"
     approved = {r["date"] for r in _csv(os.path.join(d, "decisions.csv")) if r.get("choice") == "approved"}
     trade_days = {r["time"][:10] for r in trades}
@@ -71,7 +89,7 @@ def grade_account(name, prof, d, month):
     life = [r for r in _csv(os.path.join(d, "robot.csv")) if r.get("date", "")[:7] == month]
     return {
         "name": name, "label": prof.get("client_label") or name, "days": total,
-        "on_plan": (inside / total) if total else None, "worst_drift": round(worst, 1),
+        "on_plan": (inside / total) if total else None, "worst_drift": round(worst, 1), "rule": rule,
         "errors": errs, "asks": asks, "unapproved_trade_days": unapproved,
         "twin_gap": gap, "vs_fund": vs_fund,
         "trades": len(trades), "traded": round(sum(_num(r.get("dollars")) for r in trades), 2),
@@ -87,7 +105,9 @@ def checks(a):
     """(label, passed or None if not enough data yet, detail) for one account."""
     out = [
         ("On plan", None if a["on_plan"] is None or a["days"] < 5 else a["on_plan"] >= BAND_OK,
-         f"{a['on_plan']:.0%} of {a['days']} days, worst drift {a['worst_drift']} pts" if a["on_plan"] is not None else "no days yet"),
+         f"{a['on_plan']:.0%} of {a['days']} days, worst drift {a['worst_drift']} pts"
+         + (" (against each day's targets: its Strategy Lab rule moves the mix on purpose)" if a.get("rule") else "")
+         if a["on_plan"] is not None else "no days yet"),
         ("No errors", a["errors"] == 0, f"{a['errors']} error line(s)"),
         ("Kept up with the do-nothing twin", None if a["twin_gap"] is None else a["twin_gap"] >= TWIN_OK,
          f"{a['twin_gap']:+.1%}" if a["twin_gap"] is not None else "not enough history"),

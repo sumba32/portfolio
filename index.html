@@ -62,6 +62,24 @@ p{margin:0 0 12px} .lede{color:var(--dim);font-size:15px;max-width:62ch}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
 /* Payday Split (#187): the four-way bar and the list of past splits */
+#pdf .pdStage{display:flex;gap:10px;align-items:center;margin:22px 0 10px;font-size:19px}
+#pdf .pdStage:first-child{margin-top:0}
+.pdStage span{display:grid;place-items:center;background:var(--panel2);color:var(--cy);border-radius:50%;width:30px;height:30px;font:750 16px var(--head);flex:none}
+#pdf input[type=number],#pdf select{font-size:17px;min-height:46px;min-width:0;max-width:100%}
+#pdf #pda{font:750 25px var(--head)}
+#pdf button[type=submit]{width:100%;min-height:50px}
+#pdf .check{min-height:44px;align-items:center}
+#pdf .pdpct>div{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+#pdf .pdpct{grid-template-columns:repeat(2,minmax(0,1fr))}
+#pdsp{overflow-wrap:anywhere;color:var(--cy)}
+.pdReview{margin:14px 0 0;border-radius:15px;background:var(--panel2);padding:4px 15px}
+.pdReview>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);min-height:44px;padding:7px 0}
+.pdReview dt{display:flex;align-items:center;gap:8px}
+.pdReview i{flex:none;width:10px;height:10px;border-radius:3px}
+.pdReview dd{margin:0 0 0 auto;font-weight:750;font-variant-numeric:tabular-nums}
+.pdReview>div:last-child{border:0;color:var(--cy);font-weight:750;font-size:18px}
+#view #pdess::details-content{transition:none}
+#pdStart{min-height:44px;white-space:normal;margin-top:8px}
 .pdbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin-top:12px}
 .pdbar i{display:block;height:100%}.pd-tax{background:var(--amber)}.pd-cush{background:var(--violet)}.pd-inv{background:var(--cy)}.pd-spend{background:var(--line2)}
 .pdrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.pdrow small{grid-column:1/-1}
@@ -910,6 +928,9 @@ body footer.site a{display:inline-flex;align-items:center;min-height:36px}
 .payStep:first-child i:before{background:var(--amber)}
 .payStep b{text-align:right;overflow-wrap:anywhere}
 @media(max-width:400px){.payRange .payStep{grid-template-columns:1fr 1fr;gap:4px}.payStep i{grid-area:2/1/3/3}}
+.settingHelp{margin:4px 0;border-top:1px solid var(--line)}
+.settingHelp>summary{cursor:pointer;color:var(--cy);padding:12px 2px;min-height:46px;font-weight:700}
+.settingHelp input{max-width:100%}
 .historyMix .lowPoint{margin:20px 0}
 .lowPoint>div:first-child{display:flex;gap:6px 16px;justify-content:space-between;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .lowPoint .lossTrack{background:repeating-linear-gradient(115deg,var(--amber) 0 3px,transparent 3px 6px);border-radius:8px;margin:8px 0;overflow:hidden}
@@ -932,8 +953,15 @@ body footer.site a{display:inline-flex;align-items:center;min-height:36px}
    text stays readable in dark mode (white on mint was 1.7:1) */
 .scale button[aria-pressed=true]{background:var(--action);border-color:var(--action);color:var(--on-action)}
 /* messages ("Saved.", "Done...") show how long they'll stay: a thin line that shrinks until they go */
-.toast{overflow:hidden;padding-bottom:13px}
-.toast::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--cy);opacity:.55;transform-origin:left;animation:toastbar 2.6s linear forwards}
+.toast{display:flex;align-items:center;gap:12px;width:max-content;max-width:min(92vw,480px);padding:8px 8px 10px 16px;overflow:hidden;line-height:1.45;pointer-events:none}
+.toast span{min-width:0;overflow-wrap:anywhere;max-height:36vh;overflow:auto}
+.toast button{pointer-events:auto;flex:none;min-height:44px;min-width:54px;border:0;border-radius:9px;background:var(--panel2);color:var(--cy);font:700 14px var(--head);cursor:pointer}
+.toast.urgent{position:sticky;top:env(safe-area-inset-top,0px);bottom:auto;left:auto;transform:none;animation:none;margin:8px auto;border-color:var(--hot);border-left-width:4px;pointer-events:auto}
+body:has(>.toast.urgent){scroll-padding-top:24vh}
+@media(min-width:1000px){body:has(.tabs:not([hidden]))>.toast.urgent{max-width:min(48vw,480px)}}
+.toast.urgent span{pointer-events:auto}
+.toast.urgent::after{display:none}
+.toast::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--cy);opacity:.55;transform-origin:left;animation:toastbar var(--toast-time,5s) linear forwards}
 @keyframes toastbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.toast::after{animation:none;display:none}}
 /* Keep provider and email options together, including when providers load late. */
@@ -1017,7 +1045,6 @@ h2.ico::after{content:"";position:absolute;left:9px;top:50%;width:20px;height:20
 /* Activity feed */
 .feedFilters{display:flex;gap:8px;overflow-x:auto;margin:0 -2px 14px;padding:2px;scrollbar-width:none}
 .feedFilters::-webkit-scrollbar{display:none}
-@media(max-width:520px){.feedFilters{padding-right:44px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}}
 .feedFilters button{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line2);background:var(--panel);color:var(--ink);font:700 14.5px var(--display);cursor:pointer}
 .feedFilters button span{font:700 12px var(--head);min-width:22px;padding:2px 6px;border-radius:99px;background:var(--soft);color:var(--dim);text-align:center}
 .feedFilters button[aria-pressed=true]{background:var(--action);border-color:var(--action);color:var(--on-action)}
@@ -1092,7 +1119,7 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 @media(max-width:999px){
   body:has(#tabs:not([hidden])){padding-bottom:calc(80px + env(safe-area-inset-bottom))}
   body nav.tabs#tabs{
-    --glass:rgba(12,30,38,.76);--lens:rgba(119,245,202,.18);--accent:#9dffda;
+    --glass:rgba(12,30,38,.86);--lens:rgba(119,245,202,.18);--accent:#9dffda;
     --rim:#ffffff38;--glint:#ffffff63;
     inset:auto 0 0;max-width:none;margin:0;touch-action:pan-y pinch-zoom;
     user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
@@ -1102,7 +1129,7 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
     box-shadow:inset 0 1px 0 var(--glint),0 -4px 18px #051e2010;
   }
   [data-theme=light] body nav.tabs#tabs{
-    --glass:rgba(249,255,252,.73);--lens:rgba(24,147,110,.17);--accent:#00543c;
+    --glass:rgba(249,255,252,.85);--lens:rgba(24,147,110,.17);--accent:#00543c;
     --rim:#ffffffbf;--glint:white
   }
   @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
@@ -1282,15 +1309,14 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 #splitResult small{color:var(--dim);margin-left:4px}
 #splitResult b{margin-left:auto}
 .splitLab .labNote{margin:14px 0 0}
-.miniProof,.payFacts{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--panel2);padding:12px 14px;border-radius:12px;font-size:14px;margin-top:14px}
+.miniProof{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--panel2);padding:12px 14px;border-radius:12px;font-size:14px;margin-top:14px}
 .miniProof b{color:var(--cy)}
 .benefit:first-child .miniProof b{background:var(--panel);padding:3px 10px;border-radius:24px}
 .benefit:nth-child(2) .miniProof:before{content:"";width:100%;height:7px;border-radius:6px;background:linear-gradient(to right,#e7ad46 30%,#8d8ae7 30% 35%,#379fe2 35% 50%,#29b688 50%)}
 .benefit:nth-child(3) .miniProof b{border:1px solid currentColor;padding:3px 9px;border-radius:9px}
 .benefit:nth-child(4) .miniProof{border-left:4px solid var(--cy)}
-.payFacts,.payTrust{padding:clamp(18px,3vw,32px);border-radius:22px;margin:20px 0;gap:20px}
-.payFacts h2,.payTrust h2{margin:0;font-size:21px}
-.payFacts span{flex:1 1 145px;line-height:1.45;font-size:16px}
+.payTrust{padding:clamp(18px,3vw,32px);border-radius:22px;margin:20px 0;gap:20px}
+.payTrust h2{margin:0;font-size:21px}
 .payTrust{background:var(--panel);border:1px solid var(--line)}
 .payTrust a{display:inline-block;margin:6px 24px 6px 0}
 .intro .row .btn{white-space:normal;text-align:center}
@@ -1300,9 +1326,51 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 @media(max-width:520px){
  .intro .row{grid-template-columns:1fr;gap:8px}
  .intro .row .btn{min-height:44px}
- .payFacts{display:grid;gap:12px}
 }
 @media(prefers-reduced-motion:reduce){#view:has(.intro) *{animation:none!important;transition:none!important}}
+/* Shared reading rhythm, secondary navigation and compact screens. */
+#view>h1,.accessIntro h1,.admin h1{font-stretch:98%;letter-spacing:-.035em;line-height:1.13;text-wrap:balance}
+#view .card h2,.admin h2{letter-spacing:-.022em;line-height:1.24;text-wrap:pretty}
+#view :is(.list,.card,.lede,.note,footer.site) {overflow-wrap:anywhere}
+#view>.journey~h1::after{display:none}
+#view>.journey~h1{margin:18px 0 16px}
+#view>.journey~.row:empty{display:none}
+#view>.journey~#nf input{min-height:50px;font-size:18px;font-variant-numeric:tabular-nums}
+#view>.journey~.opts .opt small{line-height:1.45}
+body .accessIntro~#f a{min-height:44px}
+body .admin .chips button{min-height:40px}
+body .feedFilters button{min-height:44px}
+body .feedFilters button:disabled{opacity:.78}
+@media(max-width:580px){
+ .feedFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible;margin:0 0 16px;padding:0}
+ .feedFilters button{justify-content:space-between;white-space:normal;text-align:left;min-width:0;padding:6px 12px;gap:4px;font-size:14px;line-height:1.2}
+ .feedFilters button:last-child:nth-child(odd){grid-column:1/-1}
+ .feedFilters button span{flex:none}
+ body .admin .chips button{min-height:44px}
+ .accessIntro~#f .row{flex-wrap:wrap;row-gap:2px}
+ .accessIntro~#f :is(input,select){font-size:16px}
+}
+#view .helpContact a[href^="mailto:"]{display:inline-flex;align-items:center;min-height:44px;color:var(--cy);font-weight:650;text-underline-offset:4px}
+#view .helpContact .list a{flex-wrap:wrap;gap:6px 12px}
+@media(min-width:960px){
+ #view:has(>.helpContact){display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);grid-template-rows:auto auto 1fr auto;gap:18px;align-items:start}
+ #view:has(>.helpContact)>:is(h1,footer,.helpLegal){grid-column:1/-1}
+ #view:has(>.helpContact)>.card{margin:0;min-width:0}
+ #view:has(>.helpContact)>.faq{grid-row:2/4;grid-column:1}
+ #view>.helpContact,#view>.helpLinks{grid-column:2}
+ #view>.helpLegal p{max-width:85ch;line-height:1.6}
+}
+body footer.site{margin-top:32px;padding:24px 0 4px}
+body footer.site nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin:0}
+footer.site .footLinks{display:flex;flex-direction:column;align-items:flex-start}
+footer.site .footLinks h2{font:750 15px/1.35 var(--head);color:var(--ink);letter-spacing:0;margin:0 0 6px}
+body footer.site .footLinks a{color:var(--dim);font-size:14px;min-height:38px;line-height:1.35;padding:5px 0}
+body footer.site .footLinks a:hover{color:var(--cy);text-decoration:underline;text-underline-offset:4px}
+body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:13px;line-height:1.6;color:var(--dim);text-wrap:pretty}
+@media(max-width:760px){
+ body footer.site nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+ body footer.site .footLinks a{min-height:44px}
+}
 /* Payday Split: work out the tax share (#230) */
 .pdest{margin:14px 0 4px}
 .pdest>summary{color:var(--cy);font-weight:700}
@@ -1316,6 +1384,48 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 .peParts li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--ink)}
 .peParts span{min-width:0}.peParts b{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
 .peNote{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--dim)}
+.splitLab [hidden]{display:none!important}
+.splitTop,.payChoice{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#splitTitle{font:750 clamp(21px,2vw,26px)/1.15 var(--head);letter-spacing:-.025em;margin:0;text-wrap:balance}
+.splitLab .splitIntro{font-size:15px;line-height:1.45;margin:8px 0 0}
+.splitTop strong{font-size:14px;color:var(--cy)}
+#splitResult>div span{flex:1 1 110px}
+.splitTop button,.payChoice button{background:none;color:var(--cy);border:0;box-shadow:none;padding:5px 8px;font:700 14px var(--head);min-height:44px;cursor:pointer}
+.payChoice{border-radius:16px;padding:4px;background:var(--panel2);margin:5px 0 16px}
+.payChoice button{flex:1;color:var(--dim);border-radius:12px}
+.payChoice [aria-pressed=true]{background:var(--panel);color:var(--cy);box-shadow:0 2px 6px #001b2420}
+.splitFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.splitFields label{display:flex;flex-direction:column;justify-content:space-between;gap:6px;font-size:14px}
+.splitFields :is(input,select){width:100%;min-width:0;font-size:16px;padding:10px;margin:0;min-height:44px;border-color:var(--dim)}
+.splitLab summary{min-height:44px}
+.splitLab .splitBar{margin:8px 0 6px}
+#splitResult>div:last-child{border:0;font-weight:750;color:var(--cy);padding-top:5px}
+#splitResult>div:last-child b{font:800 clamp(20px,2vw,26px) var(--head);letter-spacing:-.035em}
+.splitLab .labNote{margin:6px 0;font-size:13px}
+#view:has(.intro)>.intro{align-items:start}
+.intro>div:first-child{position:sticky;top:22px}
+.intro h1{font-size:clamp(42px,4.6vw,62px)}
+@media(max-width:999px){
+ .intro>div:first-child{position:static}
+ .intro h1{font-size:clamp(32px,8vw,46px);max-width:22ch}
+ #view:has(.intro)>.intro{gap:14px}
+ .intro .lede{font-size:15px}
+ .intro .row{margin-top:12px}
+ .splitLab{padding:10px 17px 14px;border-radius:22px}
+ .intro .note{margin-top:8px}
+}
+@media(min-width:365px) and (max-width:520px){
+ .intro .row{grid-template-columns:1fr 1.22fr}
+ .intro .row .btn{font-size:14px;padding:0 4px}
+ .intro .go::after{display:none}
+}
+@media(max-width:400px){.splitFields label{font-size:13px}.payChoice button{padding:4px;font-size:13px}}
+@media(max-width:520px){
+ #tryEstimate .splitFields{grid-template-columns:minmax(0,1fr)}
+ #tryEstimate .splitFields label{font-size:14px}
+ .splitLab input[type=number]{appearance:textfield}
+ .splitLab input::-webkit-inner-spin-button{appearance:none}
+}
 /* Payday Split: no-penalty target (#230 step 2) */
 .safe{margin:14px 0 6px;padding:14px 16px;border-radius:14px;background:var(--wash);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--amber) 35%,transparent)}
 .safe.ok{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--up) 40%,transparent)}
@@ -1341,6 +1451,11 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 .pastPay{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:8px}.pastPay>div{flex:1 1 140px}
 .tlist{margin:8px 0 0;padding-left:18px}.tlist li{margin:7px 0;line-height:1.45}
 .tag.bad{color:var(--hot);border-color:rgba(255,107,107,.5)} table.cmds td{vertical-align:top}
+@media(max-width:720px){
+ .intro .row{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+ .intro .row .btn{width:100%;min-height:44px;padding:8px;font-size:15px}
+ .intro .row .go::after{content:none}
+}
 </style>
 </head>
 <body>
@@ -1373,6 +1488,10 @@ const DEFAULT_FEES = {model: "aum", annual_pct: 0.25, cap_annual: 1400, min_annu
 /* ======================================================= helpers */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+/* one CSV cell, always quoted. Text that starts like a spreadsheet formula (= + - @, a tab or a return) gets a ' in front,
+   so Excel or Google Sheets shows it as text instead of running it: waitlist names and tester answers come from outside,
+   and a formula there could send other rows somewhere when an owner opens the file. Plain numbers like -12.50 stay numbers. */
+const csvCell = v => { v = String(v ?? ""); if (/^[=+\-@\t\r]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
 const usd = (x, d = 0) => (x < 0 ? "−$" : "$") + Math.abs(+x || 0).toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d});
 const pct = (x, d = 1) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(d) + "%";
 const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
@@ -1427,11 +1546,39 @@ function problem(e, fallback) {
   const out = plainProblem(e, fallback), m = String(e?.message || "").trim();
   return m && USER && isAdmin() ? `${out} (For staff: ${m.slice(0, 160)})` : out;
 }
-function toast(t) { const el = document.createElement("div"); el.className = "toast"; el.dataset.at = Date.now(); el.setAttribute("role", "status"); el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
+function toastError(message) { toast(message, true); }
+function toast(message, urgent = false) {
+  const previous = document.querySelector(".toast");
+  if (previous) previous.remove();
+  const el = document.createElement("div"), text = document.createElement("span");
+  el.className = "toast";
+  el.dataset.at = Date.now();
+  text.setAttribute("role", urgent ? "alert" : "status");
+  text.setAttribute("aria-atomic", "true");
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "Close";
+  close.setAttribute("aria-label", "Close message");
+  el.append(text, close);
+  if (urgent) document.body.prepend(el); else document.body.appendChild(el);
+  text.textContent = String(message);
+  let timer;
+  function dismiss() { clearTimeout(timer); el.remove(); }
+  close.addEventListener("click", dismiss);
+  if (urgent) {
+    el.classList.add("urgent");
+    return;
+  }
+  const duration = Math.max(5000, 1800 + text.textContent.trim().split(/\s+/).length * 350);
+  el.style.setProperty("--toast-time", duration + "ms");
+  timer = setTimeout(dismiss, duration);
+}
 
 /* ======================================================= data: the client's own records */
 // demo: kept in this browser. test/live: kept in the database, each person sees only their own (enforced by the database).
-const DB = CFG.mode !== "demo" && window.supabase && CFG.supabase.url ? window.supabase.createClient(CFG.supabase.url, CFG.supabase.key, {auth: {flowType: "implicit", persistSession: true, detectSessionInUrl: true}}) : null;
+// a save sent while the app is being hidden or closed is marked keepalive, so the browser can finish it after the page is gone (#268)
+const keepFetch = (u, o) => fetch(u, document.hidden && o && typeof o.body === "string" && o.body.length < 30000 ? Object.assign({}, o, {keepalive: true}) : o);
+const DB = CFG.mode !== "demo" && window.supabase && CFG.supabase.url ? window.supabase.createClient(CFG.supabase.url, CFG.supabase.key, {auth: {flowType: "implicit", persistSession: true, detectSessionInUrl: true}, global: {fetch: keepFetch}}) : null;
 const KEY = "pc_client_v1";
 let ME = DB ? {} : load(), USER = null, ROLE = "client", AAL = "aal1", APPSET = {}, VIEW_AS = null;
 const RUNNER = () => APPSET.runner === "cloud" ? "cloud" : "pc";
@@ -1484,8 +1631,137 @@ function save() {
   if (!DB) { try { localStorage.setItem(KEY, JSON.stringify(ME)); } catch (e) {} return; }
   if (!USER) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => { const {error} = await DB.from("client_data").upsert({user_id: USER.id, data: ME, updated_at: new Date().toISOString()}); if (error) toast(problem(error,"We couldn’t save your changes. Check your connection and try again.")); }, 400);
+  saveTimer = setTimeout(saveNow, 400);
 }
+/* ======================================================= saving the client's record safely (#268)
+   Answers, settings and the Payday Split list live in one record (client_data), and every save writes the whole record.
+   Two devices used to overwrite each other: a laptop left open wrote its old copy over a payment logged on a phone. And a
+   change made just before closing the app waited 0.4 seconds and was never sent. Now:
+   - every save names the copy it started from (the record's updated_at). If another device saved since, nothing is
+     written: the app reads the newer copy, puts this device's changes on top (mergeData) and saves again.
+   - lists merge record by record (payments by their id, #254), so both devices' payments are kept, and a record either
+     device removed stays removed (#247). If both changed the same setting, the change being saved now wins.
+   - a waiting save goes out at once when the app is hidden or closed. A failed save is tried again (when the connection
+     comes back, and every so often), and Payday Split says "Saved" only once the database has the payment.
+   - coming back to the app picks up what another device saved, and redraws the page only if nothing is half-typed.
+   The bot writes this record in one place (dropping a phone that unsubscribed) and follows the same rule (cloud_sync.py). */
+const SYNC = {at: undefined, base: {}, lock: Promise.resolve(), failed: false, retry: null, wait: 15e3, pulled: 0, merged: false};
+const copyOf = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
+const canon = x => JSON.stringify(x, (k, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.keys(v).sort().reduce((o, key) => (o[key] = v[key], o), {}) : v);
+const unsaved = () => !!DB && !!USER && !VIEW_AS && canon(ME) !== canon(SYNC.base);
+const inTurn = fn => { const p = SYNC.lock.then(fn); SYNC.lock = p.catch(() => {}); return p; };   // one save or check at a time
+// the copy just loaded from or saved to the database: what this device's changes are measured against
+function synced(row) { SYNC.at = row ? row.updated_at ?? null : undefined; SYNC.base = copyOf((row && row.data) || {}); }
+// Three copies: base (what this device last loaded or saved), mine (this device now), theirs (the database now).
+function mergeData(base, mine, theirs) {
+  const b = canon(base), m = canon(mine), t = canon(theirs);
+  if (m === b) return copyOf(theirs);                    // only the other device changed this part (or nobody did)
+  if (t === b || t === m) return copyOf(mine);           // only this device did
+  const obj = x => !!x && typeof x === "object" && !Array.isArray(x);
+  if (obj(mine) && obj(theirs)) {
+    const was = obj(base) ? base : {}, out = {};
+    new Set(Object.keys(theirs).concat(Object.keys(mine))).forEach(k => { const v = mergeData(was[k], mine[k], theirs[k]); if (v !== undefined) out[k] = v; });
+    return out;
+  }
+  if (Array.isArray(mine) && Array.isArray(theirs) && mine.concat(theirs).every(obj)) return mergeList(Array.isArray(base) ? base.filter(obj) : [], mine, theirs);
+  return copyOf(mine);                                    // both changed the same setting: the change being saved now wins
+}
+// Lists of records (payments, history, phones): every record either device added is kept, and one either removed stays
+// gone. A record is known by its id (payments, #254), a phone by its address, anything else by what's in it.
+function mergeList(base, mine, theirs) {
+  const key = x => x.id != null ? "id " + x.id : x.endpoint ? "device " + x.endpoint : "same " + canon(x);
+  const B = new Map(base.map(x => [key(x), x])), M = new Map(mine.map(x => [key(x), x])), T = new Map(theirs.map(x => [key(x), x]));
+  const out = [], seen = new Set(), add = x => { const k = key(x); if (seen.has(k)) return; seen.add(k);
+    if (B.has(k) && !(M.has(k) && T.has(k))) return;      // one device removed it
+    out.push(M.has(k) && T.has(k) ? mergeData(B.get(k), M.get(k), T.get(k)) : copyOf(x)); };
+  mine.concat(theirs).filter(x => !B.has(key(x))).forEach(add);   // new on either device first: these lists are newest first
+  mine.concat(theirs).forEach(add);
+  if (out.length && out.every(x => typeof x.at === "string")) out.sort((x, y) => x.at < y.at ? 1 : x.at > y.at ? -1 : 0);   // history: by time
+  return out;
+}
+// make ME match the merged copy without swapping out its objects and lists: an open page holds on to them (pd = payData())
+function syncInto(into, from) {
+  Object.keys(into).forEach(k => { if (!(k in from)) delete into[k]; });
+  Object.keys(from).forEach(k => { const a = into[k], b = from[k];
+    if (a && b && typeof a === "object" && typeof b === "object" && Array.isArray(a) === Array.isArray(b)) { if (Array.isArray(a)) a.splice(0, a.length, ...b); else syncInto(a, b); }
+    else into[k] = b; });
+}
+// another device saved: put this device's unsaved changes on top of its copy. True if what this device shows changed.
+function takeTheirs(row) {
+  if (VIEW_AS || !USER) return false;
+  const theirs = row.data || {}, merged = mergeData(SYNC.base, ME, theirs), changed = canon(merged) !== canon(ME);
+  syncInto(ME, merged); SYNC.at = row.updated_at ?? null; SYNC.base = copyOf(theirs);
+  if (changed) SYNC.merged = true;
+  return changed;
+}
+// one write of this device's record, merging first if another device saved in between. Null once it's saved, else the error.
+async function pushData() {
+  for (let n = 0; n < 5; n++) {
+    const mine = copyOf(ME), now = new Date().toISOString();
+    if (SYNC.at !== undefined) {                          // the record exists: write only if it's still the copy we started from
+      const q = DB.from("client_data").update({data: mine, updated_at: now}).eq("user_id", USER.id);
+      const {data, error} = await (SYNC.at === null ? q.is("updated_at", null) : q.eq("updated_at", SYNC.at)).select("updated_at");
+      if (error) return error;
+      if (data && data.length) { SYNC.at = data[0].updated_at ?? now; SYNC.base = mine; return null; }
+    }
+    const {data: row, error} = await DB.from("client_data").select("data, updated_at").eq("user_id", USER.id).maybeSingle();
+    if (error) return error;
+    if (row) { takeTheirs(row); continue; }               // another device saved first: merge, then try again
+    const {data, error: made} = await DB.from("client_data").insert({user_id: USER.id, data: mine, updated_at: now}).select("updated_at");
+    if (!made) { SYNC.at = ((data && data[0]) || {}).updated_at ?? now; SYNC.base = mine; return null; }
+    if (made.code !== "23505") return made;               // 23505: another device made the record a moment ago, so merge
+  }
+  return {message: "Another device kept saving at the same moment."};
+}
+// Send this device's changes now. Resolves to null once the database has them, or to the error (it's tried again later).
+// quiet: the caller says what happened itself.
+function saveNow(quiet) {
+  clearTimeout(saveTimer);
+  if (!DB || !USER || VIEW_AS || sessionBlocked) return Promise.resolve(null);
+  return inTurn(async () => {
+    let error = null;
+    try { for (let n = 0; n < 3 && !error && unsaved(); n++) error = await pushData(); } catch (e) { error = e; }
+    clearTimeout(SYNC.retry);
+    if (error) {
+      if (!SYNC.failed && !quiet) toastError(problem(error, "We couldn’t save your changes yet. We’ll keep trying while the app is open."));
+      SYNC.failed = true; SYNC.retry = setTimeout(saveNow, SYNC.wait); SYNC.wait = Math.min(SYNC.wait * 2, 120e3);
+    } else {
+      if (SYNC.failed) toast("Your changes are saved now.");
+      SYNC.failed = false; SYNC.wait = 15e3;
+      if (SYNC.merged) { SYNC.merged = false; redrawIfIdle(); }   // the other device's changes came in with this save
+    }
+    return error;
+  });
+}
+// what another device saved: picked up when the app comes back to the front, and every 5 minutes while it's open
+function pullData() {
+  if (!DB || !USER || VIEW_AS || sessionBlocked || ending) return Promise.resolve(false);
+  return inTurn(async () => {
+    const {data: v, error} = await DB.from("client_data").select("updated_at").eq("user_id", USER.id).maybeSingle();
+    if (error || !v || (v.updated_at ?? null) === SYNC.at) return false;
+    const {data: row, error: e2} = await DB.from("client_data").select("data, updated_at").eq("user_id", USER.id).maybeSingle();
+    if (e2 || !row) return false;
+    const changed = takeTheirs(row); SYNC.merged = false;
+    if (unsaved()) save();                                // this device's own changes still go on top
+    return changed;
+  });
+}
+// nothing half-typed and no pop-up open: safe to draw the page again
+function untouched() {
+  if (document.querySelector("dialog[open], .viewas") || (document.activeElement && document.activeElement.matches("input, textarea, select"))) return false;
+  return ![...document.querySelectorAll("#view input, #view textarea, #view select")].some(el => el.type === "checkbox" || el.type === "radio" ? el.checked !== el.defaultChecked
+    : el.tagName === "SELECT" ? el.selectedIndex !== Math.max(0, [...el.options].findIndex(o => o.defaultSelected)) : el.value !== el.defaultValue);
+}
+async function redrawIfIdle() { if (!untouched() || sessionBlocked || ending) return; const y = scrollY; await Promise.resolve(route()); scrollTo(0, y); }
+async function pullAndShow() {
+  if (Date.now() - SYNC.pulled < 10e3) return;
+  SYNC.pulled = Date.now();
+  if (await pullData()) redrawIfIdle();
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) { if (unsaved()) saveNow(); } else pullAndShow(); });
+addEventListener("pagehide", () => { if (unsaved()) saveNow(); });
+addEventListener("online", () => { if (unsaved()) saveNow(); });
+setInterval(() => { if (!document.hidden) pullAndShow(); }, 5 * 60e3);
 // "2026-12-14" -> "Dec 14, 2026" (plain dates on client screens)
 function niceDate(iso) { if (!iso) return ""; const d = new Date(String(iso).length === 10 ? iso + "T12:00" : iso); return isNaN(d) ? String(iso) : d.toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"}); }
 function logChange(what) { (ME.history = ME.history || []).unshift({at: new Date().toISOString(), what}); ME.history = ME.history.slice(0, 200); save(); }
@@ -1565,7 +1841,7 @@ function recordActivity() {
 }
 function lockScreen(message) {
   sessionBlocked = true;
-  clearTimeout(saveTimer);
+  clearTimeout(saveTimer); clearTimeout(SYNC.retry);
   clearInterval(ADM.timer);
   document.querySelectorAll(".viewas,dialog,.toast,#splash").forEach(el => el.remove());
   $("#tabs").hidden = true;
@@ -1604,7 +1880,7 @@ async function endSession(scope, idle = false) {
     if (idle) {
       lockScreen("Your session is locked. Reconnect and try signing out again.");
       $("#retrySession").onclick = () => endSession("local", true);
-    } else toast("Sign-out couldn’t be confirmed. Reconnect and try again.");
+    } else toastError("Sign-out couldn’t be confirmed. Reconnect and try again.");
   }
 }
 function checkIdle(active = false) {
@@ -1635,14 +1911,14 @@ async function loadSession(fresh = false) {
     if (!USER) { ME = readPreview(); ROLE = "client"; return; }
     const [{data: prof, error: pe}, {data: cd, error: ce}, aal, st] = await Promise.all([
       DB.from("profiles").select("email, full_name, role").eq("id", USER.id).maybeSingle(),
-      DB.from("client_data").select("data").eq("user_id", USER.id).maybeSingle(),
+      DB.from("client_data").select("data, updated_at").eq("user_id", USER.id).maybeSingle(),
       DB.auth.mfa.getAuthenticatorAssuranceLevel(),
       DB.from("app_settings").select("key, value")]);
     if (pe || ce || aal?.error || !aal?.data || !prof) throw new Error("Session unavailable");
     APPSET = Object.fromEntries(((st && st.data) || []).map(r => [r.key, r.value]));
     ROLE = prof ? prof.role : "client";
     AAL = aal && aal.data ? aal.data.currentLevel : "aal1";
-    ME = cd && cd.data ? cd.data : {};
+    ME = cd && cd.data ? cd.data : {}; synced(cd);
     ME.profile = Object.assign({name: (prof && prof.full_name) || (USER.user_metadata || {}).full_name || "", email: USER.email, state: (USER.user_metadata || {}).state || ""}, ME.profile || {});
     needsCode = aal.data.nextLevel === "aal2" && AAL !== "aal2";
     lastActivity = fresh ? 0 : sharedTime();
@@ -1811,54 +2087,77 @@ function welcome() {
       <div>
         <div class="practiceTag">Practice money, real prices</div>
         <h1>Investing for <span>uneven paychecks</span></h1>
-        <p class="lede">From tips to contract work, split each payment as it comes in. Turn on “Ask me first” to approve every practice trade.</p>
-        ${DB ? inviteNote() : ""}<div class="row"><a class="btn go" href="#payday">Split a payment</a><a class="btn alt" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a></div>
-        ${DB ? `<p class="note">No account needed. Already a member? <a href="#signin">Sign in</a></p>` : ""}
+        <p class="lede">Earn tips or get paid by the job? See what to save for taxes and slow months, what to invest and what’s yours to spend.</p>
+        ${DB ? inviteNote() : ""}<div class="row"><a class="btn go" href="#payday">Try it with your last payment</a><a class="btn alt" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a></div>
+        ${DB ? `<p class="note">No account needed. <a href="#signin">Sign in</a></p>` : ""}
       </div>
       <section class="saveLab splitLab" aria-labelledby="splitTitle">
-        <h2 class="kicker" id="splitTitle">Try Payday Split</h2>
-        <label for="tryPay">Payment before taxes ($)</label>
+        <h2 id="splitTitle">Just got paid? See where the money could go.</h2>
+        <p class="splitIntro">Type a payment. We’ll show how much you could set aside for taxes, slow months and investing, and what’s left to spend.</p>
+        <div class="splitTop"><strong>This is Payday Split, free to try.</strong><button type="button" id="resetSplit">Reset</button></div>
+        <div class="payChoice" role="group" aria-label="Payment type">
+          <button type="button" id="grossPay" aria-pressed="true">Before tax</button>
+          <button type="button" id="netPay" aria-pressed="false">Take-home pay</button>
+        </div>
+        <label for="tryPay" id="payLabel">How much did you get paid? (before taxes)</label>
         <input id="tryPay" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" autocomplete="off" value="800" required aria-describedby="splitHint">
+        <details id="tuneSplit"><summary>Adjust taxes &amp; savings</summary>
+          <div class="splitFields">
+            <label id="costLabel">Work expenses ($)<input id="tryCosts" type="number" min="0" max="1000000" step=".01" inputmode="decimal" value="0" required></label>
+            <label id="taxLabel">Tax reserve (%)<input id="tryTax" type="number" min="0" max="100" step=".1" inputmode="decimal" required></label>
+            <label>Slow months (%)<input id="tryCush" type="number" min="0" max="100" step=".1" inputmode="decimal" required></label>
+            <label>Invest (%)<input id="tryInv" type="number" min="0" max="100" step=".1" inputmode="decimal" required></label>
+          </div>
+          ${typeof taxShare === "function" ? `<details id="tryEstimate"><summary>Estimate my tax rate</summary>
+            <div class="splitFields">
+              <label>Filing status<select id="tryStatus"><option value="single">Single</option><option value="joint">Married jointly</option><option value="head">Head of household</option></select></label>
+              <label>State<select id="tryState"><option value="other">Other state</option><option value="ca">California</option><option value="none">No income tax</option></select></label>
+              <label>Annual net self-employment profit ($)<input type="number" id="tryProfit" required min="1" max="100000000" step=".01" inputmode="decimal"></label>
+              <label>Annual W-2 wages ($)<input type="number" id="tryWages" required min="0" max="100000000" step=".01" value="0" inputmode="decimal"></label>
+            </div>
+            <p class="labNote" id="taxExample" aria-live="polite"></p>
+            <button type="button" class="btn alt" id="useRate">Use estimate</button>
+          </details>` : ""}
+        </details>
         <div class="splitBar" aria-hidden="true"></div>
         <div id="splitResult" aria-live="polite" aria-atomic="true"></div>
-        <p class="labNote" id="splitHint">Assumes no tax was withheld. Rules of thumb, not tax advice. Nothing is saved.</p>
+        <p class="labNote" id="splitHint"></p>
+        <p class="labNote">Rules of thumb, not tax advice. Nothing is saved.</p>
       </section>
     </section>
     <section class="whyUs" aria-labelledby="whyTitle">
-      <div class="kicker">Why Ballastline</div>
-      <h2 id="whyTitle" class="stepsTitle">What you control</h2>
+      <h2 id="whyTitle" class="stepsTitle">Why choose Ballastline?</h2>
       <div class="benefits">
         <div class="benefit">
           <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="13" fill="#a4ebc7"/>
-            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 7h14v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 7V4h8v3M9 13l2 2 5-5"/></g>
+            <rect width="40" height="40" rx="13" fill="#a9dff5"/>
+            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5l5 6 4-3 4 5"/><circle cx="16" cy="15" r="6" fill="#a9dff5"/><path d="M14.5 13v4m3-4v4"/></g>
           </svg>
-          <div><h3>You OK every move</h3><p>Turn on “Ask me first” to review each practice trade before it happens.</p><div class="miniProof" aria-hidden="true">Ask me first <b>✓ On</b></div></div>
+          <div><h3>Made for uneven pay</h3><p>Try one payment at a time, whether it’s a small tip or a big job.</p><div class="miniProof">No minimum to start</div></div>
         </div>
         <div class="benefit">
           <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
             <rect width="40" height="40" rx="13" fill="#ffda81"/>
             <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v6M5 20v-6a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v6M12 9v11M2 17l3 3 3-3m8 0 3 3 3-3"/></g>
           </svg>
-          <div><h3>Split uneven paychecks</h3><p>Payday Split helps you budget each payment for taxes, slow months and investing. Get reminders before estimated taxes are due.</p><div class="miniProof" aria-hidden="true">Taxes · Cushion · Invest · Spend</div></div>
+          <div><h3>Ready for taxes and slow months</h3><p>Payday Split shows what to set aside, invest and spend. See estimated tax dates for self-employed workers.</p></div>
         </div>
         <div class="benefit">
           <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="13" fill="#a9dff5"/>
-            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5l5 6 4-3 4 5"/><circle cx="16" cy="15" r="6" fill="#a9dff5"/><path d="M14.5 13v4m3-4v4"/></g>
+            <rect width="40" height="40" rx="13" fill="#a4ebc7"/>
+            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 7h14v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 7V4h8v3M9 13l2 2 5-5"/></g>
           </svg>
-          <div><h3>Pause before selling</h3><p>When the market drops 10% or more, see how past downturns played out before you decide whether to sell.</p><div class="miniProof" aria-hidden="true">Before you sell <b>Review history</b></div></div>
+          <div><h3>You can OK every trade</h3><p>Turn on “Ask me first” and each proposed trade waits for your approval.</p><div class="miniProof" aria-hidden="true">Ask me first <b>✓ On</b></div></div>
         </div>
         <div class="benefit">
           <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
             <rect width="40" height="40" rx="13" fill="#d8ccff"/>
             <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9h7m-7 4h4"/></g>
           </svg>
-          <div><h3>Know why a trade happens</h3><p>Every trade comes with a short explanation. If you’d like to talk it through, you can request a call.</p><div class="miniProof" aria-hidden="true">Reason <b>Restore target mix</b></div></div>
+          <div><h3>Know why</h3><p>Each trade comes with a short explanation. After a market drop of 10% or more, you can review past downturns before selling.</p></div>
         </div>
       </div>
     </section>
-    <section class="payFacts"><h2>Built for uneven pay</h2><span>No fixed monthly deposit</span><span>No minimum to start</span><span>Estimated tax dates for self-employed workers</span></section>
     <section class="tour">
       <div><div class="kicker">Inside Ballastline</div><h2>See a plan in action</h2>
       <p>Explore a practice portfolio at real market prices. See what it holds and how the mix changes over time.</p>
@@ -1867,8 +2166,8 @@ function welcome() {
         <div class="kicker">Practice portfolio</div>
         ${P?.plan ? `<p class="dim">Practice money at real market prices</p>
         ${targetMix(P.targets)}
-        <a href="view/">Explore the portfolio</a><p class="note">Updated ${esc(LIVE.updated)}</p>` :
-        `<h2>Explore an example plan</h2><p class="dim">An illustrative mix of stocks and bonds, using practice money.</p>${targetMix({"US stocks":40,"World stocks":20,"Bonds":40})}<a href="view/">Explore the portfolio</a>`}
+        <a href="view/">View portfolio details</a><p class="note">Updated ${esc(LIVE.updated)}</p>` :
+        `<h2>Explore an example plan</h2><p class="dim">An illustrative mix of stocks and bonds, using practice money.</p>${targetMix({"US stocks":40,"World stocks":20,"Bonds":40})}<a href="view/">View portfolio details</a>`}
       </aside>
     </section>
     <div class="card"><div class="kicker">How it works</div><h2 class="stepsTitle">From questions to a plan</h2>
@@ -1877,7 +2176,7 @@ function welcome() {
         <div class="k"><span>Step 2</span><b style="font:600 16px var(--head)">See your investment mix</b><span>Compare US stocks, international stocks and bonds.</span></div>
         <div class="k"><span>Step 3</span><b style="font:600 16px var(--head)">Choose how trades happen</b><span>Choose how much control you want over practice trades.</span></div>
       </div></div>
-    <div class="tour"><div><div class="kicker">Plan ahead</div><h2>What could you put away?</h2><p>Try a monthly amount to see how your deposits add up by retirement. Skip a month or change the amount whenever you need to.</p></div>
+    <div class="tour"><div><div class="kicker">Plan ahead</div><h2>What could you put away?</h2><p>Try two savings amounts. What would you put away when work is slow? What about when it picks up?</p></div>
       <section class="saveLab" aria-labelledby="saveTitle">
         <h2 class="kicker" id="saveTitle">Retirement deposits</h2>
         <div class="labSummary" aria-live="polite" aria-atomic="true">
@@ -1889,9 +2188,11 @@ function welcome() {
           <label>Age now<input id="saveAge" type="number" inputmode="numeric" min="1" max="99" value="30" required></label>
           <label>Retire at<input id="saveEnd" type="number" inputmode="numeric" min="2" max="100" value="65" required></label>
         </div>
-        <label class="labRange" for="saveCash">Monthly savings <b id="saveCashText"></b></label>
-        <input id="saveCash" type="range" min="0" max="3000" step="25" value="200">
-        <p class="labNote">Monthly amount × 12 × years until retirement. This counts only what you put in. It leaves out market changes, fees, taxes and inflation.</p>
+        <label class="labRange" for="saveCash">Slow month <b id="saveCashText"></b></label>
+        <input id="saveCash" type="range" min="0" max="3000" step="25" value="100">
+        <label class="labRange" for="saveGood">Good month <b id="saveGoodText"></b></label>
+        <input id="saveGood" type="range" min="0" max="3000" step="25" value="300">
+        <p class="labNote">Assumes six slow months and six good months each year until retirement. This counts only what you put in. It leaves out market changes, fees, taxes and inflation.</p>
         <a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a>
       </section>
     </div>
@@ -1899,6 +2200,7 @@ function welcome() {
     <div class="card"><h2>Good to know</h2>
       <p class="dim" style="font-size:14px">Investing involves risk, including losing money. Past results don't guarantee future ones. This practice version opens no brokerage account and moves no real money. Your practice plan is for trying the app, not personal investment advice: don't use it to make decisions about real money. ${esc(CFG.states)}.</p></div>
     <section class="faq card welcomeQuestions"><h2>Common questions</h2>
+      <details><summary>How is this different from other investing apps?</summary><p>Instead of starting with a steady monthly deposit, you can try one payment and see what’s left after taxes and savings for slow months. You’re using practice money here. No real account is opened.</p></details>
       <details><summary>Do I need an account to start?</summary><p>${DB ? "You can see your plan first. Create an account to save it." : "Start with a practice profile on this device."}</p></details>
       <details><summary>Will I be investing real money?</summary><p>No. The test version uses practice money. No real account is opened and no money moves.</p></details>
       <details><summary>Can I review trades first?</summary><p>Yes. Choose “Ask me first” to review proposed changes before they happen.</p></details>
@@ -1907,52 +2209,121 @@ function welcome() {
       <p>Two-step sign-in is available. You can leave the test at any time. Ballastline is not a registered adviser.</p>
       <a href="#help/safety">How we protect your account →</a>
       <a href="#crews">Own a shop? Explore the crew plan →</a></section>
-    <section class="invitation"><h2>What could your mix look like?</h2><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Get started</a></section>`;
+    <section class="invitation"><h2>Ready to try your numbers?</h2><a class="btn go" href="#payday">Try it with your last payment</a></section>`;
   welcomePreview();
 }
 
 // Local illustration only. Never copy example values into a client's plan.
 function welcomePreview() {
-  const input = $("#tryPay"), {tax, cush, inv} = payDefaults({}, false, {});
-  const parts = [["Taxes", tax], ["Cushion", cush], ["Invest", inv], ["Spend", 100-tax-cush-inv]];
-  $(".splitBar").innerHTML = parts.map(([,pct]) => `<i style="flex:${pct}"></i>`).join("");
+  const input = $("#tryPay"), costs = $("#tryCosts"), reserve = $("#tryTax"), cushion = $("#tryCush"), invest = $("#tryInv");
+  const defaults = payDefaults({}, false, {}), estimate = $("#tryEstimate");
+  const bar = $(".splitBar"), result = $("#splitResult"), hint = $("#splitHint");
+  let net = false;
+  // Use the shared estimator only when available. No account or settings access.
+  function previewRate() {
+    const profit = $("#tryProfit"), wages = $("#tryWages"), state = $("#tryState").value;
+    const valid = profit.validity.valid && wages.validity.valid;
+    const rate = valid && taxShare({status: $("#tryStatus").value, state, se: profit.valueAsNumber, w2: wages.valueAsNumber});
+    $("#useRate").disabled = !valid || rate.year !== +today().slice(0,4) || rate.total > 60;
+    $("#taxExample").textContent = !valid ? "Enter this year’s expected profit after expenses and any wages." :
+      $("#useRate").disabled ? "This example is outside the supported range. Enter your own rate." :
+      `Approximate ${rate.year} reserve: ${rate.pct}%. Self-employment ${rate.se.toFixed(1)}%, federal income ${rate.fed.toFixed(1)}%. ` +
+      (state === "ca" ? `California ${rate.state.toFixed(1)}% (${rate.caYear} tables).` : "State tax excluded.") +
+      " Uses standard deductions. Credits, withholding and prior payments excluded.";
+    return rate;
+  }
+  if (estimate) {
+    estimate.addEventListener("input", previewRate);
+    $("#useRate").addEventListener("click", () => {
+      const rate = previewRate();
+      if ($("#useRate").disabled) return;
+      reserve.value = rate.pct;
+      estimate.open = false;
+      reserve.focus();
+      split();
+    });
+  }
   function split() {
-    const amount = input.valueAsNumber;
-    if (!input.validity.valid) {
-      $("#splitResult").textContent = "Enter $0.01 to $1,000,000 with up to two decimal places.";
-      return;
-    }
-    let left = Math.round(amount * 100);
-    $("#splitResult").innerHTML = parts.map(([label,pct], i) => {
-      const cents = i === 3 ? left : Math.round(amount * pct);
+    const fail = message => { bar.replaceChildren(); result.textContent = message; hint.textContent = ""; };
+    if (!input.validity.valid) return fail("Enter $0.01 to $1,000,000 with up to two decimal places.");
+    const paid = Math.round(input.valueAsNumber * 100);
+    const expense = net ? 0 : Math.round(costs.valueAsNumber * 100);
+    if (!net && (!costs.validity.valid || expense > paid)) return fail("Enter work expenses between zero and the payment amount.");
+    if (!(net ? [cushion, invest] : [reserve, cushion, invest]).every(el => el.validity.valid))
+      return fail("Enter percentages from 0 to 100 with up to one decimal place.");
+    const rates = [net ? 0 : reserve.valueAsNumber, cushion.valueAsNumber, invest.valueAsNumber].map(n => Math.round(n*10));
+    const remaining = 1000 - rates.reduce((a,b) => a+b, 0);
+    if (remaining < 0) return fail("Reduce the percentages by " + (-remaining/10) + "% to stay within the payment.");
+    rates.push(remaining);
+    const base = paid - expense;
+    hint.textContent = net ? "Uses pay after withholding. No extra tax reserve included." :
+      (expense ? usd(base/100,2) + " after " + usd(expense/100,2) + " in expenses. " : "") +
+      "The " + (rates[0]/10) + "% reserve is a planning assumption, not tax owed.";
+    bar.innerHTML = rates.map(n => `<i style="flex:${n}"${!n || !base ? " hidden" : ""}></i>`).join("");
+    let left = base;
+    result.innerHTML = ["Set aside for taxes", "Save for slow months", "Invest", "Yours to spend"].map((label,i) => {
+      const cents = rates.slice(i+1).every(n => !n) ? left : Math.min(left, Math.round(base*rates[i]/1000));
       left -= cents;
-      return `<div><span>${label} <small>${pct}%</small></span><b>${usd(cents/100, 2)}</b></div>`;
+      return `<div><span>${label} <small>${rates[i]/10}%</small></span><b>${usd(cents/100,2)}</b></div>`;
     }).join("");
   }
-  $(".intro [href='#payday']").addEventListener("click", event => {
+  function setPayMode(takeHome) {
+    net = takeHome;
+    $("#grossPay").setAttribute("aria-pressed", String(!net));
+    $("#netPay").setAttribute("aria-pressed", String(net));
+    $("#payLabel").textContent = net ? "Take-home pay ($)" : "How much did you get paid? (before taxes)";
+    $("#costLabel").hidden = $("#taxLabel").hidden = net;
+    if (estimate) estimate.hidden = net;
+    $("#tuneSplit summary").textContent = net ? "Adjust savings" : "Adjust taxes & savings";
+    split();
+  }
+  function resetSplit() {
+    input.value = 800;
+    costs.value = 0;
+    reserve.value = defaults.tax;
+    cushion.value = defaults.cush;
+    invest.value = defaults.inv;
+    $("#tuneSplit").open = false;
+    if (estimate) {
+      estimate.open = false;
+      $("#tryProfit").value = "";
+      $("#tryWages").value = 0;
+      $("#tryStatus").selectedIndex = $("#tryState").selectedIndex = 0;
+      previewRate();
+    }
+    setPayMode(false);
+  }
+  $("#resetSplit").addEventListener("click", resetSplit);
+  $("#netPay").addEventListener("click", () => setPayMode(true));
+  $("#grossPay").addEventListener("click", () => setPayMode(false));
+  $(".splitLab").addEventListener("input", split);
+  resetSplit();
+  document.querySelectorAll(".intro [href='#payday'], .invitation [href='#payday']").forEach(link => link.addEventListener("click", event => {
     event.preventDefault();
     input.focus();
     input.scrollIntoView({block:"center"});
-  });
-  input.addEventListener("input", split);
-  split();
+  }));
+
   const box = $("#saveAge").closest(".saveLab");
   function render() {
     const age = $("#saveAge"), end = $("#saveEnd");
     const years = end.valueAsNumber - age.valueAsNumber;
     const cash = $("#saveCash").valueAsNumber;
+    const good = $("#saveGood").valueAsNumber;
+    $("#saveGoodText").textContent = usd(good);
+    $("#saveGood").setAttribute("aria-valuetext", usd(good) + " per good month");
     $("#saveCashText").textContent = usd(cash);
     $("#saveCash").setAttribute("aria-valuetext", usd(cash) + " per month");
-    const valid = age.validity.valid && end.validity.valid && years > 0;
+    const valid = age.validity.valid && end.validity.valid && years > 0 && good >= cash;
     if (!valid) {
       $("#saveTotal").textContent = "—";
       $("#saveBy").textContent = "";
-      $("#saveBreak").textContent = "Enter whole ages from 1 to 100. Retirement must come later.";
+      $("#saveBreak").textContent = good < cash ? "Set the good month at least as high as the slow month." : "Enter whole ages from 1 to 100. Retirement must come later.";
       return;
     }
-    $("#saveTotal").textContent = usd(years * 12 * cash);
+    $("#saveTotal").textContent = usd(years * 6 * (cash + good));
     $("#saveBy").textContent = "by age " + end.valueAsNumber;
-    $("#saveBreak").textContent = usd(cash) + " a month for " + years * 12 + " months.";
+    $("#saveBreak").textContent = usd((cash + good) * 6) + " a year for " + years + (years === 1 ? " year." : " years.");
   }
   box.addEventListener("input", render);
   render();
@@ -1987,7 +2358,7 @@ async function oauthButtons(box, verb) {
   box.querySelectorAll("[data-oauth]").forEach(b => b.onclick = async () => {
     b.disabled = true;
     const {error} = await DB.auth.signInWithOAuth({provider: b.dataset.oauth, options: {redirectTo: location.origin + location.pathname}});
-    if (error) { b.disabled = false; toast(problem(error, "That sign-in option isn't working right now. Use your email instead.")); }
+    if (error) { b.disabled = false; toastError(problem(error, "That sign-in option isn't working right now. Use your email instead.")); }
   });
 }
 // Coming back from Google with an error (for example sign-ups are invite-only): say what to do in plain words.
@@ -1995,7 +2366,7 @@ function oauthError(h) {
   const q = new URLSearchParams(h.replace(/^#/, "")), why = q.get("error_description") || "";
   if (!q.get("error") && !why) return false;
   history.replaceState(null, "", location.pathname + location.search + "#signup");
-  setTimeout(() => toast(/saving new user|invite/i.test(why) ? "New accounts need an invite code right now. Sign up with your email and enter the code you were given."
+  setTimeout(() => toastError(/saving new user|invite/i.test(why) ? "New accounts need an invite code right now. Sign up with your email and enter the code you were given."
     : /closed/i.test(why) ? "New accounts are paused right now. Join the waitlist and we'll let you know."
     : "That sign-in didn't finish. Try again, or use your email instead."), 300);
   return true;
@@ -2010,7 +2381,7 @@ function about() {
       <div style="margin-top:14px"><button class="btn go full" type="submit">Continue</button></div></form>`;
   $("#f").onsubmit = e => { e.preventDefault();
     const nm = $("#nm").value.trim(), st = $("#st").value.trim();
-    if (!nm || !st) { toast("Fill in your name and your state."); return; }
+    if (!nm || !st) { toastError("Fill in your name and your state."); return; }
     const first = !pr.created;
     ME.profile = Object.assign({}, pr, {name: nm, state: st, created: pr.created || today()});
     if (first) logChange("Created account" + ((USER && USER.app_metadata && USER.app_metadata.provider) && USER.app_metadata.provider !== "email" ? ` (signed in with ${USER.app_metadata.provider})` : ""));
@@ -2032,14 +2403,14 @@ function signup() {
   oauthButtons($("#oauthbox"), "Sign up");
   $("#f").onsubmit = async e => { e.preventDefault();
     const nm = $("#nm").value.trim(), em = $("#em").value.trim(), st = $("#st").value.trim();
-    if (!nm || !/^\S+@\S+\.\S+$/.test(em) || !st) { toast("Fill in your name, a valid email and your state."); return; }
+    if (!nm || !/^\S+@\S+\.\S+$/.test(em) || !st) { toastError("Fill in your name, a valid email and your state."); return; }
     if (!DB) { ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); save(); location.hash = "#quiz/0"; return; }
-    const pw = $("#pw").value, weak = weakPassword(pw, em, nm); if (weak) { toast(weak); return; }
+    const pw = $("#pw").value, weak = weakPassword(pw, em, nm); if (weak) { toastError(weak); return; }
     $("#go").disabled = true;
     const inv = ($("#inv").value || "").trim().toUpperCase();
     const {data, error} = await DB.auth.signUp({email: em, password: pw, options: {data: Object.assign({full_name: nm, state: st, invite: inv}, pendingRef() ? {ref: pendingRef()} : {}), emailRedirectTo: location.origin + location.pathname}});
     $("#go").disabled = false;
-    if (error) { toast(/database error saving new user/i.test(error.message) ? (inv ? "That invite code didn't work. Check it, or ask for a new one." : "Sign-ups need an invite code right now. Enter the code you were given.") : problem(error,"Sign-up didn’t finish. Check your details or try signing in.")); return; }
+    if (error) { toastError(/database error saving new user/i.test(error.message) ? (inv ? "That invite code didn't work. Check it, or ask for a new one." : "Sign-ups need an invite code right now. Enter the code you were given.") : problem(error,"Sign-up didn’t finish. Check your details or try signing in.")); return; }
     if (!data.session) { $("#view").innerHTML = `<h1>Check your email</h1><p class="lede">We sent a confirmation link to <b>${esc(em)}</b>. Open it on this device to finish signing up.</p><a class="btn alt" href="#signin">Back to sign in</a>`; return; }
     await afterSignIn(); if (sessionBlocked || !USER) return; ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); location.hash = "#" + stage(); };
 }
@@ -2056,7 +2427,7 @@ function signin() {
   $("#f").onsubmit = async e => { e.preventDefault(); $("#go").disabled = true;
     SIGNING = true; const {error} = await DB.auth.signInWithPassword({email: $("#em").value.trim(), password: $("#pw").value}); SIGNING = false;
     $("#go").disabled = false;
-    if (error) { toast(error.message === "Email not confirmed" ? "Confirm your email first: check your inbox for the link." : problem(error,"Sign-in failed. Check your details and try again.")); return; }
+    if (error) { toastError(error.message === "Email not confirmed" ? "Confirm your email first: check your inbox for the link." : problem(error,"Sign-in failed. Check your details and try again.")); return; }
     await afterSignIn(); };
 }
 let SIGNING = false;
@@ -2071,13 +2442,13 @@ function reset() {
   $("#view").innerHTML = `<h1>Reset password</h1><form id="f" class="card" novalidate><label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required>
     <div style="margin-top:14px"><button class="btn go full" type="submit">Email me a reset link</button></div></form>`;
   $("#f").onsubmit = async e => { e.preventDefault(); const {error} = await DB.auth.resetPasswordForEmail($("#em").value.trim(), {redirectTo: location.origin + location.pathname});
-    toast(error ? problem(error) : "If that email has an account, a reset link is on its way."); };
+    toast(error ? problem(error) : "If that email has an account, a reset link is on its way.", !!error); };
 }
 function newpass() {
   $("#view").innerHTML = `<h1>New password</h1><form id="f" class="card" novalidate><label class="f" for="pw">New password (at least 10 characters)</label><input id="pw" type="password" autocomplete="new-password">
     <div style="margin-top:14px"><button class="btn go full" type="submit">Save password</button></div></form>`;
-  $("#f").onsubmit = async e => { e.preventDefault(); const pw = $("#pw").value, weak = weakPassword(pw, USER && USER.email, ME.profile && ME.profile.name); if (weak) { toast(weak); return; }
-    const {error} = await DB.auth.updateUser({password: pw}); if (error) { toast(problem(error)); return; } toast("Password saved."); location.hash = "#home"; };
+  $("#f").onsubmit = async e => { e.preventDefault(); const pw = $("#pw").value, weak = weakPassword(pw, USER && USER.email, ME.profile && ME.profile.name); if (weak) { toastError(weak); return; }
+    const {error} = await DB.auth.updateUser({password: pw}); if (error) { toastError(problem(error)); return; } toast("Password saved."); location.hash = "#home"; };
 }
 /* two-step codes (authenticator app). Required for admins: the database ignores admin powers without one. */
 async function code() {
@@ -2088,7 +2459,7 @@ async function code() {
       <div style="margin-top:14px"><button class="btn go full" type="submit">Verify</button></div></form>`;
     $("#c").focus();
     $("#f").onsubmit = async e => { e.preventDefault(); const {error} = await DB.auth.mfa.challengeAndVerify({factorId: verified[0].id, code: $("#c").value.trim()});
-      if (error) { toast("That code didn't work. Try the newest one."); return; } if (USER) { setStaffLock(false); recordActivity(); } await loadSession(); toast("Verified."); location.hash = isAdmin() ? "#admin" : "#home"; };
+      if (error) { toastError("That code didn't work. Try the newest one."); return; } if (USER) { setStaffLock(false); recordActivity(); } await loadSession(); toast("Verified."); location.hash = isAdmin() ? "#admin" : "#home"; };
     return;
   }
   for (const x of (f && f.all || []).filter(x => x.status !== "verified")) await DB.auth.mfa.unenroll({factorId: x.id});
@@ -2103,7 +2474,7 @@ async function code() {
   const qr = data.totp.qr_code || "";
   $("#qr").src = qr.startsWith("data:image/svg+xml;utf-8,") ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(qr.slice(25)) : qr;
   $("#f").onsubmit = async e => { e.preventDefault(); const r = await DB.auth.mfa.challengeAndVerify({factorId: data.id, code: $("#c").value.trim()});
-    if (r.error) { toast("That code didn't work. Try the newest one."); return; } await loadSession(); logChange("Turned on two-step sign-in"); toast("Two-step sign-in is on."); location.hash = isAdmin() ? "#admin" : "#settings"; };
+    if (r.error) { toastError("That code didn't work. Try the newest one."); return; } await loadSession(); logChange("Turned on two-step sign-in"); toast("Two-step sign-in is on."); location.hash = isAdmin() ? "#admin" : "#settings"; };
 }
 function quiz(i) {
   i = Math.max(0, Math.min(QUIZ.length - 1, +i || 0)); ME.quiz = ME.quiz || {};
@@ -2119,7 +2490,7 @@ function quiz(i) {
   const next = val => { ME.quiz[Q.k] = val; save(); location.hash = i + 1 < QUIZ.length ? `#quiz/${i + 1}` : "#plan"; };
   document.querySelectorAll(".opt").forEach(b => b.onclick = () => next(b.dataset.v));
   if ($("#nf")) { $("#num").focus(); $("#nf").onsubmit = e => { e.preventDefault(); const n = +$("#num").value;
-    if (!$("#num").value || n < Q.min || n > Q.max) { toast(`Enter a number from ${Q.min} to ${Q.max}.`); return; } next(n); }; }
+    if (!$("#num").value || n < Q.min || n > Q.max) { toastError(`Enter a number from ${Q.min} to ${Q.max}.`); return; } next(n); }; }
 }
 function finalMix(q, adjust) {
   const m = mixFor(q), fin = Object.assign({}, m);
@@ -2146,7 +2517,8 @@ function planView() {
     <p class="lede">${m.toRetire > 0 ? `You're ${m.age}, about ${m.toRetire} years from retiring.` : `You're ${m.age} and retired.`} Here's the mix the bot will run for you, and how it changes over time.</p>
     ${c.map(t => `<div class="msg warn">${esc(t)}</div>`).join("")}
     <div class="card planReveal"><h2 class="ico ico-mix">${fin.stocks}% stocks, ${fin.Bonds}% bonds</h2>${targetMix(fin) || stripHtml(fin)}
-      <p class="dim" style="font-size:14px;margin-top:12px">${m.toRetire >= 20 ? "Mostly stocks while retirement is far away; it starts shifting toward bonds 20 years out." : m.toRetire > 0 ? "It moves a little toward bonds each year until 60% stocks at retirement, when a crash would hurt most, then rises back toward 80% over your first 10 retired years. Research by Kitces and Pfau found a rising path like this makes money last longer, and it beat the usual target-date path in our tests on 150 years of markets." : "Retired: the mix rises back toward 80% stocks over your first 10 retired years. Research by Kitces and Pfau found this protects against a bad market early in retirement and helps the money last."} About a third of the stocks are outside the US, so you're not betting everything on one country. Your plan updates itself as you get older.</p>
+      <p class="dim mixSummary" style="font-size:14px;margin-top:12px">${fin.stocks > fin.Bonds ? "Stocks make up the larger share of your plan." : fin.Bonds > fin.stocks ? "Bonds make up the larger share of your plan." : "Your plan splits evenly between stocks and bonds."} About a third of the stock portion is invested outside the US.</p>
+      <p class="dim" style="font-size:14px">${m.toRetire >= 20 ? "Starting 20 years before retirement, the age-based target gradually shifts toward bonds." : m.toRetire > 0 ? "The age-based target shifts toward bonds as retirement approaches, then back toward stocks over the first 10 years of retirement." : "The age-based target shifts toward stocks over the first 10 years of retirement."} Your answers can keep your stock share below that target.</p>
       <h3>Why this mix</h3><p class="dim" style="font-size:14px">Your timeline alone points to about <b class="pnum">${m.need}%</b> stocks.${m.limiter ? ` We set it at <b class="pnum">${m.stocks}%</b> because ${esc(m.limiter)}. We always use the most careful of your timeline, what you can afford to lose, and what you're comfortable with.` : " Nothing in your answers called for less, so the plan follows your timeline."}${q.experience === "none" ? " New to investing? A drop of 20% or more happens every several years; the plan is built so you can sit through it." : ""}</p>
       <label class="f" for="adj">Want it a bit safer or bolder? <b id="adjv" class="pnum">${adjust > 0 ? "+" : ""}${adjust} pts stocks</b></label>
       <input id="adj" type="range" min="-10" max="10" step="5" value="${adjust}" style="width:100%;accent-color:var(--cy)">
@@ -2185,8 +2557,8 @@ function agree() {
       <label class="f" for="sig">Type your full name to sign</label><input id="sig" type="text" autocomplete="name" value="${esc(ME.agreed.signature || "")}">
       <div style="margin-top:14px"><button class="btn go full" id="sign">Sign and continue</button></div></div>`;
   $("#sign").onclick = () => {
-    const all = [...document.querySelectorAll("[data-k]")]; if (!all.every(x => x.checked)) { toast("Check every box first."); return; }
-    const sig = $("#sig").value.trim(); if (sig.toLowerCase() !== ((ME.profile || {}).name || "").toLowerCase()) { toast("Type your name exactly as on your account."); return; }
+    const all = [...document.querySelectorAll("[data-k]")]; if (!all.every(x => x.checked)) { toastError("Check every box first."); return; }
+    const sig = $("#sig").value.trim(); if (sig.toLowerCase() !== ((ME.profile || {}).name || "").toLowerCase()) { toastError("Type your name exactly as on your account."); return; }
     $("#sign").disabled = true;
     all.forEach(x => ME.agreed[x.dataset.k] = today()); ME.agreed.signature = sig; ME.agreed.date = today(); ME.agreed.at = new Date().toISOString();
     docPrints().then(async prints => {
@@ -2225,7 +2597,7 @@ function fund() {
          <button class="btn go full" id="done" style="margin-top:12px">Continue</button></div>`;
     $("#done").onclick = () => {
       const typed = $("#amt") ? +String($("#amt").value).replace(/[$,\s]/g, "") || 0 : qa;
-      if ($("#amt") && typed < 100) { toast("Enter at least $100 of practice money."); $("#amt").focus(); return; }
+      if ($("#amt") && typed < 100) { toastError("Enter at least $100 of practice money."); $("#amt").focus(); return; }
       ME.funded = {method: m, amount: Math.min(typed, 1e7), from: $("#frm") ? $("#frm").value : "", singles: $("#ss") ? $("#ss").checked : false, monthly: $("#mo") ? $("#mo").checked : false, date: today()};
       ME.settings = ME.settings || {control: "approve", paused: false, weekly: true, tradeAlerts: true, taxCap: 0, keep: [], paycheck: {on: false, amount: 0, start: ""}};
       logChange(`Funding: ${m}${ME.funded.amount ? " " + usd(ME.funded.amount) : ""}`); save(); location.hash = "#home"; };
@@ -2281,14 +2653,14 @@ function nextStep(d) {
     default: return `Nothing needs doing: your mix is within its target range. Next check: ${when}.`;
   }
 }
-function goalCard(value) {
+function goalCard(value, onPlan = false) {
   const q = ME.quiz || {}; if (!(q.target > 0) || !(q.born > 0)) return "";
   const m = mixFor(q), years = m.toRetire; if (years <= 0) return "";
   const g = goalCheck(Object.assign({}, q, {amount: value}), m.stocks, years), prog = Math.max(0, Math.min(1, value / q.target));
   const r = g.reach / q.target, more = g.ok ? 0 : Math.max(10, g.monthlyNeeded - (+q.monthly || 0));
   return `<div class="card"><h2 class="ico ico-goal">Your goal: ${usd(q.target)} by ${esc(q.retire)}</h2>
     <div class="row" style="gap:16px;flex-wrap:nowrap;align-items:center"><div class="ring sm" style="--p:${Math.min(100, prog * 100).toFixed(1)}" role="img" aria-label="${Math.floor(prog * 100)}% of the way to your goal"><div><b>${prog > 0 && prog < 0.01 ? "&lt;1" : Math.floor(prog * 100)}%</b><span>of your goal</span></div></div>
-    <p style="font-size:15px;margin:0">${g.ok ? `<b class="pos">On track.</b> At this pace it grows to about ${usd(g.reach)}.` : `<b style="color:${r >= 0.8 ? "var(--amber)" : "var(--hot)"}">${r >= 0.8 ? "Close." : "Behind."}</b> At this pace it grows to about ${usd(g.reach)}.`} <a href="#goals">Details</a></p></div>
+    <p style="font-size:15px;margin:0">${g.ok ? `<b class="pos">On track.</b> At this pace it grows to about ${usd(g.reach)}.` : `<b style="color:${r >= 0.8 ? "var(--amber)" : "var(--hot)"}">${r >= 0.8 ? "Close." : "Behind."}</b> At this pace it grows to about ${usd(g.reach)}.`} ${onPlan ? "" : '<a href="#goals">Details</a>'}</p></div>
     ${goalMeter(r)}
     ${g.ok ? "" : `<p style="font-size:15px;margin:10px 0 0">Saving about <b>${usd(more)} more a month</b> (${usd(g.monthlyNeeded)} in total) would get you there. So would retiring a little later or a smaller goal.</p>`}
     <p class="note" style="margin-bottom:0">Estimates assume stocks earn about 5% a year and bonds about 1.5% after inflation over long periods. Real results vary a lot.</p></div>`;
@@ -2531,7 +2903,7 @@ function saveMoreWire() {
   $("#smnow").oninput = () => draw(false); draw(true);
   $("#smsave").onclick = () => {
     const now = Math.round((+$("#smnow").value || 0) * 100) / 100, S = ME.settings = ME.settings || {}, was = S.saveMore || {}, q0 = +q.monthly || 0;
-    if (!(now >= 0) || now > 1e6) { toast("Enter a monthly amount from $0 to $1,000,000."); return; }
+    if (!(now >= 0) || now > 1e6) { toastError("Enter a monthly amount from $0 to $1,000,000."); return; }
     if (now !== q0) { q.monthly = now; logChange(`Changed monthly saving from ${usd(q0)} to ${usd(now)}`); }
     S.saveMore = {on: true, step, since: was.on && was.since ? was.since : today(), next: was.on && was.next ? was.next : addYear(today())};
     logChange(was.on ? `Save a little more each year: raise is now ${usd(step)} a month` : `Turned on save a little more each year: ${usd(step)} more a month, asked once a year`);
@@ -2662,8 +3034,9 @@ function goals() {
   const d = P(), L = d && d.insights && d.insights.last, S = ME.settings || {}, pc = S.paycheck || {};
   const succ = L ? Math.round(L.success * 100) : null, mix = (ME.plan || {}).mix;
   $("#view").innerHTML = `<h1>Your plan</h1>
+    ${goalCard(d?.plan?.equity ?? ME.funded?.amount ?? ME.quiz?.amount ?? 0, true)}
     ${mix ? `<div class="card"><h2 class="ico ico-mix">${pctNum(mix.stocks)}% stocks, ${pctNum(mix.Bonds)}% bonds</h2>${stripHtml(mix)}<p class="note">From your answers on ${esc(niceDate(ME.plan.made))}. <a href="#quiz/0">Retake the questions</a> if your life changes.</p></div>` : ""}
-    ${mix ? downturns(mix.stocks) : ""}
+
     ${CFG.mode !== "demo" ? `<div class="card"><h2>Paid unevenly?</h2><p style="margin:0">Jobs, tips or 1099 work: split each payment into taxes, a cushion for slow months, investing and spending.</p><a class="btn alt" href="#payday" style="margin-top:12px">Split a payment</a></div>` : ""}
     ${milestonesCard(d)}
     ${d && d.plan ? `<div class="card"><h2 class="ico ico-gauge">Right now</h2>${driftRows(d)}
@@ -2674,6 +3047,7 @@ function goals() {
     ${ME.quiz && ME.quiz.target > 0 ? `<p class="note" style="margin:0 2px 12px">Goal estimates use long-run returns after inflation (stocks about 5% a year, bonds about 1.5%). Markets don't move in straight lines.</p>` : ""}
     <div class="card"><h2 class="ico ico-hourglass">Will the money last?</h2>${L ? `<div class="row" style="gap:18px"><div class="ring" style="--p:${succ};--rc:${succ >= 85 ? "var(--cy)" : succ >= 70 ? "var(--amber)" : "var(--hot)"}"><div><b>${succ}%</b><span>of futures<br>never ran out</span></div></div>
       <p class="dim" style="flex:1;min-width:200px;font-size:15px">Taking ${usd(L.spend || 0)}/month for ${L.years} years, tested against every year of the US market since 1871. Middle outcome: <b>${usd(L.p50[L.p50.length - 1])}</b> left. ${L.safe_spend ? `Up to <b>${usd(L.safe_spend)}/month</b> lasted in 9 of 10 futures.` : ""}</p></div>` : `<p class="dim">Shows after the first check.</p>`}</div>
+    ${mix ? downturns(mix.stocks) : ""}
     <div class="card"><h2 class="ico ico-pay">Retirement paycheck</h2><p class="dim" style="font-size:14px">A set amount sent to your bank each month, selling the least-taxed shares first. In the test version this is practice money: nothing is sent.</p>
       <label class="check"><input type="checkbox" id="pon" ${pc.on ? "checked" : ""}> Turn on the paycheck</label>
       <div class="grid2"><div><label class="f" for="pamt">Monthly amount</label><input id="pamt" type="number" inputmode="decimal" min="0" value="${esc(pc.amount || "")}"></div>
@@ -2700,11 +3074,11 @@ function goals() {
   $("#pamt").oninput = rateNote; $("#pflex").onchange = rateNote; rateNote();
   $("#psave").onclick = () => { const s = ME.settings = ME.settings || {}, wasOn = !!(s.paycheck && s.paycheck.on); const ym = /^(\d{4})-(\d{2})$/.exec($("#pst").value.trim());   // only a real "YYYY-MM" is kept, rebuilt from numbers
     s.paycheck = {on: $("#pon").checked, amount: +$("#pamt").value || 0, start: ym ? `${+ym[1]}-${String(+ym[2]).padStart(2, "0")}` : "", flex: $("#pflex").checked};
-    if (s.paycheck.on && !(s.paycheck.amount > 0 && /^\d{4}-\d{2}$/.test(s.paycheck.start))) { toast("Enter an amount and a month like 2040-07."); return; }
+    if (s.paycheck.on && !(s.paycheck.amount > 0 && /^\d{4}-\d{2}$/.test(s.paycheck.start))) { toastError("Enter an amount and a month like 2040-07."); return; }
     if (s.paycheck.on && !wasOn) ME.checkupHint = {why: "You set up a retirement paycheck.", at: new Date().toISOString()};
     logChange(s.paycheck.on ? `Paycheck on: ${usd(s.paycheck.amount)}/month from ${s.paycheck.start}${s.paycheck.flex ? " (flexible)" : ""}` : "Paycheck off"); toast("Saved. Takes effect at the next check."); };
-  $("#wgo").onclick = () => { const a = +$("#wamt").value; if (!(a > 0)) { toast("Enter a withdrawal amount greater than zero."); return; } stayCourse(`take out ${usd(a)}`, () => once("#wgo", async () => {
-    if (DB) { const r = await sendOnce("requests", {kind: "withdraw", amount: a}); if (r.error) { toast(sendProblem(r)); return; } }
+  $("#wgo").onclick = () => { const a = +$("#wamt").value; if (!(a > 0)) { toastError("Enter a withdrawal amount greater than zero."); return; } stayCourse(`take out ${usd(a)}`, () => once("#wgo", async () => {
+    if (DB) { const r = await sendOnce("requests", {kind: "withdraw", amount: a}); if (r.error) { toastError(sendProblem(r)); return; } }
     (ME.requests = ME.requests || []).unshift({date: today(), amount: a, status: DB ? "sent to us" : "demo only"});
     if (acctValue > 0 && a >= acctValue * 0.1) ME.checkupHint = {why: `You asked to take out ${usd(a)}.`, at: new Date().toISOString()};
     logChange(`Requested withdrawal of ${usd(a)}`); if ($("#wgo")) goals(); toast(DB ? "Request sent. Practice money: nothing is actually paid out." : "Requested (demo only)."); }), "#goals"); };
@@ -2774,7 +3148,7 @@ function matchWire() {
     $("#matchcard").querySelectorAll(`[data-k="${b.dataset.k}"]`).forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
   ["#mform", "#mput", "#mpay"].forEach(id => $(id).oninput = draw); draw();
   $("#msave").onclick = () => {
-    if (m.put !== "" && !(m.put >= 0 && m.put <= 100)) { toast("Enter what you put in as a percent of pay, from 0 to 100."); return; }
+    if (m.put !== "" && !(m.put >= 0 && m.put <= 100)) { toastError("Enter what you put in as a percent of pay, from 0 to 100."); return; }
     ME.match = {offers: m.offers || "", matches: m.matches || "", formula: m.formula || "", put: m.put, pay: m.pay > 0 ? m.pay : 0, at: today()};
     const mm = matchGap(); logChange(mm ? `Free money check: missing about ${mm.missUsd != null ? usd(mm.missUsd) + " a year" : mm.miss.toFixed(1) + "% of pay"} of match` : "Free money check saved");
     toast(mm ? "Saved. Home will remind you how to get the full match." : "Saved."); };
@@ -2875,20 +3249,24 @@ function workspaceLink(r) {
 function settings() {
   const S = ME.settings = ME.settings || {control: "approve", paused: false, weekly: true, tradeAlerts: true, taxCap: 0, keep: []};
   const trust = P() && P().trust, autoOk = trust && trust.auto_ready;
-  const CT = [["suggest", "Suggest only", "The bot shows the trades; you place them yourself."], ["approve", "Ask me first", "Trades wait for your OK each time."], ["auto", "Autopilot", autoOk ? "Trades on its own inside the safety limits; you're told after." : "Unlocks after the bot passes its safety checklist."]];
+  const CT = [["suggest", "Suggest only", "The bot shows proposed trades. It won’t place them."], ["approve", "Ask me first", "Trades wait for your OK each time."], ["auto", "Autopilot", autoOk ? "The bot trades within its safety limits and tells you afterward." : "Unavailable until the bot passes its safety checks. Check here for availability."]];
   $("#view").innerHTML = `<h1>Settings</h1>
     <div class="card"><h2 class="ico ico-shield">Who approves trades?</h2><div class="opts">${CT.map(([k, t, s]) => `<button class="opt" type="button" data-c="${k}" aria-pressed="${S.control === k}" ${k === "auto" && !autoOk ? "disabled" : ""}><span><b>${t}</b><small>${s}</small></span></button>`).join("")}</div>
+      ${!autoOk ? '<p class="note">Need help with Autopilot? <a href="#talk">Ask what’s still needed</a></p>' : ""}
       <button class="btn ${S.paused ? "go" : "alt"}" id="pz">${S.paused ? "Resume" : "Pause trading"}</button></div>
     <div class="card"><h2 class="ico ico-tax">Taxes</h2>
       ${((ME.quiz || {}).account || "taxable") !== "taxable" ? `<p class="note">Your account is a retirement account (IRA or Roth), so selling doesn't create a tax bill. You can skip this.</p>` : ""}
-      <label class="f" for="cap">Yearly limit on taxable profit</label>
-      <p class="dim" style="font-size:14px;margin:2px 0 8px">To keep your mix on track, the bot sometimes sells something that has gone up. That profit is taxed. Set a limit and, once the bot has sold that much profit in a calendar year, it stops selling at a profit until January. New deposits fix the mix in the meantime. Leave it at <b>0</b> for no limit. Either way, the bot sells things that are down first and avoids the higher short-term tax.</p>
+      <label class="f" for="cap">What yearly limit do you want on taxable profit ($)?</label>
+      <p class="note">Enter 0 for no limit.</p>
       <input id="cap" type="number" inputmode="decimal" min="0" step="100" value="${esc(S.taxCap || 0)}" aria-describedby="capx">
       <p class="note" id="capx"></p>
+      <details class="settingHelp"><summary>How the yearly limit works</summary>
+        <p class="dim" style="font-size:14px;margin:2px 0 8px">To keep your mix on track, the bot sometimes sells something that has gone up. That profit is taxed. Set a limit and, once the bot has sold that much profit in a calendar year, it stops selling at a profit until January. New deposits fix the mix in the meantime. Either way, the bot sells things that are down first and avoids the higher short-term tax.</p></details>
+      <details class="settingHelp" ${(S.keep || []).length ? "open" : ""}><summary>More options for transferred investments</summary>
       <label class="f" for="keep">Investments never to sell</label>
       <p class="dim" style="font-size:14px;margin:2px 0 8px">Ticker symbols, separated by commas (for example AAPL, MSFT). Only matters if you move in an account that already holds them: the bot leaves these alone.</p>
-      <input id="keep" type="text" autocapitalize="characters" value="${esc((S.keep || []).join(", "))}">
-      <button class="btn alt" id="tsave" style="margin-top:12px">Save</button></div>
+      <input id="keep" type="text" autocapitalize="characters" value="${esc((S.keep || []).join(", "))}"></details>
+      <button class="btn alt" id="tsave" style="margin-top:12px">Save tax settings</button></div>
     <div class="card" id="notificationPrefs" tabindex="-1"><h2 class="ico ico-bell">Notifications</h2>
       <label class="check"><input type="checkbox" id="ta" ${S.tradeAlerts !== false ? "checked" : ""}> Email me when trades need my OK or are made</label>
       <label class="check"><input type="checkbox" id="we" ${S.weeklyEmail === true ? "checked" : ""}> Also email the weekly summary (it's always here in the app)</label>
@@ -2910,7 +3288,7 @@ function settings() {
   document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { S.control = b.dataset.c; logChange("Control: " + b.textContent.trim().split("\n")[0]); settings(); toast("Saved. Takes effect at the next check."); });
   $("#pz").onclick = () => { if (!S.paused && !confirmBox("Pause all trading? Your money stays invested; the bot just stops rebalancing.")) return; S.paused = !S.paused; logChange(S.paused ? "Paused" : "Resumed"); settings(); };
   const capx = () => { const v = Math.max(0, +String($("#cap").value).replace(/[$,\s]/g, "") || 0);
-    $("#capx").textContent = v ? `With ${usd(v)}: the bot takes at most ${usd(v)} of profit a year. At a typical 15% long-term rate that's about ${usd(v * 0.15)} of tax.` : "No limit: the bot rebalances whenever your mix drifts too far, keeping taxes as low as it can."; };
+    $("#capx").textContent = v ? `With ${usd(v)}: the bot takes at most ${usd(v)} of profit a year. At a typical 15% long-term rate that's about ${usd(v * 0.15)} of tax.` : "With no limit, the bot can sell to bring your investments back to your chosen mix."; };
   $("#cap").oninput = capx; capx();
   $("#tsave").onclick = () => { S.taxCap = Math.max(0, +String($("#cap").value).replace(/[$,\s]/g, "") || 0); S.keep = $("#keep").value.split(",").map(x => x.trim().toUpperCase()).filter(x => /^[A-Z.]{1,6}$/.test(x)); logChange(`Yearly profit limit ${S.taxCap ? usd(S.taxCap) : "none"}; never sell ${S.keep.join(", ") || "none"}`); settings(); toast("Plan settings saved."); };
   $("#we").onchange = e => { S.weeklyEmail = e.target.checked; logChange("Weekly summary email " + (S.weeklyEmail ? "on" : "off")); };
@@ -2923,14 +3301,14 @@ function settings() {
   if ($("#mfanew")) $("#mfanew").onclick = async () => {
     if (!confirmBox("Replace your two-step code? Your old code stops working, and you'll scan a new one now.")) return;
     const {data: f} = await DB.auth.mfa.listFactors();
-    for (const x of (f && f.all || [])) { const {error} = await DB.auth.mfa.unenroll({factorId: x.id}); if (error) { toast(problem(error)); return; } }
+    for (const x of (f && f.all || [])) { const {error} = await DB.auth.mfa.unenroll({factorId: x.id}); if (error) { toastError(problem(error)); return; } }
     logChange("Replaced two-step code"); await DB.auth.refreshSession(); await loadSession(); location.hash = "#code"; };
   if ($("#out1")) $("#out1").onclick = signOutHere;
   if ($("#outall")) $("#outall").onclick = async () => { if (!confirmBox("Sign out on every phone and computer, including this one?")) return;
     await endSession("global"); };
   $("#close").onclick = () => stayCourse("close your account", async () => {
     if (DB) { if (!confirmBox("Ask us to close your account? We'll confirm by email, then delete your data.")) return;
-      await once("#close", async () => { const r = await sendOnce("requests", {kind: "close"}); toast(r.error ? sendProblem(r) : "Request sent."); }); return; }
+      await once("#close", async () => { const r = await sendOnce("requests", {kind: "close"}); toast(r.error ? sendProblem(r) : "Request sent.", !!r.error); }); return; }
     if (!confirmBox("Close your account? In the demo this erases everything saved in this browser.")) return; try { localStorage.removeItem(KEY); } catch (e) {} ME = {}; location.hash = "#welcome"; }, "#settings");
 }
 function confirmBox(t) { return window.confirm ? window.confirm(t) : true; }
@@ -3010,10 +3388,10 @@ async function pushForget(all) {
   PUSH.want(false);
   if (!DB || !USER) return;
   try {
-    const S = ME.settings || {}, sub = PUSH.can() ? await pushSub() : null, before = (S.pushDevices || []).length;
+    const S = ME.settings || {}, sub = PUSH.can() ? await pushSub() : null;
     S.pushDevices = all ? [] : (S.pushDevices || []).filter(d => !sub || d.endpoint !== sub.endpoint);
     if (sub) await sub.unsubscribe();
-    if (S.pushDevices.length !== before) { clearTimeout(saveTimer); await DB.from("client_data").upsert({user_id: USER.id, data: ME, updated_at: new Date().toISOString()}); }
+    await saveNow(true);                                  // the device list, and anything else still waiting, before signing out
   } catch (e) {}
 }
 function pushHtml() {
@@ -3044,11 +3422,11 @@ function wirePush() {
     e.target.disabled = true;
     if (e.target.checked) {
       const p = await Notification.requestPermission();
-      if (p !== "granted") { toast(p === "denied" ? "Allow notifications for Ballastline in your device settings, then try again." : "No problem. You can turn them on any time."); redraw(); return; }
+      if (p !== "granted") { toast(p === "denied" ? "Allow notifications for Ballastline in your device settings, then try again." : "No problem. You can turn them on any time.", p === "denied"); redraw(); return; }
       PUSH.want(true); logChange("Phone notifications on: " + deviceName());
       const ok = await pushSync();
       if (!ok && PUSH.key()) PUSH.want(false);
-      toast(ok ? "Notifications are on for this " + deviceName() + "." : PUSH.key() ? "Couldn't connect this device. Try again in a minute." : "Saved. Notifications start once Ballastline finishes setting them up.");
+      toast(ok ? "Notifications are on for this " + deviceName() + "." : PUSH.key() ? "Couldn't connect this device. Try again in a minute." : "Saved. Notifications start once Ballastline finishes setting them up.", !ok && !!PUSH.key());
     } else {
       PUSH.want(false);
       const sub = await pushSub();
@@ -3065,9 +3443,8 @@ function wirePush() {
     b.disabled = true; say("Connecting this device…");
     try {
       if (!await pushSync()) { say("This device couldn't connect to notifications. Turn the switch off and on, then try again."); return; }
-      clearTimeout(saveTimer);
-      const up = await DB.from("client_data").upsert({user_id: USER.id, data: ME, updated_at: new Date().toISOString()});
-      if (up.error) { say(problem(up.error)); return; }
+      const notSaved = await saveNow(true);
+      if (notSaved) { say(problem(notSaved)); return; }
       const asked = new Date(Date.now() - 5000).toISOString();
       const {error} = await sendOnce("commands", {portfolio_id: "_push_test", action: "mode", value: "push:test"}, null);
       if (error) { say("Test notifications aren't switched on for clients yet (an owner needs to run a database update). " + problem(error, "")); return; }
@@ -3173,7 +3550,7 @@ function feedback() {
       else if (el.type === "checkbox") { if (el.checked) ans[k] = true; }
       else if (el.value.trim()) ans[k] = el.value.trim().slice(0, 1000); });
     const said = Q.some(q => (q.type === "scale" && typeof ans[qid(q)] === "number") || ((q.type || "text") === "text" && ans[qid(q)]));
-    if (!said) { toast("Pick a number or write a sentence first."); return; }
+    if (!said) { toastError("Pick a number or write a sentence first."); return; }
     const b = ME.beta = ME.beta || {};
     b.feedback = [{at: new Date().toISOString(), answers: ans}].concat(b.feedback || []).slice(0, 30);
     save(); toast("Thanks! The team reads every message."); feedback(); };
@@ -3200,9 +3577,9 @@ function renderBeta() {
     const f = ADM.beta[+b.dataset.cpl]; if (!f) return;
     if (!confirmBox(`Log this message from ${nm(f.uid)} as a complaint? Complaint records are kept and can't be deleted.`)) return;
     const {error} = await DB.from("complaints").insert({client: f.uid, from_text: nm(f.uid), summary: ("Tester feedback " + String(f.at).slice(0, 10) + ": " + feedbackText(f)).slice(0, 2000)});
-    toast(error ? problem(error) : "Logged in Oversight, Complaints."); if (!error && typeof oversightData === "function") oversightData(); });
+    toast(error ? problem(error) : "Logged in Oversight, Complaints.", !!error); if (!error && typeof oversightData === "function") oversightData(); });
   if ($("#bcsv")) $("#bcsv").onclick = () => {
-    const Q = (BETA && BETA.questions) || [], cell = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+    const Q = (BETA && BETA.questions) || [], cell = csvCell;
     const rows = [["date", "tester"].concat(Q.map(qid))].concat(ADM.beta.map(f => [String(f.at).slice(0, 16).replace("T", " "), nm(f.uid)].concat(Q.map(q => (f.answers || {})[qid(q)]))));
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
     a.download = `tester-feedback-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove(); toast("Feedback downloaded."); };
@@ -3278,7 +3655,8 @@ async function rewards() {
     <ul class="steps" style="margin-top:10px">
       <li>From invites: <b>${+r.from_invites || 0}</b> months</li>
       ${r.invited_by ? `<li>For joining with ${esc(r.invited_by)}'s invite: <b>${+r.invited_bonus || 0}</b> months${+r.invited_bonus ? "" : " (once you finish setting up)"}</li>` : ""}
-      <li>From the Learn lessons: <b>${+r.lessons || 0}</b> months${+r.lessons ? "" : ` (<a href="#learn">earn ${REWARDS.lessons}</a>)`}</li></ul>
+      <li>From the Learn lessons: <b>${+r.lessons || 0}</b> ${+r.lessons === 1 ? "month" : "months"}${+r.lessons ? "" : ` (<a href="#learn">earn ${REWARDS.lessons}</a>)`}</li></ul>
+      ${+r.lessons === REWARDS.before.lessons && +r.lessons > REWARDS.lessons ? `<p class="note">You finished before the reward changed, so you keep your ${rwMo(+r.lessons)}.</p>` : ""}
     ${link ? `<h2 style="margin-top:14px">Your invite link</h2>
     <div class="row" style="align-items:center"><input id="rwlink" type="text" readonly value="${esc(link)}" aria-label="Your invite link" style="flex:1;min-width:0">
       <button class="btn go" id="rwcopy" type="button">Copy</button>${navigator.share ? `<button class="btn alt" id="rwshare" type="button">Share</button>` : ""}</div>
@@ -3395,8 +3773,8 @@ function waitlist() {
   $("#wlf").onsubmit = async e => {
     e.preventDefault();
     const em = $("#wle").value.trim().toLowerCase(), nm = $("#wln").value.trim().slice(0, 80);
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || em.length > 200) { toast("Enter a valid email address."); return; }
-    if (!$("#wlok").checked) { toast("Tick the box so we know it's OK to email you."); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || em.length > 200) { toastError("Enter a valid email address."); return; }
+    if (!$("#wlok").checked) { toastError("Tick the box so we know it's OK to email you."); return; }
     const ok = () => { try { localStorage.setItem(WL_DONE, "1"); } catch (err) {} $("#wlbox").innerHTML = thanks; };
     if ($("#wlc").value) { ok(); return; }   // a bot filled the hidden field: pretend it worked
     if (!DB) { ok(); return; }
@@ -3406,7 +3784,7 @@ function waitlist() {
     if (!error || /duplicate|unique/i.test(error.message || "") || error.code === "23505") { ok(); return; }
     if (/does not exist|schema cache|permission denied|violates row-level/i.test(error.message || "")) {
       $("#wlbox").innerHTML = `<h2 class="ico ico-cal">Almost ready</h2><p style="margin:0">The waitlist opens soon. For now, email <a href="mailto:${esc(CFG.support)}?subject=Waitlist">${esc(CFG.support)}</a> and we'll add you.</p>`; return; }
-    toast(problem(error,"We couldn’t add you to the waitlist. Check your email address and try again."));
+    toastError(problem(error,"We couldn’t add you to the waitlist. Check your email address and try again."));
   };
 }
 /* "A retirement plan for your crew" (#191): California shop owners say they're interested. Nothing is offered yet.
@@ -3441,9 +3819,9 @@ function crews() {
     e.preventDefault();
     const em = $("#cre").value.trim().toLowerCase(), nm = $("#crn").value.trim().slice(0, 80), biz = $("#crb").value.trim().slice(0, 120);
     const size = Math.round(Number($("#crs").value)), plan = $("#crp").value;
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || em.length > 200) { toast("Enter a valid email address."); return; }
-    if (!(size >= 1 && size <= 500)) { toast("Enter how many people work for you (1 to 500)."); return; }
-    if (!$("#crok").checked) { toast("Tick the box so we know it's OK to email you."); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || em.length > 200) { toastError("Enter a valid email address."); return; }
+    if (!(size >= 1 && size <= 500)) { toastError("Enter how many people work for you (1 to 500)."); return; }
+    if (!$("#crok").checked) { toastError("Tick the box so we know it's OK to email you."); return; }
     const ok = () => { try { localStorage.setItem(CREW_DONE, "1"); } catch (err) {} $("#crewbox").innerHTML = thanks; };
     if ($("#crc").value) { ok(); return; }
     if (!DB) { ok(); return; }
@@ -3453,7 +3831,7 @@ function crews() {
     if (!error || /duplicate|unique/i.test(error.message || "") || error.code === "23505") { ok(); return; }
     if (/does not exist|schema cache|column|permission denied|violates row-level/i.test(error.message || "")) {
       $("#crewbox").innerHTML = `<h2>Almost ready</h2><p style="margin:0">This list opens soon. For now, email <a href="mailto:${esc(CFG.support)}?subject=Crew%20plan">${esc(CFG.support)}</a> with your business and team size.</p>`; return; }
-    toast(problem(error, "We couldn't add you. Check your email address and try again."));
+    toastError(problem(error, "We couldn't add you. Check your email address and try again."));
   };
 }
 const CREW_PLAN = {none: "nothing yet", calsavers: "CalSavers", plan: "has a plan", unsure: "not sure"};
@@ -3469,8 +3847,8 @@ async function renderWaitlist() {
     <button class="btn alt" id="wlcsv" type="button" style="min-height:36px;padding:0 12px;font-size:13px;margin-top:10px">Download CSV</button>` : `<p class="dim">Nobody yet. The page is at <a href="#waitlist">#waitlist</a>, linked from the site footer.</p>`}
     <p class="note">These people asked for one email when real accounts open. Emailing them is an owners' decision (CLAUDE.md rule 7).</p>`;
   box.querySelectorAll("[data-wl]").forEach(b => b.onclick = async () => { if (!confirmBox("Remove this person from the waitlist?")) return;
-    const {error: er} = await DB.from("waitlist").delete().eq("id", +b.dataset.wl); toast(er ? problem(er) : "Removed."); renderWaitlist(); });
-  if ($("#wlcsv")) $("#wlcsv").onclick = () => { const cell = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+    const {error: er} = await DB.from("waitlist").delete().eq("id", +b.dataset.wl); toast(er ? problem(er) : "Removed.", !!er); renderWaitlist(); });
+  if ($("#wlcsv")) $("#wlcsv").onclick = () => { const cell = csvCell;
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[["email", "name", "joined", "list", "business", "crew size", "plan now"]].concat(L.map(w => [w.email, w.name, String(w.created_at).slice(0, 10), w.kind || "person", w.business, w.crew_size, w.kind === "crew" ? CREW_PLAN[w.has_plan] || "" : ""])).map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
     a.download = `waitlist-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove(); toast("Waitlist downloaded."); };
 }
@@ -3500,8 +3878,8 @@ function talk() {
   $("#tf2").onsubmit = e => {
     e.preventDefault();
     const how = document.querySelector('[name="how"]:checked').value, phone = $("#tph").value.trim(), when = $("#twhen").value.trim().slice(0, 120), about = $("#tabout").value.trim().slice(0, 500);
-    if (how === "phone" && phone.replace(/\D/g, "").length < 10) { toast("Enter a phone number with the area code."); return; }
-    if (!when) { toast("Tell us a couple of times that work for you."); return; }
+    if (how === "phone" && phone.replace(/\D/g, "").length < 10) { toastError("Enter a phone number with the area code."); return; }
+    if (!when) { toastError("Tell us a couple of times that work for you."); return; }
     ME.talk = [{at: new Date().toISOString(), how, phone: how === "phone" ? phone.slice(0, 30) : "", when, about}].concat(ME.talk || []).slice(0, 10);
     logChange("Asked for a call"); save(); toast("Thanks! We'll reach out to set a time."); talk(); };
 }
@@ -3713,24 +4091,29 @@ function payday() {
   let yr = years.includes(today().slice(0, 4)) ? today().slice(0, 4) : years[0];
   const yearSel = years.length > 1 ? `<label class="f" for="pdyr">Year</label><select id="pdyr">${years.map(y => `<option${y === yr ? " selected" : ""}>${esc(y)}</option>`).join("")}</select>` : "";
   $("#view").innerHTML = `<h1>Split a payment</h1>
-    <p class="lede">Got paid for a job? Put it in, and we'll split it four ways so taxes and slow months don't catch you off guard. Every number can be changed.</p>
+    <p class="lede">Enter one payment to see what’s left after taxes, savings and investing. You can change the amounts before saving.</p>
     ${q.debt === "yes" ? `<div class="msg warn">You said you carry credit card or other high-interest debt. Paying that off usually comes before investing: card interest tends to cost more than investing earns.</div>` : ""}
     <form id="pdf" class="card" novalidate>
-      <label class="f" for="pda">How much did you get paid?</label>
-      <input id="pda" type="number" inputmode="decimal" min="1" max="1000000" step="0.01" placeholder="For example 1200">
+      <h2 class="pdStage"><span>1</span>Your payment</h2>
+      <label class="f" for="pda">How much did you get paid ($)?</label>
+      <input id="pda" type="number" inputmode="decimal" min="1" max="1000000" step="0.01" placeholder="Example: 1200">
       <label class="f" for="pdsrc">Where did it come from?</label>
       <select id="pdsrc"><option value="">Choose (optional)</option>${PAY_SOURCES.map(([v, label]) => `<option value="${v}"${v === pd.lastSrc ? " selected" : ""}>${label}</option>`).join("")}</select>
       <fieldset class="fq"><legend class="f">Were taxes already taken out?</legend>
         <label class="check"><input type="radio" name="pdw" value="no" checked> No: cash, tips, 1099 work or my own business</label>
         <label class="check"><input type="radio" name="pdw" value="yes"> Yes: a regular paycheck with taxes taken out</label></fieldset>
+      <h2 class="pdStage"><span>2</span>Choose your percentages</h2>
+      <p class="note">The cushion is money for slow months. Change any percentage to see the new amounts.</p>
       <div class="grid2 pdpct">
         <div><label class="f" for="pdt">Taxes %</label><input id="pdt" type="number" inputmode="decimal" min="0" max="60" step="1" value="${Number(d0.tax)}"></div>
-        <div><label class="f" for="pdc">Cushion for slow months %</label><input id="pdc" type="number" inputmode="decimal" min="0" max="100" step="1" value="${Number(d0.cush)}"></div>
+        <div><label class="f" for="pdc">Cushion (for slow months) %</label><input id="pdc" type="number" inputmode="decimal" min="0" max="100" step="1" value="${Number(d0.cush)}"></div>
         <div><label class="f" for="pdi">Invest %</label><input id="pdi" type="number" inputmode="decimal" min="0" max="100" step="1" value="${Number(d0.inv)}"></div>
         <div><span class="f">Yours to spend</span><b id="pdsp" class="mono" style="display:block;font-size:20px;padding-top:6px">—</b></div>
       </div>
-      ${taxEstBox(pd, s)}
+      <h2 class="pdStage"><span>3</span>Review your split</h2>
       <div id="pdout" aria-live="polite"></div>
+      ${taxEstBox(pd, s)}
+      ${practice ? '<p class="note">Saving records this payment in your plan. No money moves in your bank account.</p>' : ''}
       ${canAdd ? `<label class="check" style="margin-top:10px"><input type="checkbox" id="pdadd" checked> Add the investing part to my practice account</label>` : ""}
       <button class="btn go" type="submit" style="margin-top:12px">Save this split</button>
       <p class="note">Rules of thumb, not tax advice. People who are self-employed often set aside 25–30% for taxes: that covers the 15.3% self-employment tax (Social Security and Medicare) plus income tax, which depends on your income and state. A tax preparer can give you your real number.${practice ? " Practice money: nothing leaves your bank." : ""}</p>
@@ -3761,15 +4144,27 @@ function payday() {
       <button class="btn alt" id="pdcsv" type="button"></button>
       <p class="note" style="margin-bottom:0">A list of the payments you split, as you typed them, for you or a tax preparer.${pd.log.length >= 400 ? " Payday Split keeps your last 400 payments, so older ones aren't in it." : ""}</p></div>` : ""}`;
   const num = id => Math.max(0, +$(id).value || 0), withheld = () => document.querySelector('[name="pdw"]:checked').value === "yes";
+  const start = document.createElement("div");
+  start.id = "pdGuide";
+  start.innerHTML = `<p class="note">Enter a payment above to see the dollar amounts here.</p>
+    ${essentialsTotal(pd.ess) ? "" : '<button class="btn alt" type="button" id="pdStart">Set up a slow-month warning</button><p class="note">Add your monthly bills first to see when your spending money may fall short.</p>'}`;
+  $("#pdout").before(start);
+  if ($("#pdStart")) $("#pdStart").onclick = () => {
+    $("#pdess").open = true;
+    $("#pdess").scrollIntoView({block:"center",behavior:"instant"});
+    $("#pde-rent").focus({preventScroll:true});
+  };
   let invTouched = false, leanSet = false, leanUse = 0;
   const calc = () => {
     const took = !!($("#pdtake") && $("#pdtake").checked);   // redrawing the message mustn't untick "take from my cushion"
     const amt = Math.min(num("#pda"), 1e6), t = num("#pdt"), c = num("#pdc"), i = num("#pdi"), over = t + c + i > 100;
     const cents = x => Math.round(amt * x) / 100, tax = cents(t), cush = cents(c), inv = cents(i), spend = Math.round((amt - tax - cush - inv) * 100) / 100;
+    start.hidden = !!amt;
     $("#pdsp").textContent = over || !amt ? "—" : usd(spend, 2);
     $("#pdout").innerHTML = !amt ? "" : over ? `<p class="msg warn">That adds up to ${t + c + i}%. Keep taxes, cushion and investing at 100% or less.</p>`
       : `<div class="pdbar" role="img" aria-label="Taxes ${t}%, cushion ${c}%, invest ${i}%, spend ${Math.max(0, 100 - t - c - i)}%">${[["tax", t], ["cush", c], ["inv", i], ["spend", 100 - t - c - i]].map(([k, w]) => w > 0 ? `<i class="pd-${k}" style="width:${w}%"></i>` : "").join("")}</div>
-        <p style="margin:8px 0 0">Taxes <b class="mono">${usd(tax, 2)}</b> · Cushion <b class="mono">${usd(cush, 2)}</b> · Invest <b class="mono">${usd(inv, 2)}</b> · Spend <b class="mono">${usd(spend, 2)}</b></p>`;
+        <dl class="pdReview">${[["tax","Set aside for taxes",tax],["cush","Save for slow months",cush],["inv","Invest",inv],["spend","Yours to spend",spend]].map(([key,label,value]) =>
+          `<div><dt><i aria-hidden="true" class="pd-${key}"></i>${label}</dt><dd>${usd(value, 2)}</dd></div>`).join("")}</dl>`;
     // a lean month: below the essentials pace by today (taxes already taken out = a paycheck, not a slow month)
     // lean or not is judged at the usual investing share, so turning investing off can't flip it back and forth
     const iBase = leanSet && !invTouched ? d0.inv : i, spendBase = Math.round((amt - tax - cush - cents(iBase)) * 100) / 100;
@@ -3778,8 +4173,8 @@ function payday() {
     if (!isLean && leanSet && !invTouched) { leanSet = false; $("#pdi").value = d0.inv; return calc(); }
     const now = isLean ? leanCheck(pd, today(), spend) : null;
     leanUse = now ? Math.floor(Math.min(now.short, Math.max(0, s.cush)) * 100) / 100 : 0;
-    if (now) $("#pdout").insertAdjacentHTML("beforeend", `<div class="msg warn pdlean" id="pdlean"><b>Lean month so far.</b> Your essentials need about ${esc(usd(now.pace))} by today, and this month you've kept ${esc(usd(now.mtd))} to spend, with this payment.
-      ${leanUse >= 1 ? `You can take up to <b>${esc(usd(leanUse))}</b> from your cushion.` : now.short < 1 ? "Skipping investing this time covers it." : "Your cushion is empty for now, so go easy where you can."}${leanSet && !invTouched ? " Investing is set to 0% for this payment; you can change it." : ""}
+    if (now) $("#pdout").insertAdjacentHTML("beforeend", `<div class="msg warn pdlean" id="pdlean"><b>Lean month so far.</b> Based on your monthly bills, you’d need about ${esc(usd(now.pace))} by today. Your payments this month leave ${esc(usd(now.mtd))} to spend, including this one.
+      ${leanUse >= 1 ? `You can take up to <b>${esc(usd(leanUse))}</b> from your cushion.` : now.short < 1 ? "Skipping investing this time covers it." : "Your cushion is empty for now, so go easy where you can."}${leanSet && !invTouched ? " Investing is set to 0% for this payment only. You can change it." : ""}
       ${leanUse >= 1 ? `<label class="check" style="margin-top:8px"><input type="checkbox" id="pdtake"${took ? " checked" : ""}> Take ${esc(usd(leanUse))} from my cushion</label>` : ""}</div>`);
     return {amt, t, c, i, over, tax, cush, inv, spend};
   };
@@ -3811,21 +4206,22 @@ function payday() {
   $("#pdf").onsubmit = e => { e.preventDefault(); return once('#pdf button[type="submit"]', savePay); };
   const savePay = async () => {
     const r = calc(), w = withheld();                     // read the form now: it can change while we wait
-    if (!(r.amt >= 1)) { toast("Enter how much you got paid."); return; }
-    if (r.over) { toast("Keep taxes, cushion and investing at 100% or less."); return; }
+    if (!(r.amt >= 1)) { toastError("Enter how much you got paid."); return; }
+    if (r.over) { toastError("Keep taxes, cushion and investing at 100% or less."); return; }
     const add = !!($("#pdadd") && $("#pdadd").checked && r.inv >= 1);
     const out = $("#pdtake") && $("#pdtake").checked ? leanUse : 0, lean = leanSet, inv = leanSet && !invTouched ? d0.inv : r.i, src = $("#pdsrc").value;   // the lean-month parts and where it came from too
     let id = newId(), added = false;                      // each payment keeps the same ID number as its deposit
     if (add) { const sent = await sendOnce("commands", {portfolio_id: LIVE.id, action: "add_cash", value: r.inv.toFixed(2)}, `pay ${r.amt}`);
-      if (sent.lost) { toast("Connection lost. Reconnect and tap Save this split again: it won’t be saved twice."); return; }
+      if (sent.lost) { toastError("Connection lost. Reconnect and tap Save this split again: it won’t be saved twice."); return; }
       id = sent.id; added = !sent.error;
-      if (sent.error) toast(/too many/i.test(sent.error.message) ? sent.error.message : problem(sent.error, "We couldn't add the practice money. Your split is still saved.")); }
+      if (sent.error) toastError(/too many/i.test(sent.error.message) ? sent.error.message : problem(sent.error, "We couldn't add the practice money. Your split is still saved.")); }
     const entry = Object.assign({id, d: today(), amt: r.amt, w, tax: r.tax, cush: r.cush, inv: r.inv, spend: r.spend, added}, out ? {out} : {}, lean ? {lean: true} : {});
     if (PAY_SOURCES.some(([v]) => v === src)) { entry.src = src; pd.lastSrc = src; }
     pd.log.unshift(entry); pd.log = pd.log.slice(0, 400);
     pd.pct = {tax: w ? (pd.pct || {}).tax ?? 30 : r.t, cush: r.c, inv};   // a lean month's 0% isn't the new default
     logChange(`Payday Split: ${usd(r.amt, 2)} paid → taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${added ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}${out ? `, took ${usd(out, 2)} from the cushion` : ""}`);
-    if (added || !add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account at the bot's next check.` : "Saved.");
+    if (await saveNow(true)) toastError(`${added ? "Your practice money was added, but this split" : "This split"} isn’t saved yet: we couldn’t reach the server. Keep the app open and we’ll try again.`);   // #268: "Saved" only once the database has it
+    else if (added || !add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account at the bot's next check.` : "Saved.");
     if ($("#pdf")) payday();
   };
   const essSum = () => ESSENTIALS.reduce((a, [k]) => a + Math.min(num("#pde-" + k), 1e6), 0);
@@ -3844,7 +4240,7 @@ function payday() {
     $("#pdcsv").textContent = `Download ${yr} as a spreadsheet (CSV)`; };
   if ($("#pdyr")) $("#pdyr").onchange = () => { yr = $("#pdyr").value; showYear(); };
   if ($("#pdcsv")) $("#pdcsv").onclick = () => {
-    const Y = payYear(pd, yr), cell = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`, m = x => (+x || 0).toFixed(2);
+    const Y = payYear(pd, yr), cell = csvCell, m = x => (+x || 0).toFixed(2);
     const rows = [["Date", "Amount", "Where it came from", "Taxes already taken out", "Set aside for taxes", "Cushion", "Invested", "Spend", "Taken from cushion"]]
       .concat(Y.log.slice().reverse().map(e => [e.d, m(e.amt), srcName(e.src), e.w ? "yes" : "no", m(e.tax), m(e.cush), m(e.inv), m(e.spend), m(e.out)]));
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
@@ -3931,8 +4327,8 @@ async function resign() {
       <div style="margin-top:14px"><button class="btn go full" id="rsign">Sign</button></div>
       <p class="note">If you don't agree, you can close your account in Settings. A change the law says needs your consent won't apply to you until you give it.</p></div>`;
   $("#rsign").onclick = async () => {
-    const boxes = [...document.querySelectorAll("[data-rs]")]; if (!boxes.every(x => x.checked)) { toast("Check every box first."); return; }
-    const sig = $("#rsig").value.trim(); if (sig.toLowerCase() !== ((ME.profile || {}).name || "").toLowerCase()) { toast("Type your name exactly as on your account."); return; }
+    const boxes = [...document.querySelectorAll("[data-rs]")]; if (!boxes.every(x => x.checked)) { toastError("Check every box first."); return; }
+    const sig = $("#rsig").value.trim(); if (sig.toLowerCase() !== ((ME.profile || {}).name || "").toLowerCase()) { toastError("Type your name exactly as on your account."); return; }
     $("#rsign").disabled = true;
     const now = await DOCNOW;
     if (DB) { const {error} = await DB.from("signatures").insert(list.map(d => ({doc: d.k, typed_name: sig, user_agent: navigator.userAgent.slice(0, 400), version: now[d.k].v, sha256: now[d.k].sha})));
@@ -3966,9 +4362,9 @@ function help(topic) {
     ["How do I complain or report a problem?", "Contact support first. You can also contact your state securities regulator or the SEC."],
   ];
   $("#view").innerHTML = `<h1>How can we help?</h1><div class="card faq">${QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
-    <div class="card"><h2 class="ico ico-chat">Contact</h2><p class="dim">${esc(CFG.support)}</p><div class="list"><a href="#talk">Talk to a person<span class="dim">15-minute call</span></a></div></div>
-    <div class="card"><div class="list"><a href="#learn">Learn: short lessons in plain words<span class="dim">›</span></a><a href="#install">Add Ballastline to your home screen<span class="dim">›</span></a></div></div>
-    <div class="card"><h2 class="ico ico-doc">Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p><div class="list"><a href="legal/" target="_blank" rel="noopener">Agreements and disclosures (drafts)<span class="dim">›</span></a></div></div>`;
+    <div class="card helpContact"><h2 class="ico ico-chat">Contact</h2><a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a><div class="list"><a href="#talk">Talk to a person<span class="dim">15-minute call</span></a></div></div>
+    <div class="card helpLinks"><h2>Quick links</h2><div class="list"><a href="#learn">Browse short lessons<span class="dim">›</span></a><a href="#install">Add Ballastline to your home screen<span class="dim">›</span></a></div></div>
+    <div class="card helpLegal"><h2 class="ico ico-doc">Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p><div class="list"><a href="legal/" target="_blank" rel="noopener">Agreements and disclosures (drafts)<span class="dim">›</span></a></div></div>`;
 }
 function approve() {
   const p = P() && P().plan;
@@ -3980,7 +4376,7 @@ function approve() {
       <div class="fmain"><div class="arow"><span class="${o.side === "buy" ? "pos" : "neg"} sideTag">${o.side === "buy" ? "Buy" : "Sell"}</span><span class="tick">${esc(o.symbol)}</span><b class="aamt">${usd(o.dollars)}</b></div>${o.reason ? `<div class="dim fbody">${esc(o.reason)}</div>` : ""}</div></li>`).join("")}</ol>
     <div class="row" style="margin-top:14px"><button class="btn go" id="ya">Approve</button><button class="btn alt" id="na">Not today</button></div></div>` : `<p class="dim empty">You’re up to date. There are no trades to approve.</p>`}`;
   const decide = action => once("#ya, #na", async () => {
-    if (DB && LIVE && LIVE.own) { const r = await sendOnce("commands", {portfolio_id: LIVE.id, action}, p && p.made); if (r.error) { toast(sendProblem(r)); return; } }
+    if (DB && LIVE && LIVE.own) { const r = await sendOnce("commands", {portfolio_id: LIVE.id, action}, p && p.made); if (r.error) { toastError(sendProblem(r)); return; } }
     ME.decided = {made: p && p.made, action, at: new Date().toISOString()};
     logChange(action === "approve" ? "Approved today's trades" : "Declined today's trades");
     toast(!DB ? "Demo: noted, nothing traded." : action === "approve" ? "Approved. Your bot places them " + PICKUP() + " while the market is open." : "Declined. Nothing trades today.");
@@ -4124,28 +4520,28 @@ async function admin(tab) {
   $("#tf").onsubmit = e => { e.preventDefault(); const v = $("#cmd").value; $("#cmd").value = ""; term(v); };
   if ($("#af")) $("#af").onsubmit = async e => { e.preventDefault(); const em = $("#ae").value.trim(); if (!em) return;
     if (!confirmBox(`Make ${em} an admin? They'll see every client and can control the bots.`)) return;
-    const {error} = await DB.rpc("set_role", {p_email: em, p_role: "admin"}); toast(error ? problem(error) : em + " is now an admin."); adminData(); };
+    const {error} = await DB.rpc("set_role", {p_email: em, p_role: "admin"}); toast(error ? problem(error) : em + " is now an admin.", !!error); adminData(); };
   const an = APPSET.announcement || {}; $("#nt").value = an.text || ""; $("#nl").value = an.level || "info"; $("#na").checked = !!an.active;
   $("#ns").onclick = async () => { const v = {text: $("#nt").value.trim(), level: $("#nl").value, active: $("#na").checked && !!$("#nt").value.trim()};
-    const {error} = await DB.from("app_settings").update({value: v}).eq("key", "announcement"); if (error) { toast(problem(error)); return; }
+    const {error} = await DB.from("app_settings").update({value: v}).eq("key", "announcement"); if (error) { toastError(problem(error)); return; }
     APPSET.announcement = v; toast(v.active ? "Notice is showing to clients." : "Notice saved (hidden)."); adminData(true); };
   $("#cq").oninput = () => renderClients();
   const testCmd = async (v, ask) => { if (!confirmBox(ask)) return;
     await once("#tmake, #tlab, #tdel, #trob, #trobdel, #treport", async () => { const r = await sendOnce("commands", {portfolio_id: "_test_clients", action: "mode", value: v}, null);
-      toast(r.error ? sendProblem(r) : "Sent. The bots do it " + PICKUP() + "."); }); adminData(true); };
+      toast(r.error ? sendProblem(r) : "Sent. The bots do it " + PICKUP() + ".", !!r.error); }); adminData(true); };
   $("#tmake").onclick = () => testCmd("tests:create", "Create 10 test clients with practice money? They trade at the next weekday check.");
   $("#tlab").onclick = () => testCmd("tests:lab", "Start the Strategy Lab? It makes 6 practice accounts with $100,000 each (standard plan, trend rule, small-value tilt, dual momentum, all-weather mix, 5% bitcoin), visible only to staff. If some already exist, only the missing ones are added. They invest at the next weekday check.");
   const bcount = () => { $("#btn_c").textContent = $("#bt").value.length + "/40"; $("#bbn").textContent = $("#bb").value.length + "/140"; };
   $("#bt").oninput = bcount; $("#bb").oninput = bcount;
   $("#bsend").onclick = () => once("#bsend", async () => { const title = $("#bt").value.trim(), body = $("#bb").value.trim();
-    if (!title || !body) { toast("Write a title and a message."); return; }
-    if (/[$€£]|\d\s*%/.test(title + body)) { toast("Leave out dollar amounts and percentages: notifications show on lock screens."); return; }
+    if (!title || !body) { toastError("Write a title and a message."); return; }
+    if (/[$€£]|\d\s*%/.test(title + body)) { toastError("Leave out dollar amounts and percentages: notifications show on lock screens."); return; }
     if (!confirmBox(`Send this to every client with notifications on?\n\n${title}\n${body}`)) return;
     const r = await sendOnce("commands", {portfolio_id: "_push_all", action: "mode", value: JSON.stringify({title, body})});
-    if (r.error) { toast(sendProblem(r)); return; } $("#bt").value = ""; $("#bb").value = ""; bcount();
+    if (r.error) { toastError(sendProblem(r)); return; } $("#bt").value = ""; $("#bb").value = ""; bcount();
     toast("Sent to the bot. Phones get it " + PICKUP() + "."); adminData(true); });
   $("#apush").onclick = () => once("#apush", async () => { const r = await sendOnce("commands", {portfolio_id: "_push_test", action: "mode", value: "push:test"}, null);
-    toast(r.error ? sendProblem(r) : "Sent to the bot. Your phone buzzes " + PICKUP() + " if notifications are on in Settings."); adminData(true); });
+    toast(r.error ? sendProblem(r) : "Sent to the bot. Your phone buzzes " + PICKUP() + " if notifications are on in Settings.", !!r.error); adminData(true); });
   $("#tdel").onclick = () => testCmd("tests:remove", "Remove every test client and all their records? Real clients aren't touched.");
   $("#trob").onclick = () => testCmd("tests:robots", "Add 20 robot testers with practice money? They start living their days at the next check. If some already exist, only the missing ones are added.");
   $("#trobdel").onclick = () => testCmd("tests:robots:remove", "Remove the robot testers and all their records? Your other test clients and real clients aren't touched.");
@@ -4287,7 +4683,7 @@ async function adminData(quiet) {
   $("#reqs").innerHTML = reqs.length ? reqs.map(r => `<div style="padding:11px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>${esc(r.kind)} ${r.amount ? usd(r.amount) : ""}</b>${(ADM.holds || []).some(h => h.client === r.user_id) ? ' <span class="tag" style="color:var(--hot)">legal hold: keep everything</span>' : ""}${r.status === "pending" ? "" : `<span class="tag">${esc(r.status)}</span>`}</div>
       <div class="dim" style="font-size:13px">${esc(who[r.user_id] || "client")} · ${esc(new Date(r.created_at).toLocaleDateString())}${r.note ? " · " + esc(r.note) : ""}</div>
       ${r.status === "pending" ? `<div class="row" style="margin-top:6px"><button class="btn alt" data-r="${r.id}" data-s="done" style="${sm}">Done</button><button class="btn alt" data-r="${r.id}" data-s="declined" style="${sm}">Decline</button></div>` : ""}</div>`).join("") : `<p class="dim">None.</p>`;
-  document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { const {error} = await DB.from("requests").update({status: b.dataset.s}).eq("id", +b.dataset.r); toast(error ? problem(error) : "Updated."); adminData(true); });
+  document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { const {error} = await DB.from("requests").update({status: b.dataset.s}).eq("id", +b.dataset.r); toast(error ? problem(error) : "Updated.", !!error); adminData(true); });
   renderBeta(); renderWaitlist();
   // sign-ups and invite codes
   const mode = APPSET.signup_mode || "open";
@@ -4303,21 +4699,21 @@ async function adminData(quiet) {
     <button class="btn go" id="imake" style="margin-top:10px">Create invite code</button>` : `<p class="dim">Needs the database upgrade.</p>`;
   if ($("#ssave")) $("#ssave").onclick = async () => { const v = $("#smode").value;
     if (!confirmBox(v === "open" ? "Let anyone create an account?" : v === "invite" ? "Require an invite code for new accounts?" : "Stop all new sign-ups?")) return;
-    const {error} = await DB.from("app_settings").update({value: v}).eq("key", "signup_mode"); toast(error ? problem(error) : "Saved."); adminData(true); };
+    const {error} = await DB.from("app_settings").update({value: v}).eq("key", "signup_mode"); toast(error ? problem(error) : "Saved.", !!error); adminData(true); };
   if ($("#imake")) $("#imake").onclick = async () => {
     const a = new Uint8Array(6); crypto.getRandomValues(a); const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", code = "PC-" + Array.from(a, x => abc[x % abc.length]).join("");
     const days = +$("#idays").value || 0, uses = Math.max(1, Math.min(1000, +$("#iuses").value || 1));
     const {error} = await DB.from("invites").insert({code, note: $("#inote").value.trim() || null, uses_left: uses, expires_at: days ? new Date(Date.now() + days * 864e5).toISOString() : null});
-    if (error) { toast(problem(error)); return; }
+    if (error) { toastError(problem(error)); return; }
     try { await navigator.clipboard.writeText(code); toast(code + " created and copied."); } catch (e) { toast(code + " created."); }
     adminData(true); };
   document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (!confirmBox(`Delete invite ${b.dataset.del}?`)) return;
-    const {error} = await DB.from("invites").delete().eq("code", b.dataset.del); toast(error ? problem(error) : "Deleted."); adminData(true); });
+    const {error} = await DB.from("invites").delete().eq("code", b.dataset.del); toast(error ? problem(error) : "Deleted.", !!error); adminData(true); });
   // team + audit
   if ($("#team")) $("#team").innerHTML = people.filter(p => p.role !== "client").map(p => `<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)"><span style="overflow-wrap:anywhere">${esc(p.email)} <span class="tag ok">${esc(p.role)}</span></span>
       ${p.role === "admin" ? `<button class="btn alt" data-demote="${esc(p.email)}" style="${sm}">Remove admin</button>` : ""}</div>`).join("");
   document.querySelectorAll("[data-demote]").forEach(b => b.onclick = async () => { if (!confirmBox(`Remove admin from ${b.dataset.demote}?`)) return;
-    const {error} = await DB.rpc("set_role", {p_email: b.dataset.demote, p_role: "client"}); toast(error ? problem(error) : "Removed."); adminData(); });
+    const {error} = await DB.rpc("set_role", {p_email: b.dataset.demote, p_role: "client"}); toast(error ? problem(error) : "Removed.", !!error); adminData(); });
   $("#aud").innerHTML = (A.data || []).length ? A.data.map(a => `<div style="padding:9px 0;border-top:1px solid var(--line);font-size:14px"><span class="mono">${esc(a.action)}${a.detail ? " " + esc(a.detail) : ""}</span>
       <div class="dim" style="font-size:12.5px;overflow-wrap:anywhere">${esc(a.actor_email || "system")} · ${esc(new Date(a.at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</div></div>`).join("") : `<p class="dim">Staff activity will appear here after the first recorded action.</p>`;
   if (!quiet) out(`${ADM.ports.length} portfolio(s), ${people.length} account(s), ${reqs.filter(r => r.status === "pending").length} open request(s). System: ${h.t}.`, h.c === "ok" ? "d" : "w");
@@ -4392,7 +4788,7 @@ function renderOversight() {
     ${rv ? `<p class="pos" style="font-size:14px">Reviewed by ${esc(rv.reviewer_email || "staff")} on ${esc(new Date(rv.reviewed_at).toLocaleString())}.${rv.note ? " Note: " + esc(rv.note) : ""}</p>`
       : ov.missing ? "" : `<label class="f" for="ovnote">Note (optional)</label><input id="ovnote" type="text" maxlength="300" placeholder="Anything unusual?"><button class="btn go" id="ovok" style="${sm};margin-top:8px">Mark ${esc(niceDate(day))} reviewed</button>`}` : `<p class="dim">No trades are waiting for review. Check again after the next trading day.</p>`));
   if ($("#ovday")) $("#ovday").onchange = e => { ADM.ovDay = e.target.value; renderOversight(); };
-  if ($("#ovok")) $("#ovok").onclick = async () => { const {error} = await DB.from("reviews").insert({kind: "trades", day, note: $("#ovnote").value.trim() || null}); toast(error ? problem(error) : "Marked reviewed."); ADM.ovDay = day; await oversightData(); renderOversight(); };
+  if ($("#ovok")) $("#ovok").onclick = async () => { const {error} = await DB.from("reviews").insert({kind: "trades", day, note: $("#ovnote").value.trim() || null}); toast(error ? problem(error) : "Marked reviewed.", !!error); ADM.ovDay = day; await oversightData(); renderOversight(); };
   // exceptions
   const ex = exceptionsList(), col = {bad: "var(--hot)", warn: "var(--amber)", info: "var(--cy)"};
   set("ove", ex.length ? `${ex.length} to look at` : "none", ex.length ? ex.map(([l, w, t]) => `<div class="row" style="gap:10px;padding:7px 0;border-top:1px solid var(--line);flex-wrap:nowrap;align-items:baseline"><span aria-hidden="true" style="flex:none;width:9px;height:9px;border-radius:50%;background:${col[l]}"></span><span style="font-size:14px"><b>${esc(w)}</b>: ${esc(t)}</span></div>`).join("")
@@ -4412,12 +4808,12 @@ function renderOversight() {
     <label class="f" for="cfrom">From (name or email)</label><input id="cfrom" type="text" maxlength="200">
     <label class="f" for="csum">What they said</label><textarea id="csum" rows="2" maxlength="2000" style="width:100%"></textarea>
     <button class="btn go" id="cadd" style="${sm};margin-top:8px">Add complaint</button>`);
-  if ($("#cadd")) $("#cadd").onclick = async () => { const sum = $("#csum").value.trim(); if (!sum) { toast("Write what they said."); return; }
+  if ($("#cadd")) $("#cadd").onclick = async () => { const sum = $("#csum").value.trim(); if (!sum) { toastError("Write what they said."); return; }
     const from = $("#cfrom").value.trim(), match = (ADM.people || []).find(p => p.email.toLowerCase() === from.toLowerCase());
-    const {error} = await DB.from("complaints").insert({from_text: from || null, client: match ? match.id : null, summary: sum}); toast(error ? problem(error) : "Logged."); await oversightData(); renderOversight(); };
+    const {error} = await DB.from("complaints").insert({from_text: from || null, client: match ? match.id : null, summary: sum}); toast(error ? problem(error) : "Logged.", !!error); await oversightData(); renderOversight(); };
   document.querySelectorAll("[data-close]").forEach(b => b.onclick = async () => { const act = (window.prompt ? window.prompt("What did we do about it?") : "") || "";
-    if (!act.trim()) { toast("Write what was done before closing."); return; }
-    const {error} = await DB.from("complaints").update({status: "closed", action: act.trim().slice(0, 2000)}).eq("id", +b.dataset.close); toast(error ? problem(error) : "Closed."); await oversightData(); renderOversight(); });
+    if (!act.trim()) { toastError("Write what was done before closing."); return; }
+    const {error} = await DB.from("complaints").update({status: "closed", action: act.trim().slice(0, 2000)}).eq("id", +b.dataset.close); toast(error ? problem(error) : "Closed.", !!error); await oversightData(); renderOversight(); });
   // emails
   const E = ov.emails || [], bad = E.filter(m => m.ok === false);
   set("ovm", ov.missing ? "needs setup" : `${E.length} recent${bad.length ? `, ${bad.length} failed` : ""}`, ov.missing ? ovNeedsSql() : E.length ? `<div tabindex="0" style="overflow-x:auto"><table class="ledger"><thead><tr><th>When</th><th>To</th><th>Email</th><th><span class="sr">Status</span></th></tr></thead><tbody>${E.map(m => `<tr><td data-key="When" class="dim" style="white-space:nowrap;font-size:13px">${esc(new Date(m.sent_at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</td><td data-key="To" style="font-size:13px;overflow-wrap:anywhere">${esc(m.to_email || "")}</td><td data-key="Email" style="font-size:13px">${esc(m.subject || m.kind || "")}${m.error ? `<div class="neg" style="font-size:12px">${esc(m.error)}</div>` : ""}</td><td data-key="Status">${m.ok ? '<span class="tag ok">sent</span>' : '<span class="tag" style="color:var(--hot)">failed</span>'}</td></tr>`).join("")}</tbody></table></div>
@@ -4594,8 +4990,8 @@ async function clientNotes(uid) {
       <div class="dim" style="font-size:12.5px">${esc(n.author_email || "staff")} · ${esc(new Date(n.at).toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"}))}</div></div>`).join("") : `<p class="dim" style="font-size:14px">No notes yet. Write down calls, emails and anything you told them.</p>`}
     <label class="f" for="cnt">Add a note <span class="dim">(only staff see it; it can't be edited later)</span></label><textarea id="cnt" rows="2" maxlength="4000" style="width:100%"></textarea>
     <button class="btn alt" id="cnadd" style="${sm};margin-top:6px">Save note</button>`;
-  $("#cnadd").onclick = async () => { const note = $("#cnt").value.trim(); if (!note) { toast("Write the note first."); return; }
-    const {error} = await DB.from("client_notes").insert({client: uid, note}); if (error) { toast(problem(error)); return; }
+  $("#cnadd").onclick = async () => { const note = $("#cnt").value.trim(); if (!note) { toastError("Write the note first."); return; }
+    const {error} = await DB.from("client_notes").insert({client: uid, note}); if (error) { toastError(problem(error)); return; }
     toast("Note saved."); clientNotes(uid); };
 }
 /* What we can prove for one client: what they signed (version, fingerprint, when), any legal hold, and their whole file.
@@ -4620,11 +5016,11 @@ async function clientLegal(uid) {
       ${setup ? "" : hold ? `<button class="btn alt" id="hrel" style="${sm}">Release legal hold</button>` : `<button class="btn warn" id="hput" style="${sm}">Put on legal hold</button>`}</div>
     <p class="note">Put a client on hold as soon as a lawsuit, complaint to a regulator, or investigation seems likely, even before anything is filed. Courts expect records to be kept from that moment.</p>`;
   $("#cfile").onclick = () => clientFile(uid);
-  if ($("#hput")) $("#hput").onclick = async () => { const why = ((window.prompt && window.prompt("Why? (e.g. 'Says he'll sue over the March trades')")) || "").trim(); if (!why) { toast("Write the reason first."); return; }
-    const {error} = await DB.from("legal_holds").insert({client: uid, reason: why.slice(0, 1000)}); toast(error ? problem(error) : "Legal hold placed."); await oversightData(); clientLegal(uid); renderNeeds(ADM.people, ADM.reqs || [], ADM.runs.filter(r => Date.now() - new Date(r.started_at) < 864e5)); };
-  if ($("#hrel")) $("#hrel").onclick = async () => { const why = ((window.prompt && window.prompt("Why is the hold over? (e.g. 'Settled, no claim')")) || "").trim(); if (!why) { toast("Write why it's over first."); return; }
+  if ($("#hput")) $("#hput").onclick = async () => { const why = ((window.prompt && window.prompt("Why? (e.g. 'Says he'll sue over the March trades')")) || "").trim(); if (!why) { toastError("Write the reason first."); return; }
+    const {error} = await DB.from("legal_holds").insert({client: uid, reason: why.slice(0, 1000)}); toast(error ? problem(error) : "Legal hold placed.", !!error); await oversightData(); clientLegal(uid); renderNeeds(ADM.people, ADM.reqs || [], ADM.runs.filter(r => Date.now() - new Date(r.started_at) < 864e5)); };
+  if ($("#hrel")) $("#hrel").onclick = async () => { const why = ((window.prompt && window.prompt("Why is the hold over? (e.g. 'Settled, no claim')")) || "").trim(); if (!why) { toastError("Write why it's over first."); return; }
     if (!confirmBox("Release the legal hold? Their data can then be deleted if they asked.")) return;
-    const {error} = await DB.from("legal_holds").update({release_note: why.slice(0, 1000)}).eq("id", hold.id); toast(error ? problem(error) : "Hold released."); await oversightData(); clientLegal(uid); };
+    const {error} = await DB.from("legal_holds").update({release_note: why.slice(0, 1000)}).eq("id", hold.id); toast(error ? problem(error) : "Hold released.", !!error); await oversightData(); clientLegal(uid); };
 }
 /* Everything we hold on one client, in one file: for a lawsuit, a regulator, or their own request for a copy. */
 async function clientFile(uid) {
@@ -4695,8 +5091,8 @@ async function clientAccount(uid) {
   $("#vas").onclick = () => viewAs(uid);
   const ask = {signout: "Why sign them out everywhere?", lock: "Why lock this account? (e.g. 'Sign-ins from another country, can't reach them')", unlock: "Why unlock it? (e.g. 'Confirmed it's them by phone')", reset_2fa: "How did you confirm it's really them? (e.g. 'Called the number on file')"};
   box.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => { const act = b.dataset.act, why = ((window.prompt && window.prompt(ask[act])) || "").trim();
-    if (why.length < 5) { toast("Write the reason first."); return; }
-    const {data, error} = await DB.rpc("admin_account_action", {uid, act, reason: why.slice(0, 300)}); toast(error ? problem(error) : data); clientAccount(uid); });
+    if (why.length < 5) { toastError("Write the reason first."); return; }
+    const {data, error} = await DB.rpc("admin_account_action", {uid, act, reason: why.slice(0, 300)}); toast(error ? problem(error) : data, !!error); clientAccount(uid); });
 }
 /* "See what they see": the client's Home screen built from their data, shown read-only on top of Admin. Nothing in it can be
    clicked and nothing is saved (save() refuses while VIEW_AS is set), and it's written to the audit log. */
@@ -4759,15 +5155,15 @@ function exportClients() {
   toast("Client list downloaded.");
 }
 async function send(action, value) {
-  const sp = ADM.ports.find(p => p.id === ADM.sel); if (!sp && !["stop", "unstop"].includes(action)) { toast("Pick a portfolio."); return; }
-  if (action === "add_cash") { value = +value; if (!value || Math.abs(value) > 1e6) { toast("Enter an amount up to $1,000,000 (negative takes money out)."); return; } value = String(value); }
+  const sp = ADM.ports.find(p => p.id === ADM.sel); if (!sp && !["stop", "unstop"].includes(action)) { toastError("Pick a portfolio."); return; }
+  if (action === "add_cash") { value = +value; if (!value || Math.abs(value) > 1e6) { toastError("Enter an amount up to $1,000,000 (negative takes money out)."); return; } value = String(value); }
   const label = {pause: "Pause", resume: "Resume", mode: "Set mode to " + value + " for", approve: "Approve today's trades for", reject: "Reject today's trades for", stop: "PAUSE ALL TRADING for every portfolio", unstop: "Resume trading for every portfolio",
     add_cash: (+value > 0 ? "Add " : "Take out ") + usd(Math.abs(+value)) + " practice money " + (+value > 0 ? "to" : "from")}[action];
   if (!confirmBox(`${label}${["stop", "unstop"].includes(action) ? "" : " " + (sp.label || sp.id)}?`)) return false;
   const toggle = !["add_cash", "approve", "reject"].includes(action), made = sp && sp.snapshot && sp.snapshot.plan && sp.snapshot.plan.made;
   return once(["stop", "unstop"].includes(action) ? "#kill" : "#ctl [data-a]", async () => {   // a slow command never holds up the emergency stop
     const r = await sendOnce("commands", {portfolio_id: sp ? sp.id : "all", action, value: value || null}, toggle ? null : made || "");
-    if (r.error) { toast(sendProblem(r)); out((r.lost ? "no answer, safe to send again: " : "refused: ") + r.error.message, "e"); return false; }
+    if (r.error) { toastError(sendProblem(r)); out((r.lost ? "no answer, safe to send again: " : "refused: ") + r.error.message, "e"); return false; }
     out(`sent: ${action} ${value || ""}. The bots pick it up ${PICKUP()}.`, "g"); toast("Sent to the bots."); adminData(true); return true; });
 }
 function out(text, cls) { const o = $("#out"); if (!o) return; const el = document.createElement("div"); el.style.color = {d: "var(--faint)", e: "var(--hot)", g: "var(--up)", w: "var(--amber)"}[cls] || ""; el.textContent = text; o.appendChild(el); o.scrollTop = 1e9; }
@@ -4889,7 +5285,12 @@ function status() {
     ${notice()}`;
 }
 function siteFooter() {
-  return `<footer class="site"><nav aria-label="Footer"><a href="#welcome">How it works</a><a href="#learn">Learn</a><a href="#waitlist">Waitlist</a><a href="#crews">For your crew</a><a href="#help">Help</a><a href="#help/safety">Account safety</a><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a><a href="#status">Status</a><a href="view/">Live practice portfolio</a></nav>
+  return `<footer class="site"><nav aria-label="Footer">
+    <div class="footLinks"><h2>Explore</h2><a href="#welcome">How it works</a><a href="view/">Practice portfolio</a><a href="#learn">Learn</a></div>
+    <div class="footLinks"><h2>Get involved</h2><a href="#waitlist">Join the waitlist</a><a href="#crews">For your crew</a></div>
+    <div class="footLinks"><h2>Support</h2><a href="#help">Help</a><a href="#help/safety">Account safety</a><a href="#status">System status</a></div>
+    <div class="footLinks"><h2>Legal</h2><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a></div>
+  </nav>
     <p>© ${new Date().getFullYear()} ${esc(CFG.firm)}. ${CFG.mode === "live" ? "" : "Test version: practice money only. " + esc(CFG.firm) + " is not yet registered as an investment adviser and does not open accounts or accept money. "}Investing involves risk, including loss of principal. Past and practice results don't guarantee future results. Not FDIC insured.</p></footer>`;
 }
 /* ======================================================= router */
@@ -4933,7 +5334,7 @@ function showPage(page, arg) {
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (DB && USER && !isAdmin() && !(ME.profile || {}).state) return "about"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 let ROUTED = null;                                   // the hash the page on screen was drawn for (page-change animation)
 function route() {
-  document.querySelectorAll(".toast").forEach(t => { if (Date.now() - (+t.dataset.at || 0) > 1500) t.remove(); });   // old messages don't follow you to the next page
+
   if (sessionBlocked || ending) return;
   ROUTED = location.hash;
   let h = location.hash.slice(1); if (/error_description|[&?]?error=/.test(h) && oauthError(h)) h = "signup"; if (/access_token|error_description|type=/.test(h)) h = "";

@@ -14,6 +14,7 @@ import os
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
@@ -118,19 +119,26 @@ class Cloud:
         return out
 
     def drop_push_devices(self, uid, endpoints):
-        """A phone unsubscribed (the push service said 404/410): take it off that client's device list."""
-        code, rows = self._req("GET", f"client_data?user_id=eq.{uid}&select=data")
+        """A phone unsubscribed (the push service said 404/410): take it off that client's device list.
+
+        The record also holds the client's answers, settings and Payday Split list, and it's written back whole. So,
+        like the app (#268), it's written only if it's still the copy read here (same updated_at), and the write gets a
+        new updated_at so the app sees the change. If the client saved in between, nothing is written; the phone is
+        still gone at the next notification, and it's dropped then."""
+        code, rows = self._req("GET", f"client_data?user_id=eq.{uid}&select=data,updated_at")
         if code != 200 or not rows:
             return False
-        data = rows[0].get("data") or {}
+        data, was = rows[0].get("data") or {}, rows[0].get("updated_at")
         st = data.get("settings") or {}
         keep = [d for d in st.get("pushDevices") or [] if d.get("endpoint") not in set(endpoints)]
         if len(keep) == len(st.get("pushDevices") or []):
             return False
         st["pushDevices"] = keep
         data["settings"] = st
-        code, _ = self._req("PATCH", f"client_data?user_id=eq.{uid}", {"data": data}, prefer="return=minimal")
-        return code in (200, 204)
+        same = "updated_at=is.null" if was is None else "updated_at=eq." + urllib.parse.quote(str(was), safe="")
+        code, out = self._req("PATCH", f"client_data?user_id=eq.{uid}&{same}",
+                              {"data": data, "updated_at": datetime.now(timezone.utc).isoformat()}, prefer="return=representation")
+        return code == 200 and bool(out)
 
     # ------------------------------------------------------------ the bots' saved files (so they can run anywhere)
     def get_files(self):
