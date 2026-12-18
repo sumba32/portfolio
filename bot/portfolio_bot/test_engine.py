@@ -323,3 +323,37 @@ class CashCushion(unittest.TestCase):
         prof["rules"].update(cash_reserve=1000, cash_reserve_pct=1, min_trade=5)
         p = run({}, 1000, profile=prof)
         self.assertGreater(total_by_side(p, "buy"), 980)
+
+    def test_a_few_cents_under_the_cushion_is_not_an_alarm(self):
+        # Dec 17, 2026: a $1,000 account had been invested down to its 1% cushion ($10). It then grew, so 1% became a
+        # few cents more than the $10 left, and a plan with no trades at all was stopped with "Buys would need more
+        # cash than the account has" -- a "needs a look" alert to the owners and to the client, every day.
+        prof = copy.deepcopy(PROFILE)
+        prof["rules"].update(cash_reserve=1000, cash_reserve_pct=1, min_trade=5)
+        p = run({"VTI": 6, "VXUS": 4, "BND": 2.5}, 10, profile=prof)   # 600/200/200 on target; cushion now $10.10
+        self.assertEqual(p.blocked, [])
+        self.assertEqual(p.orders, [])
+
+    def test_fixed_cushion_a_dollar_short_is_not_an_alarm(self):
+        prof = copy.deepcopy(PROFILE); prof["rules"]["cash_reserve"] = 1000
+        p = run({"VTI": 60, "VXUS": 40, "BND": 25}, 999, profile=prof)
+        self.assertEqual(p.blocked, [])
+        self.assertEqual(p.orders, [])
+
+    def test_under_the_cushion_a_swap_pays_for_itself(self):
+        prof = copy.deepcopy(PROFILE); prof["rules"]["cash_reserve"] = 1000
+        pos = {"VTI": 60, "VXUS": 40, "BND": 25}
+        p = run(pos, 999, lots=lots_for(pos, dict(PRICES, VXUS=60.0)), profile=prof)   # VXUS is down $400
+        self.assertEqual(p.blocked, [])
+        self.assertIn(("IXUS", "buy"), {(o.symbol, o.side) for o in p.orders})
+        self.assertLessEqual(total_by_side(p, "buy"), total_by_side(p, "sell") + 0.01)   # its own sale pays for it
+
+    def test_still_stops_buys_with_money_that_isnt_there(self):
+        for spare in (-0.10, 400.0):                       # under the cushion, and $400 spare
+            p = E.Plan(orders=[E.Order("VTI", "buy", 500.0, "test")])
+            E.safety(PROFILE, p, 10_000, spare, {}, PRICES)
+            self.assertTrue(any("no borrowing" in b for b in p.blocked), spare)
+
+    def test_cash_below_zero_still_needs_a_look(self):
+        p = run({"VTI": 60, "VXUS": 40, "BND": 25}, -50)
+        self.assertTrue(any("below zero" in b for b in p.blocked), p.blocked)
