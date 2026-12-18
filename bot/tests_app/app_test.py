@@ -293,6 +293,41 @@ async def main():
             assert summary.startswith(expected), (stocks, bonds, summary)
         stocks, bonds = (int(v.split("%")[0]) for v in (await pg.inner_text(".planReveal h2")).split(", "))
         check_mix_summary(stocks, bonds, await pg.inner_text(".mixSummary"))
+        # --- uneven pay at sign-up (#262): answer with a share of each payment; the plan counts the slow month
+        toasts = "[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"
+        await pg.goto(B+"#quiz/4"); await pg.wait_for_timeout(300)
+        assert await pg.get_attribute('.payWay [data-way="same"]', "aria-pressed") == "true" and await pg.input_value("#num") == "500", "a monthly number should stay a monthly number"
+        await pg.click('.payWay [data-way="share"]'); await pg.wait_for_timeout(100)
+        assert await pg.locator("#paySame").is_hidden() and await pg.locator("#payShare").is_visible(), "the share answer should show its own boxes"
+        await pg.fill("#plow", "3000"); await pg.fill("#phigh", "800"); await pg.fill("#pshare", "10"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(250)
+        assert "#quiz/4" in pg.url and "at least as much as your slow month" in await pg.evaluate(toasts), "a good month below the slow month should be refused"
+        await pg.fill("#plow", "800"); await pg.fill("#phigh", "3000")
+        assert "That's about $80 to $300 a month. Your plan counts the slow month, $80" in await pg.inner_text("#pout"), await pg.inner_text("#pout")
+        await pg.evaluate("document.querySelectorAll('.toast').forEach(t => t.remove())"); await pg.screenshot(path=os.path.join(HERE, "phone_quiz_uneven.png"), full_page=True)
+        await pg.click("button[type=submit]"); await pg.wait_for_timeout(300)
+        pq = await pg.evaluate("JSON.parse(localStorage.getItem('bl_preview')).quiz")
+        assert pq["monthly"] == 80 and pq["pay"] == {"kind": "share", "low": 800, "high": 3000, "share": 10}, f"the plan should count the slow month: {pq.get('monthly')} {pq.get('pay')}"
+        await pg.goto(B+"#quiz/4"); await pg.wait_for_timeout(300)
+        assert await pg.get_attribute('.payWay [data-way="share"]', "aria-pressed") == "true" and await pg.input_value("#phigh") == "3000", "coming back should show the share answer"
+        await pg.goto(B+"#plan"); await pg.wait_for_timeout(400)
+        gt = await pg.inner_text("main")
+        assert "about $80 to $300 a month (counting the slow month, $80)" in gt or "instead of about $80 in a slow month" in gt, "the goal check should count the slow month: " + gt[:900]
+        # a new income answer gets today's most careful cap, so it never adds risk until the owners pick a rule
+        await pg.goto(B+"#quiz/11"); await pg.wait_for_timeout(300); await pg.click('.opt[data-v="uneven"]'); await pg.wait_for_timeout(300)
+        await pg.goto(B+"#plan"); await pg.wait_for_timeout(400)
+        st2 = int((await pg.inner_text(".planReveal h2")).split("%")[0])
+        assert st2 <= 60 and "your pay goes up and down" in await pg.inner_text(".planReveal"), f"'It goes up and down' should get the 60% cap of 'Uncertain or none': {st2}"
+        assert await pg.evaluate("(() => { const q = JSON.parse(localStorage.getItem('bl_preview')).quiz; return mixFor(Object.assign({}, q, {income: 'uneven'})).stocks === mixFor(Object.assign({}, q, {income: 'unsure'})).stocks; })()"), "uneven and uncertain income should give the same mix"
+        # changing only the good month still counts as a change; a plain monthly number reads as before
+        ch = await pg.evaluate("answerChanges({monthly: 80, pay: {kind: 'share', low: 800, high: 3000, share: 10}}, {monthly: 80, pay: {kind: 'share', low: 800, high: 4000, share: 10}}).join(' | ')")
+        assert "$80 to $300 (10% of each payment) → $80 to $400 (10% of each payment)" in ch, ch
+        assert await pg.evaluate("answerText('monthly', 200, {monthly: 200})") == "$200"
+        # back to the answers the rest of this test expects
+        await pg.goto(B+"#quiz/4"); await pg.wait_for_timeout(300); await pg.click('.payWay [data-way="same"]'); await pg.fill("#num", "500"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(300)
+        await pg.goto(B+"#quiz/11"); await pg.wait_for_timeout(300); await pg.click('.opt[data-v="steady"]'); await pg.wait_for_timeout(300)
+        pq = await pg.evaluate("JSON.parse(localStorage.getItem('bl_preview')).quiz")
+        assert pq["monthly"] == 500 and "pay" not in pq and pq["income"] == "steady", pq
+        await pg.goto(B+"#plan"); await pg.wait_for_timeout(400)
         await pg.screenshot(path=os.path.join(HERE, "phone_preview.png"), full_page=True)
         await pg.click("#ok"); await pg.wait_for_timeout(400)
         assert "#signup" in pg.url and "is saved on this device" in await pg.inner_text("main")
@@ -726,6 +761,37 @@ async def main():
         await pg.evaluate("""() => { const S = window.__mockDB(), r = S.client_data.find(r => r.data && r.data.settings && r.data.settings.saveMore); r.data.quiz.monthly = %d; localStorage.MOCKDB = JSON.stringify(S); }""" % int(mo0))
         await pg.reload(); await pg.wait_for_timeout(1500)
         await pg.screenshot(path=os.path.join(HERE, "phone_goals_busy.png"), full_page=True)
+        # --- uneven pay (#262): once 3 full months have payments in Payday Split, the Plan tab offers the real numbers
+        jake = "(() => { const S = window.__mockDB(), port = S.portfolios.find(x => x.id === 'client_x'); return [S, S.client_data.find(x => x.user_id === port.client)]; })()"
+        keep = await pg.evaluate("""() => { const [S, r] = %s, keep = JSON.stringify({quiz: r.data.quiz, payday: (r.data.settings || {}).payday || null});
+            const d = new Date(), ym = k => { const x = new Date(d.getFullYear(), d.getMonth() - k, 12); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
+            r.data.settings = r.data.settings || {}; r.data.settings.payday = Object.assign({}, r.data.settings.payday || {}, {log: [
+              {id: 901, d: ym(3) + '-12', amt: 1000, tax: 300, cush: 50, inv: 100, spend: 550}, {id: 902, d: ym(2) + '-03', amt: 3000, tax: 900, cush: 150, inv: 300, spend: 1650},
+              {id: 903, d: ym(2) + '-20', amt: 500, tax: 150, cush: 25, inv: 50, spend: 275}, {id: 904, d: ym(1) + '-08', amt: 800, tax: 240, cush: 40, inv: 80, spend: 440}]});
+            localStorage.MOCKDB = JSON.stringify(S); return keep; }""" % jake)
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        prc = await pg.inner_text("#prc")
+        assert "From the last 3 months you split payments in Payday Split: you were paid $800 in the slowest and $3,500 in the best, and you invested about 10% of it." in prc and "it would count $80" in prc, prc
+        await pg.locator("#prc").scroll_into_view_if_needed(); await pg.wait_for_timeout(900); await pg.locator("#prc").screenshot(path=os.path.join(HERE, "phone_real_numbers.png"))
+        await pg.click("#prcno"); await pg.wait_for_timeout(900)   # the app saves 400 ms after a change
+        assert await pg.locator("#prc").count() == 0
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        assert await pg.locator("#prc").count() == 0, "Not now should hide the offer until next month"
+        await pg.evaluate("() => { const [S, r] = %s; delete r.data.settings.payReal; localStorage.MOCKDB = JSON.stringify(S); }" % jake)
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        await pg.click("#prcyes"); await pg.wait_for_timeout(900)
+        row = await pg.evaluate("(() => %s[1].data)()" % jake)
+        assert row["quiz"]["pay"] == {"kind": "share", "low": 800, "high": 3500, "share": 10, "from": "payday"} and row["quiz"]["monthly"] == 80, row["quiz"]
+        assert any("Monthly saving set from Payday Split: about $80 to $350 a month" in h["what"] for h in row["history"]), "the change should be in their history"
+        assert await pg.locator("#prc").count() == 0, "once the plan uses the real numbers, the offer goes away"
+        assert "(in a slow month)" in await pg.inner_text("label[for=smnow]")
+        assert await pg.evaluate("(() => { const q = {monthly: 80, pay: {kind: 'share', low: 800, high: 3500, share: 10}}; setMonthly(q, 105); const a = q.pay.share; setMonthly(q, 900); return a === 13.13 && !q.pay && q.monthly === 900; })()"), "a raise should move the share, and past the slow month's pay it becomes a fixed amount"
+        await pg.goto(B+"#home"); await pg.wait_for_timeout(800)
+        gtxt = await pg.inner_text(".gmeter >> xpath=ancestor::div[contains(@class,'card')][1]")
+        assert "You add about $80 to $350 a month. This counts the slow month" in gtxt, gtxt
+        await pg.evaluate("""k => { const [S, r] = %s, o = JSON.parse(k); r.data.quiz = o.quiz; if (o.payday) r.data.settings.payday = o.payday; else delete r.data.settings.payday;
+            delete r.data.settings.payReal; localStorage.MOCKDB = JSON.stringify(S); }""" % jake, keep)
+        await pg.goto(B+"#goals"); await pg.reload(); await pg.wait_for_timeout(1500)
         # --- "stay the course" (#107): markets are down, so a withdrawal pauses first; "Keep my plan" sends nothing
         before = await pg.evaluate("window.__mockDB().requests.length")
         await pg.fill("#wamt", "500"); await pg.click("#wgo"); await pg.wait_for_timeout(300)

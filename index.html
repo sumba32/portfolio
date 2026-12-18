@@ -1767,6 +1767,9 @@ function mixFor(q) {
   if (lump < 100) caps.push([lump, "you'll need a large part of this money " + {lt3: "within 3 years", "3to7": "in 3 to 7 years", "7to15": "in 7 to 15 years"}[q.lump]]);
   if (q.emergency === "no") caps.push([60, "there's no emergency fund yet, so a surprise bill could force a sale in a bad year"]);
   if (q.income === "unsure") caps.push([60, "your income is uncertain"]);
+  // #262: "It goes up and down" gets the same cap as "Uncertain or none" until the owners pick a rule for uneven pay
+  // (with a backtest), so this new answer never puts anyone in more risk than today's most careful one.
+  if (q.income === "uneven") caps.push([60, "your pay goes up and down"]);
   if (q.goal === "preserve") caps.push([40, "your goal is mainly keeping what you have"]);
   if (q.share === "most" && toRetire <= 10 && q.pension !== "most") caps.push([70, "this is most of your savings and retirement is close, without a pension to fall back on"]);
   if (q.pension === "little" && toRetire <= 5) caps.push([70, "your retirement income will depend mostly on this money"]);
@@ -1821,7 +1824,7 @@ const QUIZ = [
   {k: "retire", q: "At what age do you plan to retire?", type: "number", min: 40, max: 85, hint: "Already retired? Put the age you retired."},
   {k: "goal", q: "What is this money for?", opts: [["retire", "Retirement", "Income later in life"], ["growth", "Long-term growth", "Build wealth, no set date"], ["preserve", "Keeping what I have", "Small, steady growth"]]},
   {k: "amount", q: "About how much will you invest to start?", type: "number", min: 0, max: 1e8, hint: "Any amount. No minimum."},
-  {k: "monthly", q: "How much do you plan to add each month?", type: "number", min: 0, max: 1e6, hint: "0 is fine."},
+  {k: "monthly", q: "How much do you plan to add each month?", type: "pay", min: 0, max: 1e6, hint: "0 is fine."},   // or a share of each payment (quizPayForm, #262)
   {k: "target", q: "What would you like this to grow to by the time you retire?", type: "number", min: 0, max: 1e9, hint: "In today's dollars. Not sure? Enter 0 and we'll skip this check."},
   {k: "lump", q: "Will you need a large part of this money at once (a house, tuition, a big purchase)?", opts: [["never", "No", "Only regular income later, or nothing planned"], ["7to15", "Yes, in 7 to 15 years"], ["3to7", "Yes, in 3 to 7 years"], ["lt3", "Yes, within 3 years"]]},
   // the rest of your finances (capacity)
@@ -1829,7 +1832,7 @@ const QUIZ = [
   {k: "pension", q: "In retirement, how much of your living costs will Social Security or a pension cover?", opts: [["most", "Most of them"], ["half", "About half"], ["little", "Little or none"], ["unsure", "Not sure"]]},
   {k: "emergency", q: "Do you have 3 to 6 months of costs in savings for emergencies?", opts: [["yes", "Yes"], ["no", "Not yet"]]},
   {k: "debt", q: "Do you have credit card or other high-interest debt you carry month to month?", opts: [["no", "No"], ["yes", "Yes"]]},
-  {k: "income", q: "How steady is your income?", opts: [["very", "Very steady"], ["steady", "Mostly steady"], ["unsure", "Uncertain or none"]]},
+  {k: "income", q: "How steady is your income?", opts: [["very", "Very steady"], ["steady", "Mostly steady"], ["uneven", "It goes up and down", "But it keeps coming in"], ["unsure", "Uncertain or none"]]},
   // how you handle risk (tolerance)
   {k: "drop", q: "Your account falls 30% in a bad year (it has happened: 2008, 2020). What do you do?", opts: [["sell", "Sell everything", "I couldn't stand losing more"], ["some", "Sell some"], ["hold", "Hold and wait"], ["buy", "Buy more", "Stocks are on sale"]]},
   {k: "past", q: "When markets dropped in 2020 or 2022, what did you actually do?", hint: "What people did before predicts what they'll do next time better than what they expect to do.", opts: [["none", "I wasn't investing then"], ["sold", "I sold some or all"], ["held", "I held on"], ["bought", "I bought more"]]},
@@ -2147,6 +2150,61 @@ async function code() {
   $("#f").onsubmit = async e => { e.preventDefault(); const r = await DB.auth.mfa.challengeAndVerify({factorId: data.id, code: $("#c").value.trim()});
     if (r.error) { toast("That code didn't work. Try the newest one."); return; } await loadSession(); logChange("Turned on two-step sign-in"); toast("Two-step sign-in is on."); location.hash = isAdmin() ? "#admin" : "#settings"; };
 }
+/* #262: "How much do you plan to add each month?" can be answered two ways. People paid by the job, in tips or by the
+   season answer with a share of each payment: q.pay = {kind: "share", low, high, share} (pay in a slow month and a good
+   month, and the % they'll invest). q.monthly is then the slow month's share, so every estimate counts the slow month and
+   never promises too much. An answer with no q.pay is a fixed monthly amount, as before. */
+function payRange(q) {
+  const p = q && q.pay; if (!p || p.kind !== "share") return null;
+  const sh = Math.max(0, Math.min(100, +p.share || 0)), lo = Math.max(0, +p.low || 0), hi = Math.max(lo, +p.high || 0);
+  return {lo: lo * sh / 100, hi: hi * sh / 100, share: sh};
+}
+const addsText = q => { const r = payRange(q); return r ? `about ${usd(r.lo)} to ${usd(r.hi)} a month` : `${usd(+(q || {}).monthly || 0)} a month`; };
+/* change the monthly amount the plan counts (Save a little more): with a share of each payment the share moves with it,
+   so the range stays true; past the slow month's whole pay there's no share left to move, so it becomes a fixed amount */
+function setMonthly(q, n) {
+  q.monthly = n; const p = q.pay;
+  if (p && p.kind === "share") { if (+p.low > 0 && n <= +p.low) p.share = Math.round(n / p.low * 1e4) / 100; else delete q.pay; }
+}
+function quizPayForm(Q, v) {
+  const p = (ME.quiz || {}).pay, share = !!(p && p.kind === "share"), val = x => esc(x ?? "");
+  return `<div class="opts payWay" role="group" aria-label="How your pay comes in">
+      <button class="opt" type="button" data-way="same" aria-pressed="${!share}"><span><b>About the same each month</b><small>One amount, like a paycheck</small></span></button>
+      <button class="opt" type="button" data-way="share" aria-pressed="${share}"><span><b>It changes: a share of each payment</b><small>Paid by the job, in tips, on commission or by the season</small></span></button></div>
+    <form id="nf" novalidate>
+      <div id="paySame"${share ? " hidden" : ""}><label class="f" for="num">Each month</label><input id="num" type="number" inputmode="decimal" min="${Q.min}" max="${Q.max}" value="${share ? "" : val(v)}"><p class="note">${esc(Q.hint)}</p></div>
+      <div id="payShare"${share ? "" : " hidden"}>
+        <label class="f" for="plow">In a slow month, about how much are you paid?</label><input id="plow" type="number" inputmode="decimal" min="0" max="10000000" value="${share ? val(p.low) : ""}">
+        <label class="f" for="phigh">And in a good month?</label><input id="phigh" type="number" inputmode="decimal" min="0" max="10000000" value="${share ? val(p.high) : ""}">
+        <label class="f" for="pshare">What share of each payment will you invest? (%)</label><input id="pshare" type="number" inputmode="decimal" min="0" max="100" value="${share ? val(p.share) : ""}">
+        <p class="note" id="pout" aria-live="polite"></p></div>
+      <div style="margin-top:14px"><button class="btn go full" type="submit">Next</button></div></form>`;
+}
+function quizPayWire(Q, next) {
+  const way = () => ($(".payWay [aria-pressed=true]") || {dataset: {}}).dataset.way, el = ["#plow", "#phigh", "#pshare"].map(x => $(x));
+  const nums = () => ({low: +el[0].value, high: +el[1].value, share: +el[2].value}), filled = () => el.every(x => x.value !== "");
+  const out = () => { const n = nums();
+    $("#pout").textContent = filled() && n.low >= 0 && n.high >= n.low && n.share >= 0 && n.share <= 100
+      ? `That's about ${usd(n.low * n.share / 100)} to ${usd(n.high * n.share / 100)} a month. Your plan counts the slow month, ${usd(n.low * n.share / 100)}, so it doesn't promise too much.` : ""; };
+  document.querySelectorAll(".payWay [data-way]").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".payWay [data-way]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    $("#paySame").hidden = b.dataset.way !== "same"; $("#payShare").hidden = b.dataset.way !== "share";
+    $(b.dataset.way === "same" ? "#num" : "#plow").focus(); });
+  el.forEach(x => x.oninput = out); out();
+  $(way() === "share" ? "#plow" : "#num").focus();
+  $("#nf").onsubmit = e => { e.preventDefault();
+    if (way() !== "share") { const n = +$("#num").value;
+      if (!$("#num").value || !(n >= Q.min && n <= Q.max)) { toast(`Enter a number from ${Q.min} to ${Q.max}.`); return; }
+      delete ME.quiz.pay; next(n); return; }
+    const n = nums();
+    if (!filled() || ![n.low, n.high, n.share].every(Number.isFinite)) { toast("Enter your slow month, your good month and the share you'll invest."); return; }
+    if (n.low < 0 || n.high > 1e7) { toast("Enter pay from $0 to $10,000,000 a month."); return; }
+    if (n.high < n.low) { toast("Your good month should be at least as much as your slow month."); return; }
+    if (n.share < 0 || n.share > 100) { toast("Enter a share from 0% to 100%."); return; }
+    const c = x => Math.round(x * 100) / 100;
+    ME.quiz.pay = {kind: "share", low: c(n.low), high: c(n.high), share: c(n.share)};
+    next(c(n.low * n.share / 100)); };
+}
 function quiz(i) {
   i = Math.max(0, Math.min(QUIZ.length - 1, +i || 0)); ME.quiz = ME.quiz || {};
   if (ME.plan && ME.plan.mix && !ME.reviewFrom) ME.reviewFrom = {at: new Date().toISOString(), why: "Retook the questions", quiz: JSON.parse(JSON.stringify(ME.quiz))};
@@ -2155,10 +2213,11 @@ function quiz(i) {
     <p class="dim" style="font-size:14px">Question ${i + 1} of ${QUIZ.length}</p><div class="prog"><i style="width:${(i + 1) / QUIZ.length * 100}%"></i></div>
     <h1 style="font-size:clamp(24px,5vw,32px)">${esc(Q.q)}</h1>${Q.opts && Q.hint ? `<p class="dim" style="margin-top:-4px">${esc(Q.hint)}</p>` : ""}
     ${Q.opts ? `<div class="opts">${Q.opts.map(([k, t, s]) => `<button class="opt" type="button" data-v="${k}" aria-pressed="${v === k}"><span><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ""}</span></button>`).join("")}</div>`
-      : `<form id="nf"><input id="num" type="number" inputmode="numeric" min="${Q.min}" max="${Q.max}" value="${esc(v ?? "")}" aria-label="${esc(Q.q)}">${Q.hint ? `<p class="note">${esc(Q.hint)}</p>` : ""}
+      : Q.type === "pay" ? quizPayForm(Q, v) : `<form id="nf"><input id="num" type="number" inputmode="numeric" min="${Q.min}" max="${Q.max}" value="${esc(v ?? "")}" aria-label="${esc(Q.q)}">${Q.hint ? `<p class="note">${esc(Q.hint)}</p>` : ""}
          <div style="margin-top:14px"><button class="btn go full" type="submit">Next</button></div></form>`}
     <div class="row" style="margin-top:14px">${i ? `<a class="btn alt" href="#quiz/${i - 1}">Back</a>` : ""}</div>`;
   const next = val => { ME.quiz[Q.k] = val; save(); location.hash = i + 1 < QUIZ.length ? `#quiz/${i + 1}` : "#plan"; };
+  if (Q.type === "pay") { quizPayWire(Q, next); return; }
   document.querySelectorAll(".opt").forEach(b => b.onclick = () => next(b.dataset.v));
   if ($("#nf")) { $("#num").focus(); $("#nf").onsubmit = e => { e.preventDefault(); const n = +$("#num").value;
     if (!$("#num").value || n < Q.min || n > Q.max) { toast(`Enter a number from ${Q.min} to ${Q.max}.`); return; } next(n); }; }
@@ -2198,9 +2257,9 @@ function planView() {
         <p class="note">Expect drops like this along the way. Closest ready-made mix: ${esc(p.name)}. Past results don't guarantee future ones.</p>` : ""}
     </div>
     ${m.goalCheck ? `<div class="card"><h2 class="ico ico-goal">Will it reach your goal?</h2>${m.goalCheck.ok
-        ? `<p>On track. At this mix, ${usd(+q.amount || 0)} plus ${usd(+q.monthly || 0)} a month could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b> in today's dollars, above your ${usd(q.target)} goal.</p>`
+        ? `<p>On track. At this mix, ${usd(+q.amount || 0)} plus ${addsText(q)}${payRange(q) ? ` (counting the slow month, ${usd(payRange(q).lo)})` : ""} could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b> in today's dollars, above your ${usd(q.target)} goal.</p>`
         : `<p>At this mix it could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b>, short of your ${usd(q.target)} goal.${m.goalCheck.needStocks ? ` Reaching it by investing alone would take about ${m.goalCheck.needStocks}% stocks, more risk than your answers support, so we won't do that.` : ""}</p>
-           <p class="dim" style="font-size:14px">What would close the gap: saving about <b class="pnum">${usd(m.goalCheck.monthlyNeeded)}</b> a month instead of ${usd(+q.monthly || 0)}, retiring a few years later, or a smaller goal. You can change your answers any time.</p>`}
+           <p class="dim" style="font-size:14px">What would close the gap: saving about <b class="pnum">${usd(m.goalCheck.monthlyNeeded)}</b> a month instead of ${payRange(q) ? `about ${usd(payRange(q).lo)} in a slow month` : usd(+q.monthly || 0)}, retiring a few years later, or a smaller goal. You can change your answers any time.</p>`}
       <p class="note">Rough estimate, after inflation, assuming stocks earn about 5% a year and bonds about 1.5% over long periods. Real results vary a lot, and you could lose money.</p></div>` : ""}
     <div class="card"><h2 class="ico ico-bot">What the bot does for you</h2><ul class="checks">
       <li>Checks every weekday morning and rebalances only when the mix drifts too far</li><li>Sells the least-taxed shares first and harvests losses to cut your tax bill</li>
@@ -2333,6 +2392,7 @@ function goalCard(value) {
     <div class="row" style="gap:16px;flex-wrap:nowrap;align-items:center"><div class="ring sm" style="--p:${Math.min(100, prog * 100).toFixed(1)}" role="img" aria-label="${Math.floor(prog * 100)}% of the way to your goal"><div><b>${prog > 0 && prog < 0.01 ? "&lt;1" : Math.floor(prog * 100)}%</b><span>of your goal</span></div></div>
     <p style="font-size:15px;margin:0">${g.ok ? `<b class="pos">On track.</b> At this pace it grows to about ${usd(g.reach)}.` : `<b style="color:${r >= 0.8 ? "var(--amber)" : "var(--hot)"}">${r >= 0.8 ? "Close." : "Behind."}</b> At this pace it grows to about ${usd(g.reach)}.`} <a href="#goals">Details</a></p></div>
     ${goalMeter(r)}
+    ${payRange(q) ? `<p class="dim" style="font-size:14px;margin:8px 0 0">You add ${addsText(q)}. This counts the slow month, so good months put you ahead.</p>` : ""}
     ${g.ok ? "" : `<p style="font-size:15px;margin:10px 0 0">Saving about <b>${usd(more)} more a month</b> (${usd(g.monthlyNeeded)} in total) would get you there. So would retiring a little later or a smaller goal.</p>`}
     <p class="note" style="margin-bottom:0">Estimates assume stocks earn about 5% a year and bonds about 1.5% after inflation over long periods. Real results vary a lot.</p></div>`;
 }
@@ -2497,15 +2557,17 @@ function checkupWhy() {
     return {kind: "near", why: `You're within ${m.toRetire} year${m.toRetire === 1 ? "" : "s"} of retiring, a good time to check that your plan still fits.`};
   return null;
 }
-function answerText(k, v) {
+function answerText(k, v, q) {
+  if (k === "monthly" && payRange(q)) { const r = payRange(q); return `${usd(r.lo)} to ${usd(r.hi)} (${r.share}% of each payment)`; }
   if (v == null || v === "") return "–";
   const Q = QUIZ.find(x => x.k === k);
   if (Q && Q.opts) { const o = Q.opts.find(x => x[0] === v); return o ? o[1] : String(v); }
   return ["amount", "monthly", "target"].includes(k) ? usd(+v || 0) : String(v);
 }
 function answerChanges(a, b) {
-  return QUIZ.filter(Q => String((a || {})[Q.k] ?? "") !== String((b || {})[Q.k] ?? ""))
-    .map(Q => `${(typeof ANS !== "undefined" && ANS[Q.k]) || Q.k}: ${answerText(Q.k, (a || {})[Q.k])} → ${answerText(Q.k, (b || {})[Q.k])}`);
+  const t = (Q, x) => answerText(Q.k, (x || {})[Q.k], x);   // the monthly answer compares as text, so a changed share counts too
+  return QUIZ.filter(Q => Q.k === "monthly" ? t(Q, a) !== t(Q, b) : String((a || {})[Q.k] ?? "") !== String((b || {})[Q.k] ?? ""))
+    .map(Q => `${(typeof ANS !== "undefined" && ANS[Q.k]) || Q.k}: ${t(Q, a)} → ${t(Q, b)}`);
 }
 function recordReview(result, why, changes) {
   (ME.reviews = ME.reviews || []).unshift({at: new Date().toISOString(), result, why: why || "", changes: changes || []});
@@ -2540,7 +2602,7 @@ function saveMoreCard() {
 function saveMoreAct(raise) {
   const s = ME.settings.saveMore, q = ME.quiz = ME.quiz || {}, from = +q.monthly || 0;
   s.next = addYear(today());
-  if (raise) { q.monthly = from + s.step; logChange(`Raised monthly saving from ${usd(from)} to ${usd(q.monthly)} (save a little more each year)`); toast(`Done: ${usd(q.monthly)} a month. Home will ask again next year.`); }
+  if (raise) { setMonthly(q, from + s.step); logChange(`Raised monthly saving from ${usd(from)} to ${usd(q.monthly)} (save a little more each year)`); toast(`Done: ${usd(q.monthly)} a month. Home will ask again next year.`); }
   else { logChange("Skipped this year's saving raise"); toast("Skipped. Home will ask again next year."); }
   home();
 }
@@ -2552,7 +2614,7 @@ function saveMoreSetup() {
   return `<div class="card saveMore" id="smcard"><h2 class="ico ico-stairs">Save a little more each year</h2>
     <p class="dim" style="font-size:15px;margin-top:0">Pick a small raise now. Once a year, Home asks if you want to add it to what you put in each month. You decide each time, can skip a year, and can turn this off whenever you like.</p>
     ${s.on ? `<p class="smOn"><b>On:</b> ${usd(s.step)} more a month, once a year. Home asks next on ${esc(niceDate(s.next))}.</p>` : ""}
-    <label class="f" for="smnow">You add each month now</label><input id="smnow" type="number" inputmode="decimal" min="0" max="1000000" step="1" value="${+q.monthly || 0}">
+    <label class="f" for="smnow">You add each month now${payRange(q) ? " (in a slow month)" : ""}</label><input id="smnow" type="number" inputmode="decimal" min="0" max="1000000" step="1" value="${+q.monthly || 0}">
     <p class="f" id="smlab">Once a year, add this much more a month</p><div class="scale smsteps" role="group" aria-labelledby="smlab">${SM_STEPS.map(v => `<button type="button" data-step="${v}" aria-pressed="${v === step}">+${usd(v)}</button>`).join("")}</div>
     <div id="smout" aria-live="polite"></div>
     <div class="row" style="margin-top:14px"><button class="btn go" id="smsave" type="button">${s.on ? "Save changes" : "Turn on"}</button>${s.on ? `<button class="btn alt" id="smoff" type="button">Turn off</button>` : ""}</div>
@@ -2575,7 +2637,7 @@ function saveMoreWire() {
   $("#smsave").onclick = () => {
     const now = Math.round((+$("#smnow").value || 0) * 100) / 100, S = ME.settings = ME.settings || {}, was = S.saveMore || {}, q0 = +q.monthly || 0;
     if (!(now >= 0) || now > 1e6) { toast("Enter a monthly amount from $0 to $1,000,000."); return; }
-    if (now !== q0) { q.monthly = now; logChange(`Changed monthly saving from ${usd(q0)} to ${usd(now)}`); }
+    if (now !== q0) { setMonthly(q, now); logChange(`Changed monthly saving from ${usd(q0)} to ${usd(now)}`); }
     S.saveMore = {on: true, step, since: was.on && was.since ? was.since : today(), next: was.on && was.next ? was.next : addYear(today())};
     logChange(was.on ? `Save a little more each year: raise is now ${usd(step)} a month` : `Turned on save a little more each year: ${usd(step)} more a month, asked once a year`);
     toast(was.on ? "Saved." : `On. Home will ask on ${niceDate(S.saveMore.next)}.`); goals(); $("#smcard").scrollIntoView({block: "center"});
@@ -2701,6 +2763,35 @@ function downturns(stocks) {
     <details><summary>How to read these numbers</summary><p class="note">The solid bar shows what remained of $100. Stripes show the loss. Each period starts the previous December. Recovery starts at the lowest year-end and ends at the first year-end back to $100 or more. Drops during a year can be much deeper.</p>
     <p class="note">This example uses <a href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html">NYU Stern’s S&amp;P 500 and 10-year US Treasury returns</a>, reset to your mix yearly. It excludes international holdings, fees, taxes, inflation and cash flows. Your results can differ. Past recoveries don’t guarantee future ones.</p></details></section>`;
 }
+/* #262: once 3 full months have payments in Payday Split, offer the client's real numbers for their plan: the slowest and
+   the best of the last (up to 6) full months with payments in the past year, and the share they really invested. A month
+   with nothing logged isn't counted: it may only mean they didn't use Payday Split that month. The plan then counts the
+   slowest month. "Not now" hides the offer until next month. */
+function payReal() {
+  const log = (((ME.settings || {}).payday || {}).log || []).filter(e => /^\d{4}-\d{2}/.test(String(e.d))), cur = today().slice(0, 7), by = {};
+  const d = new Date(+cur.slice(0, 4), +cur.slice(5, 7) - 13, 1), from = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  log.forEach(e => { const mo = String(e.d).slice(0, 7); if (mo >= cur || mo < from) return; const b = by[mo] = by[mo] || {amt: 0, inv: 0}; b.amt += +e.amt || 0; b.inv += +e.inv || 0; });
+  const ms = Object.keys(by).filter(mo => by[mo].amt > 0).sort().slice(-6); if (ms.length < 3) return null;
+  const pay = ms.map(mo => by[mo].amt), tot = pay.reduce((a, x) => a + x, 0), inv = ms.reduce((a, mo) => a + by[mo].inv, 0);
+  return {months: ms.length, low: Math.round(Math.min(...pay) * 100) / 100, high: Math.round(Math.max(...pay) * 100) / 100, share: Math.round(inv / tot * 1000) / 10};
+}
+function payRealCard() {
+  const q = ME.quiz || {}, r = payReal(); if (!r || CFG.mode === "demo" || !(q.born > 0)) return "";
+  if (((ME.settings || {}).payReal || "") === today().slice(0, 7)) return "";          // "Not now" this month
+  const now = payRange(q), mo = Math.round(r.low * r.share) / 100;
+  if (now && Math.abs(now.lo - mo) < 5 && Math.abs(now.share - r.share) < 1) return "";   // already about the same
+  return `<div class="card" id="prc"><h2 class="ico ico-pay">Use your real numbers?</h2>
+    <p style="margin:0">From the last ${r.months} months you split payments in Payday Split: you were paid ${usd(r.low)} in the slowest and ${usd(r.high)} in the best, and you invested about ${r.share}% of it.</p>
+    <p class="dim" style="font-size:14px">Your plan counts ${now ? `about ${usd(now.lo)} a month (your slow month)` : `${usd(+q.monthly || 0)} a month`} now. With your real numbers it would count ${usd(mo)}, your slowest month, so it doesn't promise too much.</p>
+    <div class="row"><button class="btn go" id="prcyes" type="button">Use my real numbers</button><button class="btn alt" id="prcno" type="button">Not now</button></div></div>`;
+}
+function payRealWire() {
+  if (!$("#prc")) return;
+  $("#prcyes").onclick = () => { const r = payReal(), q = ME.quiz = ME.quiz || {}; if (!r) return; const was = addsText(q);
+    q.pay = {kind: "share", low: r.low, high: r.high, share: r.share, from: "payday"}; q.monthly = Math.round(r.low * r.share) / 100;
+    logChange(`Monthly saving set from Payday Split: ${addsText(q)} (was ${was})`); toast("Done. Your plan now uses your real numbers."); goals(); };
+  $("#prcno").onclick = () => { ME.settings = ME.settings || {}; ME.settings.payReal = today().slice(0, 7); save(); $("#prc").remove(); };
+}
 function goals() {
   const d = P(), L = d && d.insights && d.insights.last, S = ME.settings || {}, pc = S.paycheck || {};
   const succ = L ? Math.round(L.success * 100) : null, mix = (ME.plan || {}).mix;
@@ -2708,6 +2799,7 @@ function goals() {
     ${mix ? `<div class="card"><h2 class="ico ico-mix">${pctNum(mix.stocks)}% stocks, ${pctNum(mix.Bonds)}% bonds</h2>${stripHtml(mix)}<p class="note">From your answers on ${esc(niceDate(ME.plan.made))}. <a href="#quiz/0">Retake the questions</a> if your life changes.</p></div>` : ""}
     ${mix ? downturns(mix.stocks) : ""}
     ${CFG.mode !== "demo" ? `<div class="card"><h2>Paid unevenly?</h2><p style="margin:0">Jobs, tips or 1099 work: split each payment into taxes, a cushion for slow months, investing and spending.</p><a class="btn alt" href="#payday" style="margin-top:12px">Split a payment</a></div>` : ""}
+    ${payRealCard()}
     ${milestonesCard(d)}
     ${d && d.plan ? `<div class="card"><h2 class="ico ico-gauge">Right now</h2>${driftRows(d)}
       <p class="note">Markets move the mix a little every day. When any part drifts ${d.band} points from the plan, your bot rebalances it.</p>${pointsHelp(d.band)}</div>` : ""}
@@ -2730,7 +2822,7 @@ function goals() {
       <label class="f" for="wamt">Amount</label><input id="wamt" type="number" inputmode="decimal" min="0">
       <button class="btn alt" id="wgo" style="margin-top:12px">Request withdrawal</button>
       ${(ME.requests || []).length ? `<h3>Requests</h3><table><tbody>${ME.requests.map(r => `<tr><td class="dim">${esc(r.date)}</td><td class="r">${usd(r.amount)}</td><td><span class="tag wait">${esc(r.status)}</span></td></tr>`).join("")}</tbody></table>` : ""}</div>`;
-  whatIfWire(); saveMoreWire(); matchWire();
+  whatIfWire(); saveMoreWire(); matchWire(); payRealWire();
   const acctValue = (d && d.plan && +d.plan.equity) || +((ME.funded || {}).amount || 0);
   const rateNote = () => { const a = +$("#pamt").value || 0, r = acctValue > 0 ? a * 12 / acctValue * 100 : 0;
     const range = $("#payRange"), sample = a > 0 && Number.isFinite(a) ? a : 1000;
@@ -3737,7 +3829,7 @@ function payPast(pd, onISO, k = 4) {   // the last k due dates before today that
 function payDefaults(pd, withheld, q = ME.quiz || {}) {
   const s = paySums(pd), full = +pd.cushGoal > 0 && s.cush >= +pd.cushGoal, p = pd.pct || {};
   const n = (x, dflt) => { const v = Number(x ?? dflt); return Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v * 100) / 100)) : dflt; };   // saved values are only ever numbers on screen
-  return {tax: withheld ? 0 : n(p.tax, 30), cush: full ? 0 : n(p.cush, q.emergency === "no" || q.income === "unsure" ? 10 : 5), inv: n(p.inv, 15)};
+  return {tax: withheld ? 0 : n(p.tax, 30), cush: full ? 0 : n(p.cush, q.emergency === "no" || q.income === "unsure" || q.income === "uneven" ? 10 : 5), inv: n(p.inv, 15)};
 }
 const isCA = st => /^\s*(ca|calif\.?|california)\s*$/i.test(String(st || ""));
 function paydayCard() {
@@ -4602,7 +4694,7 @@ function clientDetail(uid) {
   const box = $("#cdetail"), pick = $("#cpick"); if (pick) pick.hidden = !!uid; if (!uid) { box.hidden = true; return; }
   const p = ADM.people.find(x => x.id === uid); if (!p) { box.hidden = true; if (pick) pick.hidden = false; return; }
   const d = ADM.cdata[uid] || {}, q = d.quiz || {}, m = d.plan && d.plan.mix, pt = portOf(uid), s = pt && pt.snapshot || {}, pl = s.plan || {}, S = d.settings || {};
-  const money = k => ["amount", "monthly", "target"].includes(k) ? usd(+q[k] || 0) : esc(q[k]);
+  const money = k => k === "monthly" && payRange(q) ? esc(answerText(k, q[k], q)) : ["amount", "monthly", "target"].includes(k) ? usd(+q[k] || 0) : esc(q[k]);
   const al = ADM.alerts.filter(a => a.client === uid).slice(0, 5), sm = "min-height:36px;padding:0 12px;font-size:13px";
   box.hidden = false;
   box.innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(p.full_name || p.email)}</h2><button class="btn alt" id="cclose" style="${sm}">Close</button></div>
