@@ -224,6 +224,8 @@ The workflow, every time:
   `once(buttons, ...)` (buttons off while it's on its way) and `sendOnce(table, row)` (its own ID number; trying again after a
   lost connection reuses it; on/off switches pass `null`, so a second pause or stop always goes out). In the bot, deposits carry the command's ID (`pay_id`) and every order has an ID
   (`order_ids` in `run_portfolio.py`, Alpaca's `client_order_id`); the same ID twice raises `AlreadySent` instead of trading.
+  The cloud run marks account commands done only after their files are saved (`poll(later=...)`, then `mark_done`, #255), so
+  a run that stops in between does them again; an answered plan keeps its command ID (`answered` in state.json) so a repeat says done.
   New money or trade code must do the same. Tests: `test_no_doubles.py` and the "never twice" parts of the app test.
 - **Client data added in Dec 2026** (all in `client_data`, nothing new in the database): `ME.match` (free money at work,
   #174), `ME.pause` ("Decide tomorrow" in the stay-the-course pause, #175), `ME.reviews` / `ME.reviewFrom` /
