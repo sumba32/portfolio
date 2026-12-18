@@ -1365,6 +1365,47 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 .peParts li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--ink)}
 .peParts span{min-width:0}.peParts b{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
 .peNote{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--dim)}
+.splitLab [hidden]{display:none!important}
+.splitTop,.payChoice{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.splitTop .kicker{margin:0}
+.splitTop button,.payChoice button{background:none;color:var(--cy);border:0;box-shadow:none;padding:5px 8px;font:700 14px var(--head);min-height:44px;cursor:pointer}
+.payChoice{border-radius:16px;padding:4px;background:var(--panel2);margin:5px 0 16px}
+.payChoice button{flex:1;color:var(--dim);border-radius:12px}
+.payChoice [aria-pressed=true]{background:var(--panel);color:var(--cy);box-shadow:0 2px 6px #001b2420}
+.splitFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.splitFields label{display:flex;flex-direction:column;justify-content:space-between;gap:6px;font-size:14px}
+.splitFields :is(input,select){width:100%;min-width:0;font-size:16px;padding:10px;margin:0;min-height:44px;border-color:var(--dim)}
+.splitLab summary{min-height:44px}
+.splitLab .splitBar{margin:8px 0 6px}
+#splitResult>div:last-child{border:0;font-weight:750;color:var(--cy);padding-top:5px}
+#splitResult>div:last-child b{font:800 clamp(20px,2vw,26px) var(--head);letter-spacing:-.035em}
+.splitLab .labNote{margin:6px 0;font-size:13px}
+#view:has(.intro)>.intro{align-items:start}
+.intro>div:first-child{position:sticky;top:22px}
+.intro h1{font-size:clamp(42px,4.6vw,62px)}
+.payFacts{margin:0;padding:22px 26px}
+.payFacts span{border-left:2px solid var(--cy);padding-left:14px}
+@media(max-width:999px){
+ .intro>div:first-child{position:static}
+ .intro h1{font-size:clamp(32px,8vw,46px);max-width:22ch}
+ #view:has(.intro)>.intro{gap:14px}
+ .intro .lede{font-size:15px}
+ .intro .row{margin-top:12px}
+ .splitLab{padding:10px 17px 14px;border-radius:22px}
+ .intro .note{margin-top:8px}
+}
+@media(min-width:365px) and (max-width:520px){
+ .intro .row{grid-template-columns:1fr 1.22fr}
+ .intro .row .btn{font-size:14px;padding:0 4px}
+ .intro .go::after{display:none}
+}
+@media(max-width:400px){.splitFields label{font-size:13px}.payChoice button{padding:4px;font-size:13px}}
+@media(max-width:520px){
+ #tryEstimate .splitFields{grid-template-columns:minmax(0,1fr)}
+ #tryEstimate .splitFields label{font-size:14px}
+ .splitLab input[type=number]{appearance:textfield}
+ .splitLab input::-webkit-inner-spin-button{appearance:none}
+}
 /* Payday Split: no-penalty target (#230 step 2) */
 .safe{margin:14px 0 6px;padding:14px 16px;border-radius:14px;background:var(--wash);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--amber) 35%,transparent)}
 .safe.ok{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--up) 40%,transparent)}
@@ -2017,22 +2058,46 @@ function welcome() {
       <div>
         <div class="practiceTag">Practice money, real prices</div>
         <h1>Investing for <span>uneven paychecks</span></h1>
-        <p class="lede">From tips to contract work, split each payment as it comes in. Turn on “Ask me first” to approve every practice trade.</p>
+        <p class="lede">See what’s left to spend after taxes, savings and investing. You choose the split.</p>
         ${DB ? inviteNote() : ""}<div class="row"><a class="btn go" href="#payday">Split a payment</a><a class="btn alt" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a></div>
-        ${DB ? `<p class="note">No account needed. Already a member? <a href="#signin">Sign in</a></p>` : ""}
+        ${DB ? `<p class="note">No account needed. <a href="#signin">Sign in</a></p>` : ""}
       </div>
       <section class="saveLab splitLab" aria-labelledby="splitTitle">
-        <h2 class="kicker" id="splitTitle">Try Payday Split</h2>
-        <label for="tryPay">Payment before taxes ($)</label>
+        <div class="splitTop"><h2 class="kicker" id="splitTitle">Try Payday Split</h2><button type="button" id="resetSplit">Reset</button></div>
+        <div class="payChoice" role="group" aria-label="Payment type">
+          <button type="button" id="grossPay" aria-pressed="true">Before tax</button>
+          <button type="button" id="netPay" aria-pressed="false">Take-home pay</button>
+        </div>
+        <label for="tryPay" id="payLabel">Payment before taxes ($)</label>
         <input id="tryPay" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" autocomplete="off" value="800" required aria-describedby="splitHint">
+        <details id="tuneSplit"><summary>Adjust taxes &amp; savings</summary>
+          <div class="splitFields">
+            <label id="costLabel">Work expenses ($)<input id="tryCosts" type="number" min="0" max="1000000" step=".01" inputmode="decimal" value="0" required></label>
+            <label id="taxLabel">Tax reserve (%)<input id="tryTax" type="number" min="0" max="100" step=".1" inputmode="decimal" required></label>
+            <label>Cushion (%)<input id="tryCush" type="number" min="0" max="100" step=".1" inputmode="decimal" required></label>
+            <label>Invest (%)<input id="tryInv" type="number" min="0" max="100" step=".1" inputmode="decimal" required></label>
+          </div>
+          ${typeof taxShare === "function" ? `<details id="tryEstimate"><summary>Estimate my tax rate</summary>
+            <div class="splitFields">
+              <label>Filing status<select id="tryStatus"><option value="single">Single</option><option value="joint">Married jointly</option><option value="head">Head of household</option></select></label>
+              <label>State<select id="tryState"><option value="other">Other state</option><option value="ca">California</option><option value="none">No income tax</option></select></label>
+              <label>Annual net self-employment profit ($)<input type="number" id="tryProfit" required min="1" max="100000000" step=".01" inputmode="decimal"></label>
+              <label>Annual W-2 wages ($)<input type="number" id="tryWages" required min="0" max="100000000" step=".01" value="0" inputmode="decimal"></label>
+            </div>
+            <p class="labNote" id="taxExample" aria-live="polite"></p>
+            <button type="button" class="btn alt" id="useRate">Use estimate</button>
+          </details>` : ""}
+        </details>
         <div class="splitBar" aria-hidden="true"></div>
         <div id="splitResult" aria-live="polite" aria-atomic="true"></div>
-        <p class="labNote" id="splitHint">Assumes no tax was withheld. Rules of thumb, not tax advice. Nothing is saved.</p>
+        <p class="labNote" id="splitHint"></p>
+        <p class="labNote">Practice only. Nothing saved. Not tax advice.</p>
       </section>
     </section>
+    <section class="payFacts"><h2>Built for uneven pay</h2><span>No fixed monthly deposit</span><span>No minimum to start</span><span>Estimated tax dates for self-employed workers</span></section>
     <section class="whyUs" aria-labelledby="whyTitle">
       <div class="kicker">Why Ballastline</div>
-      <h2 id="whyTitle" class="stepsTitle">What you control</h2>
+      <h2 id="whyTitle" class="stepsTitle">How you stay in control</h2>
       <div class="benefits">
         <div class="benefit">
           <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
@@ -2064,7 +2129,6 @@ function welcome() {
         </div>
       </div>
     </section>
-    <section class="payFacts"><h2>Built for uneven pay</h2><span>No fixed monthly deposit</span><span>No minimum to start</span><span>Estimated tax dates for self-employed workers</span></section>
     <section class="tour">
       <div><div class="kicker">Inside Ballastline</div><h2>See a plan in action</h2>
       <p>Explore a practice portfolio at real market prices. See what it holds and how the mix changes over time.</p>
@@ -2119,29 +2183,95 @@ function welcome() {
 
 // Local illustration only. Never copy example values into a client's plan.
 function welcomePreview() {
-  const input = $("#tryPay"), {tax, cush, inv} = payDefaults({}, false, {});
-  const parts = [["Taxes", tax], ["Cushion", cush], ["Invest", inv], ["Spend", 100-tax-cush-inv]];
-  $(".splitBar").innerHTML = parts.map(([,pct]) => `<i style="flex:${pct}"></i>`).join("");
+  const input = $("#tryPay"), costs = $("#tryCosts"), reserve = $("#tryTax"), cushion = $("#tryCush"), invest = $("#tryInv");
+  const defaults = payDefaults({}, false, {}), estimate = $("#tryEstimate");
+  const bar = $(".splitBar"), result = $("#splitResult"), hint = $("#splitHint");
+  let net = false;
+  // Use the shared estimator only when available. No account or settings access.
+  function previewRate() {
+    const profit = $("#tryProfit"), wages = $("#tryWages"), state = $("#tryState").value;
+    const valid = profit.validity.valid && wages.validity.valid;
+    const rate = valid && taxShare({status: $("#tryStatus").value, state, se: profit.valueAsNumber, w2: wages.valueAsNumber});
+    $("#useRate").disabled = !valid || rate.year !== +today().slice(0,4) || rate.total > 60;
+    $("#taxExample").textContent = !valid ? "Enter this year’s expected profit after expenses and any wages." :
+      $("#useRate").disabled ? "This example is outside the supported range. Enter your own rate." :
+      `Approximate ${rate.year} reserve: ${rate.pct}%. Self-employment ${rate.se.toFixed(1)}%, federal income ${rate.fed.toFixed(1)}%. ` +
+      (state === "ca" ? `California ${rate.state.toFixed(1)}% (${rate.caYear} tables).` : "State tax excluded.") +
+      " Uses standard deductions. Credits, withholding and prior payments excluded.";
+    return rate;
+  }
+  if (estimate) {
+    estimate.addEventListener("input", previewRate);
+    $("#useRate").addEventListener("click", () => {
+      const rate = previewRate();
+      if ($("#useRate").disabled) return;
+      reserve.value = rate.pct;
+      estimate.open = false;
+      reserve.focus();
+      split();
+    });
+  }
   function split() {
-    const amount = input.valueAsNumber;
-    if (!input.validity.valid) {
-      $("#splitResult").textContent = "Enter $0.01 to $1,000,000 with up to two decimal places.";
-      return;
-    }
-    let left = Math.round(amount * 100);
-    $("#splitResult").innerHTML = parts.map(([label,pct], i) => {
-      const cents = i === 3 ? left : Math.round(amount * pct);
+    const fail = message => { bar.replaceChildren(); result.textContent = message; hint.textContent = ""; };
+    if (!input.validity.valid) return fail("Enter $0.01 to $1,000,000 with up to two decimal places.");
+    const paid = Math.round(input.valueAsNumber * 100);
+    const expense = net ? 0 : Math.round(costs.valueAsNumber * 100);
+    if (!net && (!costs.validity.valid || expense > paid)) return fail("Enter work expenses between zero and the payment amount.");
+    if (!(net ? [cushion, invest] : [reserve, cushion, invest]).every(el => el.validity.valid))
+      return fail("Enter percentages from 0 to 100 with up to one decimal place.");
+    const rates = [net ? 0 : reserve.valueAsNumber, cushion.valueAsNumber, invest.valueAsNumber].map(n => Math.round(n*10));
+    const remaining = 1000 - rates.reduce((a,b) => a+b, 0);
+    if (remaining < 0) return fail("Reduce the percentages by " + (-remaining/10) + "% to stay within the payment.");
+    rates.push(remaining);
+    const base = paid - expense;
+    hint.textContent = net ? "Uses pay after withholding. No extra tax reserve included." :
+      (expense ? usd(base/100,2) + " after " + usd(expense/100,2) + " in expenses. " : "") +
+      "The " + (rates[0]/10) + "% reserve is a planning assumption, not tax owed.";
+    bar.innerHTML = rates.map(n => `<i style="flex:${n}"${!n || !base ? " hidden" : ""}></i>`).join("");
+    let left = base;
+    result.innerHTML = ["Tax reserve", "Cushion", "Invest", "Left to spend"].map((label,i) => {
+      const cents = rates.slice(i+1).every(n => !n) ? left : Math.min(left, Math.round(base*rates[i]/1000));
       left -= cents;
-      return `<div><span>${label} <small>${pct}%</small></span><b>${usd(cents/100, 2)}</b></div>`;
+      return `<div><span>${label} <small>${rates[i]/10}%</small></span><b>${usd(cents/100,2)}</b></div>`;
     }).join("");
   }
+  function setPayMode(takeHome) {
+    net = takeHome;
+    $("#grossPay").setAttribute("aria-pressed", String(!net));
+    $("#netPay").setAttribute("aria-pressed", String(net));
+    $("#payLabel").textContent = net ? "Take-home pay ($)" : "Payment before taxes ($)";
+    $("#costLabel").hidden = $("#taxLabel").hidden = net;
+    if (estimate) estimate.hidden = net;
+    $("#tuneSplit summary").textContent = net ? "Adjust savings" : "Adjust taxes & savings";
+    split();
+  }
+  function resetSplit() {
+    input.value = 800;
+    costs.value = 0;
+    reserve.value = defaults.tax;
+    cushion.value = defaults.cush;
+    invest.value = defaults.inv;
+    $("#tuneSplit").open = false;
+    if (estimate) {
+      estimate.open = false;
+      $("#tryProfit").value = "";
+      $("#tryWages").value = 0;
+      $("#tryStatus").selectedIndex = $("#tryState").selectedIndex = 0;
+      previewRate();
+    }
+    setPayMode(false);
+  }
+  $("#resetSplit").addEventListener("click", resetSplit);
+  $("#netPay").addEventListener("click", () => setPayMode(true));
+  $("#grossPay").addEventListener("click", () => setPayMode(false));
+  $(".splitLab").addEventListener("input", split);
+  resetSplit();
   $(".intro [href='#payday']").addEventListener("click", event => {
     event.preventDefault();
     input.focus();
     input.scrollIntoView({block:"center"});
   });
-  input.addEventListener("input", split);
-  split();
+
   const box = $("#saveAge").closest(".saveLab");
   function render() {
     const age = $("#saveAge"), end = $("#saveEnd");
