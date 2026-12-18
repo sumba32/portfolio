@@ -157,6 +157,11 @@ nav.tabs svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1
 .admin .chips button[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:var(--bg)}
 .admin .chips button[aria-pressed=true] span{color:inherit}
 /* Admin -> Bots -> Test results (#287): every test bot in one list, best to worst; Today gets a one-line summary */
+.admin .asub{position:static;box-shadow:none;margin:-8px 0 16px;padding:4px;background:transparent}
+.admin .asub[hidden]{display:none}
+.admin .asub button{min-height:38px;font-size:13.5px}
+.admin .adanger{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line2)}
+.admin .adanger p{margin:0;font-size:13px;color:var(--dim);flex:1 1 220px}
 .admin .tres h2{margin-bottom:4px}
 .admin .tres .thead{font-size:15px;margin:10px 0 2px;line-height:1.5}
 .admin .tres table{margin-top:6px;overflow-wrap:normal}
@@ -4411,13 +4416,20 @@ function approve() {
 
 /* ======================================================= admin (staff only; the database enforces it, this screen just shows it) */
 let ADM = {sel: null, ports: [], hist: [], client: null, runs: [], alerts: [], invites: [], people: [], cdata: {}};
-const ATABS = [["today", "Today"], ["clients", "Clients"], ["bots", "Bots"], ["oversight", "Oversight"], ["team", "Team"], ["tools", "Tools"]];
-/* Admin is split into tabs so each job is one short screen. The address keeps the tab (#admin/clients) without reloading. */
+const ATABS = [["today", "Today"], ["clients", "Clients"], ["bots", "Bots"], ["more", "More"]];
+const AMORE = [["oversight", "Oversight"], ["team", "Team"], ["tools", "Tools"]];   // inside More (#287): fewer tabs, one row on phones
+/* Admin is split into tabs so each job is one short screen. The address keeps the tab (#admin/clients) without reloading.
+   Oversight, Team and Tools keep their own panes and addresses (#admin/oversight), so old links still land in the right place. */
 function atab(t) {
-  if (!ATABS.some(x => x[0] === t)) t = "today"; ADM.tab = t;
+  if (t === "more") t = ADM.more || "oversight";
+  if (!ATABS.concat(AMORE).some(x => x[0] === t)) t = "today";
+  const sub = AMORE.some(x => x[0] === t), top = sub ? "more" : t; ADM.tab = t; if (sub) ADM.more = t;
   try { sessionStorage.setItem("ballastline.atab", t); } catch (e) {}
   document.querySelectorAll(".apane").forEach(p => p.hidden = p.dataset.pane !== t);
-  document.querySelectorAll("[data-atab]").forEach(b => { b.setAttribute("aria-selected", String(b.dataset.atab === t)); b.tabIndex = b.dataset.atab === t ? 0 : -1; });
+  const pick = (b, on) => { b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; };
+  document.querySelectorAll("#atabs [data-atab]").forEach(b => pick(b, b.dataset.atab === top));
+  document.querySelectorAll("#amore [data-atab]").forEach(b => pick(b, b.dataset.atab === t));
+  if ($("#amore")) $("#amore").hidden = !sub;
   const want = "#admin" + (t === "today" ? "" : "/" + t); if (location.hash !== want && history.replaceState) history.replaceState(null, "", want);
   if (t === "team") renderTeam();
 }
@@ -4498,6 +4510,7 @@ async function admin(tab) {
   const pane = (k, html) => `<section class="apane" data-pane="${k}" role="tabpanel" aria-labelledby="at-${k}" hidden>${html}</section>`;
   $("#view").innerHTML = `<div class="admin"><div class="kicker">Staff workspace</div><h1>Admin</h1><p class="dim" style="margin-top:-6px">${esc(ROLE === "owner" ? "Owner" : "Admin")} · ${esc(USER.email)}</p>
     <nav class="atabs" id="atabs" role="tablist" aria-label="Admin sections">${ATABS.map(([k, t]) => `<button type="button" role="tab" id="at-${k}" data-atab="${k}" aria-selected="false">${t}<span class="abadge" id="ab-${k}"></span></button>`).join("")}</nav>
+    <nav class="atabs asub" id="amore" role="tablist" aria-label="More" hidden>${AMORE.map(([k, t]) => `<button type="button" role="tab" id="at-${k}" data-atab="${k}" aria-selected="false">${t}<span class="abadge" id="ab-${k}"></span></button>`).join("")}</nav>
     ${pane("today", `<div class="card" id="needs"><h2>Needs you</h2><p class="dim">Loading…</p></div>
       <div class="grid2" id="fleet"></div><div id="tsum"></div>
       <div class="card" id="sys" style="margin-top:14px"><h2>System</h2><p class="dim">Loading…</p></div>
@@ -4507,16 +4520,18 @@ async function admin(tab) {
       <div><div class="card" id="cdetail" hidden></div><div class="card" id="cpick"><p class="dim" style="margin:0">Pick a client to see their plan, portfolio, notes and every move.</p></div>
       <div class="card"><h2>Requests</h2><div id="reqs"><p class="dim">Loading…</p></div></div></div></div>`)}
     ${pane("bots", `<div class="card tres" id="tres"><h2>Test results</h2><p class="dim">Loading…</p></div>
-      <div class="asplit"><div class="card"><h2>Portfolios</h2><div id="ports"><p class="dim">Loading…</p></div></div><div class="card" id="ctl" style="overflow-x:auto"></div></div>
+      <div class="asplit"><div class="card"><h2>Accounts</h2><div id="ports"><p class="dim">Loading…</p></div></div><div class="card" id="ctl" style="overflow-x:auto"></div></div>
+      ${fold("", "Test clients", "10 pretend clients", `<p class="dim" style="font-size:14px;margin-top:12px">10 pretend clients with different situations (young saver, nervous beginner, retiree with a paycheck…), each with its own practice bot, so you can watch plans, approvals and trades across every type. They have no logins, get no emails, and real clients never see them.</p>
+        <div id="labbox"></div><p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="${sm}">Create 10 test clients</button><button class="btn alt" id="apush" style="${sm}">Send a test notification to my phone</button><button class="btn alt" id="tlab" style="${sm}">Start the Strategy Lab</button></div>
+        <div class="adanger"><p>Removes every test client, robot and Strategy Lab account, and all their records. Real clients aren't touched.</p><button class="btn warn" id="tdel" style="${sm}">Remove all test clients</button></div>`)}
+      ${fold("", "Robot testers", "20 pretend clients living real money lives", `<p class="dim" style="font-size:14px;margin-top:12px">20 robots with everyday jobs (rideshare, tips, salaries, seasonal trades, freelancers, a retiree). Each day each one gets paid its way, invests its share, sometimes needs money back, gets nervous in drops, and answers "Ask me first" with its own habits. Practice money, staff only, no logins or emails. Your 10 test clients aren't touched.</p>
+        <p class="note">On the 1st of each month the bot grades every test account (stays on plan, no errors, "Ask me first" respected, keeps up with doing nothing: the same money in the same mix, never traded) and pings your phone. The full card is in the alerts.</p>
+        <div class="row"><button class="btn go" id="trob" style="${sm}">Add 20 robot testers</button><button class="btn alt" id="treport" style="${sm}">Report card now</button></div>
+        <div class="adanger"><p>Removes the 20 robots and their records. Your other test clients stay.</p><button class="btn warn" id="trobdel" style="${sm}">Remove robots only</button></div>`)}
       <details class="card" id="termbox"><summary><h2>Terminal</h2> <span class="dim">type commands</span></summary><div style="margin:12px -20px -18px;overflow:hidden;border-top:1px solid var(--line)">
       <div id="out" role="log" aria-live="polite" style="font:13px/1.6 var(--mono);color:#9BE7DF;background:#03070B;height:230px;overflow:auto;padding:10px 14px;white-space:pre-wrap;word-break:break-word"></div>
       <form id="tf" autocomplete="off" style="display:flex;gap:8px;align-items:center;background:#03070B;border-top:1px solid var(--line);padding:8px 14px">
-        <label for="cmd" class="mono" style="color:var(--cy);font-size:13px">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off" style="flex:1;background:transparent;border:0;min-height:40px;padding:0;font:16px var(--mono);color:var(--ink)"></form></div></details>
-      ${fold("", "Test clients", "10 pretend clients", `<p class="dim" style="font-size:14px;margin-top:12px">10 pretend clients with different situations (young saver, nervous beginner, retiree with a paycheck…), each with its own practice bot, so you can watch plans, approvals and trades across every type. They have no logins, get no emails, and real clients never see them.</p>
-        <div id="labbox"></div><p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="${sm}">Create 10 test clients</button><button class="btn warn" id="tdel" style="${sm}">Remove all test clients</button><button class="btn alt" id="apush" style="${sm}">Send a test notification to my phone</button><button class="btn alt" id="tlab" style="${sm}">Start the Strategy Lab</button></div>`)}
-      ${fold("", "Robot testers", "20 pretend clients living real money lives", `<p class="dim" style="font-size:14px;margin-top:12px">20 robots with everyday jobs (rideshare, tips, salaries, seasonal trades, freelancers, a retiree). Each day each one gets paid its way, invests its share, sometimes needs money back, gets nervous in drops, and answers "Ask me first" with its own habits. Practice money, staff only, no logins or emails. Your 10 test clients aren't touched.</p>
-        <p class="note">On the 1st of each month the bot grades every test account (stays on plan, no errors, "Ask me first" respected, keeps up with a never-traded twin) and pings your phone. The full card is in the alerts.</p>
-        <div class="row"><button class="btn go" id="trob" style="${sm}">Add 20 robot testers</button><button class="btn alt" id="treport" style="${sm}">Report card now</button><button class="btn warn" id="trobdel" style="${sm}">Remove robots only</button></div>`)}`)}
+        <label for="cmd" class="mono" style="color:var(--cy);font-size:13px">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off" style="flex:1;background:transparent;border:0;min-height:40px;padding:0;font:16px var(--mono);color:var(--ink)"></form></div></details>`)}
     ${pane("oversight", `<p class="dim" style="font-size:14px;margin:0 2px 12px">What a registered adviser checks. The line next to each one says where it stands; tap to open.</p>
       ${[["ovp", "Profits", "every client, best to worst"], ["ovt", "Trade review", "sign off on each day's trades"], ["ove", "Exceptions", "anything that looks off"], ["ovs", "Suitability", "plans that may not fit"],
          ["ovc", "Complaints", "log and close"], ["ovm", "Emails", "what the bot sent"], ["ovg", "Growth", "sign-ups and money"],
@@ -4539,8 +4554,9 @@ async function admin(tab) {
         <div id="team"></div><form id="af" class="row" style="margin-top:10px"><input id="ae" type="email" placeholder="their account email" aria-label="Email of the person to make an admin" style="flex:1;min-width:200px"><button class="btn go" type="submit">Make admin</button></form>`) : ""}
       ${fold("", "Audit log", "every admin action", `<div id="aud" style="margin-top:12px"><p class="dim">Loading…</p></div>`)}`)}</div>`;
   document.querySelectorAll("[data-atab]").forEach(b => b.onclick = () => atab(b.dataset.atab));
-  $("#atabs").onkeydown = e => { const k = ATABS.map(x => x[0]), i = k.indexOf(ADM.tab), d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (d) { e.preventDefault(); atab(k[(i + d + k.length) % k.length]); $("#at-" + ADM.tab).focus(); } };
+  const arrows = (nav, list, cur) => nav.onkeydown = e => { const k = list.map(x => x[0]), i = k.indexOf(cur()), d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (d) { e.preventDefault(); const to = k[(i + d + k.length) % k.length]; atab(to); $("#at-" + to).focus(); } };
+  arrows($("#atabs"), ATABS, () => AMORE.some(x => x[0] === ADM.tab) ? "more" : ADM.tab); arrows($("#amore"), AMORE, () => ADM.tab);
   atab(tab || (() => { try { return sessionStorage.getItem("ballastline.atab"); } catch (e) { return null; } })() || "today");
   $("#tf").onsubmit = e => { e.preventDefault(); const v = $("#cmd").value; $("#cmd").value = ""; term(v); };
   if ($("#af")) $("#af").onsubmit = async e => { e.preventDefault(); const em = $("#ae").value.trim(); if (!em) return;
@@ -4635,6 +4651,7 @@ function renderNeeds(people, reqs, day) {
   const badge = (k, n) => { const el = $("#ab-" + k); if (el) { el.textContent = n ? String(n) : ""; el.title = n ? n + " waiting" : ""; } };
   badge("today", rows.filter(r => r[0] !== "info").length); badge("clients", rows.filter(r => r[2]).length);
   badge("bots", ADM.ports.filter(p => !online(p)).length + bad.length); badge("oversight", rows.filter(r => String(r[3] || "").startsWith("oversight")).length);
+  badge("more", rows.filter(r => String(r[3] || "").startsWith("oversight")).length);
 }
 async function adminData(quiet) {
   const [P, C, R, A, T, Q, RU, AL, IV, ST] = await Promise.all([
@@ -4673,8 +4690,8 @@ async function adminData(quiet) {
     <p class="dim" style="font-size:14px;margin:6px 0 10px">${esc(h.d)}</p>
     <div class="grid2">${k("Bots run on", RUNNER() === "cloud" ? "Cloud (GitHub)" : "Sam's PC")}${k("Last run", ADM.runs[0] ? esc(ago(ADM.runs[0].started_at)) : "–")}
       ${k("Runs, last 24 h", `${day.length}${day.some(r => r.ok === false) ? ` <span class="neg" style="font-size:13px">${day.filter(r => r.ok === false).length} failed</span>` : ""}`)}${k("Trading", stopped ? '<span class="neg">ALL PAUSED</span>' : '<span class="pos">on</span>', stopped ? "var(--hot)" : "")}</div>
-    <div class="row" style="margin-top:12px"><button class="btn ${stopped ? "go" : "warn"}" id="kill" style="${sm}">${stopped ? "Resume all trading" : "Pause all trading"}</button>
-      <a class="btn alt" style="${sm};display:inline-flex;align-items:center;text-decoration:none" href="https://github.com/sumba32/portfolio/actions" target="_blank" rel="noopener">GitHub run history</a></div>
+    <div class="row" style="margin-top:12px"><a class="btn alt" style="${sm};display:inline-flex;align-items:center;text-decoration:none" href="https://github.com/sumba32/portfolio/actions" target="_blank" rel="noopener">GitHub run history</a></div>
+    <div class="adanger"><p>${stopped ? "Every bot's trading is paused. Nothing trades until you resume." : "Stops every bot's trades, real clients included, until you resume. Money stays invested."}</p><button class="btn ${stopped ? "go" : "warn"}" id="kill" style="${sm}">${stopped ? "Resume all trading" : "Pause all trading"}</button></div>
     ${ADM.runs.length ? `<details style="margin-top:12px"><summary>Recent runs</summary><table><tbody>${ADM.runs.slice(0, 15).map(r => `<tr><td class="dim" style="white-space:nowrap">${esc(new Date(r.started_at).toLocaleString([], {weekday: "short", hour: "numeric", minute: "2-digit"}))}</td>
       <td>${r.ok === false ? '<span class="tag" style="color:var(--hot)">problem</span>' : r.finished_at ? '<span class="tag ok">ok</span>' : '<span class="tag wait">running</span>'}</td><td style="font-size:13px">${esc((r.summary || "").slice(0, 160))}${r.error ? `<div class="neg" style="font-size:12.5px">${esc(r.error.split("\n")[0].slice(0, 200))}</div>` : ""}</td></tr>`).join("")}</tbody></table></details>` : ""}`;
   $("#kill").onclick = () => send(stopped ? "unstop" : "stop");
