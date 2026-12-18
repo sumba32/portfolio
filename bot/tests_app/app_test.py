@@ -244,6 +244,11 @@ async def main():
         assert await pg.evaluate("document.querySelector('#amore').scrollWidth <= document.querySelector('#amore').clientWidth + 1")
         await pg.evaluate("scrollTo(0,0)")
         await pg.screenshot(path=os.path.join(HERE, "admin_compact.png"))
+        await at("bots")
+        await pg.click("#termbox summary")
+        assert await pg.is_visible("#cmd")
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "open Terminal should fit a narrow phone"
+        await pg.click("#termbox summary")
         await at("today")
         await pg.set_viewport_size({"width":390,"height":844})
         assert await pg.locator("#atabs [data-atab]").all_inner_texts() == ["Today", "Clients", "Bots", "More"], "four tabs on top (#287)"
