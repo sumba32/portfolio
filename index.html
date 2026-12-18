@@ -932,8 +932,15 @@ body footer.site a{display:inline-flex;align-items:center;min-height:36px}
    text stays readable in dark mode (white on mint was 1.7:1) */
 .scale button[aria-pressed=true]{background:var(--action);border-color:var(--action);color:var(--on-action)}
 /* messages ("Saved.", "Done...") show how long they'll stay: a thin line that shrinks until they go */
-.toast{overflow:hidden;padding-bottom:13px}
-.toast::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--cy);opacity:.55;transform-origin:left;animation:toastbar 2.6s linear forwards}
+.toast{display:flex;align-items:center;gap:12px;width:max-content;max-width:min(92vw,480px);padding:8px 8px 10px 16px;overflow:hidden;line-height:1.45;pointer-events:none}
+.toast span{min-width:0;overflow-wrap:anywhere;max-height:36vh;overflow:auto}
+.toast button{pointer-events:auto;flex:none;min-height:44px;min-width:54px;border:0;border-radius:9px;background:var(--panel2);color:var(--cy);font:700 14px var(--head);cursor:pointer}
+.toast.urgent{position:sticky;top:env(safe-area-inset-top,0px);bottom:auto;left:auto;transform:none;animation:none;margin:8px auto;border-color:var(--hot);border-left-width:4px;pointer-events:auto}
+body:has(>.toast.urgent){scroll-padding-top:24vh}
+@media(min-width:1000px){body:has(.tabs:not([hidden]))>.toast.urgent{max-width:min(48vw,480px)}}
+.toast.urgent span{pointer-events:auto}
+.toast.urgent::after{display:none}
+.toast::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--cy);opacity:.55;transform-origin:left;animation:toastbar var(--toast-time,5s) linear forwards}
 @keyframes toastbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.toast::after{animation:none;display:none}}
 /* Keep provider and email options together, including when providers load late. */
@@ -1510,7 +1517,33 @@ function problem(e, fallback) {
   const out = plainProblem(e, fallback), m = String(e?.message || "").trim();
   return m && USER && isAdmin() ? `${out} (For staff: ${m.slice(0, 160)})` : out;
 }
-function toast(t) { const el = document.createElement("div"); el.className = "toast"; el.dataset.at = Date.now(); el.setAttribute("role", "status"); el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
+function toastError(message) { toast(message, true); }
+function toast(message, urgent = false) {
+  const previous = document.querySelector(".toast");
+  if (previous) previous.remove();
+  const el = document.createElement("div"), text = document.createElement("span");
+  el.className = "toast";
+  el.dataset.at = Date.now();
+  text.setAttribute("role", urgent ? "alert" : "status");
+  text.setAttribute("aria-atomic", "true");
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "Close";
+  close.setAttribute("aria-label", "Close message");
+  el.append(text, close);
+  if (urgent) document.body.prepend(el); else document.body.appendChild(el);
+  text.textContent = String(message);
+  let timer;
+  function dismiss() { clearTimeout(timer); el.remove(); }
+  close.addEventListener("click", dismiss);
+  if (urgent) {
+    el.classList.add("urgent");
+    return;
+  }
+  const duration = Math.max(5000, 1800 + text.textContent.trim().split(/\s+/).length * 350);
+  el.style.setProperty("--toast-time", duration + "ms");
+  timer = setTimeout(dismiss, duration);
+}
 
 /* ======================================================= data: the client's own records */
 // demo: kept in this browser. test/live: kept in the database, each person sees only their own (enforced by the database).
@@ -1567,7 +1600,7 @@ function save() {
   if (!DB) { try { localStorage.setItem(KEY, JSON.stringify(ME)); } catch (e) {} return; }
   if (!USER) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => { const {error} = await DB.from("client_data").upsert({user_id: USER.id, data: ME, updated_at: new Date().toISOString()}); if (error) toast(problem(error,"We couldn’t save your changes. Check your connection and try again.")); }, 400);
+  saveTimer = setTimeout(async () => { const {error} = await DB.from("client_data").upsert({user_id: USER.id, data: ME, updated_at: new Date().toISOString()}); if (error) toastError(problem(error,"We couldn’t save your changes. Check your connection and try again.")); }, 400);
 }
 // "2026-12-14" -> "Dec 14, 2026" (plain dates on client screens)
 function niceDate(iso) { if (!iso) return ""; const d = new Date(String(iso).length === 10 ? iso + "T12:00" : iso); return isNaN(d) ? String(iso) : d.toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"}); }
@@ -1687,7 +1720,7 @@ async function endSession(scope, idle = false) {
     if (idle) {
       lockScreen("Your session is locked. Reconnect and try signing out again.");
       $("#retrySession").onclick = () => endSession("local", true);
-    } else toast("Sign-out couldn’t be confirmed. Reconnect and try again.");
+    } else toastError("Sign-out couldn’t be confirmed. Reconnect and try again.");
   }
 }
 function checkIdle(active = false) {
@@ -2159,7 +2192,7 @@ async function oauthButtons(box, verb) {
   box.querySelectorAll("[data-oauth]").forEach(b => b.onclick = async () => {
     b.disabled = true;
     const {error} = await DB.auth.signInWithOAuth({provider: b.dataset.oauth, options: {redirectTo: location.origin + location.pathname}});
-    if (error) { b.disabled = false; toast(problem(error, "That sign-in option isn't working right now. Use your email instead.")); }
+    if (error) { b.disabled = false; toastError(problem(error, "That sign-in option isn't working right now. Use your email instead.")); }
   });
 }
 // Coming back from Google with an error (for example sign-ups are invite-only): say what to do in plain words.
@@ -2167,7 +2200,7 @@ function oauthError(h) {
   const q = new URLSearchParams(h.replace(/^#/, "")), why = q.get("error_description") || "";
   if (!q.get("error") && !why) return false;
   history.replaceState(null, "", location.pathname + location.search + "#signup");
-  setTimeout(() => toast(/saving new user|invite/i.test(why) ? "New accounts need an invite code right now. Sign up with your email and enter the code you were given."
+  setTimeout(() => toastError(/saving new user|invite/i.test(why) ? "New accounts need an invite code right now. Sign up with your email and enter the code you were given."
     : /closed/i.test(why) ? "New accounts are paused right now. Join the waitlist and we'll let you know."
     : "That sign-in didn't finish. Try again, or use your email instead."), 300);
   return true;
@@ -2182,7 +2215,7 @@ function about() {
       <div style="margin-top:14px"><button class="btn go full" type="submit">Continue</button></div></form>`;
   $("#f").onsubmit = e => { e.preventDefault();
     const nm = $("#nm").value.trim(), st = $("#st").value.trim();
-    if (!nm || !st) { toast("Fill in your name and your state."); return; }
+    if (!nm || !st) { toastError("Fill in your name and your state."); return; }
     const first = !pr.created;
     ME.profile = Object.assign({}, pr, {name: nm, state: st, created: pr.created || today()});
     if (first) logChange("Created account" + ((USER && USER.app_metadata && USER.app_metadata.provider) && USER.app_metadata.provider !== "email" ? ` (signed in with ${USER.app_metadata.provider})` : ""));
@@ -2204,14 +2237,14 @@ function signup() {
   oauthButtons($("#oauthbox"), "Sign up");
   $("#f").onsubmit = async e => { e.preventDefault();
     const nm = $("#nm").value.trim(), em = $("#em").value.trim(), st = $("#st").value.trim();
-    if (!nm || !/^\S+@\S+\.\S+$/.test(em) || !st) { toast("Fill in your name, a valid email and your state."); return; }
+    if (!nm || !/^\S+@\S+\.\S+$/.test(em) || !st) { toastError("Fill in your name, a valid email and your state."); return; }
     if (!DB) { ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); save(); location.hash = "#quiz/0"; return; }
-    const pw = $("#pw").value, weak = weakPassword(pw, em, nm); if (weak) { toast(weak); return; }
+    const pw = $("#pw").value, weak = weakPassword(pw, em, nm); if (weak) { toastError(weak); return; }
     $("#go").disabled = true;
     const inv = ($("#inv").value || "").trim().toUpperCase();
     const {data, error} = await DB.auth.signUp({email: em, password: pw, options: {data: Object.assign({full_name: nm, state: st, invite: inv}, pendingRef() ? {ref: pendingRef()} : {}), emailRedirectTo: location.origin + location.pathname}});
     $("#go").disabled = false;
-    if (error) { toast(/database error saving new user/i.test(error.message) ? (inv ? "That invite code didn't work. Check it, or ask for a new one." : "Sign-ups need an invite code right now. Enter the code you were given.") : problem(error,"Sign-up didn’t finish. Check your details or try signing in.")); return; }
+    if (error) { toastError(/database error saving new user/i.test(error.message) ? (inv ? "That invite code didn't work. Check it, or ask for a new one." : "Sign-ups need an invite code right now. Enter the code you were given.") : problem(error,"Sign-up didn’t finish. Check your details or try signing in.")); return; }
     if (!data.session) { $("#view").innerHTML = `<h1>Check your email</h1><p class="lede">We sent a confirmation link to <b>${esc(em)}</b>. Open it on this device to finish signing up.</p><a class="btn alt" href="#signin">Back to sign in</a>`; return; }
     await afterSignIn(); if (sessionBlocked || !USER) return; ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); location.hash = "#" + stage(); };
 }
@@ -2228,7 +2261,7 @@ function signin() {
   $("#f").onsubmit = async e => { e.preventDefault(); $("#go").disabled = true;
     SIGNING = true; const {error} = await DB.auth.signInWithPassword({email: $("#em").value.trim(), password: $("#pw").value}); SIGNING = false;
     $("#go").disabled = false;
-    if (error) { toast(error.message === "Email not confirmed" ? "Confirm your email first: check your inbox for the link." : problem(error,"Sign-in failed. Check your details and try again.")); return; }
+    if (error) { toastError(error.message === "Email not confirmed" ? "Confirm your email first: check your inbox for the link." : problem(error,"Sign-in failed. Check your details and try again.")); return; }
     await afterSignIn(); };
 }
 let SIGNING = false;
@@ -2243,13 +2276,13 @@ function reset() {
   $("#view").innerHTML = `<h1>Reset password</h1><form id="f" class="card" novalidate><label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required>
     <div style="margin-top:14px"><button class="btn go full" type="submit">Email me a reset link</button></div></form>`;
   $("#f").onsubmit = async e => { e.preventDefault(); const {error} = await DB.auth.resetPasswordForEmail($("#em").value.trim(), {redirectTo: location.origin + location.pathname});
-    toast(error ? problem(error) : "If that email has an account, a reset link is on its way."); };
+    toast(error ? problem(error) : "If that email has an account, a reset link is on its way.", !!error); };
 }
 function newpass() {
   $("#view").innerHTML = `<h1>New password</h1><form id="f" class="card" novalidate><label class="f" for="pw">New password (at least 10 characters)</label><input id="pw" type="password" autocomplete="new-password">
     <div style="margin-top:14px"><button class="btn go full" type="submit">Save password</button></div></form>`;
-  $("#f").onsubmit = async e => { e.preventDefault(); const pw = $("#pw").value, weak = weakPassword(pw, USER && USER.email, ME.profile && ME.profile.name); if (weak) { toast(weak); return; }
-    const {error} = await DB.auth.updateUser({password: pw}); if (error) { toast(problem(error)); return; } toast("Password saved."); location.hash = "#home"; };
+  $("#f").onsubmit = async e => { e.preventDefault(); const pw = $("#pw").value, weak = weakPassword(pw, USER && USER.email, ME.profile && ME.profile.name); if (weak) { toastError(weak); return; }
+    const {error} = await DB.auth.updateUser({password: pw}); if (error) { toastError(problem(error)); return; } toast("Password saved."); location.hash = "#home"; };
 }
 /* two-step codes (authenticator app). Required for admins: the database ignores admin powers without one. */
 async function code() {
@@ -2260,7 +2293,7 @@ async function code() {
       <div style="margin-top:14px"><button class="btn go full" type="submit">Verify</button></div></form>`;
     $("#c").focus();
     $("#f").onsubmit = async e => { e.preventDefault(); const {error} = await DB.auth.mfa.challengeAndVerify({factorId: verified[0].id, code: $("#c").value.trim()});
-      if (error) { toast("That code didn't work. Try the newest one."); return; } if (USER) { setStaffLock(false); recordActivity(); } await loadSession(); toast("Verified."); location.hash = isAdmin() ? "#admin" : "#home"; };
+      if (error) { toastError("That code didn't work. Try the newest one."); return; } if (USER) { setStaffLock(false); recordActivity(); } await loadSession(); toast("Verified."); location.hash = isAdmin() ? "#admin" : "#home"; };
     return;
   }
   for (const x of (f && f.all || []).filter(x => x.status !== "verified")) await DB.auth.mfa.unenroll({factorId: x.id});
@@ -2275,7 +2308,7 @@ async function code() {
   const qr = data.totp.qr_code || "";
   $("#qr").src = qr.startsWith("data:image/svg+xml;utf-8,") ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(qr.slice(25)) : qr;
   $("#f").onsubmit = async e => { e.preventDefault(); const r = await DB.auth.mfa.challengeAndVerify({factorId: data.id, code: $("#c").value.trim()});
-    if (r.error) { toast("That code didn't work. Try the newest one."); return; } await loadSession(); logChange("Turned on two-step sign-in"); toast("Two-step sign-in is on."); location.hash = isAdmin() ? "#admin" : "#settings"; };
+    if (r.error) { toastError("That code didn't work. Try the newest one."); return; } await loadSession(); logChange("Turned on two-step sign-in"); toast("Two-step sign-in is on."); location.hash = isAdmin() ? "#admin" : "#settings"; };
 }
 function quiz(i) {
   i = Math.max(0, Math.min(QUIZ.length - 1, +i || 0)); ME.quiz = ME.quiz || {};
@@ -2291,7 +2324,7 @@ function quiz(i) {
   const next = val => { ME.quiz[Q.k] = val; save(); location.hash = i + 1 < QUIZ.length ? `#quiz/${i + 1}` : "#plan"; };
   document.querySelectorAll(".opt").forEach(b => b.onclick = () => next(b.dataset.v));
   if ($("#nf")) { $("#num").focus(); $("#nf").onsubmit = e => { e.preventDefault(); const n = +$("#num").value;
-    if (!$("#num").value || n < Q.min || n > Q.max) { toast(`Enter a number from ${Q.min} to ${Q.max}.`); return; } next(n); }; }
+    if (!$("#num").value || n < Q.min || n > Q.max) { toastError(`Enter a number from ${Q.min} to ${Q.max}.`); return; } next(n); }; }
 }
 function finalMix(q, adjust) {
   const m = mixFor(q), fin = Object.assign({}, m);
@@ -2358,8 +2391,8 @@ function agree() {
       <label class="f" for="sig">Type your full name to sign</label><input id="sig" type="text" autocomplete="name" value="${esc(ME.agreed.signature || "")}">
       <div style="margin-top:14px"><button class="btn go full" id="sign">Sign and continue</button></div></div>`;
   $("#sign").onclick = () => {
-    const all = [...document.querySelectorAll("[data-k]")]; if (!all.every(x => x.checked)) { toast("Check every box first."); return; }
-    const sig = $("#sig").value.trim(); if (sig.toLowerCase() !== ((ME.profile || {}).name || "").toLowerCase()) { toast("Type your name exactly as on your account."); return; }
+    const all = [...document.querySelectorAll("[data-k]")]; if (!all.every(x => x.checked)) { toastError("Check every box first."); return; }
+    const sig = $("#sig").value.trim(); if (sig.toLowerCase() !== ((ME.profile || {}).name || "").toLowerCase()) { toastError("Type your name exactly as on your account."); return; }
     $("#sign").disabled = true;
     all.forEach(x => ME.agreed[x.dataset.k] = today()); ME.agreed.signature = sig; ME.agreed.date = today(); ME.agreed.at = new Date().toISOString();
     docPrints().then(async prints => {
@@ -2398,7 +2431,7 @@ function fund() {
          <button class="btn go full" id="done" style="margin-top:12px">Continue</button></div>`;
     $("#done").onclick = () => {
       const typed = $("#amt") ? +String($("#amt").value).replace(/[$,\s]/g, "") || 0 : qa;
-      if ($("#amt") && typed < 100) { toast("Enter at least $100 of practice money."); $("#amt").focus(); return; }
+      if ($("#amt") && typed < 100) { toastError("Enter at least $100 of practice money."); $("#amt").focus(); return; }
       ME.funded = {method: m, amount: Math.min(typed, 1e7), from: $("#frm") ? $("#frm").value : "", singles: $("#ss") ? $("#ss").checked : false, monthly: $("#mo") ? $("#mo").checked : false, date: today()};
       ME.settings = ME.settings || {control: "approve", paused: false, weekly: true, tradeAlerts: true, taxCap: 0, keep: [], paycheck: {on: false, amount: 0, start: ""}};
       logChange(`Funding: ${m}${ME.funded.amount ? " " + usd(ME.funded.amount) : ""}`); save(); location.hash = "#home"; };
@@ -2704,7 +2737,7 @@ function saveMoreWire() {
   $("#smnow").oninput = () => draw(false); draw(true);
   $("#smsave").onclick = () => {
     const now = Math.round((+$("#smnow").value || 0) * 100) / 100, S = ME.settings = ME.settings || {}, was = S.saveMore || {}, q0 = +q.monthly || 0;
-    if (!(now >= 0) || now > 1e6) { toast("Enter a monthly amount from $0 to $1,000,000."); return; }
+    if (!(now >= 0) || now > 1e6) { toastError("Enter a monthly amount from $0 to $1,000,000."); return; }
     if (now !== q0) { q.monthly = now; logChange(`Changed monthly saving from ${usd(q0)} to ${usd(now)}`); }
     S.saveMore = {on: true, step, since: was.on && was.since ? was.since : today(), next: was.on && was.next ? was.next : addYear(today())};
     logChange(was.on ? `Save a little more each year: raise is now ${usd(step)} a month` : `Turned on save a little more each year: ${usd(step)} more a month, asked once a year`);
@@ -2873,11 +2906,11 @@ function goals() {
   $("#pamt").oninput = rateNote; $("#pflex").onchange = rateNote; rateNote();
   $("#psave").onclick = () => { const s = ME.settings = ME.settings || {}, wasOn = !!(s.paycheck && s.paycheck.on); const ym = /^(\d{4})-(\d{2})$/.exec($("#pst").value.trim());   // only a real "YYYY-MM" is kept, rebuilt from numbers
     s.paycheck = {on: $("#pon").checked, amount: +$("#pamt").value || 0, start: ym ? `${+ym[1]}-${String(+ym[2]).padStart(2, "0")}` : "", flex: $("#pflex").checked};
-    if (s.paycheck.on && !(s.paycheck.amount > 0 && /^\d{4}-\d{2}$/.test(s.paycheck.start))) { toast("Enter an amount and a month like 2040-07."); return; }
+    if (s.paycheck.on && !(s.paycheck.amount > 0 && /^\d{4}-\d{2}$/.test(s.paycheck.start))) { toastError("Enter an amount and a month like 2040-07."); return; }
     if (s.paycheck.on && !wasOn) ME.checkupHint = {why: "You set up a retirement paycheck.", at: new Date().toISOString()};
     logChange(s.paycheck.on ? `Paycheck on: ${usd(s.paycheck.amount)}/month from ${s.paycheck.start}${s.paycheck.flex ? " (flexible)" : ""}` : "Paycheck off"); toast("Saved. Takes effect at the next check."); };
-  $("#wgo").onclick = () => { const a = +$("#wamt").value; if (!(a > 0)) { toast("Enter a withdrawal amount greater than zero."); return; } stayCourse(`take out ${usd(a)}`, () => once("#wgo", async () => {
-    if (DB) { const r = await sendOnce("requests", {kind: "withdraw", amount: a}); if (r.error) { toast(sendProblem(r)); return; } }
+  $("#wgo").onclick = () => { const a = +$("#wamt").value; if (!(a > 0)) { toastError("Enter a withdrawal amount greater than zero."); return; } stayCourse(`take out ${usd(a)}`, () => once("#wgo", async () => {
+    if (DB) { const r = await sendOnce("requests", {kind: "withdraw", amount: a}); if (r.error) { toastError(sendProblem(r)); return; } }
     (ME.requests = ME.requests || []).unshift({date: today(), amount: a, status: DB ? "sent to us" : "demo only"});
     if (acctValue > 0 && a >= acctValue * 0.1) ME.checkupHint = {why: `You asked to take out ${usd(a)}.`, at: new Date().toISOString()};
     logChange(`Requested withdrawal of ${usd(a)}`); if ($("#wgo")) goals(); toast(DB ? "Request sent. Practice money: nothing is actually paid out." : "Requested (demo only)."); }), "#goals"); };
@@ -2947,7 +2980,7 @@ function matchWire() {
     $("#matchcard").querySelectorAll(`[data-k="${b.dataset.k}"]`).forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
   ["#mform", "#mput", "#mpay"].forEach(id => $(id).oninput = draw); draw();
   $("#msave").onclick = () => {
-    if (m.put !== "" && !(m.put >= 0 && m.put <= 100)) { toast("Enter what you put in as a percent of pay, from 0 to 100."); return; }
+    if (m.put !== "" && !(m.put >= 0 && m.put <= 100)) { toastError("Enter what you put in as a percent of pay, from 0 to 100."); return; }
     ME.match = {offers: m.offers || "", matches: m.matches || "", formula: m.formula || "", put: m.put, pay: m.pay > 0 ? m.pay : 0, at: today()};
     const mm = matchGap(); logChange(mm ? `Free money check: missing about ${mm.missUsd != null ? usd(mm.missUsd) + " a year" : mm.miss.toFixed(1) + "% of pay"} of match` : "Free money check saved");
     toast(mm ? "Saved. Home will remind you how to get the full match." : "Saved."); };
@@ -3096,14 +3129,14 @@ function settings() {
   if ($("#mfanew")) $("#mfanew").onclick = async () => {
     if (!confirmBox("Replace your two-step code? Your old code stops working, and you'll scan a new one now.")) return;
     const {data: f} = await DB.auth.mfa.listFactors();
-    for (const x of (f && f.all || [])) { const {error} = await DB.auth.mfa.unenroll({factorId: x.id}); if (error) { toast(problem(error)); return; } }
+    for (const x of (f && f.all || [])) { const {error} = await DB.auth.mfa.unenroll({factorId: x.id}); if (error) { toastError(problem(error)); return; } }
     logChange("Replaced two-step code"); await DB.auth.refreshSession(); await loadSession(); location.hash = "#code"; };
   if ($("#out1")) $("#out1").onclick = signOutHere;
   if ($("#outall")) $("#outall").onclick = async () => { if (!confirmBox("Sign out on every phone and computer, including this one?")) return;
     await endSession("global"); };
   $("#close").onclick = () => stayCourse("close your account", async () => {
     if (DB) { if (!confirmBox("Ask us to close your account? We'll confirm by email, then delete your data.")) return;
-      await once("#close", async () => { const r = await sendOnce("requests", {kind: "close"}); toast(r.error ? sendProblem(r) : "Request sent."); }); return; }
+      await once("#close", async () => { const r = await sendOnce("requests", {kind: "close"}); toast(r.error ? sendProblem(r) : "Request sent.", !!r.error); }); return; }
     if (!confirmBox("Close your account? In the demo this erases everything saved in this browser.")) return; try { localStorage.removeItem(KEY); } catch (e) {} ME = {}; location.hash = "#welcome"; }, "#settings");
 }
 function confirmBox(t) { return window.confirm ? window.confirm(t) : true; }
@@ -3217,11 +3250,11 @@ function wirePush() {
     e.target.disabled = true;
     if (e.target.checked) {
       const p = await Notification.requestPermission();
-      if (p !== "granted") { toast(p === "denied" ? "Allow notifications for Ballastline in your device settings, then try again." : "No problem. You can turn them on any time."); redraw(); return; }
+      if (p !== "granted") { toast(p === "denied" ? "Allow notifications for Ballastline in your device settings, then try again." : "No problem. You can turn them on any time.", p === "denied"); redraw(); return; }
       PUSH.want(true); logChange("Phone notifications on: " + deviceName());
       const ok = await pushSync();
       if (!ok && PUSH.key()) PUSH.want(false);
-      toast(ok ? "Notifications are on for this " + deviceName() + "." : PUSH.key() ? "Couldn't connect this device. Try again in a minute." : "Saved. Notifications start once Ballastline finishes setting them up.");
+      toast(ok ? "Notifications are on for this " + deviceName() + "." : PUSH.key() ? "Couldn't connect this device. Try again in a minute." : "Saved. Notifications start once Ballastline finishes setting them up.", !ok && !!PUSH.key());
     } else {
       PUSH.want(false);
       const sub = await pushSub();
@@ -3346,7 +3379,7 @@ function feedback() {
       else if (el.type === "checkbox") { if (el.checked) ans[k] = true; }
       else if (el.value.trim()) ans[k] = el.value.trim().slice(0, 1000); });
     const said = Q.some(q => (q.type === "scale" && typeof ans[qid(q)] === "number") || ((q.type || "text") === "text" && ans[qid(q)]));
-    if (!said) { toast("Pick a number or write a sentence first."); return; }
+    if (!said) { toastError("Pick a number or write a sentence first."); return; }
     const b = ME.beta = ME.beta || {};
     b.feedback = [{at: new Date().toISOString(), answers: ans}].concat(b.feedback || []).slice(0, 30);
     save(); toast("Thanks! The team reads every message."); feedback(); };
@@ -3373,7 +3406,7 @@ function renderBeta() {
     const f = ADM.beta[+b.dataset.cpl]; if (!f) return;
     if (!confirmBox(`Log this message from ${nm(f.uid)} as a complaint? Complaint records are kept and can't be deleted.`)) return;
     const {error} = await DB.from("complaints").insert({client: f.uid, from_text: nm(f.uid), summary: ("Tester feedback " + String(f.at).slice(0, 10) + ": " + feedbackText(f)).slice(0, 2000)});
-    toast(error ? problem(error) : "Logged in Oversight, Complaints."); if (!error && typeof oversightData === "function") oversightData(); });
+    toast(error ? problem(error) : "Logged in Oversight, Complaints.", !!error); if (!error && typeof oversightData === "function") oversightData(); });
   if ($("#bcsv")) $("#bcsv").onclick = () => {
     const Q = (BETA && BETA.questions) || [], cell = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
     const rows = [["date", "tester"].concat(Q.map(qid))].concat(ADM.beta.map(f => [String(f.at).slice(0, 16).replace("T", " "), nm(f.uid)].concat(Q.map(q => (f.answers || {})[qid(q)]))));
@@ -3568,8 +3601,8 @@ function waitlist() {
   $("#wlf").onsubmit = async e => {
     e.preventDefault();
     const em = $("#wle").value.trim().toLowerCase(), nm = $("#wln").value.trim().slice(0, 80);
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || em.length > 200) { toast("Enter a valid email address."); return; }
-    if (!$("#wlok").checked) { toast("Tick the box so we know it's OK to email you."); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || em.length > 200) { toastError("Enter a valid email address."); return; }
+    if (!$("#wlok").checked) { toastError("Tick the box so we know it's OK to email you."); return; }
     const ok = () => { try { localStorage.setItem(WL_DONE, "1"); } catch (err) {} $("#wlbox").innerHTML = thanks; };
     if ($("#wlc").value) { ok(); return; }   // a bot filled the hidden field: pretend it worked
     if (!DB) { ok(); return; }
@@ -3579,7 +3612,7 @@ function waitlist() {
     if (!error || /duplicate|unique/i.test(error.message || "") || error.code === "23505") { ok(); return; }
     if (/does not exist|schema cache|permission denied|violates row-level/i.test(error.message || "")) {
       $("#wlbox").innerHTML = `<h2 class="ico ico-cal">Almost ready</h2><p style="margin:0">The waitlist opens soon. For now, email <a href="mailto:${esc(CFG.support)}?subject=Waitlist">${esc(CFG.support)}</a> and we'll add you.</p>`; return; }
-    toast(problem(error,"We couldn’t add you to the waitlist. Check your email address and try again."));
+    toastError(problem(error,"We couldn’t add you to the waitlist. Check your email address and try again."));
   };
 }
 /* "A retirement plan for your crew" (#191): California shop owners say they're interested. Nothing is offered yet.
@@ -3614,9 +3647,9 @@ function crews() {
     e.preventDefault();
     const em = $("#cre").value.trim().toLowerCase(), nm = $("#crn").value.trim().slice(0, 80), biz = $("#crb").value.trim().slice(0, 120);
     const size = Math.round(Number($("#crs").value)), plan = $("#crp").value;
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || em.length > 200) { toast("Enter a valid email address."); return; }
-    if (!(size >= 1 && size <= 500)) { toast("Enter how many people work for you (1 to 500)."); return; }
-    if (!$("#crok").checked) { toast("Tick the box so we know it's OK to email you."); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || em.length > 200) { toastError("Enter a valid email address."); return; }
+    if (!(size >= 1 && size <= 500)) { toastError("Enter how many people work for you (1 to 500)."); return; }
+    if (!$("#crok").checked) { toastError("Tick the box so we know it's OK to email you."); return; }
     const ok = () => { try { localStorage.setItem(CREW_DONE, "1"); } catch (err) {} $("#crewbox").innerHTML = thanks; };
     if ($("#crc").value) { ok(); return; }
     if (!DB) { ok(); return; }
@@ -3626,7 +3659,7 @@ function crews() {
     if (!error || /duplicate|unique/i.test(error.message || "") || error.code === "23505") { ok(); return; }
     if (/does not exist|schema cache|column|permission denied|violates row-level/i.test(error.message || "")) {
       $("#crewbox").innerHTML = `<h2>Almost ready</h2><p style="margin:0">This list opens soon. For now, email <a href="mailto:${esc(CFG.support)}?subject=Crew%20plan">${esc(CFG.support)}</a> with your business and team size.</p>`; return; }
-    toast(problem(error, "We couldn't add you. Check your email address and try again."));
+    toastError(problem(error, "We couldn't add you. Check your email address and try again."));
   };
 }
 const CREW_PLAN = {none: "nothing yet", calsavers: "CalSavers", plan: "has a plan", unsure: "not sure"};
@@ -3642,7 +3675,7 @@ async function renderWaitlist() {
     <button class="btn alt" id="wlcsv" type="button" style="min-height:36px;padding:0 12px;font-size:13px;margin-top:10px">Download CSV</button>` : `<p class="dim">Nobody yet. The page is at <a href="#waitlist">#waitlist</a>, linked from the site footer.</p>`}
     <p class="note">These people asked for one email when real accounts open. Emailing them is an owners' decision (CLAUDE.md rule 7).</p>`;
   box.querySelectorAll("[data-wl]").forEach(b => b.onclick = async () => { if (!confirmBox("Remove this person from the waitlist?")) return;
-    const {error: er} = await DB.from("waitlist").delete().eq("id", +b.dataset.wl); toast(er ? problem(er) : "Removed."); renderWaitlist(); });
+    const {error: er} = await DB.from("waitlist").delete().eq("id", +b.dataset.wl); toast(er ? problem(er) : "Removed.", !!er); renderWaitlist(); });
   if ($("#wlcsv")) $("#wlcsv").onclick = () => { const cell = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[["email", "name", "joined", "list", "business", "crew size", "plan now"]].concat(L.map(w => [w.email, w.name, String(w.created_at).slice(0, 10), w.kind || "person", w.business, w.crew_size, w.kind === "crew" ? CREW_PLAN[w.has_plan] || "" : ""])).map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
     a.download = `waitlist-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove(); toast("Waitlist downloaded."); };
@@ -3673,8 +3706,8 @@ function talk() {
   $("#tf2").onsubmit = e => {
     e.preventDefault();
     const how = document.querySelector('[name="how"]:checked').value, phone = $("#tph").value.trim(), when = $("#twhen").value.trim().slice(0, 120), about = $("#tabout").value.trim().slice(0, 500);
-    if (how === "phone" && phone.replace(/\D/g, "").length < 10) { toast("Enter a phone number with the area code."); return; }
-    if (!when) { toast("Tell us a couple of times that work for you."); return; }
+    if (how === "phone" && phone.replace(/\D/g, "").length < 10) { toastError("Enter a phone number with the area code."); return; }
+    if (!when) { toastError("Tell us a couple of times that work for you."); return; }
     ME.talk = [{at: new Date().toISOString(), how, phone: how === "phone" ? phone.slice(0, 30) : "", when, about}].concat(ME.talk || []).slice(0, 10);
     logChange("Asked for a call"); save(); toast("Thanks! We'll reach out to set a time."); talk(); };
 }
@@ -3984,15 +4017,15 @@ function payday() {
   $("#pdf").onsubmit = e => { e.preventDefault(); return once('#pdf button[type="submit"]', savePay); };
   const savePay = async () => {
     const r = calc(), w = withheld();                     // read the form now: it can change while we wait
-    if (!(r.amt >= 1)) { toast("Enter how much you got paid."); return; }
-    if (r.over) { toast("Keep taxes, cushion and investing at 100% or less."); return; }
+    if (!(r.amt >= 1)) { toastError("Enter how much you got paid."); return; }
+    if (r.over) { toastError("Keep taxes, cushion and investing at 100% or less."); return; }
     const add = !!($("#pdadd") && $("#pdadd").checked && r.inv >= 1);
     const out = $("#pdtake") && $("#pdtake").checked ? leanUse : 0, lean = leanSet, inv = leanSet && !invTouched ? d0.inv : r.i, src = $("#pdsrc").value;   // the lean-month parts and where it came from too
     let id = newId(), added = false;                      // each payment keeps the same ID number as its deposit
     if (add) { const sent = await sendOnce("commands", {portfolio_id: LIVE.id, action: "add_cash", value: r.inv.toFixed(2)}, `pay ${r.amt}`);
-      if (sent.lost) { toast("Connection lost. Reconnect and tap Save this split again: it won’t be saved twice."); return; }
+      if (sent.lost) { toastError("Connection lost. Reconnect and tap Save this split again: it won’t be saved twice."); return; }
       id = sent.id; added = !sent.error;
-      if (sent.error) toast(/too many/i.test(sent.error.message) ? sent.error.message : problem(sent.error, "We couldn't add the practice money. Your split is still saved.")); }
+      if (sent.error) toastError(/too many/i.test(sent.error.message) ? sent.error.message : problem(sent.error, "We couldn't add the practice money. Your split is still saved.")); }
     const entry = Object.assign({id, d: today(), amt: r.amt, w, tax: r.tax, cush: r.cush, inv: r.inv, spend: r.spend, added}, out ? {out} : {}, lean ? {lean: true} : {});
     if (PAY_SOURCES.some(([v]) => v === src)) { entry.src = src; pd.lastSrc = src; }
     pd.log.unshift(entry); pd.log = pd.log.slice(0, 400);
@@ -4104,8 +4137,8 @@ async function resign() {
       <div style="margin-top:14px"><button class="btn go full" id="rsign">Sign</button></div>
       <p class="note">If you don't agree, you can close your account in Settings. A change the law says needs your consent won't apply to you until you give it.</p></div>`;
   $("#rsign").onclick = async () => {
-    const boxes = [...document.querySelectorAll("[data-rs]")]; if (!boxes.every(x => x.checked)) { toast("Check every box first."); return; }
-    const sig = $("#rsig").value.trim(); if (sig.toLowerCase() !== ((ME.profile || {}).name || "").toLowerCase()) { toast("Type your name exactly as on your account."); return; }
+    const boxes = [...document.querySelectorAll("[data-rs]")]; if (!boxes.every(x => x.checked)) { toastError("Check every box first."); return; }
+    const sig = $("#rsig").value.trim(); if (sig.toLowerCase() !== ((ME.profile || {}).name || "").toLowerCase()) { toastError("Type your name exactly as on your account."); return; }
     $("#rsign").disabled = true;
     const now = await DOCNOW;
     if (DB) { const {error} = await DB.from("signatures").insert(list.map(d => ({doc: d.k, typed_name: sig, user_agent: navigator.userAgent.slice(0, 400), version: now[d.k].v, sha256: now[d.k].sha})));
@@ -4153,7 +4186,7 @@ function approve() {
       <div class="fmain"><div class="arow"><span class="${o.side === "buy" ? "pos" : "neg"} sideTag">${o.side === "buy" ? "Buy" : "Sell"}</span><span class="tick">${esc(o.symbol)}</span><b class="aamt">${usd(o.dollars)}</b></div>${o.reason ? `<div class="dim fbody">${esc(o.reason)}</div>` : ""}</div></li>`).join("")}</ol>
     <div class="row" style="margin-top:14px"><button class="btn go" id="ya">Approve</button><button class="btn alt" id="na">Not today</button></div></div>` : `<p class="dim empty">You’re up to date. There are no trades to approve.</p>`}`;
   const decide = action => once("#ya, #na", async () => {
-    if (DB && LIVE && LIVE.own) { const r = await sendOnce("commands", {portfolio_id: LIVE.id, action}, p && p.made); if (r.error) { toast(sendProblem(r)); return; } }
+    if (DB && LIVE && LIVE.own) { const r = await sendOnce("commands", {portfolio_id: LIVE.id, action}, p && p.made); if (r.error) { toastError(sendProblem(r)); return; } }
     ME.decided = {made: p && p.made, action, at: new Date().toISOString()};
     logChange(action === "approve" ? "Approved today's trades" : "Declined today's trades");
     toast(!DB ? "Demo: noted, nothing traded." : action === "approve" ? "Approved. Your bot places them " + PICKUP() + " while the market is open." : "Declined. Nothing trades today.");
@@ -4297,28 +4330,28 @@ async function admin(tab) {
   $("#tf").onsubmit = e => { e.preventDefault(); const v = $("#cmd").value; $("#cmd").value = ""; term(v); };
   if ($("#af")) $("#af").onsubmit = async e => { e.preventDefault(); const em = $("#ae").value.trim(); if (!em) return;
     if (!confirmBox(`Make ${em} an admin? They'll see every client and can control the bots.`)) return;
-    const {error} = await DB.rpc("set_role", {p_email: em, p_role: "admin"}); toast(error ? problem(error) : em + " is now an admin."); adminData(); };
+    const {error} = await DB.rpc("set_role", {p_email: em, p_role: "admin"}); toast(error ? problem(error) : em + " is now an admin.", !!error); adminData(); };
   const an = APPSET.announcement || {}; $("#nt").value = an.text || ""; $("#nl").value = an.level || "info"; $("#na").checked = !!an.active;
   $("#ns").onclick = async () => { const v = {text: $("#nt").value.trim(), level: $("#nl").value, active: $("#na").checked && !!$("#nt").value.trim()};
-    const {error} = await DB.from("app_settings").update({value: v}).eq("key", "announcement"); if (error) { toast(problem(error)); return; }
+    const {error} = await DB.from("app_settings").update({value: v}).eq("key", "announcement"); if (error) { toastError(problem(error)); return; }
     APPSET.announcement = v; toast(v.active ? "Notice is showing to clients." : "Notice saved (hidden)."); adminData(true); };
   $("#cq").oninput = () => renderClients();
   const testCmd = async (v, ask) => { if (!confirmBox(ask)) return;
     await once("#tmake, #tlab, #tdel, #trob, #trobdel, #treport", async () => { const r = await sendOnce("commands", {portfolio_id: "_test_clients", action: "mode", value: v}, null);
-      toast(r.error ? sendProblem(r) : "Sent. The bots do it " + PICKUP() + "."); }); adminData(true); };
+      toast(r.error ? sendProblem(r) : "Sent. The bots do it " + PICKUP() + ".", !!r.error); }); adminData(true); };
   $("#tmake").onclick = () => testCmd("tests:create", "Create 10 test clients with practice money? They trade at the next weekday check.");
   $("#tlab").onclick = () => testCmd("tests:lab", "Start the Strategy Lab? It makes 6 practice accounts with $100,000 each (standard plan, trend rule, small-value tilt, dual momentum, all-weather mix, 5% bitcoin), visible only to staff. If some already exist, only the missing ones are added. They invest at the next weekday check.");
   const bcount = () => { $("#btn_c").textContent = $("#bt").value.length + "/40"; $("#bbn").textContent = $("#bb").value.length + "/140"; };
   $("#bt").oninput = bcount; $("#bb").oninput = bcount;
   $("#bsend").onclick = () => once("#bsend", async () => { const title = $("#bt").value.trim(), body = $("#bb").value.trim();
-    if (!title || !body) { toast("Write a title and a message."); return; }
-    if (/[$€£]|\d\s*%/.test(title + body)) { toast("Leave out dollar amounts and percentages: notifications show on lock screens."); return; }
+    if (!title || !body) { toastError("Write a title and a message."); return; }
+    if (/[$€£]|\d\s*%/.test(title + body)) { toastError("Leave out dollar amounts and percentages: notifications show on lock screens."); return; }
     if (!confirmBox(`Send this to every client with notifications on?\n\n${title}\n${body}`)) return;
     const r = await sendOnce("commands", {portfolio_id: "_push_all", action: "mode", value: JSON.stringify({title, body})});
-    if (r.error) { toast(sendProblem(r)); return; } $("#bt").value = ""; $("#bb").value = ""; bcount();
+    if (r.error) { toastError(sendProblem(r)); return; } $("#bt").value = ""; $("#bb").value = ""; bcount();
     toast("Sent to the bot. Phones get it " + PICKUP() + "."); adminData(true); });
   $("#apush").onclick = () => once("#apush", async () => { const r = await sendOnce("commands", {portfolio_id: "_push_test", action: "mode", value: "push:test"}, null);
-    toast(r.error ? sendProblem(r) : "Sent to the bot. Your phone buzzes " + PICKUP() + " if notifications are on in Settings."); adminData(true); });
+    toast(r.error ? sendProblem(r) : "Sent to the bot. Your phone buzzes " + PICKUP() + " if notifications are on in Settings.", !!r.error); adminData(true); });
   $("#tdel").onclick = () => testCmd("tests:remove", "Remove every test client and all their records? Real clients aren't touched.");
   $("#trob").onclick = () => testCmd("tests:robots", "Add 20 robot testers with practice money? They start living their days at the next check. If some already exist, only the missing ones are added.");
   $("#trobdel").onclick = () => testCmd("tests:robots:remove", "Remove the robot testers and all their records? Your other test clients and real clients aren't touched.");
@@ -4460,7 +4493,7 @@ async function adminData(quiet) {
   $("#reqs").innerHTML = reqs.length ? reqs.map(r => `<div style="padding:11px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>${esc(r.kind)} ${r.amount ? usd(r.amount) : ""}</b>${(ADM.holds || []).some(h => h.client === r.user_id) ? ' <span class="tag" style="color:var(--hot)">legal hold: keep everything</span>' : ""}${r.status === "pending" ? "" : `<span class="tag">${esc(r.status)}</span>`}</div>
       <div class="dim" style="font-size:13px">${esc(who[r.user_id] || "client")} · ${esc(new Date(r.created_at).toLocaleDateString())}${r.note ? " · " + esc(r.note) : ""}</div>
       ${r.status === "pending" ? `<div class="row" style="margin-top:6px"><button class="btn alt" data-r="${r.id}" data-s="done" style="${sm}">Done</button><button class="btn alt" data-r="${r.id}" data-s="declined" style="${sm}">Decline</button></div>` : ""}</div>`).join("") : `<p class="dim">None.</p>`;
-  document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { const {error} = await DB.from("requests").update({status: b.dataset.s}).eq("id", +b.dataset.r); toast(error ? problem(error) : "Updated."); adminData(true); });
+  document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { const {error} = await DB.from("requests").update({status: b.dataset.s}).eq("id", +b.dataset.r); toast(error ? problem(error) : "Updated.", !!error); adminData(true); });
   renderBeta(); renderWaitlist();
   // sign-ups and invite codes
   const mode = APPSET.signup_mode || "open";
@@ -4476,21 +4509,21 @@ async function adminData(quiet) {
     <button class="btn go" id="imake" style="margin-top:10px">Create invite code</button>` : `<p class="dim">Needs the database upgrade.</p>`;
   if ($("#ssave")) $("#ssave").onclick = async () => { const v = $("#smode").value;
     if (!confirmBox(v === "open" ? "Let anyone create an account?" : v === "invite" ? "Require an invite code for new accounts?" : "Stop all new sign-ups?")) return;
-    const {error} = await DB.from("app_settings").update({value: v}).eq("key", "signup_mode"); toast(error ? problem(error) : "Saved."); adminData(true); };
+    const {error} = await DB.from("app_settings").update({value: v}).eq("key", "signup_mode"); toast(error ? problem(error) : "Saved.", !!error); adminData(true); };
   if ($("#imake")) $("#imake").onclick = async () => {
     const a = new Uint8Array(6); crypto.getRandomValues(a); const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", code = "PC-" + Array.from(a, x => abc[x % abc.length]).join("");
     const days = +$("#idays").value || 0, uses = Math.max(1, Math.min(1000, +$("#iuses").value || 1));
     const {error} = await DB.from("invites").insert({code, note: $("#inote").value.trim() || null, uses_left: uses, expires_at: days ? new Date(Date.now() + days * 864e5).toISOString() : null});
-    if (error) { toast(problem(error)); return; }
+    if (error) { toastError(problem(error)); return; }
     try { await navigator.clipboard.writeText(code); toast(code + " created and copied."); } catch (e) { toast(code + " created."); }
     adminData(true); };
   document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (!confirmBox(`Delete invite ${b.dataset.del}?`)) return;
-    const {error} = await DB.from("invites").delete().eq("code", b.dataset.del); toast(error ? problem(error) : "Deleted."); adminData(true); });
+    const {error} = await DB.from("invites").delete().eq("code", b.dataset.del); toast(error ? problem(error) : "Deleted.", !!error); adminData(true); });
   // team + audit
   if ($("#team")) $("#team").innerHTML = people.filter(p => p.role !== "client").map(p => `<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)"><span style="overflow-wrap:anywhere">${esc(p.email)} <span class="tag ok">${esc(p.role)}</span></span>
       ${p.role === "admin" ? `<button class="btn alt" data-demote="${esc(p.email)}" style="${sm}">Remove admin</button>` : ""}</div>`).join("");
   document.querySelectorAll("[data-demote]").forEach(b => b.onclick = async () => { if (!confirmBox(`Remove admin from ${b.dataset.demote}?`)) return;
-    const {error} = await DB.rpc("set_role", {p_email: b.dataset.demote, p_role: "client"}); toast(error ? problem(error) : "Removed."); adminData(); });
+    const {error} = await DB.rpc("set_role", {p_email: b.dataset.demote, p_role: "client"}); toast(error ? problem(error) : "Removed.", !!error); adminData(); });
   $("#aud").innerHTML = (A.data || []).length ? A.data.map(a => `<div style="padding:9px 0;border-top:1px solid var(--line);font-size:14px"><span class="mono">${esc(a.action)}${a.detail ? " " + esc(a.detail) : ""}</span>
       <div class="dim" style="font-size:12.5px;overflow-wrap:anywhere">${esc(a.actor_email || "system")} · ${esc(new Date(a.at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</div></div>`).join("") : `<p class="dim">Staff activity will appear here after the first recorded action.</p>`;
   if (!quiet) out(`${ADM.ports.length} portfolio(s), ${people.length} account(s), ${reqs.filter(r => r.status === "pending").length} open request(s). System: ${h.t}.`, h.c === "ok" ? "d" : "w");
@@ -4565,7 +4598,7 @@ function renderOversight() {
     ${rv ? `<p class="pos" style="font-size:14px">Reviewed by ${esc(rv.reviewer_email || "staff")} on ${esc(new Date(rv.reviewed_at).toLocaleString())}.${rv.note ? " Note: " + esc(rv.note) : ""}</p>`
       : ov.missing ? "" : `<label class="f" for="ovnote">Note (optional)</label><input id="ovnote" type="text" maxlength="300" placeholder="Anything unusual?"><button class="btn go" id="ovok" style="${sm};margin-top:8px">Mark ${esc(niceDate(day))} reviewed</button>`}` : `<p class="dim">No trades are waiting for review. Check again after the next trading day.</p>`));
   if ($("#ovday")) $("#ovday").onchange = e => { ADM.ovDay = e.target.value; renderOversight(); };
-  if ($("#ovok")) $("#ovok").onclick = async () => { const {error} = await DB.from("reviews").insert({kind: "trades", day, note: $("#ovnote").value.trim() || null}); toast(error ? problem(error) : "Marked reviewed."); ADM.ovDay = day; await oversightData(); renderOversight(); };
+  if ($("#ovok")) $("#ovok").onclick = async () => { const {error} = await DB.from("reviews").insert({kind: "trades", day, note: $("#ovnote").value.trim() || null}); toast(error ? problem(error) : "Marked reviewed.", !!error); ADM.ovDay = day; await oversightData(); renderOversight(); };
   // exceptions
   const ex = exceptionsList(), col = {bad: "var(--hot)", warn: "var(--amber)", info: "var(--cy)"};
   set("ove", ex.length ? `${ex.length} to look at` : "none", ex.length ? ex.map(([l, w, t]) => `<div class="row" style="gap:10px;padding:7px 0;border-top:1px solid var(--line);flex-wrap:nowrap;align-items:baseline"><span aria-hidden="true" style="flex:none;width:9px;height:9px;border-radius:50%;background:${col[l]}"></span><span style="font-size:14px"><b>${esc(w)}</b>: ${esc(t)}</span></div>`).join("")
@@ -4585,12 +4618,12 @@ function renderOversight() {
     <label class="f" for="cfrom">From (name or email)</label><input id="cfrom" type="text" maxlength="200">
     <label class="f" for="csum">What they said</label><textarea id="csum" rows="2" maxlength="2000" style="width:100%"></textarea>
     <button class="btn go" id="cadd" style="${sm};margin-top:8px">Add complaint</button>`);
-  if ($("#cadd")) $("#cadd").onclick = async () => { const sum = $("#csum").value.trim(); if (!sum) { toast("Write what they said."); return; }
+  if ($("#cadd")) $("#cadd").onclick = async () => { const sum = $("#csum").value.trim(); if (!sum) { toastError("Write what they said."); return; }
     const from = $("#cfrom").value.trim(), match = (ADM.people || []).find(p => p.email.toLowerCase() === from.toLowerCase());
-    const {error} = await DB.from("complaints").insert({from_text: from || null, client: match ? match.id : null, summary: sum}); toast(error ? problem(error) : "Logged."); await oversightData(); renderOversight(); };
+    const {error} = await DB.from("complaints").insert({from_text: from || null, client: match ? match.id : null, summary: sum}); toast(error ? problem(error) : "Logged.", !!error); await oversightData(); renderOversight(); };
   document.querySelectorAll("[data-close]").forEach(b => b.onclick = async () => { const act = (window.prompt ? window.prompt("What did we do about it?") : "") || "";
-    if (!act.trim()) { toast("Write what was done before closing."); return; }
-    const {error} = await DB.from("complaints").update({status: "closed", action: act.trim().slice(0, 2000)}).eq("id", +b.dataset.close); toast(error ? problem(error) : "Closed."); await oversightData(); renderOversight(); });
+    if (!act.trim()) { toastError("Write what was done before closing."); return; }
+    const {error} = await DB.from("complaints").update({status: "closed", action: act.trim().slice(0, 2000)}).eq("id", +b.dataset.close); toast(error ? problem(error) : "Closed.", !!error); await oversightData(); renderOversight(); });
   // emails
   const E = ov.emails || [], bad = E.filter(m => m.ok === false);
   set("ovm", ov.missing ? "needs setup" : `${E.length} recent${bad.length ? `, ${bad.length} failed` : ""}`, ov.missing ? ovNeedsSql() : E.length ? `<div tabindex="0" style="overflow-x:auto"><table class="ledger"><thead><tr><th>When</th><th>To</th><th>Email</th><th><span class="sr">Status</span></th></tr></thead><tbody>${E.map(m => `<tr><td data-key="When" class="dim" style="white-space:nowrap;font-size:13px">${esc(new Date(m.sent_at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</td><td data-key="To" style="font-size:13px;overflow-wrap:anywhere">${esc(m.to_email || "")}</td><td data-key="Email" style="font-size:13px">${esc(m.subject || m.kind || "")}${m.error ? `<div class="neg" style="font-size:12px">${esc(m.error)}</div>` : ""}</td><td data-key="Status">${m.ok ? '<span class="tag ok">sent</span>' : '<span class="tag" style="color:var(--hot)">failed</span>'}</td></tr>`).join("")}</tbody></table></div>
@@ -4767,8 +4800,8 @@ async function clientNotes(uid) {
       <div class="dim" style="font-size:12.5px">${esc(n.author_email || "staff")} · ${esc(new Date(n.at).toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"}))}</div></div>`).join("") : `<p class="dim" style="font-size:14px">No notes yet. Write down calls, emails and anything you told them.</p>`}
     <label class="f" for="cnt">Add a note <span class="dim">(only staff see it; it can't be edited later)</span></label><textarea id="cnt" rows="2" maxlength="4000" style="width:100%"></textarea>
     <button class="btn alt" id="cnadd" style="${sm};margin-top:6px">Save note</button>`;
-  $("#cnadd").onclick = async () => { const note = $("#cnt").value.trim(); if (!note) { toast("Write the note first."); return; }
-    const {error} = await DB.from("client_notes").insert({client: uid, note}); if (error) { toast(problem(error)); return; }
+  $("#cnadd").onclick = async () => { const note = $("#cnt").value.trim(); if (!note) { toastError("Write the note first."); return; }
+    const {error} = await DB.from("client_notes").insert({client: uid, note}); if (error) { toastError(problem(error)); return; }
     toast("Note saved."); clientNotes(uid); };
 }
 /* What we can prove for one client: what they signed (version, fingerprint, when), any legal hold, and their whole file.
@@ -4793,11 +4826,11 @@ async function clientLegal(uid) {
       ${setup ? "" : hold ? `<button class="btn alt" id="hrel" style="${sm}">Release legal hold</button>` : `<button class="btn warn" id="hput" style="${sm}">Put on legal hold</button>`}</div>
     <p class="note">Put a client on hold as soon as a lawsuit, complaint to a regulator, or investigation seems likely, even before anything is filed. Courts expect records to be kept from that moment.</p>`;
   $("#cfile").onclick = () => clientFile(uid);
-  if ($("#hput")) $("#hput").onclick = async () => { const why = ((window.prompt && window.prompt("Why? (e.g. 'Says he'll sue over the March trades')")) || "").trim(); if (!why) { toast("Write the reason first."); return; }
-    const {error} = await DB.from("legal_holds").insert({client: uid, reason: why.slice(0, 1000)}); toast(error ? problem(error) : "Legal hold placed."); await oversightData(); clientLegal(uid); renderNeeds(ADM.people, ADM.reqs || [], ADM.runs.filter(r => Date.now() - new Date(r.started_at) < 864e5)); };
-  if ($("#hrel")) $("#hrel").onclick = async () => { const why = ((window.prompt && window.prompt("Why is the hold over? (e.g. 'Settled, no claim')")) || "").trim(); if (!why) { toast("Write why it's over first."); return; }
+  if ($("#hput")) $("#hput").onclick = async () => { const why = ((window.prompt && window.prompt("Why? (e.g. 'Says he'll sue over the March trades')")) || "").trim(); if (!why) { toastError("Write the reason first."); return; }
+    const {error} = await DB.from("legal_holds").insert({client: uid, reason: why.slice(0, 1000)}); toast(error ? problem(error) : "Legal hold placed.", !!error); await oversightData(); clientLegal(uid); renderNeeds(ADM.people, ADM.reqs || [], ADM.runs.filter(r => Date.now() - new Date(r.started_at) < 864e5)); };
+  if ($("#hrel")) $("#hrel").onclick = async () => { const why = ((window.prompt && window.prompt("Why is the hold over? (e.g. 'Settled, no claim')")) || "").trim(); if (!why) { toastError("Write why it's over first."); return; }
     if (!confirmBox("Release the legal hold? Their data can then be deleted if they asked.")) return;
-    const {error} = await DB.from("legal_holds").update({release_note: why.slice(0, 1000)}).eq("id", hold.id); toast(error ? problem(error) : "Hold released."); await oversightData(); clientLegal(uid); };
+    const {error} = await DB.from("legal_holds").update({release_note: why.slice(0, 1000)}).eq("id", hold.id); toast(error ? problem(error) : "Hold released.", !!error); await oversightData(); clientLegal(uid); };
 }
 /* Everything we hold on one client, in one file: for a lawsuit, a regulator, or their own request for a copy. */
 async function clientFile(uid) {
@@ -4868,8 +4901,8 @@ async function clientAccount(uid) {
   $("#vas").onclick = () => viewAs(uid);
   const ask = {signout: "Why sign them out everywhere?", lock: "Why lock this account? (e.g. 'Sign-ins from another country, can't reach them')", unlock: "Why unlock it? (e.g. 'Confirmed it's them by phone')", reset_2fa: "How did you confirm it's really them? (e.g. 'Called the number on file')"};
   box.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => { const act = b.dataset.act, why = ((window.prompt && window.prompt(ask[act])) || "").trim();
-    if (why.length < 5) { toast("Write the reason first."); return; }
-    const {data, error} = await DB.rpc("admin_account_action", {uid, act, reason: why.slice(0, 300)}); toast(error ? problem(error) : data); clientAccount(uid); });
+    if (why.length < 5) { toastError("Write the reason first."); return; }
+    const {data, error} = await DB.rpc("admin_account_action", {uid, act, reason: why.slice(0, 300)}); toast(error ? problem(error) : data, !!error); clientAccount(uid); });
 }
 /* "See what they see": the client's Home screen built from their data, shown read-only on top of Admin. Nothing in it can be
    clicked and nothing is saved (save() refuses while VIEW_AS is set), and it's written to the audit log. */
@@ -4932,15 +4965,15 @@ function exportClients() {
   toast("Client list downloaded.");
 }
 async function send(action, value) {
-  const sp = ADM.ports.find(p => p.id === ADM.sel); if (!sp && !["stop", "unstop"].includes(action)) { toast("Pick a portfolio."); return; }
-  if (action === "add_cash") { value = +value; if (!value || Math.abs(value) > 1e6) { toast("Enter an amount up to $1,000,000 (negative takes money out)."); return; } value = String(value); }
+  const sp = ADM.ports.find(p => p.id === ADM.sel); if (!sp && !["stop", "unstop"].includes(action)) { toastError("Pick a portfolio."); return; }
+  if (action === "add_cash") { value = +value; if (!value || Math.abs(value) > 1e6) { toastError("Enter an amount up to $1,000,000 (negative takes money out)."); return; } value = String(value); }
   const label = {pause: "Pause", resume: "Resume", mode: "Set mode to " + value + " for", approve: "Approve today's trades for", reject: "Reject today's trades for", stop: "PAUSE ALL TRADING for every portfolio", unstop: "Resume trading for every portfolio",
     add_cash: (+value > 0 ? "Add " : "Take out ") + usd(Math.abs(+value)) + " practice money " + (+value > 0 ? "to" : "from")}[action];
   if (!confirmBox(`${label}${["stop", "unstop"].includes(action) ? "" : " " + (sp.label || sp.id)}?`)) return false;
   const toggle = !["add_cash", "approve", "reject"].includes(action), made = sp && sp.snapshot && sp.snapshot.plan && sp.snapshot.plan.made;
   return once(["stop", "unstop"].includes(action) ? "#kill" : "#ctl [data-a]", async () => {   // a slow command never holds up the emergency stop
     const r = await sendOnce("commands", {portfolio_id: sp ? sp.id : "all", action, value: value || null}, toggle ? null : made || "");
-    if (r.error) { toast(sendProblem(r)); out((r.lost ? "no answer, safe to send again: " : "refused: ") + r.error.message, "e"); return false; }
+    if (r.error) { toastError(sendProblem(r)); out((r.lost ? "no answer, safe to send again: " : "refused: ") + r.error.message, "e"); return false; }
     out(`sent: ${action} ${value || ""}. The bots pick it up ${PICKUP()}.`, "g"); toast("Sent to the bots."); adminData(true); return true; });
 }
 function out(text, cls) { const o = $("#out"); if (!o) return; const el = document.createElement("div"); el.style.color = {d: "var(--faint)", e: "var(--hot)", g: "var(--up)", w: "var(--amber)"}[cls] || ""; el.textContent = text; o.appendChild(el); o.scrollTop = 1e9; }
@@ -5111,7 +5144,7 @@ function showPage(page, arg) {
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (DB && USER && !isAdmin() && !(ME.profile || {}).state) return "about"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
 let ROUTED = null;                                   // the hash the page on screen was drawn for (page-change animation)
 function route() {
-  document.querySelectorAll(".toast").forEach(t => { if (Date.now() - (+t.dataset.at || 0) > 1500) t.remove(); });   // old messages don't follow you to the next page
+
   if (sessionBlocked || ending) return;
   ROUTED = location.hash;
   let h = location.hash.slice(1); if (/error_description|[&?]?error=/.test(h) && oauthError(h)) h = "signup"; if (/access_token|error_description|type=/.test(h)) h = "";
