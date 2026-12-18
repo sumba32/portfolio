@@ -907,7 +907,7 @@ async def main():
         assert (len(log), len(dep)) == (7, d0 + 1), f"a double tap on Home should save one payment and one deposit: {len(log)} splits, {len(dep) - d0} deposits"
         n = log[0]
         assert (n["amt"], n["w"], n["src"], n["tax"], n["cush"], n["inv"], n["spend"], n["added"]) == (1200, False, "app", 360, 120, 180, 540, True), n
-        assert any(c["request_id"] == n["id"] and c["value"] == "180.00" for c in dep), "the payment and its deposit share one ID number"
+        assert any(c.get("request_id") == n["id"] and c.get("value") == "180.00" for c in dep), "the payment and its deposit share one ID number"
         assert (await pg.evaluate("[...document.querySelectorAll('.toast')].pop().textContent")).startswith("Saved."), "Saved once the database has it"
         assert await pg.input_value("#hpa") == "", "Home is ready for the next payment"
         await pg.evaluate(f"() => {{ const S = window.__mockDB(), r = {rec}; r.data.settings.payday.ess = {{rent: 91000}}; r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}")
