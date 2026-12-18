@@ -273,6 +273,67 @@ async def main():
         await pg.evaluate("""() => { const S = window.__mockDB(), snap = JSON.parse(JSON.stringify(window.__SNAP));
           snap.plan.equity = 104000; snap.start = {date: '2026-12-16', equity: 100000}; snap.log = ['   Trend rule: VXUS is below its 10-month average, so World stocks (30%) waits in Bonds.'];
           S.portfolios.push({id: 'test_lab_trend', label: 'Lab: trend rule', is_demo: false, client: null, snapshot: snap, heartbeat: new Date().toISOString(), updated_at: new Date().toISOString()}); localStorage.setItem('MOCKDB', JSON.stringify(S)); }""")
+        # Admin -> Bots -> Test results (#287): every test bot in one list, best to worst, and a one-line summary on Today
+        await pg.evaluate("""() => { const S = window.__mockDB(), now = new Date().toISOString(), days = (n, a, b) => Array.from({length: n}, (_, i) => ({date: 'd' + i, bot: a + i, twin: b + i}));
+          S.portfolios.find(p => p.id === 'test_lab_trend').snapshot.deposits = 100000;
+          const add = (id, label, snap) => S.portfolios.push({id, label, is_demo: false, client: null, snapshot: snap, heartbeat: now, updated_at: now});
+          add('test_young_saver', 'Test: Young saver', {plan: {equity: 10250, status: 'nothing to do'}, deposits: 10000, control: 'auto', growth: days(65, 1, 1), start: {date: '2026-09-01', equity: 10000},
+            twin: days(65, 10100, 10000).concat([{date: 'last', bot: 10250, twin: 10168}]), trades: [{time: '2026-12-01T07:16:00', side: 'buy', symbol: 'VTI', dollars: '250', reason: 'Invest cash: US stocks is underweight'}]});
+          // a robot that took money out: profit is worth now minus what's still put in ($400,000 less two $2,000 paychecks)
+          add('test_robot_retiree_paycheck', 'Robot: Retiree taking $2,000 a month', {plan: {equity: 401000, status: 'pending approval', orders: [{}, {}]}, deposits: 396000, control: 'approve', paused: true, growth: days(3, 1, 1), twin: days(3, 400000, 400000)});
+          add('test_robot_barber', 'Robot: Barber <img src=x onerror="window.__pwned3=1">', {plan: {equity: 6510, status: 'blocked', blocked: ['Prices disagree today']}, deposits: 6420, control: 'approve', growth: days(2, 1, 1), twin: days(2, 6400, 6400)});
+          add('test_empty', 'Test: Not started', {});
+          localStorage.setItem('MOCKDB', JSON.stringify(S)); }""")
+        async def refresh():   # the "All accounts" toggle reloads Admin's data, like the 20-second refresh does
+            for _ in range(2): await pg.click("#cmdall"); await pg.wait_for_timeout(400)
+        await at("bots"); await refresh()
+        tr = await pg.inner_text("#tres")
+        assert "4 test bots put in $512,420. Worth $521,760 now: +$9,340 (+1.8%). 4 are up. 1 more hasn't invested yet." in tr, tr[:600]
+        names = await pg.evaluate("[...document.querySelectorAll('#tres .tbname')].map(b => b.textContent)")
+        assert [n.split(" <")[0] for n in names] == ["Lab: trend rule", "Test: Young saver", "Robot: Barber", "Robot: Retiree taking $2,000 a month", "Test: Not started"], names
+        assert "+$5,000 (+1.3%)" in tr and "+$90 (+1.4%)" in tr, "profit = worth now minus the money put in, withdrawals included: " + tr[:900]
+        assert "Too early to tell (day 3 of 60)" in tr and "+0.8%" in tr and "Starts after its first check" in tr and "no money in yet" in tr, tr[:1200]
+        assert "paused" in tr and "stuck: Prices disagree today" in tr, "stuck and paused bots should be flagged in the list"
+        assert not await pg.locator("#tres img").count() and not await pg.evaluate("window.__pwned3"), "bot names must be escaped"
+        await pg.click('#tres [data-tfk="robots"]'); await pg.wait_for_timeout(150)
+        tr = await pg.inner_text("#tres")
+        assert "2 robots put in $402,420. Worth $407,510 now: +$5,090 (+1.3%). 2 are up." in tr and "Young saver" not in tr and "Lab:" not in tr, tr[:600]
+        assert await pg.evaluate("document.activeElement.dataset.tfk") == "robots", "focus should stay on the button just pressed"
+        await pg.click('#tres [data-tfk="clients"]'); await pg.wait_for_timeout(150)
+        tr = await pg.inner_text("#tres")
+        assert "1 test client put in $10,000. Worth $10,250 now: +$250 (+2.5%). 1 is up. 1 more hasn't invested yet." in tr and "Robot:" not in tr, tr[:600]
+        await pg.click('#tres [data-tfk="lab"]'); await pg.wait_for_timeout(150)
+        tr = await pg.inner_text("#tres"); assert "1 Strategy Lab account put in $100,000. Worth $104,000 now: +$4,000 (+4.0%). 1 is up." in tr, tr[:600]
+        await pg.click('#tres [data-tfk="all"]'); await pg.wait_for_timeout(150)
+        await pg.click('#tres [data-tb="test_young_saver"]'); await pg.wait_for_timeout(150)
+        det = await pg.inner_text("#tres .tdetail")
+        assert "Now: On plan. Nothing to trade." in det and "Autopilot" in det and "Bought $250 VTI" in det and "Against doing nothing so far: +0.8%." in det, det
+        assert await pg.locator("#tres .tdetail svg.tspark polyline").count() == 2, "tapping a bot should show its chart against doing nothing"
+        assert await pg.get_attribute('#tres [data-tb="test_young_saver"]', "aria-expanded") == "true"
+        await refresh()
+        assert await pg.locator("#tres .tdetail").count() == 1, "the open bot should stay open when Admin refreshes"
+        await pg.click('#tres [data-tctl="test_young_saver"]'); await pg.wait_for_timeout(400)
+        assert "Controls: Test: Young saver" in await pg.inner_text("#ctl"), "Open its controls should pick that bot in Controls"
+        await pg.click('#tres [data-tb="test_robot_retiree_paycheck"]'); await pg.wait_for_timeout(150)
+        det = await pg.inner_text("#tres .tdetail")
+        assert "Paused: it won't trade until it's resumed." in det and "too early to tell (day 3 of 60)" in det and "No trades yet." in det, det
+        theme0 = await pg.evaluate("document.documentElement.dataset.theme")
+        for theme in ("light", "dark"):
+            await pg.evaluate("v => {document.documentElement.dataset.theme=v}", theme)
+            for width in (320, 375, 430, 1024):
+                await pg.set_viewport_size({"width": width, "height": 844})
+                assert await pg.evaluate("""() => { const box = document.querySelector('#tres'), wrap = box.querySelector('div[style*=overflow]'), hid = getComputedStyle(box.querySelector('.topt')).display === 'none';
+                    return box.scrollWidth <= box.clientWidth + 1 && wrap.scrollWidth <= wrap.clientWidth + 1 && hid === (innerWidth <= 560); }"""), ("test results should fit, phones show fewer columns", theme, width)
+            await pg.set_viewport_size({"width": 375, "height": 2200}); await pg.evaluate("scrollTo(0, 0)")   # tall, so the sticky tab bar stays out of the picture
+            await pg.locator("#tres").screenshot(path=os.path.join(HERE, f"admin_tests_{theme}.png"))
+        await pg.set_viewport_size({"width": 1100, "height": 1400}); await pg.evaluate("scrollTo(0, 0)")
+        await pg.locator("#tres").screenshot(path=os.path.join(HERE, "admin_tests_wide.png"))
+        await pg.evaluate("v => {if(v) document.documentElement.dataset.theme=v; else delete document.documentElement.dataset.theme}", theme0)
+        await pg.set_viewport_size({"width": 390, "height": 844})
+        await at("today"); ts = await pg.inner_text("#tsum"); await pg.locator("#tsum").screenshot(path=os.path.join(HERE, "admin_tests_today.png"))
+        assert "Test bots (practice money): +$9,340 (+1.8%) on $512,420 put in. 4 are up." in ts, ts
+        await pg.click("#tsumgo"); await pg.wait_for_timeout(500)
+        assert await pg.get_attribute('[data-atab="bots"]', "aria-selected") == "true" and await pg.locator("#tres").is_visible(), "See test results should open Bots"
         print("TESTCMD:", await pg.evaluate("window.__mockDB().commands.map(c=>c.portfolio_id+' '+c.action+' '+(c.value||'')).join(', ')"))
         await at("today"); await pg.click("#kill"); await pg.wait_for_timeout(500)
         await at("bots"); await pg.fill("#cmd","health"); await pg.press("#cmd","Enter"); await pg.wait_for_timeout(300)

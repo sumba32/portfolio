@@ -156,6 +156,30 @@ nav.tabs svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1
 .admin .chips button span{color:var(--dim);font-weight:500;margin-left:2px}
 .admin .chips button[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:var(--bg)}
 .admin .chips button[aria-pressed=true] span{color:inherit}
+/* Admin -> Bots -> Test results (#287): every test bot in one list, best to worst; Today gets a one-line summary */
+.admin .tres h2{margin-bottom:4px}
+.admin .tres .thead{font-size:15px;margin:10px 0 2px;line-height:1.5}
+.admin .tres table{margin-top:6px;overflow-wrap:normal}
+.admin .tres td{vertical-align:top}
+.admin .tres td.tnum{text-align:right;font-family:var(--mono);font-size:13.5px;white-space:nowrap}
+.admin .tres td.tvs{text-align:right;font-size:13px}
+.admin .tres .tbname{display:block;width:100%;min-height:32px;text-align:left;background:none;border:0;padding:0;color:var(--ink);font:600 14.5px var(--head);cursor:pointer;overflow-wrap:anywhere}
+.admin .tres .tbname::after{content:" ›";color:var(--dim)}
+.admin .tres .tbname[aria-expanded=true]::after{content:" ⌄"}
+.admin .tres .tbname:focus-visible{outline:2px solid var(--cy);outline-offset:2px;border-radius:4px}
+.admin .tres .tag{display:inline-block;margin:2px 4px 0 0;white-space:normal;overflow-wrap:anywhere}
+.admin .tres .tag.bad{color:var(--hot);border-color:var(--hot)}
+.admin .tres tr.tdet>td{border-top:0;padding-top:0}
+.admin .tres .tdetail{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft,rgba(59,227,212,.04))}
+.admin .tres .tdetail h3{margin:12px 0 4px;font-size:14px}
+.admin .tres .tdetail ul{margin:0 0 10px;padding-left:18px;font-size:13.5px}
+.admin .tspark{width:100%;height:72px;display:block;margin:10px 0 4px;overflow:visible}
+.admin .tspark polyline{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.admin .tspark .tb{stroke:var(--cy);stroke-width:2.2}
+.admin .tspark .tw{stroke:var(--dim);stroke-width:1.5;stroke-dasharray:4 3}
+.admin .tsum{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin-top:14px}
+.admin .tsum p{margin:0;font-size:14.5px;flex:1 1 240px}
+@media(max-width:560px){.admin .tres .topt{display:none}.admin .tres td.tnum{white-space:normal}}
 @media(min-width:1100px){.admin .asplit{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:16px;align-items:start}.admin .asplit>*{min-width:0}
   .admin [data-pane=clients] .asplit>.card:first-child{position:sticky;top:76px;max-height:calc(100dvh - 96px);overflow:auto}}
 @media(min-width:1000px){body:has(#tabs:not([hidden])) .wrap:has(.admin){max-width:1240px}}
@@ -4475,14 +4499,15 @@ async function admin(tab) {
   $("#view").innerHTML = `<div class="admin"><div class="kicker">Staff workspace</div><h1>Admin</h1><p class="dim" style="margin-top:-6px">${esc(ROLE === "owner" ? "Owner" : "Admin")} · ${esc(USER.email)}</p>
     <nav class="atabs" id="atabs" role="tablist" aria-label="Admin sections">${ATABS.map(([k, t]) => `<button type="button" role="tab" id="at-${k}" data-atab="${k}" aria-selected="false">${t}<span class="abadge" id="ab-${k}"></span></button>`).join("")}</nav>
     ${pane("today", `<div class="card" id="needs"><h2>Needs you</h2><p class="dim">Loading…</p></div>
-      <div class="grid2" id="fleet"></div>
+      <div class="grid2" id="fleet"></div><div id="tsum"></div>
       <div class="card" id="sys" style="margin-top:14px"><h2>System</h2><p class="dim">Loading…</p></div>
       <div class="card"><h2>Alerts <span id="anew"></span></h2><div id="alerts"><p class="dim">Loading…</p></div></div>`)}
     ${pane("clients", `<div class="asplit"><div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Clients</h2><button class="btn alt" id="csv" style="${sm}">Export CSV</button></div>
         <input id="cq" type="search" placeholder="Search name or email (press /)" aria-label="Search clients" style="margin-top:10px"><div class="chips" id="cf" role="group" aria-label="Show"></div><div id="clients"><p class="dim">Loading…</p></div></div>
       <div><div class="card" id="cdetail" hidden></div><div class="card" id="cpick"><p class="dim" style="margin:0">Pick a client to see their plan, portfolio, notes and every move.</p></div>
       <div class="card"><h2>Requests</h2><div id="reqs"><p class="dim">Loading…</p></div></div></div></div>`)}
-    ${pane("bots", `<div class="asplit"><div class="card"><h2>Portfolios</h2><div id="ports"><p class="dim">Loading…</p></div></div><div class="card" id="ctl" style="overflow-x:auto"></div></div>
+    ${pane("bots", `<div class="card tres" id="tres"><h2>Test results</h2><p class="dim">Loading…</p></div>
+      <div class="asplit"><div class="card"><h2>Portfolios</h2><div id="ports"><p class="dim">Loading…</p></div></div><div class="card" id="ctl" style="overflow-x:auto"></div></div>
       <details class="card" id="termbox"><summary><h2>Terminal</h2> <span class="dim">type commands</span></summary><div style="margin:12px -20px -18px;overflow:hidden;border-top:1px solid var(--line)">
       <div id="out" role="log" aria-live="polite" style="font:13px/1.6 var(--mono);color:#9BE7DF;background:#03070B;height:230px;overflow:auto;padding:10px 14px;white-space:pre-wrap;word-break:break-word"></div>
       <form id="tf" autocomplete="off" style="display:flex;gap:8px;align-items:center;background:#03070B;border-top:1px solid var(--line);padding:8px 14px">
@@ -4637,6 +4662,7 @@ async function adminData(quiet) {
   const nt = ADM.ports.filter(isTest).length;
   if ($("#tcount")) $("#tcount").textContent = nt ? `${nt} test client(s) running.` : "No test clients right now.";
   if ($("#labbox")) $("#labbox").innerHTML = labBoard(ADM.ports.filter(p => p.id.startsWith("test_lab_")));
+  renderTests();
   const k = (l, v, c) => `<div class="k" style="${c ? "border-left-color:" + c : ""}"><span>${l}</span><b>${v}</b></div>`;
   const sm = "min-height:36px;padding:0 12px;font-size:13px";
   // system
@@ -4655,6 +4681,7 @@ async function adminData(quiet) {
   renderNeeds(people, reqs, day);
   $("#fleet").innerHTML = k("Clients", people.filter(p => p.role === "client").length) + k("Money managed (practice)", usd(aum)) +
     k("Bots checked in", `${ADM.ports.filter(online).length}/${ADM.ports.length}`, ADM.ports.some(p => !online(p)) ? "var(--amber)" : "") + k("Open requests", reqs.filter(r => r.status === "pending").length, reqs.some(r => r.status === "pending") ? "var(--amber)" : "");
+  testSummary();
   // alerts
   const unseen = ADM.alerts.filter(a => !a.seen), who = Object.fromEntries(people.map(p => [p.id, p.full_name || p.email]));
   $("#anew").innerHTML = unseen.length ? `<span class="tag wait">${unseen.length} new</span>` : "";
@@ -5067,6 +5094,93 @@ function labBoard(ports) {
   return `<div class="card" style="margin:10px 0"><h3 style="margin-top:0">Strategy Lab (staff only)</h3>
     <table><thead><tr><th>Account</th><th class="r">Value</th><th class="r">Since start</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.label)}${r.note ? `<br><span class="dim" style="font-size:12.5px">${esc(r.note)}</span>` : ""}</td><td class="r amt">${usd(r.now)}</td><td class="r amt ${r.chg >= 0 ? "pos" : "neg"}">${(r.chg * 100).toFixed(2)}%</td></tr>`).join("")}</tbody></table>
     <p class="note">Practice money. A few months tells you almost nothing; judge over years, and by how far each falls in a bad stretch, not only by the total. Nothing here is offered to clients.</p></div>`;
+}
+/* Admin -> Bots -> Test results (#287): every test bot in one list, best to worst, so the owners can see in seconds how the
+   test bots are doing. Practice money; only staff can load test accounts. Profit = worth now minus the money put in
+   (profitOf). "Against doing nothing" = the bot against its never-traded twin with the same money in and out (snapshot.twin),
+   and it only counts after TEST_DAYS market days: before that it's mostly noise. */
+const TGROUPS = [["all", "All"], ["clients", "Test clients"], ["robots", "Robots"], ["lab", "Strategy Lab"]];
+const TEST_DAYS = 60;
+const testGroup = id => id.startsWith("test_robot_") ? "robots" : id.startsWith("test_lab_") ? "lab" : "clients";
+const blockWhy = b => typeof b === "string" ? b : [b && b.symbol, b && b.reason].filter(Boolean).join(" ");
+function testRow(p) {
+  const s = p.snapshot || {}, pl = s.plan || {}, sy = s.system || {}, tw = (s.twin || []).filter(x => +x.bot > 0 && +x.twin > 0), last = tw[tw.length - 1];
+  const flags = [], errs = +sy.errors_7d || 0;
+  if (!online(p)) flags.push(["bad", "not checked in since " + ago(p.heartbeat)]);
+  if (errs) flags.push(["bad", errs + " error" + (errs === 1 ? "" : "s") + " in 7 days"]);
+  if (pl.status === "blocked") flags.push(["bad", "stuck: " + (blockWhy((pl.blocked || [])[0]) || "a safety check")]);
+  if (s.paused) flags.push(["wait", "paused"]);
+  return {p, id: p.id, name: p.label || p.id, group: testGroup(p.id), g: profitOf(p), vs: last ? +last.bot / +last.twin - 1 : null,
+    days: Math.max((s.growth || []).length, tw.length), tw, flags};
+}
+function testTotals(rows) {
+  const m = rows.filter(r => r.g), put = m.reduce((a, r) => a + r.g.put, 0), eq = m.reduce((a, r) => a + r.g.eq, 0), gain = eq - put;
+  const up = m.filter(r => r.g.gain >= 0.005).length, down = m.filter(r => r.g.gain <= -0.005).length;
+  return {n: m.length, put, eq, gain, pct: put > 0 ? gain / put * 100 : 0, up, down, even: m.length - up - down};
+}
+const isAre = (n, w) => `${n} ${n === 1 ? "is" : "are"} ${w}`;
+const tmoney = g => `<span class="${g.gain >= 0 ? "pos" : "neg"}"><span class="nw">${g.gain >= 0 ? "+" : "−"}${usd(Math.abs(g.gain))}</span> <span class="nw">(${g.gain >= 0 ? "+" : "−"}${Math.abs(g.pct).toFixed(1)}%)</span></span>`;
+function testSummary() {
+  const el = $("#tsum"); if (!el) return;
+  const t = testTotals(ADM.ports.filter(p => p.id.startsWith("test_")).map(testRow));
+  if (!t.n) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="card tsum"><p><b>Test bots</b> (practice money): ${gainTxt(t)} on ${usd(t.put)} put in. ${[t.up && isAre(t.up, "up"), t.down && isAre(t.down, "down"), t.even && isAre(t.even, "even")].filter(Boolean).join(", ")}.</p>
+    <button type="button" class="btn alt" id="tsumgo" style="min-height:36px;padding:0 12px;font-size:13px">See test results</button></div>`;
+  $("#tsumgo").onclick = () => ajump("bots", "tres");
+}
+function tspark(r) {
+  const pts = r.tw; if (pts.length < 2) return `<p class="dim" style="font-size:13px;margin:8px 0">The chart starts after its second daily check.</p>`;
+  const v = pts.flatMap(x => [+x.bot, +x.twin]), lo = Math.min(...v), span = Math.max(...v) - lo || 1, W = 300, H = 72, a = pts[pts.length - 1];
+  const line = k => pts.map((x, i) => `${(i / (pts.length - 1) * W).toFixed(1)},${(H - 3 - (+x[k] - lo) / span * (H - 6)).toFixed(1)}`).join(" ");
+  return `<svg class="tspark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(`This bot ${usd(+a.bot)}, doing nothing ${usd(+a.twin)}, over ${pts.length} daily checks`)}"><polyline class="tw" points="${line("twin")}"/><polyline class="tb" points="${line("bot")}"/></svg>
+    <div class="legend" style="font-size:12.5px"><span style="--c:var(--cy)">This bot</span><span style="--c:var(--dim)">Same money, doing nothing</span></div>`;
+}
+function testDetail(r) {
+  const s = r.p.snapshot || {}, pl = s.plan || {}, n = (pl.orders || []).length;
+  const ctl = {suggest: "Suggest only", approve: "Ask me first", auto: "Autopilot"}[s.control] || "";
+  const now = s.paused ? "Paused: it won't trade until it's resumed." : ({
+    "pending approval": `${n} trade${n === 1 ? " is" : "s are"} waiting for its OK.`, approved: "Its trades are approved and go in at the next check.",
+    "waiting for market open": "Its trades go in when the market opens.", blocked: `Held off for safety: ${blockWhy((pl.blocked || [])[0]) || "a check didn't pass"}.`,
+    done: `Made its trades${pl.date ? " on " + niceDate(pl.date) : ""}.`, "nothing to do": "On plan. Nothing to trade.",
+    "suggestion (you make the trades)": `${n} suggested trade${n === 1 ? "" : "s"} (Suggest only: it never places them).`})[pl.status] || (pl.status ? "Status: " + pl.status : "Waiting for its first check.");
+  const trades = (s.trades || []).slice(0, 5).map(t => `<li>${esc(niceDate(String(t.time || "").slice(0, 10)))} · ${t.side === "sell" ? "Sold" : "Bought"} ${esc(usd(+t.dollars || 0))} ${esc(t.symbol || "")}${t.reason ? `<span class="dim"> · ${esc(t.reason)}</span>` : ""}</li>`).join("");
+  const sofar = r.vs == null ? "" : `Against doing nothing so far: <b class="${r.vs >= 0 ? "pos" : "neg"}">${esc(pct(r.vs))}</b>${r.days < TEST_DAYS ? `, but it's too early to tell (day ${r.days} of ${TEST_DAYS})` : ""}.`;
+  return `<div class="tdetail"><p style="margin:0;font-size:14px"><b>Now:</b> ${esc(now)}${ctl ? ` <span class="dim">· ${ctl}</span>` : ""} <span class="dim">· checked in ${esc(ago(r.p.heartbeat))}${s.start && s.start.date ? " · started " + esc(niceDate(s.start.date)) : ""}</span></p>
+    ${tspark(r)}${sofar ? `<p class="dim" style="font-size:13px;margin:4px 0 0">${sofar}</p>` : ""}
+    <h3>Last trades</h3>${trades ? `<ul>${trades}</ul>` : `<p class="dim" style="font-size:13.5px;margin:0 0 10px">No trades yet.</p>`}
+    <button type="button" class="btn alt" data-tctl="${esc(r.id)}" style="min-height:36px;padding:0 12px;font-size:13px">Open its controls</button></div>`;
+}
+function renderTests(focus) {
+  const box = $("#tres"); if (!box) return;
+  const act = document.activeElement, was = focus || (act && box.contains(act) ? {tfk: act.dataset.tfk, tb: act.dataset.tb} : null);
+  const all = ADM.ports.filter(p => p.id.startsWith("test_")).map(testRow);
+  if (!TGROUPS.some(x => x[0] === ADM.tf)) ADM.tf = "all";
+  const rows = all.filter(r => ADM.tf === "all" || r.group === ADM.tf), t = testTotals(rows);
+  const list = rows.filter(r => r.g).sort((a, b) => b.g.pct - a.g.pct || a.name.localeCompare(b.name)).concat(rows.filter(r => !r.g).sort((a, b) => a.name.localeCompare(b.name)));
+  const noun = {all: ["test bot", "test bots"], clients: ["test client", "test clients"], robots: ["robot", "robots"], lab: ["Strategy Lab account", "Strategy Lab accounts"]}[ADM.tf];
+  const rest = rows.length - t.n;
+  const head = !all.length ? "No test bots yet. Start them below: Test clients, Robot testers or the Strategy Lab."
+    : !rows.length ? `No ${noun[1]} right now.`
+    : !t.n ? `No ${noun[1]} with money in yet. They invest at the next weekday check.`
+    : `${t.n} ${noun[t.n === 1 ? 0 : 1]} put in ${usd(t.put)}. Worth ${usd(t.eq)} now: <b>${gainTxt(t)}</b>. ${[t.up && isAre(t.up, "up"), t.down && isAre(t.down, "down"), t.even && isAre(t.even, "even")].filter(Boolean).join(", ")}.${rest ? ` ${rest} more ${rest === 1 ? "hasn't" : "haven't"} invested yet.` : ""}`;
+  const vsCell = r => r.days < 1 ? `<span class="dim">Starts after its first check</span>`
+    : r.days < TEST_DAYS ? `<span class="dim">Too early to tell <span class="nw">(day ${r.days} of ${TEST_DAYS})</span></span>`
+    : r.vs == null ? `<span class="dim">–</span>` : `<span class="${r.vs >= 0 ? "pos" : "neg"}">${esc(pct(r.vs))}</span>`;
+  const body = list.map(r => { const open = ADM.topen === r.id;
+    return `<tr><td><button type="button" class="tbname" data-tb="${esc(r.id)}" aria-expanded="${open}">${esc(r.name)}</button>${r.flags.map(([k, f]) => `<span class="tag ${k}">${esc(f)}</span>`).join("")}</td>
+      <td class="tnum topt">${r.g ? esc(usd(r.g.put)) : "–"}</td><td class="tnum topt">${r.g ? esc(usd(r.g.eq)) : "–"}</td>
+      <td class="${r.g ? "tnum" : "tvs"}">${r.g ? tmoney(r.g) : '<span class="dim">no money in yet</span>'}</td><td class="tvs">${vsCell(r)}</td></tr>${open ? `<tr class="tdet"><td colspan="5">${testDetail(r)}</td></tr>` : ""}`; }).join("");
+  box.innerHTML = `<h2>Test results</h2><p class="dim" style="font-size:13.5px;margin:0">How every practice test bot is doing, best to worst. Tap one for its chart, last trades and what it's doing now.</p>
+    <div class="chips" role="group" aria-label="Show">${TGROUPS.map(([k, x]) => `<button type="button" data-tfk="${k}" aria-pressed="${ADM.tf === k}">${x} <span>${k === "all" ? all.length : all.filter(r => r.group === k).length}</span></button>`).join("")}</div>
+    <p class="thead">${head}</p>
+    ${list.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Bot</th><th class="r topt">Put in</th><th class="r topt">Worth now</th><th class="r">Profit</th><th class="r">Against doing nothing</th></tr></thead><tbody>${body}</tbody></table></div>` : ""}
+    <p class="note">Practice money. Profit is what a bot is worth now minus the money put in, so money added or taken out never counts as profit. For robots that add money often, the percent is rough: new money hasn't had time to grow. <b>Against doing nothing</b> compares each bot with the same money in the same mix, never traded. It shows whether the bot itself helped, and it means little before ${TEST_DAYS} market days.</p>`;
+  box.querySelectorAll("[data-tfk]").forEach(b => b.onclick = () => { ADM.tf = b.dataset.tfk; renderTests({tfk: ADM.tf}); });
+  box.querySelectorAll("[data-tb]").forEach(b => b.onclick = () => { ADM.topen = ADM.topen === b.dataset.tb ? null : b.dataset.tb; renderTests({tb: b.dataset.tb}); });
+  box.querySelectorAll("[data-tctl]").forEach(b => b.onclick = async () => { ADM.sel = b.dataset.tctl; await adminData(true);
+    const c = $("#ctl"); if (c) c.scrollIntoView({behavior: CALM.matches ? "instant" : "smooth", block: "start"}); });
+  const back = was && (was.tfk ? box.querySelector(`[data-tfk="${CSS.escape(was.tfk)}"]`) : was.tb ? box.querySelector(`[data-tb="${CSS.escape(was.tb)}"]`) : null);
+  if (back) back.focus({preventScroll: true});
 }
 async function clientAccount(uid) {
   const box = $("#cacct"); if (!box) return;
