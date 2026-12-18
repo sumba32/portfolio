@@ -82,6 +82,12 @@ p{margin:0 0 12px} .lede{color:var(--dim);font-size:15px;max-width:62ch}
 #pdStart{min-height:44px;white-space:normal;margin-top:8px}
 .pdbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin-top:12px}
 .pdbar i{display:block;height:100%}.pd-tax{background:var(--amber)}.pd-cush{background:var(--violet)}.pd-inv{background:var(--cy)}.pd-spend{background:var(--line2)}.pd-cost{background:var(--dim)}
+.hpf{margin-top:12px}.hpf label.f{margin-top:0}.hpRow{display:flex;gap:8px;align-items:stretch;max-width:560px}.hpRow input{flex:1;min-width:0}.hpRow .btn{margin:0;white-space:nowrap}
+.hpAmts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.hpAmts button{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line2);background:transparent;color:var(--ink);font:700 15px var(--head);font-variant-numeric:tabular-nums;cursor:pointer;transition:border-color .15s,background .15s}
+.hpAmts button[aria-pressed=true]{border-color:var(--cy);background:color-mix(in srgb,var(--cy) 14%,transparent)}
+.hpAmts button:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+#hpout b{color:var(--ink);font-variant-numeric:tabular-nums}
 .pdrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.pdrow small{grid-column:1/-1}
 .pdrow:has(.pdrm) small{grid-column:1}.pdrm{grid-row:2;grid-column:2;align-self:start;background:none;border:0;padding:2px 0 2px 8px;color:var(--cy);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:2px;cursor:pointer;min-height:24px}
 .k{border:1px solid var(--line);border-left:2px solid var(--cy);border-radius:9px;padding:10px 13px;background:rgba(5,9,14,.5)}
@@ -2982,6 +2988,18 @@ function home() {
     ${DB ? `<div class="card"><h2 class="ico ico-bell">Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${tradeList(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
   if (showChart) chart(g);
   if ($("#iconok")) $("#iconok").onclick = () => { try { localStorage.setItem(ICON_KEY, String(ICON_V)); } catch (e) {} $("#iconcard").remove(); };
+  if ($("#hpf")) {   // "Got paid?" (#265): the same split and save as the Payday Split page
+    const amt = () => Math.min(Math.max(0, +$("#hpa").value || 0), 1e6);
+    const show = () => { $("#hpout").innerHTML = homePayNote(payData(), amt()); document.querySelectorAll("[data-hpa]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.hpa === amt()))); };
+    $("#hpa").oninput = show;
+    document.querySelectorAll("[data-hpa]").forEach(b => { b.setAttribute("aria-pressed", "false"); b.onclick = () => { $("#hpa").value = b.dataset.hpa; show(); $('#hpf button[type="submit"]').focus(); }; });
+    $("#hpf").onsubmit = e => { e.preventDefault(); return once('#hpf button[type="submit"]', async () => {
+      const a = amt(); if (!(a >= 1)) { toastError("Enter how much you got paid."); $("#hpa").focus(); return; }
+      const h = homePay(payData(), a), add = !!($("#hpadd") && $("#hpadd").checked && h.r.inv >= 1);
+      if (!(await recordPay(Object.assign({amt: a, cost: 0, t: h.p.tax, c: h.p.cush}, h.r), {w: h.w, add, out: 0, lean: h.lean, inv: h.p.inv, src: h.src}))) return;
+      if ($("#hpf")) home();
+    }); };
+  }
   if ($("#ck0")) $("#ck0").onclick = () => { const w = checkupWhy(); recordReview("nothing changed", w && w.why || "Yearly check-in");
     logChange(w && w.kind !== "yearly" ? "Plan check-up: nothing changed" : "Yearly check-in: nothing changed"); toast("Thanks. We'll check in again next year."); home(); };
   if ($("#ck1")) $("#ck1").onclick = () => { const w = checkupWhy(); ME.reviewFrom = {at: new Date().toISOString(), why: w && w.why || "Yearly check-in", quiz: JSON.parse(JSON.stringify(ME.quiz || {}))}; save(); location.hash = "#quiz/0"; };
@@ -4113,6 +4131,58 @@ function payDefaults(pd, withheld, q = ME.quiz || {}) {
   return {tax: withheld ? 0 : n(p.tax, 30), cush: full ? 0 : n(p.cush, q.emergency === "no" || q.income === "unsure" ? 10 : 5), inv: n(p.inv, 15)};
 }
 const isCA = st => /^\s*(ca|calif\.?|california)\s*$/i.test(String(st || ""));
+function paySplit(amt, cost, t, c, i) {   // one payment in dollars and cents: what's left after work expenses (#257), then each part
+  const base = Math.round((amt - cost) * 100) / 100, cents = x => Math.round(base * x) / 100, tax = cents(t), cush = cents(c), inv = cents(i);
+  return {base, tax, cush, inv, spend: Math.round((base - tax - cush - inv) * 100) / 100};
+}
+/* "Got paid?" on Home (#265 step 1). Once someone has saved a split, Home splits the next payment the way they did the
+   last one: the same kind (no tax taken out, or a paycheck), the same source and their usual percentages, judged for a
+   lean month like the Payday Split page (investing is skipped this time; taking from the cushion is on the page). Their
+   last few amounts of that kind are one tap. It saves through recordPay, like the page. Work expenses, another source
+   or other percentages: the page. */
+function homePay(pd, amt) {
+  const last = (pd.log || [])[0] || {}, w = !!last.w, p = payDefaults(pd, w), amts = [];
+  for (const e of pd.log || []) { const a = +e.amt; if (!!e.w === w && a >= 1 && !amts.includes(a)) amts.push(a); if (amts.length === 3) break; }
+  const usual = paySplit(amt, 0, p.tax, p.cush, p.inv), lc = amt >= 1 && !w ? leanCheck(pd, today(), usual.spend) : null, lean = !!(lc && lc.short >= 1);
+  return {w, p, amts, lean, src: PAY_SOURCES.some(([v]) => v === last.src) ? last.src : "", r: lean ? paySplit(amt, 0, p.tax, p.cush, 0) : usual};
+}
+function homePayForm(pd) {
+  const h = homePay(pd, 0), money = a => esc(usd(a, a % 1 ? 2 : 0)), canAdd = DB && LIVE && LIVE.own && CFG.mode !== "live";
+  return `<form id="hpf" class="hpf" novalidate>
+      <label class="f" for="hpa">How much did you get paid ($)?</label>
+      <div class="hpRow"><input id="hpa" type="number" inputmode="decimal" min="1" max="1000000" step="0.01" placeholder="Amount"><button class="btn go" type="submit">Save this split</button></div>
+      ${h.amts.length ? `<div class="hpAmts" role="group" aria-label="Your last amounts">${h.amts.map(a => `<button type="button" data-hpa="${a}">${money(a)}</button>`).join("")}</div>` : ""}
+      <p class="note" id="hpout" aria-live="polite">${homePayNote(pd, 0)}</p>
+      ${canAdd ? `<label class="check" style="margin-top:8px"><input type="checkbox" id="hpadd" checked> Add the investing part to my practice account</label>` : ""}
+    </form>`;
+}
+function homePayNote(pd, amt) {
+  const h = homePay(pd, amt), m = x => `<b>${esc(usd(x, 2))}</b>`;
+  const split = !(amt >= 1) ? `${h.w ? "Cushion" : `Taxes ${h.p.tax}% · cushion`} ${h.p.cush}% · invest ${h.p.inv}%`
+    : `${h.w ? "Cushion" : `Taxes ${m(h.r.tax)} · cushion`} ${m(h.r.cush)} · invest ${m(h.r.inv)} · yours to spend ${m(h.r.spend)}`;
+  return `${split}${h.lean ? `<br>Lean month so far, so investing is skipped this time. To take money from your cushion, use Payday Split.` : ""}
+    <br>Split like your last payment: ${h.src ? `${esc(srcName(h.src))}, ` : ""}${h.w ? "a paycheck with taxes taken out" : "no tax taken out"}. <a href="#payday">More options</a>`;
+}
+/* Saving a payment (#245, #265): the Payday Split page and the box on Home both save through here, so a double tap or a
+   lost connection never saves a payment or its deposit twice (the payment keeps its deposit's ID number), and "Saved"
+   shows only once the database has it (#268). r = the split, o = {w, add, out, lean, inv: the investing % to keep as the
+   default, src}. False when nothing was written down (the deposit's answer was lost: tapping Save again is safe). */
+async function recordPay(r, o) {
+  const pd = payData();
+  let id = newId(), added = false;                      // each payment keeps the same ID number as its deposit
+  if (o.add) { const sent = await sendOnce("commands", {portfolio_id: LIVE.id, action: "add_cash", value: r.inv.toFixed(2)}, `pay ${r.amt}`);
+    if (sent.lost) { toastError("Connection lost. Reconnect and tap Save this split again: it won’t be saved twice."); return false; }
+    id = sent.id; added = !sent.error;
+    if (sent.error) toastError(/too many/i.test(sent.error.message) ? sent.error.message : problem(sent.error, "We couldn't add the practice money. Your split is still saved.")); }
+  const entry = Object.assign({id, d: today(), amt: r.amt, w: o.w, tax: r.tax, cush: r.cush, inv: r.inv, spend: r.spend, added}, r.cost ? {cost: r.cost} : {}, o.out ? {out: o.out} : {}, o.lean ? {lean: true} : {});
+  if (PAY_SOURCES.some(([v]) => v === o.src)) { entry.src = o.src; pd.lastSrc = o.src; }
+  pd.log.unshift(entry); pd.log = pd.log.slice(0, 400); PAY_RM = null;
+  pd.pct = {tax: o.w ? (pd.pct || {}).tax ?? 30 : r.t, cush: r.c, inv: o.inv};   // a lean month's 0% isn't the new default
+  logChange(`Payday Split: ${usd(r.amt, 2)} paid → ${r.cost ? `work expenses ${usd(r.cost, 2)}, ` : ""}taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${added ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}${o.out ? `, took ${usd(o.out, 2)} from the cushion` : ""}`);
+  if (await saveNow(true)) toastError(`${added ? "Your practice money was added, but this split" : "This split"} isn’t saved yet: we couldn’t reach the server. Keep the app open and we’ll try again.`);   // #268: "Saved" only once the database has it
+  else if (added || !o.add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account at the bot's next check.` : "Saved.");
+  return true;
+}
 function paydayCard() {
   if (CFG.mode === "demo") return "";
   const pd = (ME.settings || {}).payday || {}, q = ME.quiz || {}, s = paySums(pd);
@@ -4120,7 +4190,7 @@ function paydayCard() {
   return `<div class="card payday"><h2>Got paid? Split it</h2>
     ${s.n ? `<p style="margin:0">${s.paid ? `Tax payment due <b>${esc(niceDate(s.t.due))}</b>: paid${s.tax > 0 ? `, and <b class="mono">${usd(s.tax)}</b> set aside since` : ""}` : `Set aside for the tax payment due <b>${esc(niceDate(s.t.due))}</b>: <b class="mono">${usd(s.tax)}</b>`}${s.next && s.next.tax > 0 ? ` · <b class="mono">${usd(s.next.tax)}</b> for ${esc(niceDate(s.next.t.due))}` : ""}${+pd.cushGoal ? ` · Cushion <b class="mono">${usd(s.cush)}</b> of ${usd(+pd.cushGoal)}` : ""}</p>`
       : `<p style="margin:0">Paid for a job, in tips or for side work? In a few seconds we'll split it into taxes, a cushion for slow months, investing and spending.</p>`}
-    <a class="btn go" href="#payday" style="margin-top:12px">Split a payment</a></div>`;
+    ${s.n ? homePayForm(pd) : `<a class="btn go" href="#payday" style="margin-top:12px">Split a payment</a>`}</div>`;
 }
 /* A payment typed wrong (#247): "Remove" on each row of Your splits, a "Removed. Undo" message for ten minutes, and a
    line in the client's history either way. Removing doesn't take back practice money already added (clients can only
@@ -4226,8 +4296,7 @@ function payday() {
     const amt = Math.min(num("#pda"), 1e6), t = num("#pdt"), c = num("#pdc"), i = num("#pdi"), over = t + c + i > 100;
     // work expenses (#257, self-employed pay only): the split is of what's left after them, like the homepage example
     const costIn = withheld() ? 0 : num("#pdcost"), costBad = !!amt && costIn > amt, cost = costBad ? 0 : Math.round(costIn * 100) / 100;
-    const base = Math.round((amt - cost) * 100) / 100;
-    const cents = x => Math.round(base * x) / 100, tax = cents(t), cush = cents(c), inv = cents(i), spend = Math.round((base - tax - cush - inv) * 100) / 100;
+    const {base, tax, cush, inv, spend} = paySplit(amt, cost, t, c, i);
     start.hidden = !!amt;
     $("#pdsp").textContent = over || costBad || !amt ? "—" : usd(spend, 2);
     $("#pdout").innerHTML = !amt ? "" : costBad ? `<p class="msg warn">Enter work expenses between zero and the payment amount.</p>`
@@ -4238,7 +4307,7 @@ function payday() {
           `<div><dt><i aria-hidden="true" class="pd-${key}"></i>${label}</dt><dd>${usd(value, 2)}</dd></div>`).join("")}</dl>`;
     // a lean month: below the essentials pace by today (taxes already taken out = a paycheck, not a slow month)
     // lean or not is judged at the usual investing share, so turning investing off can't flip it back and forth
-    const iBase = leanSet && !invTouched ? d0.inv : i, spendBase = Math.round((base - tax - cush - cents(iBase)) * 100) / 100;
+    const iBase = leanSet && !invTouched ? d0.inv : i, spendBase = paySplit(amt, cost, t, c, iBase).spend;
     const lc = amt && !over && !costBad && !withheld() ? leanCheck(pd, today(), spendBase) : null, isLean = !!(lc && lc.short >= 1);
     if (isLean && i > 0 && !invTouched && !leanSet) { leanSet = true; $("#pdi").value = 0; return calc(); }
     if (!isLean && leanSet && !invTouched) { leanSet = false; $("#pdi").value = d0.inv; return calc(); }
@@ -4282,18 +4351,7 @@ function payday() {
     if (r.costBad) { toastError("Enter work expenses between zero and the payment amount."); return; }
     const add = !!($("#pdadd") && $("#pdadd").checked && r.inv >= 1);
     const out = $("#pdtake") && $("#pdtake").checked ? leanUse : 0, lean = leanSet, inv = leanSet && !invTouched ? d0.inv : r.i, src = $("#pdsrc").value;   // the lean-month parts and where it came from too
-    let id = newId(), added = false;                      // each payment keeps the same ID number as its deposit
-    if (add) { const sent = await sendOnce("commands", {portfolio_id: LIVE.id, action: "add_cash", value: r.inv.toFixed(2)}, `pay ${r.amt}`);
-      if (sent.lost) { toastError("Connection lost. Reconnect and tap Save this split again: it won’t be saved twice."); return; }
-      id = sent.id; added = !sent.error;
-      if (sent.error) toastError(/too many/i.test(sent.error.message) ? sent.error.message : problem(sent.error, "We couldn't add the practice money. Your split is still saved.")); }
-    const entry = Object.assign({id, d: today(), amt: r.amt, w, tax: r.tax, cush: r.cush, inv: r.inv, spend: r.spend, added}, r.cost ? {cost: r.cost} : {}, out ? {out} : {}, lean ? {lean: true} : {});
-    if (PAY_SOURCES.some(([v]) => v === src)) { entry.src = src; pd.lastSrc = src; }
-    pd.log.unshift(entry); pd.log = pd.log.slice(0, 400); PAY_RM = null;
-    pd.pct = {tax: w ? (pd.pct || {}).tax ?? 30 : r.t, cush: r.c, inv};   // a lean month's 0% isn't the new default
-    logChange(`Payday Split: ${usd(r.amt, 2)} paid → ${r.cost ? `work expenses ${usd(r.cost, 2)}, ` : ""}taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${added ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}${out ? `, took ${usd(out, 2)} from the cushion` : ""}`);
-    if (await saveNow(true)) toastError(`${added ? "Your practice money was added, but this split" : "This split"} isn’t saved yet: we couldn’t reach the server. Keep the app open and we’ll try again.`);   // #268: "Saved" only once the database has it
-    else if (added || !add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account at the bot's next check.` : "Saved.");
+    if (!(await recordPay(r, {w, add, out, lean, inv, src}))) return;
     if ($("#pdf")) payday();
   };
   const essSum = () => ESSENTIALS.reduce((a, [k]) => a + Math.min(num("#pde-" + k), 1e6), 0);
