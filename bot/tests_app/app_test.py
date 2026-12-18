@@ -58,7 +58,7 @@ async def main():
             await pg.set_viewport_size({"width": 390, "height": 844})
 
         async def at(tab):   # Admin is split into tabs; switch the way a person would, by tapping the tab
-            if tab in ("oversight", "team", "tools"):   # these three live under More (#287)
+            if tab in ("oversight", "team", "tools") and await pg.is_visible("#at-more"):   # compact navigation
                 await pg.click('#atabs [data-atab="more"]'); await pg.wait_for_timeout(100)
             await pg.click(f'[data-atab="{tab}"]'); await pg.wait_for_timeout(150)
 
@@ -220,7 +220,32 @@ async def main():
         await pg.wait_for_selector("#atabs")
         await pg.wait_for_timeout(1200)
         await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
-        # Admin tabs: five tabs, one showing at a time, remembered in the address
+        # Six sections in the desktop sidebar, four buttons and More on small screens.
+        await pg.set_viewport_size({"width":1440,"height":900})
+        await pg.wait_for_selector('#atabs[aria-orientation="vertical"]')
+        assert await pg.locator("#atabs button:visible").count() == 6
+        await pg.focus("#at-today")
+        await pg.keyboard.press("ArrowDown")
+        assert pg.url.endswith("#admin/clients") and await pg.evaluate("document.activeElement.id") == "at-clients"
+        await pg.keyboard.press("End")
+        assert pg.url.endswith("#admin/tools")
+        await pg.select_option("#aJump",label="Find a client")
+        assert await pg.evaluate("document.activeElement.id") == "cq"
+        await pg.select_option("#aJump",label="Owner approvals")
+        assert await pg.is_visible("#reviewQueue") and "-label%3Aowner-approved" in await pg.get_attribute("#reviewQueue","href")
+        await at("today")
+        await pg.evaluate("scrollTo(0,0)")
+        await pg.screenshot(path=os.path.join(HERE, "admin_desktop.png"))
+        await pg.set_viewport_size({"width":320,"height":844})
+        await pg.wait_for_selector('#atabs[aria-orientation="horizontal"]')
+        await pg.evaluate("document.getElementById('wla').open=false")
+        await pg.select_option("#aJump",label="Waitlist")
+        assert await pg.locator("#wla[open]").count() == 1 and pg.url.endswith("#admin/tools")
+        assert await pg.evaluate("document.querySelector('#amore').scrollWidth <= document.querySelector('#amore').clientWidth + 1")
+        await pg.evaluate("scrollTo(0,0)")
+        await pg.screenshot(path=os.path.join(HERE, "admin_compact.png"))
+        await at("today")
+        await pg.set_viewport_size({"width":390,"height":844})
         assert await pg.locator("#atabs [data-atab]").all_inner_texts() == ["Today", "Clients", "Bots", "More"], "four tabs on top (#287)"
         assert await pg.locator("#amore [data-atab]").count() == 3 and await pg.locator(".apane:not([hidden])").count() == 1, "Admin should show one tab at a time"
         assert await pg.locator("#amore").is_hidden(), "the More row shows only under More"
