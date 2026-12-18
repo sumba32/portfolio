@@ -480,7 +480,7 @@ async def main():
         # practice money through the bot, and the tax set aside shows for the next estimated tax date
         await pg.goto(B+"#payday"); await pg.wait_for_timeout(400)
         assert "Split a payment" in await pg.inner_text("main")
-        await pg.wait_for_function("!document.documentElement.dataset.nav")
+        await pg.wait_for_selector("html:not([data-nav])", state="attached")
         await pg.click("#pdStart")
         await pg.wait_for_selector("#pde-rent:focus")
         assert await pg.evaluate("document.querySelector('#pdess').open && document.activeElement.id === 'pde-rent'")
