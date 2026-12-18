@@ -80,6 +80,40 @@ def test_report_card_catches_a_trade_without_an_ok():
         assert abs(a["twin_gap"] - (10000 / 10100 - 1)) < 1e-9
 
 
+def test_report_card_grades_a_lab_rule_on_the_targets_it_aimed_at():
+    # #304: the trend and momentum rules move the mix on purpose (here World stocks waits in Bonds). Against the usual mix
+    # that looks 30 points off, but what counts is the drift the bot logged at each day's first check, measured against
+    # that day's targets. Before the fix both Lab accounts got 0% on plan.
+    with tempfile.TemporaryDirectory() as root:
+        prof_dir, logs = os.path.join(root, "profiles"), os.path.join(root, "logs")
+        os.makedirs(prof_dir)
+        classes = {"US stocks": {"target": 60}, "World stocks": {"target": 30}, "Bonds": {"target": 10}}
+        for name, extra, off_days in (("test_lab_trend", {"trend": {"months": 10}}, ()),
+                                      ("test_lab_momentum", {"trend": {"kind": "dual_momentum"}}, (7, 8)),
+                                      ("test_plain", {}, ())):
+            json.dump(dict({"client_label": name, "control": "auto", "rules": {"band_pct": 10}, "classes": classes}, **extra),
+                      open(os.path.join(prof_dir, name + ".json"), "w"))
+            d = os.path.join(logs, name); os.makedirs(d)
+            _write(os.path.join(d, "snapshots.csv"), ["date", "equity", "cash", "US stocks", "World stocks", "Bonds"],
+                   [[f"2026-12-{n:02d}", 101000, 1000, 60000, 0, 40000] for n in range(1, 9)])
+            with open(os.path.join(d, "bot.log"), "w", encoding="utf-8") as f:
+                f.write(f"2026-11-30 07:22:01  [{name}] value $101,000.00  cash $1,000.00  drift(pts): US stocks +40.0, World stocks +0.0, Bonds -40.0\n")
+                for n in range(1, 9):
+                    off = 12.0 if n in off_days else 0.4
+                    f.write(f"2026-12-{n:02d} 07:22:01  [{name}] value $101,000.00  cash $1,000.00  drift(pts): "
+                            f"US stocks +{off:.1f}, World stocks +0.0, Bonds -{off:.1f}\n")
+                    f.write(f"2026-12-{n:02d} 07:22:01     note: Trend rule: VXUS is below its 10-month average, so World stocks (30%) waits in Bonds.\n")
+                    f.write(f"2026-12-{n:02d} 09:40:00  [{name}] value $101,000.00  cash $1,000.00  drift(pts): "
+                            f"US stocks +0.1, World stocks +0.0, Bonds -0.1\n")        # a later check that day doesn't count again
+        card = RC.build(now=datetime(2026, 12, 15, 10), month="2026-12", profiles_dir=prof_dir, logs_dir=logs)
+        got = {a["name"]: a for a in card["accounts"]}
+        assert got["test_lab_trend"]["days"] == 8 and got["test_lab_trend"]["on_plan"] == 1.0 and got["test_lab_trend"]["worst_drift"] == 0.4
+        assert got["test_lab_momentum"]["on_plan"] == 0.75 and got["test_lab_momentum"]["worst_drift"] == 12.0, "days over the band still count"
+        assert got["test_plain"]["on_plan"] == 0.0 and got["test_plain"]["worst_drift"] == 30.0, "usual accounts are graded as before"
+        assert "### test_lab_trend (test_lab_trend): PASS" in card["text"] and "against each day's targets" in card["text"]
+        assert "2 of 3 account(s) to look at" in card["title"], card["title"]
+
+
 def test_monthly_card_once_per_month():
     class Cloud:
         alerts = []

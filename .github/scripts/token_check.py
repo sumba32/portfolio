@@ -7,9 +7,15 @@ Runs once a day from .github/workflows/token-check.yml. It checks:
     repository variables WAKE_TOKEN_EXPIRES and CLAUDE_TOKEN_EXPIRES (YYYY-MM-DD) when they make them.
 14 days before, 3 days before, and every day from 1 day before: a phone ping (ntfy) and one open GitHub issue.
 Never prints a token.
+
+It also tries the saved database password (PORTFOLIO_DB_URL, #259) with `select 1` and nothing else, so a wrong one is
+found before an approved database update fails on it (#256). If it fails: one phone ping and one owner-action issue with
+the clicks to fix it (no ping on the following days while that issue is open); once it works again the issue closes
+itself. The issue says only what kind of problem it is, never the address or the user name: this repo is public.
 """
 import json
 import os
+import subprocess
 import sys
 import urllib.request
 from datetime import date, datetime
@@ -92,7 +98,95 @@ def api(method, path, body=None):
         return json.loads(r.read() or "null")
 
 
+# ---------------------------------------------------------------- the saved database password (#259)
+DB_MARK = "<!-- db-password-check -->"          # how this check (and owner-check.yml) finds its issue
+DB_TITLE = "The saved database password (PORTFOLIO_DB_URL) is not working"
+# what psql says -> plain words (the same reasons as apply-sql.yml). Never the raw message: it names the host and user.
+DB_REASONS = (
+    ("password authentication failed", "the password in PORTFOLIO_DB_URL is wrong (or the database password was reset after it was saved)."),
+    ("Tenant or user not found", "the user name is wrong. Copy the Session pooler string again; the user looks like postgres.auuej..."),
+    ("Network is unreachable", "GitHub couldn't reach that address. Use the Session pooler string (it ends in pooler.supabase.com:5432/postgres), not the direct one."),
+    ("could not translate host", "GitHub couldn't reach that address. Use the Session pooler string (it ends in pooler.supabase.com:5432/postgres), not the direct one."),
+    ("timeout", "the database didn't answer in time. If it happens again tomorrow, check that the Supabase project isn't paused."),
+    ("invalid", "the address is malformed. If the password has symbols like @ # / : ? or %, reset it to letters and numbers only and save the string again."),
+    ("missing", "the address is malformed. If the password has symbols like @ # / : ? or %, reset it to letters and numbers only and save the string again."),
+    ("URI", "the address is malformed. If the password has symbols like @ # / : ? or %, reset it to letters and numbers only and save the string again."),
+)
+DB_FIX = ("1. Supabase → **Connect** → **Session pooler** → copy the connection string, with the current database password in it.\n"
+          "2. GitHub → **Settings** → **Secrets and variables** → **Actions** → **PORTFOLIO_DB_URL** → **Update**.\n"
+          "3. Actions → **Token check** → **Run workflow**. This issue closes itself once it connects.")
+
+
+def db_check(url, run=subprocess.run):
+    """'ok', 'missing' (no secret saved), or the plain-words reason it couldn't connect."""
+    if not url:
+        return "missing"
+    if not url.startswith(("postgres://", "postgresql://")):
+        return "PORTFOLIO_DB_URL should start with postgresql:// . Copy it again from Supabase → Connect → Session pooler."
+    if "YOUR-PASSWORD" in url:
+        return "PORTFOLIO_DB_URL still says [YOUR-PASSWORD]. Put the database password in its place."
+    try:
+        r = run(["psql", url, "-v", "ON_ERROR_STOP=1", "-tAc", "select 1"], capture_output=True, text=True, timeout=60,
+                env=dict(os.environ, PGCONNECT_TIMEOUT="20"))
+    except subprocess.TimeoutExpired:
+        return dict(DB_REASONS)["timeout"]
+    except OSError:
+        return "the check itself couldn't run (psql is missing on the runner). Nothing is known about the password."
+    if r.returncode == 0 and r.stdout.strip() == "1":
+        return "ok"
+    err = r.stderr or ""
+    return next((why for key, why in DB_REASONS if key in err), "it couldn't connect for another reason (see the Token check run's log).")
+
+
+def db_part(url, api, ping, run=subprocess.run, today=None):
+    """Try the password; open, update or close the one issue about it. Returns what it did (for the log and tests)."""
+    today = today or TODAY
+    result = db_check(url, run)
+    if result == "missing":
+        print("No PORTFOLIO_DB_URL secret: approved database updates can't run by themselves (the owners run them by hand).")
+        return "missing"
+    open_issues = api("GET", f"repos/{REPO}/issues?state=open&labels=owner-action&per_page=100") or []
+    mine = next((i for i in open_issues if DB_MARK in (i.get("body") or "")), None)
+    if result == "ok":
+        print("Database password: OK (select 1 worked).")
+        if not mine:
+            return "quiet"
+        api("POST", f"repos/{REPO}/issues/{mine['number']}/comments", {"body": f"The daily check connected fine on {today}. Closing."})
+        api("PATCH", f"repos/{REPO}/issues/{mine['number']}", {"state": "closed"})
+        return "closed"
+    print("Database password: NOT working:", result)
+    body = (f"{DB_MARK}\nThe daily check ({today}) couldn't sign in to the database with the saved `PORTFOLIO_DB_URL`: {result}\n\n"
+            "**Why it matters:** approved database updates (`bot/supabase_*.sql`) can't run until this is fixed, and they fail "
+            "after the code that needs them is already live (#256).\n\n**To fix (an owner: secrets live on the repo owner's account)**\n"
+            + DB_FIX + "\n\nOpened by the daily token check (.github/workflows/token-check.yml).")
+    if mine:                                   # already told: keep the issue current, no second ping
+        api("PATCH", f"repos/{REPO}/issues/{mine['number']}", {"body": body})
+        return "still broken"
+    mine = api("POST", f"repos/{REPO}/issues", {"title": DB_TITLE, "body": body, "labels": ["owner-action"]})
+    ping("Ballastline: the database password doesn't work", f"{result} Database updates can't run until it's fixed.", (mine or {}).get("html_url", ""))
+    return "opened"
+
+
+def ntfy(title, text, click=""):
+    topic = os.environ.get("NTFY", "")
+    if not topic:
+        return
+    req = urllib.request.Request("https://ntfy.sh/" + topic, data=text.encode()[:3000], method="POST",
+                                 headers={"Title": title, "Tags": "warning", "Click": click})
+    try:
+        urllib.request.urlopen(req, timeout=10)
+    except Exception as e:   # a missed ping isn't worth failing the check; the issue is there
+        print("ntfy ping failed:", e)
+
+
 def main():
+    if DRY:
+        print("Database:", db_check(os.environ.get("DB_URL", "")))
+    else:
+        try:
+            db_part(os.environ.get("DB_URL", ""), api, ntfy)
+        except Exception as e:   # GitHub's API hiccuped: the token check below still runs
+            print("Couldn't finish the database password check:", type(e).__name__)
     items = checks()
     for name, _, exp, _ in items:
         print(f"{name}: {'no expiry date' if exp is None else exp}")
@@ -113,14 +207,8 @@ def main():
         api("PATCH", f"repos/{REPO}/issues/{mine['number']}", {"body": body})
     else:
         mine = api("POST", f"repos/{REPO}/issues", {"title": title, "body": body, "labels": ["owner-action"]})
-    topic = os.environ.get("NTFY", "")
-    if ping and topic:
-        req = urllib.request.Request("https://ntfy.sh/" + topic, data="\n".join(ping).encode()[:3000], method="POST",
-                                     headers={"Title": "Ballastline: a token expires soon", "Tags": "warning", "Click": mine.get("html_url", "")})
-        try:
-            urllib.request.urlopen(req, timeout=10)
-        except Exception as e:   # a missed ping isn't worth failing the check; the issue is there
-            print("ntfy ping failed:", e)
+    if ping:
+        ntfy("Ballastline: a token expires soon", "\n".join(ping), mine.get("html_url", ""))
     return 0
 
 
