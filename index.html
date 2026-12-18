@@ -4265,7 +4265,7 @@ function payNow(pd, s, kind) {   // {year, i, kind, fed, st, how}: what's set as
     const caPct = [0.3, 0.4, 0, 0.3][i] ?? 0.25, sf = pd.safe || {}, e = pd.est || {};
     let F = 0, C = 0;
     if (+sf.y === year && (+sf.fed > 0 || +sf.ca > 0)) { const h = safeHarbor(sf, i); F = h.fed; C = h.ca; how = "safe"; }
-    else if (e.state === "ca") { const r = taxShare({status: e.status, state: "ca", se: +e.se || 0, w2: +e.w2 || 0, tips: +e.tips || 0, year: +e.y || year});   // tips: #286 F = (r.se + r.fed) / 4; C = r.state * caPct; how = "est"; }
+    else if (e.state === "ca") { const r = taxShare({status: e.status, state: "ca", se: +e.se || 0, w2: +e.w2 || 0, tips: +e.tips || 0, year: +e.y || year}); F = (r.se + r.fed) / 4; C = r.state * caPct; how = "est"; }
     if (F + C > 0) st = Math.round(A * C / (F + C) * 100) / 100;
   }
   return {year, i, kind, fed: Math.round((A - st) * 100) / 100, st, how};
