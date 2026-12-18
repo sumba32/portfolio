@@ -628,8 +628,8 @@ async def main():
           if (leanCheck({}, "2026-12-15", 0) !== null) bad.push("no essentials, no check");
           eq(paySums({cushStart: 100, log: [{d: "2026-12-01", cush: 50, out: 30}]}, "2026-12-15").cush, 120, "cushion after taking some out");
           // where the money came from, and past due dates (#230 steps 5 and 6)
-          const Y = payYear({log: [{d: "2026-03-01", amt: 100, src: "tips"}, {d: "2026-05-01", amt: 300, src: "app"}, {d: "2026-06-01", amt: 50}, {d: "2026-07-01", amt: 25, src: "tips"}, {d: "2025-12-31", amt: 999, src: "job"}]}, 2026);
-          eq(Y.total, 475, "year total"); eq(Y.n, 4, "year count");
+          const Y = payYear({log: [{d: "2026-03-01", amt: 100, src: "tips"}, {d: "2026-05-01", amt: 300, src: "app", cost: 40.5}, {d: "2026-06-01", amt: 50}, {d: "2026-07-01", amt: 25, src: "tips"}, {d: "2025-12-31", amt: 999, src: "job", cost: 9}]}, 2026);
+          eq(Y.total, 475, "year total"); eq(Y.n, 4, "year count"); eq(Y.cost, 40.5, "work expenses in the year");
           if (JSON.stringify(Y.by) !== JSON.stringify([["app", 300, 1], ["tips", 125, 2], ["", 50, 1]])) bad.push("by source " + JSON.stringify(Y.by));
           if (srcName("app") !== "App work (rides, delivery)" || srcName(undefined) !== "Not tagged") bad.push("source names");
           const P = payPast({log: [{d: "2026-07-10", tax: 300}, {d: "2026-08-01", tax: 200}, {d: "2026-04-20", tax: 100}], paid: {"2026-09-15": "2026-09-10"}, paidAmt: {"2026-09-15": 450}}, "2026-12-16");
@@ -638,6 +638,22 @@ async def main():
           return bad; }""")
         assert bad == [], bad
         await pg.fill("#pda", "1200"); await pg.fill("#pdc", "10"); await pg.wait_for_timeout(100)
+        assert await pg.locator(".pdReview dd").all_text_contents() == ["$360.00","$120.00","$180.00","$540.00"]
+        # work expenses (#257): pay with no tax taken out is split after what the job cost, like the homepage example.
+        # $1,200 with $300 of expenses at 30/10/15 is $270 taxes, $90 cushion, $135 invest and $405 to spend
+        assert await pg.is_visible("#pdcostBox")
+        await pg.fill("#pdcost", "300"); await pg.wait_for_timeout(100)
+        assert await pg.locator(".pdReview dd").all_text_contents() == ["$300.00","$270.00","$90.00","$135.00","$405.00"]
+        assert "$900.00 after $300.00 in expenses." in await pg.inner_text("#pdout") and await pg.inner_text("#pdsp") == "$405.00"
+        await pg.fill("#pdcost", "1300"); await pg.wait_for_timeout(100)
+        assert "Enter work expenses between zero and the payment amount" in await pg.inner_text("#pdout") and await pg.inner_text("#pdsp") == "—", "expenses can't be more than the payment"
+        await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(400)
+        assert "between zero and the payment amount" in await pg.inner_text(".toast")
+        assert not await pg.evaluate("window.__mockDB().client_data.some(r => (((r.data.settings || {}).payday || {}).log || []).length)"), "too much in expenses shouldn't save"
+        await pg.click('[name="pdw"][value="yes"]'); await pg.wait_for_timeout(100)
+        assert await pg.is_hidden("#pdcostBox"), "a paycheck with taxes taken out doesn't ask for work expenses"
+        assert await pg.locator(".pdReview dd").all_text_contents() == ["$0.00","$120.00","$180.00","$900.00"], "a hidden expenses box shouldn't change the split"
+        await pg.click('[name="pdw"][value="no"]'); await pg.fill("#pdcost", ""); await pg.wait_for_timeout(100)
         assert await pg.locator(".pdReview dd").all_text_contents() == ["$360.00","$120.00","$180.00","$540.00"]
         assert await pg.is_hidden("#pdGuide")
         assert await pg.evaluate("document.querySelector('#pdout').compareDocumentPosition(document.querySelector('#pdest')) & 4")
@@ -656,7 +672,7 @@ async def main():
         assert "Tips" in t and "$1,200.00" in t and "1 payment in" in t, t
         async with pg.expect_download() as dl: await pg.click("#pdcsv")
         csv = open(await (await dl.value).path()).read()
-        assert csv.startswith('"Date","Amount","Where it came from"') and '"1200.00","Tips","no","360.00","120.00","180.00","540.00","0.00"' in csv, csv
+        assert csv.startswith('"Date","Amount","Work expenses","Where it came from"') and '"1200.00","0.00","Tips","no","360.00","120.00","180.00","540.00","0.00"' in csv, csv
         # a payment typed wrong (#247): Remove takes it out of the list and the totals, says the practice money already
         # added stays, keeps a line in the history, and Undo puts it back where it was
         log0 = "(window.__mockDB().client_data.map(r => ((r.data.settings || {}).payday || {}).log).find(l => l) || [])"
@@ -696,6 +712,15 @@ async def main():
         await pg.evaluate("window.__noRequestIds = true"); await pay(); await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(700); e = await pg.evaluate(paid)
         await pg.evaluate("window.__noRequestIds = false")
         assert (e["deposits"], e["splits"]) == (d["deposits"] + 1, d["splits"] + 1), f"a second real payment of the same size should count, also before the database update has run: {d} -> {e}"
+        # a payment with work expenses (#257) keeps them: in the saved split, its row, the year's total and the spreadsheet
+        await pay(); await pg.fill("#pdcost", "300"); await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(900)
+        w = await pg.evaluate("window.__mockDB().client_data.map(r => ((r.data.settings || {}).payday || {}).log).find(l => l && l.length)[0]")
+        assert (w["amt"], w.get("cost"), w["tax"], w["cush"], w["inv"], w["spend"]) == (1200, 300, 270, 90, 135, 405), w
+        assert "work expenses $300 · taxes $270" in await pg.inner_text("#pdlist")
+        assert "with $300.00 in work expenses" in await pg.inner_text("#pdyear")
+        async with pg.expect_download() as dl: await pg.click("#pdcsv")
+        csv = open(await (await dl.value).path()).read()
+        assert '"1200.00","300.00","Tips","no","270.00","90.00","135.00","405.00","0.00"' in csv, csv
         await pg.evaluate("""() => { const S = window.__mockDB(), p = S.client_data.map(r => (r.data.settings || {}).payday).find(p => p && p.log.length); p.log = p.log.slice(-1); localStorage.MOCKDB = JSON.stringify(S); }""")
         await pg.reload(); await pg.wait_for_timeout(1500)
         # work out the tax share: the page shows the parts and "Use this estimate" sets Taxes % and remembers it
