@@ -3937,9 +3937,17 @@ function taxDue(onISO) {   // the next estimated tax payment on or after this da
   return out.find(p => p.due >= on);
 }
 function payData() { const S = ME.settings = ME.settings || {}; S.payday = S.payday || {}; S.payday.log = S.payday.log || []; S.payday.paid = S.payday.paid || {}; return S.payday; }
+/* What's set aside for the next due date (#246). Once it's marked paid, only money set aside AFTER that still counts
+   toward it ("I've paid this one" keeps what was set aside at that moment in pd.paidAmt; older marks covered it all).
+   And from the end of a pay period to its due date (Jan 1-15, Apr 1-15, Jun 1-15, Sep 1-15) new pay already belongs to
+   the next date, so that one is shown too (next). Same rules as push.tax_set_aside. */
 function paySums(pd, onISO) {
-  const t = taxDue(onISO), log = pd.log || [];
-  return {t, tax: (pd.paid || {})[t.due] ? 0 : log.filter(e => e.d >= t.from && e.d <= t.to).reduce((s, e) => s + (+e.tax || 0), 0),
+  const on = onISO || today(), t = taxDue(on), log = pd.log || [], paid = (pd.paid || {})[t.due] || "";
+  const aside = p => Math.round(log.filter(e => e.d >= p.from && e.d <= p.to).reduce((s, e) => s + (+e.tax || 0), 0) * 100) / 100;
+  const total = aside(t), covered = Number((pd.paidAmt || {})[t.due] ?? NaN);
+  const tax = !paid ? total : Number.isFinite(covered) ? Math.max(0, Math.round((total - covered) * 100) / 100) : 0;
+  const after = new Date(+t.due.slice(0, 4), +t.due.slice(5, 7) - 1, +t.due.slice(8, 10) + 1, 12), nt = on > t.to ? taxDue(isoD(after)) : null;
+  return {t, tax, total, paid, next: nt ? {t: nt, tax: aside(nt)} : null,
     cush: (+pd.cushStart || 0) + log.reduce((s, e) => s + (+e.cush || 0) - (+e.out || 0), 0), inv: log.reduce((s, e) => s + (+e.inv || 0), 0), n: log.length};
 }
 /* Tax share estimate (#230 step 1, Dec 16, 2026): instead of a flat 30%, a rough share of each payment for taxes from
@@ -4110,7 +4118,7 @@ function paydayCard() {
   const pd = (ME.settings || {}).payday || {}, q = ME.quiz || {}, s = paySums(pd);
   if (!s.n && q.income === "very") return "";             // a steady paycheck: it's still in the Plan tab, no Home card
   return `<div class="card payday"><h2>Got paid? Split it</h2>
-    ${s.n ? `<p style="margin:0">Set aside for the tax payment due <b>${esc(niceDate(s.t.due))}</b>: <b class="mono">${usd(s.tax)}</b>${+pd.cushGoal ? ` · Cushion <b class="mono">${usd(s.cush)}</b> of ${usd(+pd.cushGoal)}` : ""}</p>`
+    ${s.n ? `<p style="margin:0">${s.paid ? `Tax payment due <b>${esc(niceDate(s.t.due))}</b>: paid${s.tax > 0 ? `, and <b class="mono">${usd(s.tax)}</b> set aside since` : ""}` : `Set aside for the tax payment due <b>${esc(niceDate(s.t.due))}</b>: <b class="mono">${usd(s.tax)}</b>`}${s.next && s.next.tax > 0 ? ` · <b class="mono">${usd(s.next.tax)}</b> for ${esc(niceDate(s.next.t.due))}` : ""}${+pd.cushGoal ? ` · Cushion <b class="mono">${usd(s.cush)}</b> of ${usd(+pd.cushGoal)}` : ""}</p>`
       : `<p style="margin:0">Paid for a job, in tips or for side work? In a few seconds we'll split it into taxes, a cushion for slow months, investing and spending.</p>`}
     <a class="btn go" href="#payday" style="margin-top:12px">Split a payment</a></div>`;
 }
@@ -4124,6 +4132,28 @@ function removedMsg(rm) {
   return `<div class="msg" id="pdrmmsg" role="status">Removed the <b>${esc(usd(+e.amt, 2))}</b> payment from ${esc(niceDate(e.d))}. <button class="pdrm" type="button" id="pdundo" style="padding-left:2px">Undo</button>
     ${e.added && +e.inv > 0 ? `<br>This doesn't take back the ${esc(usd(+e.inv, 2))} already added to your practice account. To take money out, use <a href="#goals">Take money out on Your plan</a>.` : ""}
     ${rm.paid ? `<br>It counted toward the ${esc(niceDate(rm.paid))} tax payment you marked paid, which stays marked paid.` : ""}</div>`;
+}
+/* The Taxes card on Payday Split (#246: a function, so the app test can draw it for any day). Marked paid: what was set
+   aside since then, with "I've paid this too" and an Undo. Between the end of a pay period and its due date: what
+   already counts toward the next date. */
+function taxCard(pd, s, ca) {
+  const due = esc(niceDate(s.t.due)), span = `${esc(niceDate(s.t.from))} to ${esc(niceDate(s.t.to))}`;
+  const buttons = (s.tax > 0 ? `<button class="btn alt" id="pdpaid" type="button">${s.paid ? "I've paid this too" : "I've paid this one"}</button>` : "")
+    + (s.paid ? `<button class="btn alt" id="pdunpaid" type="button">Undo “paid”</button>` : "");
+  return `<div class="card" id="pdtax"><h2 class="ico ico-tax">Taxes</h2>
+      ${s.paid ? `<p style="margin:0">Estimated tax payment due <b>${due}</b> (money you were paid ${span}): you marked it <b>paid on ${esc(niceDate(s.paid))}</b>.</p>
+      <p style="margin:6px 0 0">Set aside since you paid: <b class="mono" style="font-size:20px">${usd(s.tax, 2)}</b>${s.tax > 0 ? `. You can add it to this payment by ${due}.` : ""}</p>`
+      : `<p style="margin:0">Set aside for the estimated tax payment due <b>${due}</b> (money you were paid ${span}): <b class="mono" style="font-size:20px">${usd(s.tax, 2)}</b></p>`}
+      ${s.next ? `<p class="pdnext" style="margin:8px 0 0">${s.next.tax > 0 ? `Already set aside for the payment due <b>${esc(niceDate(s.next.t.due))}</b> (money you're paid from ${esc(niceDate(s.next.t.from))}): <b class="mono">${usd(s.next.tax, 2)}</b>`
+        : `Money you're paid from ${esc(niceDate(s.next.t.from))} on counts toward the payment due <b>${esc(niceDate(s.next.t.due))}</b>.`}</p>` : ""}
+      <p class="dim" style="font-size:14px">The IRS wants estimated tax four times a year: April 15, June 15, September 15 and January 15. If a date lands on a weekend or holiday, the next business day counts.${ca ? " California uses the same dates but different shares of the year's state tax: 30%, 40%, nothing in September, then 30%." : ""} Not sure if you need to pay? A tax preparer can tell you.</p>
+      ${safeBox(pd, s, ca)}
+      ${buttons ? `<div class="row">${buttons}</div>` : ""}
+      ${(past => past.length ? `<div class="pdpast"><h3>Past due dates</h3>${past.map(p => `<div class="pastRow">
+        <div class="pastTop"><b>${esc(niceDate(p.due))}</b><small class="dim">pay from ${esc(niceDate(p.from))} to ${esc(niceDate(p.to))}</small></div>
+        <p>Set aside <b>${esc(usd(p.aside, 2))}</b>${p.paid ? ` · paid <b>${esc(usd(p.paidAmt, 2))}</b> on ${esc(niceDate(p.paid))}${Math.abs(p.left) >= 0.01 ? ` · ${p.left > 0 ? `<b>${esc(usd(p.left, 2))}</b> left over` : `${esc(usd(-p.left, 2))} more than you set aside`}` : ""}` : " · not marked paid"}</p>
+        ${p.paid ? `<div class="pastPay"><button class="btn alt" type="button" data-unpaid="${p.due}">Undo “paid”</button></div>` : `<div class="pastPay"><div><label class="f" for="pp-${p.due}">Amount paid</label><input id="pp-${p.due}" type="number" inputmode="decimal" min="0" max="10000000" step="0.01" value="${p.aside.toFixed(2)}"></div><button class="btn alt" type="button" data-paid="${p.due}">I've paid this one</button></div>`}</div>`).join("")}</div>` : "")(payPast(pd))}
+      <p class="note" style="margin-bottom:0">With phone notifications on, we remind you a week before each date you've set money aside for. <a href="#settings/notifications">Notification settings</a></p></div>`;
 }
 function payday() {
   const rm = PAY_RM && Date.now() - PAY_RM.at < 10 * 60e3 ? PAY_RM : null;
@@ -4160,16 +4190,7 @@ function payday() {
       <button class="btn go" type="submit" style="margin-top:12px">Save this split</button>
       <p class="note">Rules of thumb, not tax advice. People who are self-employed often set aside 25–30% for taxes: that covers the 15.3% self-employment tax (Social Security and Medicare) plus income tax, which depends on your income and state. A tax preparer can give you your real number.${practice ? " Practice money: nothing leaves your bank." : ""}</p>
     </form>
-    <div class="card" id="pdtax"><h2 class="ico ico-tax">Taxes</h2>
-      <p style="margin:0">Set aside for the estimated tax payment due <b>${esc(niceDate(s.t.due))}</b> (money you were paid ${esc(niceDate(s.t.from))} to ${esc(niceDate(s.t.to))}): <b class="mono" style="font-size:20px">${usd(s.tax, 2)}</b></p>
-      <p class="dim" style="font-size:14px">The IRS wants estimated tax four times a year: April 15, June 15, September 15 and January 15. If a date lands on a weekend or holiday, the next business day counts.${ca ? " California uses the same dates but different shares of the year's state tax: 30%, 40%, nothing in September, then 30%." : ""} Not sure if you need to pay? A tax preparer can tell you.</p>
-      ${safeBox(pd, s, ca)}
-      ${s.tax > 0 ? `<button class="btn alt" id="pdpaid" type="button">I've paid this one</button>` : ""}
-      ${(past => past.length ? `<div class="pdpast"><h3>Past due dates</h3>${past.map(p => `<div class="pastRow">
-        <div class="pastTop"><b>${esc(niceDate(p.due))}</b><small class="dim">pay from ${esc(niceDate(p.from))} to ${esc(niceDate(p.to))}</small></div>
-        <p>Set aside <b>${esc(usd(p.aside, 2))}</b>${p.paid ? ` · paid <b>${esc(usd(p.paidAmt, 2))}</b> on ${esc(niceDate(p.paid))}${Math.abs(p.left) >= 0.01 ? ` · ${p.left > 0 ? `<b>${esc(usd(p.left, 2))}</b> left over` : `${esc(usd(-p.left, 2))} more than you set aside`}` : ""}` : " · not marked paid"}</p>
-        ${p.paid ? "" : `<div class="pastPay"><div><label class="f" for="pp-${p.due}">Amount paid</label><input id="pp-${p.due}" type="number" inputmode="decimal" min="0" max="10000000" step="0.01" value="${p.aside.toFixed(2)}"></div><button class="btn alt" type="button" data-paid="${p.due}">I've paid this one</button></div>`}</div>`).join("")}</div>` : "")(payPast(pd))}
-      <p class="note" style="margin-bottom:0">With phone notifications on, we remind you a week before each date you've set money aside for. <a href="#settings/notifications">Notification settings</a></p></div>
+    ${taxCard(pd, s, ca)}
     <div class="card"><h2 class="ico ico-shield">Cushion for slow months</h2>
       <p style="margin:0">Saved so far: <b class="mono" style="font-size:20px">${usd(s.cush, 2)}</b>${+pd.cushGoal ? ` of your ${usd(+pd.cushGoal)} goal` : ""}</p>
       <div class="grid2"><div><label class="f" for="pdg">Cushion goal</label><input id="pdg" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(pd.cushGoal) || ""}" placeholder="For example 12000"></div>
@@ -4308,7 +4329,12 @@ function payday() {
   if ($("#pdundo")) $("#pdundo").onclick = () => { const r = PAY_RM; PAY_RM = null; if (!r) return;
     pd.log.splice(Math.min(r.i, pd.log.length), 0, r.e);
     logChange(`Payday Split: put back the ${usd(+r.e.amt, 2)} payment from ${niceDate(r.e.d)}`); toast("Put back."); payday(); };
-  if ($("#pdpaid")) $("#pdpaid").onclick = () => { pd.paidAmt = Object.assign({}, pd.paidAmt, {[s.t.due]: s.tax}); pd.paid[s.t.due] = today(); logChange(`Payday Split: marked the ${niceDate(s.t.due)} estimated tax as paid`); toast("Marked as paid."); payday(); };
+  if ($("#pdpaid")) $("#pdpaid").onclick = () => { pd.paidAmt = Object.assign({}, pd.paidAmt, {[s.t.due]: s.total}); pd.paid[s.t.due] = today();   // all set aside so far counts as paid (#246)
+    logChange(`Payday Split: marked the ${niceDate(s.t.due)} estimated tax as paid${s.paid ? " (the rest too)" : ""}`); toast("Marked as paid."); payday(); };
+  const unpaid = due => { delete pd.paid[due]; if (pd.paidAmt) delete pd.paidAmt[due];   // a mistaken tap (#246)
+    logChange(`Payday Split: the ${niceDate(due)} estimated tax is no longer marked paid`); toast("No longer marked as paid."); payday(); };
+  if ($("#pdunpaid")) $("#pdunpaid").onclick = () => unpaid(s.t.due);
+  document.querySelectorAll("[data-unpaid]").forEach(b => b.onclick = () => unpaid(b.dataset.unpaid));
   $("#pdgs").onclick = () => { const g = Math.min(num("#pdg"), 1e7), st = Math.min(num("#pds"), 1e7); pd.cushGoal = g; pd.cushStart = st;
     logChange(`Payday Split: cushion goal ${usd(g)}${st ? `, ${usd(st)} already saved` : ""}`); toast("Saved."); payday(); };
   calc();
