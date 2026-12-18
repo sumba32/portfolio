@@ -885,6 +885,18 @@ async def main():
         assert (p["log"][0]["amt"], p["log"][0]["inv"], p["log"][0]["spend"], p["log"][0].get("lean"), p["pct"]["inv"]) == (1000, 0, 600, True, 15), (p["log"][0], p["pct"])
         await pg.evaluate(setpd, json.loads(keep))
         await pg.reload(); await pg.wait_for_timeout(1200)
+        # a full cushion (#329): 0% this time, but the usual 10% stays the default and comes back once the cushion runs low
+        await pg.evaluate(setpd, {"log": [hp(1, 850)], "paid": {}, "pct": {"tax": 30, "cush": 10, "inv": 15}, "cushGoal": 100, "cushStart": 100})
+        await pg.reload(); await pg.wait_for_timeout(1200); await pg.goto(B+"#payday"); await pg.wait_for_timeout(600)
+        assert await pg.input_value("#pdc") == "0" and "It goes back to 10% if it runs low" in await pg.inner_text("#pdf"), "a full cushion gets 0% for now, and says so"
+        await pg.fill("#pda", "1000"); await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(900)
+        p = await pg.evaluate(f"{rec}.data.settings.payday")
+        assert (p["log"][0]["cush"], p["pct"]["cush"]) == (0, 10), f"0% this time, 10% stays the usual share: {p['log'][0]} {p['pct']}"
+        await pg.evaluate(f"() => {{ const S = window.__mockDB(), r = {rec}; r.data.settings.payday.cushStart = 40; r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}")
+        await pg.reload(); await pg.wait_for_timeout(1200); await pg.goto(B+"#payday"); await pg.wait_for_timeout(600)
+        assert await pg.input_value("#pdc") == "10", "below the goal again, the usual share is back"
+        await pg.evaluate(setpd, json.loads(keep))
+        await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.goto(B+"#install"); await pg.wait_for_timeout(400)
         t = await pg.inner_text("main")
         assert "Add Ballastline to your home screen" in t and "Add to Home Screen" in t and "Install app" in t, "the guide should have iPhone and Android steps"
