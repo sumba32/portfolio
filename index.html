@@ -83,6 +83,7 @@ p{margin:0 0 12px} .lede{color:var(--dim);font-size:15px;max-width:62ch}
 .pdbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin-top:12px}
 .pdbar i{display:block;height:100%}.pd-tax{background:var(--amber)}.pd-cush{background:var(--violet)}.pd-inv{background:var(--cy)}.pd-spend{background:var(--line2)}
 .pdrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.pdrow small{grid-column:1/-1}
+.pdrow:has(.pdrm) small{grid-column:1}.pdrm{grid-row:2;grid-column:2;align-self:start;background:none;border:0;padding:2px 0 2px 8px;color:var(--cy);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:2px;cursor:pointer;min-height:24px}
 .k{border:1px solid var(--line);border-left:2px solid var(--cy);border-radius:9px;padding:10px 13px;background:rgba(5,9,14,.5)}
 .k span{display:block;font-size:12px;color:var(--dim)} .k b{display:block;font:600 20px/1.3 var(--mono)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 20px;border-radius:11px;border:0;font:600 16px var(--head);cursor:pointer;text-decoration:none}
@@ -157,6 +158,11 @@ nav.tabs svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1
 .admin .chips button[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:var(--bg)}
 .admin .chips button[aria-pressed=true] span{color:inherit}
 /* Admin -> Bots -> Test results (#287): every test bot in one list, best to worst; Today gets a one-line summary */
+.admin .asub{position:static;box-shadow:none;margin:-8px 0 16px;padding:4px;background:transparent}
+.admin .asub[hidden]{display:none}
+.admin .asub button{min-height:38px;font-size:13.5px}
+.admin .adanger{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line2)}
+.admin .adanger p{margin:0;font-size:13px;color:var(--dim);flex:1 1 220px}
 .admin .tres h2{margin-bottom:4px}
 .admin .tres .thead{font-size:15px;margin:10px 0 2px;line-height:1.5}
 .admin .tres table{margin-top:6px;overflow-wrap:normal}
@@ -4023,9 +4029,17 @@ function taxDue(onISO) {   // the next estimated tax payment on or after this da
   return out.find(p => p.due >= on);
 }
 function payData() { const S = ME.settings = ME.settings || {}; S.payday = S.payday || {}; S.payday.log = S.payday.log || []; S.payday.paid = S.payday.paid || {}; return S.payday; }
+/* What's set aside for the next due date (#246). Once it's marked paid, only money set aside AFTER that still counts
+   toward it ("I've paid this one" keeps what was set aside at that moment in pd.paidAmt; older marks covered it all).
+   And from the end of a pay period to its due date (Jan 1-15, Apr 1-15, Jun 1-15, Sep 1-15) new pay already belongs to
+   the next date, so that one is shown too (next). Same rules as push.tax_set_aside. */
 function paySums(pd, onISO) {
-  const t = taxDue(onISO), log = pd.log || [];
-  return {t, tax: (pd.paid || {})[t.due] ? 0 : log.filter(e => e.d >= t.from && e.d <= t.to).reduce((s, e) => s + (+e.tax || 0), 0),
+  const on = onISO || today(), t = taxDue(on), log = pd.log || [], paid = (pd.paid || {})[t.due] || "";
+  const aside = p => Math.round(log.filter(e => e.d >= p.from && e.d <= p.to).reduce((s, e) => s + (+e.tax || 0), 0) * 100) / 100;
+  const total = aside(t), covered = Number((pd.paidAmt || {})[t.due] ?? NaN);
+  const tax = !paid ? total : Number.isFinite(covered) ? Math.max(0, Math.round((total - covered) * 100) / 100) : 0;
+  const after = new Date(+t.due.slice(0, 4), +t.due.slice(5, 7) - 1, +t.due.slice(8, 10) + 1, 12), nt = on > t.to ? taxDue(isoD(after)) : null;
+  return {t, tax, total, paid, next: nt ? {t: nt, tax: aside(nt)} : null,
     cush: (+pd.cushStart || 0) + log.reduce((s, e) => s + (+e.cush || 0) - (+e.out || 0), 0), inv: log.reduce((s, e) => s + (+e.inv || 0), 0), n: log.length};
 }
 /* Tax share estimate (#230 step 1, Dec 16, 2026): instead of a flat 30%, a rough share of each payment for taxes from
@@ -4196,11 +4210,45 @@ function paydayCard() {
   const pd = (ME.settings || {}).payday || {}, q = ME.quiz || {}, s = paySums(pd);
   if (!s.n && q.income === "very") return "";             // a steady paycheck: it's still in the Plan tab, no Home card
   return `<div class="card payday"><h2>Got paid? Split it</h2>
-    ${s.n ? `<p style="margin:0">Set aside for the tax payment due <b>${esc(niceDate(s.t.due))}</b>: <b class="mono">${usd(s.tax)}</b>${+pd.cushGoal ? ` · Cushion <b class="mono">${usd(s.cush)}</b> of ${usd(+pd.cushGoal)}` : ""}</p>`
+    ${s.n ? `<p style="margin:0">${s.paid ? `Tax payment due <b>${esc(niceDate(s.t.due))}</b>: paid${s.tax > 0 ? `, and <b class="mono">${usd(s.tax)}</b> set aside since` : ""}` : `Set aside for the tax payment due <b>${esc(niceDate(s.t.due))}</b>: <b class="mono">${usd(s.tax)}</b>`}${s.next && s.next.tax > 0 ? ` · <b class="mono">${usd(s.next.tax)}</b> for ${esc(niceDate(s.next.t.due))}` : ""}${+pd.cushGoal ? ` · Cushion <b class="mono">${usd(s.cush)}</b> of ${usd(+pd.cushGoal)}` : ""}</p>`
       : `<p style="margin:0">Paid for a job, in tips or for side work? In a few seconds we'll split it into taxes, a cushion for slow months, investing and spending.</p>`}
     <a class="btn go" href="#payday" style="margin-top:12px">Split a payment</a></div>`;
 }
+/* A payment typed wrong (#247): "Remove" on each row of Your splits, a "Removed. Undo" message for ten minutes, and a
+   line in the client's history either way. Removing doesn't take back practice money already added (clients can only
+   add it: bot/supabase_payday.sql), so the message says so and points to Take money out. A removed payment also stays
+   removed when another device saves (mergeData, #268). */
+let PAY_RM = null;
+function removedMsg(rm) {
+  const e = rm.e;
+  return `<div class="msg" id="pdrmmsg" role="status">Removed the <b>${esc(usd(+e.amt, 2))}</b> payment from ${esc(niceDate(e.d))}. <button class="pdrm" type="button" id="pdundo" style="padding-left:2px">Undo</button>
+    ${e.added && +e.inv > 0 ? `<br>This doesn't take back the ${esc(usd(+e.inv, 2))} already added to your practice account. To take money out, use <a href="#goals">Take money out on Your plan</a>.` : ""}
+    ${rm.paid ? `<br>It counted toward the ${esc(niceDate(rm.paid))} tax payment you marked paid, which stays marked paid.` : ""}</div>`;
+}
+/* The Taxes card on Payday Split (#246: a function, so the app test can draw it for any day). Marked paid: what was set
+   aside since then, with "I've paid this too" and an Undo. Between the end of a pay period and its due date: what
+   already counts toward the next date. */
+function taxCard(pd, s, ca) {
+  const due = esc(niceDate(s.t.due)), span = `${esc(niceDate(s.t.from))} to ${esc(niceDate(s.t.to))}`;
+  const buttons = (s.tax > 0 ? `<button class="btn alt" id="pdpaid" type="button">${s.paid ? "I've paid this too" : "I've paid this one"}</button>` : "")
+    + (s.paid ? `<button class="btn alt" id="pdunpaid" type="button">Undo “paid”</button>` : "");
+  return `<div class="card" id="pdtax"><h2 class="ico ico-tax">Taxes</h2>
+      ${s.paid ? `<p style="margin:0">Estimated tax payment due <b>${due}</b> (money you were paid ${span}): you marked it <b>paid on ${esc(niceDate(s.paid))}</b>.</p>
+      <p style="margin:6px 0 0">Set aside since you paid: <b class="mono" style="font-size:20px">${usd(s.tax, 2)}</b>${s.tax > 0 ? `. You can add it to this payment by ${due}.` : ""}</p>`
+      : `<p style="margin:0">Set aside for the estimated tax payment due <b>${due}</b> (money you were paid ${span}): <b class="mono" style="font-size:20px">${usd(s.tax, 2)}</b></p>`}
+      ${s.next ? `<p class="pdnext" style="margin:8px 0 0">${s.next.tax > 0 ? `Already set aside for the payment due <b>${esc(niceDate(s.next.t.due))}</b> (money you're paid from ${esc(niceDate(s.next.t.from))}): <b class="mono">${usd(s.next.tax, 2)}</b>`
+        : `Money you're paid from ${esc(niceDate(s.next.t.from))} on counts toward the payment due <b>${esc(niceDate(s.next.t.due))}</b>.`}</p>` : ""}
+      <p class="dim" style="font-size:14px">The IRS wants estimated tax four times a year: April 15, June 15, September 15 and January 15. If a date lands on a weekend or holiday, the next business day counts.${ca ? " California uses the same dates but different shares of the year's state tax: 30%, 40%, nothing in September, then 30%." : ""} Not sure if you need to pay? A tax preparer can tell you.</p>
+      ${safeBox(pd, s, ca)}
+      ${buttons ? `<div class="row">${buttons}</div>` : ""}
+      ${(past => past.length ? `<div class="pdpast"><h3>Past due dates</h3>${past.map(p => `<div class="pastRow">
+        <div class="pastTop"><b>${esc(niceDate(p.due))}</b><small class="dim">pay from ${esc(niceDate(p.from))} to ${esc(niceDate(p.to))}</small></div>
+        <p>Set aside <b>${esc(usd(p.aside, 2))}</b>${p.paid ? ` · paid <b>${esc(usd(p.paidAmt, 2))}</b> on ${esc(niceDate(p.paid))}${Math.abs(p.left) >= 0.01 ? ` · ${p.left > 0 ? `<b>${esc(usd(p.left, 2))}</b> left over` : `${esc(usd(-p.left, 2))} more than you set aside`}` : ""}` : " · not marked paid"}</p>
+        ${p.paid ? `<div class="pastPay"><button class="btn alt" type="button" data-unpaid="${p.due}">Undo “paid”</button></div>` : `<div class="pastPay"><div><label class="f" for="pp-${p.due}">Amount paid</label><input id="pp-${p.due}" type="number" inputmode="decimal" min="0" max="10000000" step="0.01" value="${p.aside.toFixed(2)}"></div><button class="btn alt" type="button" data-paid="${p.due}">I've paid this one</button></div>`}</div>`).join("")}</div>` : "")(payPast(pd))}
+      <p class="note" style="margin-bottom:0">With phone notifications on, we remind you a week before each date you've set money aside for. <a href="#settings/notifications">Notification settings</a></p></div>`;
+}
 function payday() {
+  const rm = PAY_RM && Date.now() - PAY_RM.at < 10 * 60e3 ? PAY_RM : null;
   const pd = payData(), q = ME.quiz || {}, s = paySums(pd), ca = pd.est && pd.est.state ? pd.est.state === "ca" : isCA((ME.profile || {}).state), practice = CFG.mode !== "live";   // where they live: the tax estimate's answer, else their profile
   const canAdd = DB && LIVE && LIVE.own && practice, d0 = payDefaults(pd, false);
   const years = [...new Set(pd.log.map(e => String(e.d).slice(0, 4)))].sort().reverse();
@@ -4234,16 +4282,7 @@ function payday() {
       <button class="btn go" type="submit" style="margin-top:12px">Save this split</button>
       <p class="note">Rules of thumb, not tax advice. People who are self-employed often set aside 25–30% for taxes: that covers the 15.3% self-employment tax (Social Security and Medicare) plus income tax, which depends on your income and state. A tax preparer can give you your real number.${practice ? " Practice money: nothing leaves your bank." : ""}</p>
     </form>
-    <div class="card" id="pdtax"><h2 class="ico ico-tax">Taxes</h2>
-      <p style="margin:0">Set aside for the estimated tax payment due <b>${esc(niceDate(s.t.due))}</b> (money you were paid ${esc(niceDate(s.t.from))} to ${esc(niceDate(s.t.to))}): <b class="mono" style="font-size:20px">${usd(s.tax, 2)}</b></p>
-      <p class="dim" style="font-size:14px">The IRS wants estimated tax four times a year: April 15, June 15, September 15 and January 15. If a date lands on a weekend or holiday, the next business day counts.${ca ? " California uses the same dates but different shares of the year's state tax: 30%, 40%, nothing in September, then 30%." : ""} Not sure if you need to pay? A tax preparer can tell you.</p>
-      ${safeBox(pd, s, ca)}
-      ${s.tax > 0 ? `<button class="btn alt" id="pdpaid" type="button">I've paid this one</button>` : ""}
-      ${(past => past.length ? `<div class="pdpast"><h3>Past due dates</h3>${past.map(p => `<div class="pastRow">
-        <div class="pastTop"><b>${esc(niceDate(p.due))}</b><small class="dim">pay from ${esc(niceDate(p.from))} to ${esc(niceDate(p.to))}</small></div>
-        <p>Set aside <b>${esc(usd(p.aside, 2))}</b>${p.paid ? ` · paid <b>${esc(usd(p.paidAmt, 2))}</b> on ${esc(niceDate(p.paid))}${Math.abs(p.left) >= 0.01 ? ` · ${p.left > 0 ? `<b>${esc(usd(p.left, 2))}</b> left over` : `${esc(usd(-p.left, 2))} more than you set aside`}` : ""}` : " · not marked paid"}</p>
-        ${p.paid ? "" : `<div class="pastPay"><div><label class="f" for="pp-${p.due}">Amount paid</label><input id="pp-${p.due}" type="number" inputmode="decimal" min="0" max="10000000" step="0.01" value="${p.aside.toFixed(2)}"></div><button class="btn alt" type="button" data-paid="${p.due}">I've paid this one</button></div>`}</div>`).join("")}</div>` : "")(payPast(pd))}
-      <p class="note" style="margin-bottom:0">With phone notifications on, we remind you a week before each date you've set money aside for. <a href="#settings/notifications">Notification settings</a></p></div>
+    ${taxCard(pd, s, ca)}
     <div class="card"><h2 class="ico ico-shield">Cushion for slow months</h2>
       <p style="margin:0">Saved so far: <b class="mono" style="font-size:20px">${usd(s.cush, 2)}</b>${+pd.cushGoal ? ` of your ${usd(+pd.cushGoal)} goal` : ""}</p>
       <div class="grid2"><div><label class="f" for="pdg">Cushion goal</label><input id="pdg" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(pd.cushGoal) || ""}" placeholder="For example 12000"></div>
@@ -4255,7 +4294,7 @@ function payday() {
         <div class="grid2">${ESSENTIALS.map(([k, label]) => `<div><label class="f" for="pde-${k}">${label}</label><input id="pde-${k}" type="number" inputmode="decimal" min="0" max="1000000" step="10" value="${Number((pd.ess || {})[k]) || ""}" placeholder="0"></div>`).join("")}</div>
         <p id="pdesst" style="margin:10px 0 0">Total: <b>${esc(usd(essentialsTotal(pd.ess)))}</b> a month</p>
         <button class="btn alt" id="pdesss" type="button">Save essentials</button></details></div>
-    ${s.n ? `<div class="card"><h2 class="ico ico-own">Your splits</h2><p class="dim" style="font-size:14px;margin-top:0">Invested through Payday Split so far: <b class="mono">${usd(s.inv, 2)}</b></p>${pd.log.slice(0, 12).map(e => `<div class="pdrow"><span>${esc(niceDate(e.d))}</span><b class="mono">${usd(+e.amt, 2)}</b><small class="dim">taxes ${usd(+e.tax)} · cushion ${usd(+e.cush)} · invest ${usd(+e.inv)}${e.added ? " (added)" : ""} · spend ${usd(+e.spend)}${+e.out ? ` · took ${usd(+e.out)} from the cushion` : ""}${e.src ? ` · ${esc(srcName(e.src))}` : ""}</small></div>`).join("")}</div>` : ""}
+    ${s.n || rm ? `<div class="card" id="pdlist"><h2 class="ico ico-own">Your splits</h2>${rm ? removedMsg(rm) : ""}${s.n ? `<p class="dim" style="font-size:14px;margin-top:0">Invested through Payday Split so far: <b class="mono">${usd(s.inv, 2)}</b></p>${pd.log.slice(0, 12).map((e, i) => `<div class="pdrow"><span>${esc(niceDate(e.d))}</span><b class="mono">${usd(+e.amt, 2)}</b><small class="dim">taxes ${usd(+e.tax)} · cushion ${usd(+e.cush)} · invest ${usd(+e.inv)}${e.added ? " (added)" : ""} · spend ${usd(+e.spend)}${+e.out ? ` · took ${usd(+e.out)} from the cushion` : ""}${e.src ? ` · ${esc(srcName(e.src))}` : ""}</small><button class="pdrm" type="button" data-rm="${i}" aria-label="Remove the ${esc(usd(+e.amt, 2))} payment from ${esc(niceDate(e.d))}">Remove</button></div>`).join("")}` : `<p class="dim" style="margin:0">No splits saved.</p>`}</div>` : ""}
     ${s.n ? `<div class="card" id="pdyear"><h2 class="ico ico-pay">Where your money came from</h2>${yearSel}<div id="pdyrout"></div>
       <button class="btn alt" id="pdcsv" type="button"></button>
       <p class="note" style="margin-bottom:0">A list of the payments you split, as you typed them, for you or a tax preparer.${pd.log.length >= 400 ? " Payday Split keeps your last 400 payments, so older ones aren't in it." : ""}</p></div>` : ""}`;
@@ -4333,7 +4372,7 @@ function payday() {
       if (sent.error) toastError(/too many/i.test(sent.error.message) ? sent.error.message : problem(sent.error, "We couldn't add the practice money. Your split is still saved.")); }
     const entry = Object.assign({id, d: today(), amt: r.amt, w, tax: r.tax, cush: r.cush, inv: r.inv, spend: r.spend, added}, out ? {out} : {}, lean ? {lean: true} : {});
     if (PAY_SOURCES.some(([v]) => v === src)) { entry.src = src; pd.lastSrc = src; }
-    pd.log.unshift(entry); pd.log = pd.log.slice(0, 400);
+    pd.log.unshift(entry); pd.log = pd.log.slice(0, 400); PAY_RM = null;
     pd.pct = {tax: w ? (pd.pct || {}).tax ?? 30 : r.t, cush: r.c, inv};   // a lean month's 0% isn't the new default
     logChange(`Payday Split: ${usd(r.amt, 2)} paid → taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${added ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}${out ? `, took ${usd(out, 2)} from the cushion` : ""}`);
     if (await saveNow(true)) toastError(`${added ? "Your practice money was added, but this split" : "This split"} isn’t saved yet: we couldn’t reach the server. Keep the app open and we’ll try again.`);   // #268: "Saved" only once the database has it
@@ -4373,7 +4412,21 @@ function payday() {
   document.querySelectorAll("[data-paid]").forEach(b => b.onclick = () => { const due = b.dataset.paid, amt = Math.min(num("#pp-" + due), 1e7);
     pd.paid[due] = today(); pd.paidAmt = Object.assign({}, pd.paidAmt, {[due]: amt});
     logChange(`Payday Split: marked the ${niceDate(due)} estimated tax as paid (${usd(amt, 2)})`); toast("Marked as paid."); payday(); });
-  if ($("#pdpaid")) $("#pdpaid").onclick = () => { pd.paidAmt = Object.assign({}, pd.paidAmt, {[s.t.due]: s.tax}); pd.paid[s.t.due] = today(); logChange(`Payday Split: marked the ${niceDate(s.t.due)} estimated tax as paid`); toast("Marked as paid."); payday(); };
+  document.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => {
+    const i = +b.dataset.rm, e = pd.log[i]; if (!e) return;
+    const [gone] = pd.log.splice(i, 1), y = +String(gone.d).slice(0, 4), p = taxDates([y]).find(x => x.from <= gone.d && gone.d <= x.to);
+    PAY_RM = {e: gone, i, at: Date.now(), paid: p && (pd.paid || {})[p.due] ? p.due : ""};
+    logChange(`Payday Split: removed the ${usd(+gone.amt, 2)} payment from ${niceDate(gone.d)}`); payday();
+    if ($("#pdundo")) $("#pdundo").focus(); });
+  if ($("#pdundo")) $("#pdundo").onclick = () => { const r = PAY_RM; PAY_RM = null; if (!r) return;
+    pd.log.splice(Math.min(r.i, pd.log.length), 0, r.e);
+    logChange(`Payday Split: put back the ${usd(+r.e.amt, 2)} payment from ${niceDate(r.e.d)}`); toast("Put back."); payday(); };
+  if ($("#pdpaid")) $("#pdpaid").onclick = () => { pd.paidAmt = Object.assign({}, pd.paidAmt, {[s.t.due]: s.total}); pd.paid[s.t.due] = today();   // all set aside so far counts as paid (#246)
+    logChange(`Payday Split: marked the ${niceDate(s.t.due)} estimated tax as paid${s.paid ? " (the rest too)" : ""}`); toast("Marked as paid."); payday(); };
+  const unpaid = due => { delete pd.paid[due]; if (pd.paidAmt) delete pd.paidAmt[due];   // a mistaken tap (#246)
+    logChange(`Payday Split: the ${niceDate(due)} estimated tax is no longer marked paid`); toast("No longer marked as paid."); payday(); };
+  if ($("#pdunpaid")) $("#pdunpaid").onclick = () => unpaid(s.t.due);
+  document.querySelectorAll("[data-unpaid]").forEach(b => b.onclick = () => unpaid(b.dataset.unpaid));
   $("#pdgs").onclick = () => { const g = Math.min(num("#pdg"), 1e7), st = Math.min(num("#pds"), 1e7); pd.cushGoal = g; pd.cushStart = st;
     logChange(`Payday Split: cushion goal ${usd(g)}${st ? `, ${usd(st)} already saved` : ""}`); toast("Saved."); payday(); };
   calc();
@@ -4503,13 +4556,20 @@ function approve() {
 
 /* ======================================================= admin (staff only; the database enforces it, this screen just shows it) */
 let ADM = {sel: null, ports: [], hist: [], client: null, runs: [], alerts: [], invites: [], people: [], cdata: {}};
-const ATABS = [["today", "Today"], ["clients", "Clients"], ["bots", "Bots"], ["oversight", "Oversight"], ["team", "Team"], ["tools", "Tools"]];
-/* Admin is split into tabs so each job is one short screen. The address keeps the tab (#admin/clients) without reloading. */
+const ATABS = [["today", "Today"], ["clients", "Clients"], ["bots", "Bots"], ["more", "More"]];
+const AMORE = [["oversight", "Oversight"], ["team", "Team"], ["tools", "Tools"]];   // inside More (#287): fewer tabs, one row on phones
+/* Admin is split into tabs so each job is one short screen. The address keeps the tab (#admin/clients) without reloading.
+   Oversight, Team and Tools keep their own panes and addresses (#admin/oversight), so old links still land in the right place. */
 function atab(t) {
-  if (!ATABS.some(x => x[0] === t)) t = "today"; ADM.tab = t;
+  if (t === "more") t = ADM.more || "oversight";
+  if (!ATABS.concat(AMORE).some(x => x[0] === t)) t = "today";
+  const sub = AMORE.some(x => x[0] === t), top = sub ? "more" : t; ADM.tab = t; if (sub) ADM.more = t;
   try { sessionStorage.setItem("ballastline.atab", t); } catch (e) {}
   document.querySelectorAll(".apane").forEach(p => p.hidden = p.dataset.pane !== t);
-  document.querySelectorAll("[data-atab]").forEach(b => { b.setAttribute("aria-selected", String(b.dataset.atab === t)); b.tabIndex = b.dataset.atab === t ? 0 : -1; });
+  const pick = (b, on) => { b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; };
+  document.querySelectorAll("#atabs [data-atab]").forEach(b => pick(b, b.dataset.atab === top));
+  document.querySelectorAll("#amore [data-atab]").forEach(b => pick(b, b.dataset.atab === t));
+  if ($("#amore")) $("#amore").hidden = !sub;
   const want = "#admin" + (t === "today" ? "" : "/" + t); if (location.hash !== want && history.replaceState) history.replaceState(null, "", want);
   if (t === "team") renderTeam();
 }
@@ -4590,6 +4650,7 @@ async function admin(tab) {
   const pane = (k, html) => `<section class="apane" data-pane="${k}" role="tabpanel" aria-labelledby="at-${k}" hidden>${html}</section>`;
   $("#view").innerHTML = `<div class="admin"><div class="kicker">Staff workspace</div><h1>Admin</h1><p class="dim" style="margin-top:-6px">${esc(ROLE === "owner" ? "Owner" : "Admin")} · ${esc(USER.email)}</p>
     <nav class="atabs" id="atabs" role="tablist" aria-label="Admin sections">${ATABS.map(([k, t]) => `<button type="button" role="tab" id="at-${k}" data-atab="${k}" aria-selected="false">${t}<span class="abadge" id="ab-${k}"></span></button>`).join("")}</nav>
+    <nav class="atabs asub" id="amore" role="tablist" aria-label="More" hidden>${AMORE.map(([k, t]) => `<button type="button" role="tab" id="at-${k}" data-atab="${k}" aria-selected="false">${t}<span class="abadge" id="ab-${k}"></span></button>`).join("")}</nav>
     ${pane("today", `<div class="card" id="needs"><h2>Needs you</h2><p class="dim">Loading…</p></div>
       <div class="grid2" id="fleet"></div><div id="tsum"></div>
       <div class="card" id="sys" style="margin-top:14px"><h2>System</h2><p class="dim">Loading…</p></div>
@@ -4599,16 +4660,18 @@ async function admin(tab) {
       <div><div class="card" id="cdetail" hidden></div><div class="card" id="cpick"><p class="dim" style="margin:0">Pick a client to see their plan, portfolio, notes and every move.</p></div>
       <div class="card"><h2>Requests</h2><div id="reqs"><p class="dim">Loading…</p></div></div></div></div>`)}
     ${pane("bots", `<div class="card tres" id="tres"><h2>Test results</h2><p class="dim">Loading…</p></div>
-      <div class="asplit"><div class="card"><h2>Portfolios</h2><div id="ports"><p class="dim">Loading…</p></div></div><div class="card" id="ctl" style="overflow-x:auto"></div></div>
+      <div class="asplit"><div class="card"><h2>Accounts</h2><div id="ports"><p class="dim">Loading…</p></div></div><div class="card" id="ctl" style="overflow-x:auto"></div></div>
+      ${fold("", "Test clients", "10 pretend clients", `<p class="dim" style="font-size:14px;margin-top:12px">10 pretend clients with different situations (young saver, nervous beginner, retiree with a paycheck…), each with its own practice bot, so you can watch plans, approvals and trades across every type. They have no logins, get no emails, and real clients never see them.</p>
+        <div id="labbox"></div><p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="${sm}">Create 10 test clients</button><button class="btn alt" id="apush" style="${sm}">Send a test notification to my phone</button><button class="btn alt" id="tlab" style="${sm}">Start the Strategy Lab</button></div>
+        <div class="adanger"><p>Removes every test client, robot and Strategy Lab account, and all their records. Real clients aren't touched.</p><button class="btn warn" id="tdel" style="${sm}">Remove all test clients</button></div>`)}
+      ${fold("", "Robot testers", "20 pretend clients living real money lives", `<p class="dim" style="font-size:14px;margin-top:12px">20 robots with everyday jobs (rideshare, tips, salaries, seasonal trades, freelancers, a retiree). Each day each one gets paid its way, invests its share, sometimes needs money back, gets nervous in drops, and answers "Ask me first" with its own habits. Practice money, staff only, no logins or emails. Your 10 test clients aren't touched.</p>
+        <p class="note">On the 1st of each month the bot grades every test account (stays on plan, no errors, "Ask me first" respected, keeps up with doing nothing: the same money in the same mix, never traded) and pings your phone. The full card is in the alerts.</p>
+        <div class="row"><button class="btn go" id="trob" style="${sm}">Add 20 robot testers</button><button class="btn alt" id="treport" style="${sm}">Report card now</button></div>
+        <div class="adanger"><p>Removes the 20 robots and their records. Your other test clients stay.</p><button class="btn warn" id="trobdel" style="${sm}">Remove robots only</button></div>`)}
       <details class="card" id="termbox"><summary><h2>Terminal</h2> <span class="dim">type commands</span></summary><div style="margin:12px -20px -18px;overflow:hidden;border-top:1px solid var(--line)">
       <div id="out" role="log" aria-live="polite" style="font:13px/1.6 var(--mono);color:#9BE7DF;background:#03070B;height:230px;overflow:auto;padding:10px 14px;white-space:pre-wrap;word-break:break-word"></div>
       <form id="tf" autocomplete="off" style="display:flex;gap:8px;align-items:center;background:#03070B;border-top:1px solid var(--line);padding:8px 14px">
-        <label for="cmd" class="mono" style="color:var(--cy);font-size:13px">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off" style="flex:1;background:transparent;border:0;min-height:40px;padding:0;font:16px var(--mono);color:var(--ink)"></form></div></details>
-      ${fold("", "Test clients", "10 pretend clients", `<p class="dim" style="font-size:14px;margin-top:12px">10 pretend clients with different situations (young saver, nervous beginner, retiree with a paycheck…), each with its own practice bot, so you can watch plans, approvals and trades across every type. They have no logins, get no emails, and real clients never see them.</p>
-        <div id="labbox"></div><p id="tcount" class="note"></p><div class="row"><button class="btn go" id="tmake" style="${sm}">Create 10 test clients</button><button class="btn warn" id="tdel" style="${sm}">Remove all test clients</button><button class="btn alt" id="apush" style="${sm}">Send a test notification to my phone</button><button class="btn alt" id="tlab" style="${sm}">Start the Strategy Lab</button></div>`)}
-      ${fold("", "Robot testers", "20 pretend clients living real money lives", `<p class="dim" style="font-size:14px;margin-top:12px">20 robots with everyday jobs (rideshare, tips, salaries, seasonal trades, freelancers, a retiree). Each day each one gets paid its way, invests its share, sometimes needs money back, gets nervous in drops, and answers "Ask me first" with its own habits. Practice money, staff only, no logins or emails. Your 10 test clients aren't touched.</p>
-        <p class="note">On the 1st of each month the bot grades every test account (stays on plan, no errors, "Ask me first" respected, keeps up with a never-traded twin) and pings your phone. The full card is in the alerts.</p>
-        <div class="row"><button class="btn go" id="trob" style="${sm}">Add 20 robot testers</button><button class="btn alt" id="treport" style="${sm}">Report card now</button><button class="btn warn" id="trobdel" style="${sm}">Remove robots only</button></div>`)}`)}
+        <label for="cmd" class="mono" style="color:var(--cy);font-size:13px">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off" style="flex:1;background:transparent;border:0;min-height:40px;padding:0;font:16px var(--mono);color:var(--ink)"></form></div></details>`)}
     ${pane("oversight", `<p class="dim" style="font-size:14px;margin:0 2px 12px">What a registered adviser checks. The line next to each one says where it stands; tap to open.</p>
       ${[["ovp", "Profits", "every client, best to worst"], ["ovt", "Trade review", "sign off on each day's trades"], ["ove", "Exceptions", "anything that looks off"], ["ovs", "Suitability", "plans that may not fit"],
          ["ovc", "Complaints", "log and close"], ["ovm", "Emails", "what the bot sent"], ["ovg", "Growth", "sign-ups and money"],
@@ -4631,8 +4694,9 @@ async function admin(tab) {
         <div id="team"></div><form id="af" class="row" style="margin-top:10px"><input id="ae" type="email" placeholder="their account email" aria-label="Email of the person to make an admin" style="flex:1;min-width:200px"><button class="btn go" type="submit">Make admin</button></form>`) : ""}
       ${fold("", "Audit log", "every admin action", `<div id="aud" style="margin-top:12px"><p class="dim">Loading…</p></div>`)}`)}</div>`;
   document.querySelectorAll("[data-atab]").forEach(b => b.onclick = () => atab(b.dataset.atab));
-  $("#atabs").onkeydown = e => { const k = ATABS.map(x => x[0]), i = k.indexOf(ADM.tab), d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (d) { e.preventDefault(); atab(k[(i + d + k.length) % k.length]); $("#at-" + ADM.tab).focus(); } };
+  const arrows = (nav, list, cur) => nav.onkeydown = e => { const k = list.map(x => x[0]), i = k.indexOf(cur()), d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (d) { e.preventDefault(); const to = k[(i + d + k.length) % k.length]; atab(to); $("#at-" + to).focus(); } };
+  arrows($("#atabs"), ATABS, () => AMORE.some(x => x[0] === ADM.tab) ? "more" : ADM.tab); arrows($("#amore"), AMORE, () => ADM.tab);
   atab(tab || (() => { try { return sessionStorage.getItem("ballastline.atab"); } catch (e) { return null; } })() || "today");
   $("#tf").onsubmit = e => { e.preventDefault(); const v = $("#cmd").value; $("#cmd").value = ""; term(v); };
   if ($("#af")) $("#af").onsubmit = async e => { e.preventDefault(); const em = $("#ae").value.trim(); if (!em) return;
@@ -4727,6 +4791,7 @@ function renderNeeds(people, reqs, day) {
   const badge = (k, n) => { const el = $("#ab-" + k); if (el) { el.textContent = n ? String(n) : ""; el.title = n ? n + " waiting" : ""; } };
   badge("today", rows.filter(r => r[0] !== "info").length); badge("clients", rows.filter(r => r[2]).length);
   badge("bots", ADM.ports.filter(p => !online(p)).length + bad.length); badge("oversight", rows.filter(r => String(r[3] || "").startsWith("oversight")).length);
+  badge("more", rows.filter(r => String(r[3] || "").startsWith("oversight")).length);
 }
 async function adminData(quiet) {
   const [P, C, R, A, T, Q, RU, AL, IV, ST] = await Promise.all([
@@ -4765,8 +4830,8 @@ async function adminData(quiet) {
     <p class="dim" style="font-size:14px;margin:6px 0 10px">${esc(h.d)}</p>
     <div class="grid2">${k("Bots run on", RUNNER() === "cloud" ? "Cloud (GitHub)" : "Sam's PC")}${k("Last run", ADM.runs[0] ? esc(ago(ADM.runs[0].started_at)) : "–")}
       ${k("Runs, last 24 h", `${day.length}${day.some(r => r.ok === false) ? ` <span class="neg" style="font-size:13px">${day.filter(r => r.ok === false).length} failed</span>` : ""}`)}${k("Trading", stopped ? '<span class="neg">ALL PAUSED</span>' : '<span class="pos">on</span>', stopped ? "var(--hot)" : "")}</div>
-    <div class="row" style="margin-top:12px"><button class="btn ${stopped ? "go" : "warn"}" id="kill" style="${sm}">${stopped ? "Resume all trading" : "Pause all trading"}</button>
-      <a class="btn alt" style="${sm};display:inline-flex;align-items:center;text-decoration:none" href="https://github.com/sumba32/portfolio/actions" target="_blank" rel="noopener">GitHub run history</a></div>
+    <div class="row" style="margin-top:12px"><a class="btn alt" style="${sm};display:inline-flex;align-items:center;text-decoration:none" href="https://github.com/sumba32/portfolio/actions" target="_blank" rel="noopener">GitHub run history</a></div>
+    <div class="adanger"><p>${stopped ? "Every bot's trading is paused. Nothing trades until you resume." : "Stops every bot's trades, real clients included, until you resume. Money stays invested."}</p><button class="btn ${stopped ? "go" : "warn"}" id="kill" style="${sm}">${stopped ? "Resume all trading" : "Pause all trading"}</button></div>
     ${ADM.runs.length ? `<details style="margin-top:12px"><summary>Recent runs</summary><table><tbody>${ADM.runs.slice(0, 15).map(r => `<tr><td class="dim" style="white-space:nowrap">${esc(new Date(r.started_at).toLocaleString([], {weekday: "short", hour: "numeric", minute: "2-digit"}))}</td>
       <td>${r.ok === false ? '<span class="tag" style="color:var(--hot)">problem</span>' : r.finished_at ? '<span class="tag ok">ok</span>' : '<span class="tag wait">running</span>'}</td><td style="font-size:13px">${esc((r.summary || "").slice(0, 160))}${r.error ? `<div class="neg" style="font-size:12.5px">${esc(r.error.split("\n")[0].slice(0, 200))}</div>` : ""}</td></tr>`).join("")}</tbody></table></details>` : ""}`;
   $("#kill").onclick = () => send(stopped ? "unstop" : "stop");

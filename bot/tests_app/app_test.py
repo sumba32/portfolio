@@ -58,6 +58,8 @@ async def main():
             await pg.set_viewport_size({"width": 390, "height": 844})
 
         async def at(tab):   # Admin is split into tabs; switch the way a person would, by tapping the tab
+            if tab in ("oversight", "team", "tools"):   # these three live under More (#287)
+                await pg.click('#atabs [data-atab="more"]'); await pg.wait_for_timeout(100)
             await pg.click(f'[data-atab="{tab}"]'); await pg.wait_for_timeout(150)
 
         async def check_appearance(selector):
@@ -219,7 +221,26 @@ async def main():
         await pg.wait_for_timeout(1200)
         await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
         # Admin tabs: five tabs, one showing at a time, remembered in the address
-        assert await pg.locator("[data-atab]").count() == 6 and await pg.locator(".apane:not([hidden])").count() == 1, "Admin should show one tab at a time"
+        assert await pg.locator("#atabs [data-atab]").all_inner_texts() == ["Today", "Clients", "Bots", "More"], "four tabs on top (#287)"
+        assert await pg.locator("#amore [data-atab]").count() == 3 and await pg.locator(".apane:not([hidden])").count() == 1, "Admin should show one tab at a time"
+        assert await pg.locator("#amore").is_hidden(), "the More row shows only under More"
+        await at("tools"); assert pg.url.endswith("#admin/tools") and await pg.locator("#amore").is_visible() and await pg.get_attribute("#at-more", "aria-selected") == "true", "Tools should sit under More, with its own address"
+        await pg.click('#atabs [data-atab="today"]'); await pg.wait_for_timeout(150); await pg.click('#atabs [data-atab="more"]'); await pg.wait_for_timeout(150)
+        assert pg.url.endswith("#admin/tools"), "More should reopen the last section used"
+        await pg.focus("#at-more"); await pg.keyboard.press("ArrowLeft"); await pg.wait_for_timeout(150)
+        assert pg.url.endswith("#admin/bots") and await pg.evaluate("document.activeElement.id") == "at-bots", "arrow keys should move between the top tabs"
+        await pg.goto(B+"#admin/oversight"); await pg.wait_for_timeout(900)
+        assert await pg.locator('[data-pane="oversight"]').is_visible() and await pg.get_attribute("#at-oversight", "aria-selected") == "true", "old links like #admin/oversight should still work"
+        await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+        await at("bots")
+        assert await pg.evaluate("['tdel', 'trobdel'].every(id => document.getElementById(id).closest('.adanger'))") and "Accounts" in await pg.inner_text('[data-pane="bots"] .asplit h2'), "remove buttons should sit apart, and Portfolios reads Accounts"
+        assert await pg.evaluate("[...document.querySelectorAll('[data-pane=bots] > *')].pop().id") == "termbox", "the Terminal goes last on Bots"
+        await at("today"); assert await pg.evaluate("!!document.getElementById('kill').closest('.adanger')"), "Pause all trading should sit apart from everyday buttons"
+        await pg.set_viewport_size({"width": 390, "height": 1700}); await at("tools"); await pg.evaluate("scrollTo(0, 0)")
+        await pg.screenshot(path=os.path.join(HERE, "admin_more.png"), clip={"x": 0, "y": 0, "width": 390, "height": 560})
+        await at("bots"); await pg.evaluate("document.querySelectorAll('[data-pane=bots] details').forEach(d => d.open = true)")
+        await pg.locator('[data-pane="bots"] details:has(#tdel)').screenshot(path=os.path.join(HERE, "admin_danger.png"))
+        await pg.set_viewport_size({"width": 390, "height": 844})
         print("SYSTEM:", (await pg.inner_text("#sys"))[:260].replace("\n"," | "))
         assert await pg.evaluate("problem({message: 'policy xyz blocked'}).includes('For staff: policy xyz blocked')"), "staff should see the real reason an action failed"
         await at("tools"); assert pg.url.endswith("#admin/tools"), "the address should keep the tab"
@@ -671,6 +692,20 @@ async def main():
         async with pg.expect_download() as dl: await pg.click("#pdcsv")
         csv = open(await (await dl.value).path()).read()
         assert csv.startswith('"Date","Amount","Where it came from"') and '"1200.00","Tips","no","360.00","120.00","180.00","540.00","0.00"' in csv, csv
+        # a payment typed wrong (#247): Remove takes it out of the list and the totals, says the practice money already
+        # added stays, keeps a line in the history, and Undo puts it back where it was
+        log0 = "(window.__mockDB().client_data.map(r => ((r.data.settings || {}).payday || {}).log).find(l => l) || [])"
+        before = await pg.evaluate(f"{log0}.length")
+        await pg.click("[data-rm='0']"); await pg.wait_for_timeout(700)
+        t = await pg.inner_text("#pdlist")
+        assert "Removed the $1,200.00 payment" in t and "doesn't take back the $180.00" in t and "Take money out" in t, t
+        assert await pg.evaluate(f"{log0}.length") == before - 1, "the removed payment should be gone from the saved list"
+        assert "$0.00" in await pg.inner_text("#pdtax"), "its taxes should come off the Taxes card"
+        assert await pg.evaluate("window.__mockDB().client_data.some(r => (r.data.history || []).some(h => h.what.includes('removed the $1,200.00 payment')))"), "the history keeps a record"
+        assert await pg.evaluate("document.activeElement && document.activeElement.id") == "pdundo", "Undo gets the focus, so it's one tap (or Enter) away"
+        await pg.click("#pdundo"); await pg.wait_for_timeout(700)
+        assert await pg.evaluate(f"{log0}.length") == before and await pg.evaluate(f"{log0}[0].amt") == 1200, "Undo should put it back"
+        assert "Removed the" not in await pg.inner_text("main") and "$360.00" in await pg.inner_text("#pdtax")
         # never twice (#245): a double tap saves one payment; a lost connection and a second try add one deposit; and two
         # real payments of the same size both count. Afterwards the extra ones are taken out again for the checks below.
         paid = "(() => { const S = window.__mockDB(), log = S.client_data.map(r => ((r.data.settings || {}).payday || {}).log).find(l => l && l.length); return {deposits: S.commands.filter(c => c.action === 'add_cash').length, splits: log.length, last: log[0]}; })()"
@@ -745,6 +780,29 @@ async def main():
         await pg.click("#pdpaid"); await pg.wait_for_timeout(500)
         assert "$0.00" in await pg.inner_text("#pdtax"), "marking it paid should clear the amount for that date"
         assert "You marked this one paid" in await pg.inner_text("#pdtax"), "the no-penalty target should follow 'I've paid this one'"
+        # after "I've paid this one" (#246): a payment split later still counts toward that date, "I've paid this too"
+        # covers it, and a mistaken tap can be undone
+        t = await pg.inner_text("#pdtax")
+        assert "marked it paid on" in t and "Set aside since you paid: $0.00" in t, t
+        await pg.fill("#pda", "500"); await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(900)
+        late = await pg.evaluate("window.__mockDB().client_data.map(r => ((r.data.settings || {}).payday || {}).log).find(l => l && l.length)[0].tax")
+        t = await pg.inner_text("#pdtax")
+        assert late > 0 and f"Set aside since you paid: ${late:,.2f}" in t and "I've paid this too" in t, t
+        await pg.click("#pdunpaid"); await pg.wait_for_timeout(500)
+        t = await pg.inner_text("#pdtax")
+        assert "marked it paid" not in t and "I've paid this one" in t, "Undo should take back a mistaken tap: " + t
+        await pg.click("#pdpaid"); await pg.wait_for_timeout(500)
+        assert "Set aside since you paid: $0.00" in await pg.inner_text("#pdtax")
+        sums = await pg.evaluate("""() => { const pd = {log: [{d: '2026-12-28', tax: 300}, {d: '2026-11-03', tax: 360}], paid: {'2027-01-15': '2026-12-20'}, paidAmt: {'2027-01-15': 360}};
+            const old = {log: pd.log, paid: pd.paid}; return [paySums(pd, '2026-12-29').tax, paySums(pd, '2026-12-29').total, paySums(old, '2026-12-29').tax]; }""")
+        assert sums == [300, 660, 0], f"$300 set aside after paying counts; a date marked paid before amounts were kept stays paid: {sums}"
+        # from January 1 to 15 new pay already belongs to the April date (#246): the card shows both (same in Apr, Jun, Sep)
+        jan = await pg.evaluate("""() => { const pd = {log: [{d: '2027-01-05', tax: 400}, {d: '2026-11-03', tax: 360}], paid: {}}, s = paySums(pd, '2027-01-05');
+            return {due: s.t.due, tax: s.tax, next: s.next && s.next.t.due, nextTax: s.next && s.next.tax, html: taxCard(pd, s, false),
+                    dec: paySums(pd, '2026-12-20').next, jun: paySums(pd, '2027-06-03').next.t.due, empty: taxCard({log: []}, paySums({log: []}, '2027-01-05'), false)}; }""")
+        assert (jan["due"], jan["tax"], jan["next"], jan["nextTax"], jan["dec"], jan["jun"]) == ("2027-01-15", 360, "2027-04-15", 400, None, "2027-09-15"), jan
+        assert "Already set aside for the payment due <b>Apr 15, 2027</b>" in jan["html"] and "$400.00" in jan["html"], jan["html"][:700]
+        assert "counts toward the payment due <b>Apr 15, 2027</b>" in jan["empty"], "with nothing set aside yet, say where new pay goes"
         # past due dates (#230 step 6): a payment from 200 days ago belongs to a due date that has passed
         await pg.evaluate("""() => { const S = window.__mockDB(), r = S.client_data.find(r => ((r.data.settings || {}).payday || {}).log);
           const d = new Date(Date.now() - 200 * 864e5), iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -755,6 +813,8 @@ async def main():
         await pg.fill("input[id^='pp-']", "250"); await pg.click("[data-paid]"); await pg.wait_for_timeout(600)
         t = await pg.inner_text(".pdpast")
         assert "paid $250.00" in t and "$50.00 left over" in t, t
+        await pg.click("[data-unpaid]"); await pg.wait_for_timeout(600)
+        assert "not marked paid" in await pg.inner_text(".pdpast"), "a past date marked paid by mistake can be undone (#246)"
         # two devices and quick closes (#268). The record is written whole, so a page left open used to write its old copy
         # over a payment logged on another device, and a change made just before closing the app was never sent.
         rec = "window.__mockDB().client_data.find(r => ((r.data.settings || {}).payday || {}).log)"
