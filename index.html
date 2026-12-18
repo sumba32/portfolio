@@ -1497,8 +1497,8 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 #view :where(p,.note) a:not(.btn){text-underline-offset:.17em}
 @media(max-width:760px){
  #view :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){font-size:max(16px,1em)}
- #view :is(.btn,summary){min-height:44px}
- #view .btn{white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding-block:8px}
+ #view summary{min-height:44px}
+ #view .btn{min-height:46px;white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding-block:8px}
  #view :where(.grid2,.row)>*{min-width:0}
 }
 @media(prefers-reduced-motion:reduce){#view *,#view *::before,#view *::after{transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
