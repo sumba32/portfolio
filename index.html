@@ -910,6 +910,9 @@ body footer.site a{display:inline-flex;align-items:center;min-height:36px}
 .payStep:first-child i:before{background:var(--amber)}
 .payStep b{text-align:right;overflow-wrap:anywhere}
 @media(max-width:400px){.payRange .payStep{grid-template-columns:1fr 1fr;gap:4px}.payStep i{grid-area:2/1/3/3}}
+.settingHelp{margin:4px 0;border-top:1px solid var(--line)}
+.settingHelp>summary{cursor:pointer;color:var(--cy);padding:12px 2px;min-height:46px;font-weight:700}
+.settingHelp input{max-width:100%}
 .historyMix .lowPoint{margin:20px 0}
 .lowPoint>div:first-child{display:flex;gap:6px 16px;justify-content:space-between;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .lowPoint .lossTrack{background:repeating-linear-gradient(115deg,var(--amber) 0 3px,transparent 3px 6px);border-radius:8px;margin:8px 0;overflow:hidden}
@@ -2487,14 +2490,14 @@ function nextStep(d) {
     default: return `Nothing needs doing: your mix is within its target range. Next check: ${when}.`;
   }
 }
-function goalCard(value) {
+function goalCard(value, onPlan = false) {
   const q = ME.quiz || {}; if (!(q.target > 0) || !(q.born > 0)) return "";
   const m = mixFor(q), years = m.toRetire; if (years <= 0) return "";
   const g = goalCheck(Object.assign({}, q, {amount: value}), m.stocks, years), prog = Math.max(0, Math.min(1, value / q.target));
   const r = g.reach / q.target, more = g.ok ? 0 : Math.max(10, g.monthlyNeeded - (+q.monthly || 0));
   return `<div class="card"><h2 class="ico ico-goal">Your goal: ${usd(q.target)} by ${esc(q.retire)}</h2>
     <div class="row" style="gap:16px;flex-wrap:nowrap;align-items:center"><div class="ring sm" style="--p:${Math.min(100, prog * 100).toFixed(1)}" role="img" aria-label="${Math.floor(prog * 100)}% of the way to your goal"><div><b>${prog > 0 && prog < 0.01 ? "&lt;1" : Math.floor(prog * 100)}%</b><span>of your goal</span></div></div>
-    <p style="font-size:15px;margin:0">${g.ok ? `<b class="pos">On track.</b> At this pace it grows to about ${usd(g.reach)}.` : `<b style="color:${r >= 0.8 ? "var(--amber)" : "var(--hot)"}">${r >= 0.8 ? "Close." : "Behind."}</b> At this pace it grows to about ${usd(g.reach)}.`} <a href="#goals">Details</a></p></div>
+    <p style="font-size:15px;margin:0">${g.ok ? `<b class="pos">On track.</b> At this pace it grows to about ${usd(g.reach)}.` : `<b style="color:${r >= 0.8 ? "var(--amber)" : "var(--hot)"}">${r >= 0.8 ? "Close." : "Behind."}</b> At this pace it grows to about ${usd(g.reach)}.`} ${onPlan ? "" : '<a href="#goals">Details</a>'}</p></div>
     ${goalMeter(r)}
     ${g.ok ? "" : `<p style="font-size:15px;margin:10px 0 0">Saving about <b>${usd(more)} more a month</b> (${usd(g.monthlyNeeded)} in total) would get you there. So would retiring a little later or a smaller goal.</p>`}
     <p class="note" style="margin-bottom:0">Estimates assume stocks earn about 5% a year and bonds about 1.5% after inflation over long periods. Real results vary a lot.</p></div>`;
@@ -2868,8 +2871,9 @@ function goals() {
   const d = P(), L = d && d.insights && d.insights.last, S = ME.settings || {}, pc = S.paycheck || {};
   const succ = L ? Math.round(L.success * 100) : null, mix = (ME.plan || {}).mix;
   $("#view").innerHTML = `<h1>Your plan</h1>
+    ${goalCard(d?.plan?.equity ?? ME.funded?.amount ?? ME.quiz?.amount ?? 0, true)}
     ${mix ? `<div class="card"><h2 class="ico ico-mix">${pctNum(mix.stocks)}% stocks, ${pctNum(mix.Bonds)}% bonds</h2>${stripHtml(mix)}<p class="note">From your answers on ${esc(niceDate(ME.plan.made))}. <a href="#quiz/0">Retake the questions</a> if your life changes.</p></div>` : ""}
-    ${mix ? downturns(mix.stocks) : ""}
+
     ${CFG.mode !== "demo" ? `<div class="card"><h2>Paid unevenly?</h2><p style="margin:0">Jobs, tips or 1099 work: split each payment into taxes, a cushion for slow months, investing and spending.</p><a class="btn alt" href="#payday" style="margin-top:12px">Split a payment</a></div>` : ""}
     ${milestonesCard(d)}
     ${d && d.plan ? `<div class="card"><h2 class="ico ico-gauge">Right now</h2>${driftRows(d)}
@@ -2880,6 +2884,7 @@ function goals() {
     ${ME.quiz && ME.quiz.target > 0 ? `<p class="note" style="margin:0 2px 12px">Goal estimates use long-run returns after inflation (stocks about 5% a year, bonds about 1.5%). Markets don't move in straight lines.</p>` : ""}
     <div class="card"><h2 class="ico ico-hourglass">Will the money last?</h2>${L ? `<div class="row" style="gap:18px"><div class="ring" style="--p:${succ};--rc:${succ >= 85 ? "var(--cy)" : succ >= 70 ? "var(--amber)" : "var(--hot)"}"><div><b>${succ}%</b><span>of futures<br>never ran out</span></div></div>
       <p class="dim" style="flex:1;min-width:200px;font-size:15px">Taking ${usd(L.spend || 0)}/month for ${L.years} years, tested against every year of the US market since 1871. Middle outcome: <b>${usd(L.p50[L.p50.length - 1])}</b> left. ${L.safe_spend ? `Up to <b>${usd(L.safe_spend)}/month</b> lasted in 9 of 10 futures.` : ""}</p></div>` : `<p class="dim">Shows after the first check.</p>`}</div>
+    ${mix ? downturns(mix.stocks) : ""}
     <div class="card"><h2 class="ico ico-pay">Retirement paycheck</h2><p class="dim" style="font-size:14px">A set amount sent to your bank each month, selling the least-taxed shares first. In the test version this is practice money: nothing is sent.</p>
       <label class="check"><input type="checkbox" id="pon" ${pc.on ? "checked" : ""}> Turn on the paycheck</label>
       <div class="grid2"><div><label class="f" for="pamt">Monthly amount</label><input id="pamt" type="number" inputmode="decimal" min="0" value="${esc(pc.amount || "")}"></div>
@@ -3081,20 +3086,24 @@ function workspaceLink(r) {
 function settings() {
   const S = ME.settings = ME.settings || {control: "approve", paused: false, weekly: true, tradeAlerts: true, taxCap: 0, keep: []};
   const trust = P() && P().trust, autoOk = trust && trust.auto_ready;
-  const CT = [["suggest", "Suggest only", "The bot shows the trades; you place them yourself."], ["approve", "Ask me first", "Trades wait for your OK each time."], ["auto", "Autopilot", autoOk ? "Trades on its own inside the safety limits; you're told after." : "Unlocks after the bot passes its safety checklist."]];
+  const CT = [["suggest", "Suggest only", "The bot shows proposed trades. It won’t place them."], ["approve", "Ask me first", "Trades wait for your OK each time."], ["auto", "Autopilot", autoOk ? "The bot trades within its safety limits and tells you afterward." : "Unavailable until the bot passes its safety checks. Check here for availability."]];
   $("#view").innerHTML = `<h1>Settings</h1>
     <div class="card"><h2 class="ico ico-shield">Who approves trades?</h2><div class="opts">${CT.map(([k, t, s]) => `<button class="opt" type="button" data-c="${k}" aria-pressed="${S.control === k}" ${k === "auto" && !autoOk ? "disabled" : ""}><span><b>${t}</b><small>${s}</small></span></button>`).join("")}</div>
+      ${!autoOk ? '<p class="note">Need help with Autopilot? <a href="#talk">Ask what’s still needed</a></p>' : ""}
       <button class="btn ${S.paused ? "go" : "alt"}" id="pz">${S.paused ? "Resume" : "Pause trading"}</button></div>
     <div class="card"><h2 class="ico ico-tax">Taxes</h2>
       ${((ME.quiz || {}).account || "taxable") !== "taxable" ? `<p class="note">Your account is a retirement account (IRA or Roth), so selling doesn't create a tax bill. You can skip this.</p>` : ""}
-      <label class="f" for="cap">Yearly limit on taxable profit</label>
-      <p class="dim" style="font-size:14px;margin:2px 0 8px">To keep your mix on track, the bot sometimes sells something that has gone up. That profit is taxed. Set a limit and, once the bot has sold that much profit in a calendar year, it stops selling at a profit until January. New deposits fix the mix in the meantime. Leave it at <b>0</b> for no limit. Either way, the bot sells things that are down first and avoids the higher short-term tax.</p>
+      <label class="f" for="cap">What yearly limit do you want on taxable profit ($)?</label>
+      <p class="note">Enter 0 for no limit.</p>
       <input id="cap" type="number" inputmode="decimal" min="0" step="100" value="${esc(S.taxCap || 0)}" aria-describedby="capx">
       <p class="note" id="capx"></p>
+      <details class="settingHelp"><summary>How the yearly limit works</summary>
+        <p class="dim" style="font-size:14px;margin:2px 0 8px">To keep your mix on track, the bot sometimes sells something that has gone up. That profit is taxed. Set a limit and, once the bot has sold that much profit in a calendar year, it stops selling at a profit until January. New deposits fix the mix in the meantime. Either way, the bot sells things that are down first and avoids the higher short-term tax.</p></details>
+      <details class="settingHelp" ${(S.keep || []).length ? "open" : ""}><summary>More options for transferred investments</summary>
       <label class="f" for="keep">Investments never to sell</label>
       <p class="dim" style="font-size:14px;margin:2px 0 8px">Ticker symbols, separated by commas (for example AAPL, MSFT). Only matters if you move in an account that already holds them: the bot leaves these alone.</p>
-      <input id="keep" type="text" autocapitalize="characters" value="${esc((S.keep || []).join(", "))}">
-      <button class="btn alt" id="tsave" style="margin-top:12px">Save</button></div>
+      <input id="keep" type="text" autocapitalize="characters" value="${esc((S.keep || []).join(", "))}"></details>
+      <button class="btn alt" id="tsave" style="margin-top:12px">Save tax settings</button></div>
     <div class="card" id="notificationPrefs" tabindex="-1"><h2 class="ico ico-bell">Notifications</h2>
       <label class="check"><input type="checkbox" id="ta" ${S.tradeAlerts !== false ? "checked" : ""}> Email me when trades need my OK or are made</label>
       <label class="check"><input type="checkbox" id="we" ${S.weeklyEmail === true ? "checked" : ""}> Also email the weekly summary (it's always here in the app)</label>
@@ -3116,7 +3125,7 @@ function settings() {
   document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { S.control = b.dataset.c; logChange("Control: " + b.textContent.trim().split("\n")[0]); settings(); toast("Saved. Takes effect at the next check."); });
   $("#pz").onclick = () => { if (!S.paused && !confirmBox("Pause all trading? Your money stays invested; the bot just stops rebalancing.")) return; S.paused = !S.paused; logChange(S.paused ? "Paused" : "Resumed"); settings(); };
   const capx = () => { const v = Math.max(0, +String($("#cap").value).replace(/[$,\s]/g, "") || 0);
-    $("#capx").textContent = v ? `With ${usd(v)}: the bot takes at most ${usd(v)} of profit a year. At a typical 15% long-term rate that's about ${usd(v * 0.15)} of tax.` : "No limit: the bot rebalances whenever your mix drifts too far, keeping taxes as low as it can."; };
+    $("#capx").textContent = v ? `With ${usd(v)}: the bot takes at most ${usd(v)} of profit a year. At a typical 15% long-term rate that's about ${usd(v * 0.15)} of tax.` : "With no limit, the bot can sell to bring your investments back to your chosen mix."; };
   $("#cap").oninput = capx; capx();
   $("#tsave").onclick = () => { S.taxCap = Math.max(0, +String($("#cap").value).replace(/[$,\s]/g, "") || 0); S.keep = $("#keep").value.split(",").map(x => x.trim().toUpperCase()).filter(x => /^[A-Z.]{1,6}$/.test(x)); logChange(`Yearly profit limit ${S.taxCap ? usd(S.taxCap) : "none"}; never sell ${S.keep.join(", ") || "none"}`); settings(); toast("Plan settings saved."); };
   $("#we").onchange = e => { S.weeklyEmail = e.target.checked; logChange("Weekly summary email " + (S.weeklyEmail ? "on" : "off")); };
@@ -3484,7 +3493,8 @@ async function rewards() {
     <ul class="steps" style="margin-top:10px">
       <li>From invites: <b>${+r.from_invites || 0}</b> months</li>
       ${r.invited_by ? `<li>For joining with ${esc(r.invited_by)}'s invite: <b>${+r.invited_bonus || 0}</b> months${+r.invited_bonus ? "" : " (once you finish setting up)"}</li>` : ""}
-      <li>From the Learn lessons: <b>${+r.lessons || 0}</b> months${+r.lessons ? "" : ` (<a href="#learn">earn ${REWARDS.lessons}</a>)`}</li></ul>
+      <li>From the Learn lessons: <b>${+r.lessons || 0}</b> ${+r.lessons === 1 ? "month" : "months"}${+r.lessons ? "" : ` (<a href="#learn">earn ${REWARDS.lessons}</a>)`}</li></ul>
+      ${+r.lessons === REWARDS.before.lessons && +r.lessons > REWARDS.lessons ? `<p class="note">You finished before the reward changed, so you keep your ${rwMo(+r.lessons)}.</p>` : ""}
     ${link ? `<h2 style="margin-top:14px">Your invite link</h2>
     <div class="row" style="align-items:center"><input id="rwlink" type="text" readonly value="${esc(link)}" aria-label="Your invite link" style="flex:1;min-width:0">
       <button class="btn go" id="rwcopy" type="button">Copy</button>${navigator.share ? `<button class="btn alt" id="rwshare" type="button">Share</button>` : ""}</div>
