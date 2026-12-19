@@ -604,6 +604,42 @@ async def main():
             await pg.locator("#compare").check()
         txt = await pg.inner_text("main"); print("HOME:", txt[:900].replace("\n"," | "))
         await pg.screenshot(path=os.path.join(HERE, "home.png"), full_page=True)
+        # A purchase check uses only typed cash. Try both screen sizes and themes.
+        await pg.wait_for_selector("html:not([data-nav])", state="attached")
+        for width in (320, 1280):
+            await pg.set_viewport_size({"width": width, "height": 844})
+            if width == 1280:
+                await pg.click("#appearance")
+            await pg.click(".purchaseLaunch")
+            assert await pg.input_value("#buy-cash") == ""
+            for field, value in zip(["price","cash","bills","tax","reserve","late"], ["600","$1,700.00","550","200","250","180"]):
+                await pg.fill("#buy-"+field, value)
+            submit = pg.locator(".purchaseCheck button[type=submit]")
+            await submit.click()
+            assert await pg.inner_text(".buySummary h3") == "$100.00 left"
+            assert "$80.00 short" in await pg.inner_text(".buyDelay")
+            assert await pg.evaluate("() => { const d = document.querySelector('.purchaseCheck'); return d.scrollWidth <= d.clientWidth + 1 }")
+            await pg.locator(".purchaseCheck").screenshot(path=os.path.join(HERE, f"purchase_{width}.png"))
+            await pg.click(".purchaseCheck section button")
+            assert await pg.input_value("#buy-cash") == "$1,700.00"
+            for invalid in ["", "0", "-20", "1,23", "2.555", "1e6", "1000000000"]:
+                await pg.fill("#buy-price", invalid)
+                await submit.click()
+                assert await pg.get_attribute("#buy-price","aria-invalid") == "true"
+            await pg.fill("#buy-late", "")
+            for price, expected in [("699.99","$0.01 left"),("700","$0.00 left"),("700.01","$0.01 short")]:
+                await pg.fill("#buy-price",price)
+                await submit.click()
+                assert await pg.inner_text(".buySummary h3") == expected
+                assert await pg.locator(".buyDelay").count() == 0
+                await pg.click(".purchaseCheck section button")
+            await pg.fill("#buy-cash","900")
+            await submit.click()
+            assert "Even without buying" in await pg.inner_text(".buySummary")
+            await pg.keyboard.press("Escape")
+            await pg.wait_for_selector(".purchaseCheck", state="detached")
+        await pg.click("#appearance")
+        await pg.set_viewport_size({"width":390,"height":844})
         await pg.wait_for_timeout(4500)
         print("SEEN:", await pg.evaluate("window.__mockDB().alerts.map(a=>a.title+':'+a.seen).join(', ')"))
         await pg.goto(B+"#activity"); await pg.wait_for_timeout(500); print("ACTIVITY:", (await pg.inner_text("main"))[:160].replace("\n"," | "))
@@ -717,6 +753,10 @@ async def main():
         assert await pg.is_hidden("#pdGuide")
         assert await pg.evaluate("document.querySelector('#pdout').compareDocumentPosition(document.querySelector('#pdest')) & 4")
         out = await pg.inner_text("#pdout")
+        await pg.click(".purchaseLaunch")
+        assert await pg.input_value("#buy-price") == ""
+        await pg.click(".buyClose")
+        assert await pg.input_value("#pda") == "1200" and await pg.inner_text("#pdout") == out
         assert "$360.00" in out and "$120.00" in out and "$180.00" in out and "$540.00" in out, out
         # polish (Dec 18): the bar slides to new amounts instead of jumping; "Yours to spend" sits in a box like its neighbors
         await pg.fill("#pdt", "35"); await pg.wait_for_timeout(40)
