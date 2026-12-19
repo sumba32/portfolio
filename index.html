@@ -5315,18 +5315,41 @@ const agoWords = t => { if (!t) return "never"; const m = (Date.now() - new Date
 /* How often the bots should be running right now: every 15 min on weekdays 5am-3pm Pacific in the cloud, otherwise every 3 hours;
    GitHub can start scheduled runs late, so "late" allows for that before raising an alarm. */
 function cloudGap(t) { const d = t || new Date(), h = d.getUTCHours(), w = d.getUTCDay(); return w >= 1 && w <= 5 && h >= 13 && h <= 22 ? 15 : 180; }
-function freshMin() { return RUNNER() === "cloud" ? cloudGap() * 2 + 30 : 3; }
+function runCutoff(now, count, grace) {
+  // Match bot/supabase_schedule.sql in UTC. Count only slots whose grace period has passed.
+  const until = now - grace * 60000;
+  for (let hour = Math.floor(until / 3600000) * 3600000; ; hour -= 3600000) {
+    const d = new Date(hour), h = d.getUTCHours(), weekend = [0,6].includes(d.getUTCDay());
+    const slots = h >= 13 && h <= 22 ? (weekend ? ((h - 13) % 3 ? [] : [41]) : [52,37,22,7])
+      : (h === 23 || h % 3 === 0 ? [41] : []);
+    for (const m of slots) {
+      const at = hour + m * 60000;
+      if (at <= until && --count === 0) return at;
+    }
+  }
+}
+function freshMin() {
+  const now = Date.now();
+  return RUNNER() === "cloud" ? (now - runCutoff(now, 2, 30)) / 60000 : 3;
+}
+function holdReason(pl) {
+  const reason = blockWhy((pl.blocked || [])[0]) || "A safety check stopped this plan.";
+  return /no borrowing|more cash/i.test(reason)
+    ? "Cash check held this plan. Check the plan date, available cash and proposed buys before taking action. " + reason
+    : reason;
+}
 const online = p => p.heartbeat && (Date.now() - new Date(p.heartbeat)) < freshMin() * 60000;
 function health() {
   if (RUNNER() !== "cloud") { const on = ADM.ports.filter(online).length;
     return on === ADM.ports.length && on ? {c: "ok", t: "Running on the PC", d: "The PC must stay on. Move the bots to the cloud with move_to_cloud.bat."}
       : {c: "bad", t: "PC bots offline", d: `${on} of ${ADM.ports.length} portfolios checked in recently. Is the PC on and the Portfolio window open?`}; }
   const r = ADM.runs[0]; if (!r) return {c: "bad", t: "No cloud runs yet", d: "Check GitHub: the PORTFOLIO_SUPABASE_SECRET secret and the Actions tab."};
-  const age = (Date.now() - new Date(r.started_at)) / 60000, gap = cloudGap();
+  const started = Date.parse(r.started_at), gap = cloudGap();
+  if (!Number.isFinite(started)) return {c:"warn", t:"Run time unavailable", d:"Check the run history in GitHub Actions."};
   if (r.ok === false) return {c: "bad", t: "Last run had a problem", d: (r.error || "").split("\n")[0].slice(0, 200)};
-  if (age > gap * 4 + 60) return {c: "bad", t: `No run for ${ago(r.started_at).replace(" ago", "")}`, d: "GitHub may have paused the schedule or be having an outage. Open the Actions tab and press Run workflow."};
-  if (age > gap * 2 + 30) return {c: "warn", t: "Running late", d: "GitHub sometimes starts scheduled runs late when it's busy. The next run catches up."};
-  return {c: "ok", t: "Healthy", d: `Runs every ${gap === 15 ? "15 minutes (weekday market hours)" : "3 hours (off-hours)"}.`};
+  if (started < runCutoff(Date.now(), 4, 60)) return {c: "bad", t: `No run for ${ago(r.started_at).replace(" ago", "")}`, d: "GitHub may have paused the schedule or be having an outage. Open the Actions tab and press Run workflow."};
+  if (started < runCutoff(Date.now(), 2, 30)) return {c: "warn", t: "Running late", d: "Two scheduled starts have passed with at least 30 minutes to check in. Check Portfolio bots in GitHub Actions."};
+  return {c: "ok", t: "On schedule", d: `Individual plans can still be on hold. Runs every ${gap === 15 ? "15 minutes (weekday market hours)" : "3 hours (off-hours)"}.`};
 }
 /* Owner dashboard: everything that's waiting on a person, in one list (oldest first within each kind). */
 function renderNeeds(people, reqs, day) {
@@ -5337,6 +5360,7 @@ function renderNeeds(people, reqs, day) {
   real.forEach(p => { const pl = p.snapshot && p.snapshot.plan;
     if (pl && pl.status === "pending approval") { const old = pl.made && Date.now() - new Date(pl.made) > 864e5;
       rows.push([old ? "warn" : "info", `${name(p.client)}: trades waiting for their OK since ${ago(pl.made)}${old ? " (nudge them?)" : ""}`, p.client]); }
+    if (pl && pl.status === "blocked") rows.push(["warn", `${name(p.client)} · Safety hold${pl.made ? " (" + pl.made + ")" : ""}: ${holdReason(pl)}`, p.client]);
     if (!online(p)) rows.push(["warn", `${name(p.client)}: bot hasn't checked in since ${ago(p.heartbeat)}`, p.client]); });
   people.filter(p => p.role === "client").forEach(p => { const d = ADM.cdata[p.id] || {};
     const step = !d.plan ? "hasn't finished the questions" : !(d.agreed && d.agreed.date) ? "hasn't signed the agreements" : !d.funded ? "hasn't funded the practice account" : null;
@@ -5510,7 +5534,7 @@ function exceptionsList() {
       out.push(["warn", nm, `${far.map(([c, d]) => `${c} ${d > 0 ? "+" : ""}${(+d).toFixed(1)} points`).join(", ")} off plan, and no trade planned`]);
     const cash = +pl.cash || 0, eq = +pl.equity || 0, keep = Math.min(1000, eq * 0.01);
     if (eq > 0 && cash - keep > Math.max(100, eq * 0.05)) out.push(["info", nm, `${usd(cash)} cash not invested (${(cash / eq * 100).toFixed(0)}% of the account)`]);
-    if (pl.status === "blocked") out.push(["warn", nm, `held off: ${(pl.blocked || [])[0] || "a safety check"}`]);
+    if (pl.status === "blocked") out.push(["warn", nm, `Safety hold: ${holdReason(pl)}`]);
     const ws = (s.tax && s.tax.possible_wash_sales) || []; if (ws.length) out.push(["warn", nm, `${ws.length} possible wash sale${ws.length === 1 ? "" : "s"}`]);
     if (s.system && s.system.errors_7d) out.push(["warn", nm, `${s.system.errors_7d} error(s) in the last 7 days`]);
     if (s.system && (s.system.missed || []).length) out.push(["warn", nm, `missed checks: ${s.system.missed.slice(0, 3).join(", ")}`]);
@@ -5845,7 +5869,7 @@ function testRow(p) {
   const flags = [], errs = +sy.errors_7d || 0;
   if (!online(p)) flags.push(["bad", "not checked in since " + ago(p.heartbeat)]);
   if (errs) flags.push(["bad", errs + " error" + (errs === 1 ? "" : "s") + " in 7 days"]);
-  if (pl.status === "blocked") flags.push(["bad", "stuck: " + (blockWhy((pl.blocked || [])[0]) || "a safety check")]);
+  if (pl.status === "blocked") flags.push(["bad", "Safety hold: " + holdReason(pl)]);
   if (s.paused) flags.push(["wait", "paused"]);
   return {p, id: p.id, name: p.label || p.id, group: testGroup(p.id), g: profitOf(p), vs: last ? +last.bot / +last.twin - 1 : null,
     days: Math.max((s.growth || []).length, tw.length), tw, flags};
