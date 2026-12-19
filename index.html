@@ -2389,14 +2389,14 @@ function welcome() {
     <section class="intro">
       <div>
         <div class="practiceTag">Practice money, real prices</div>
-        <h1>Invest for <span>retirement</span></h1>
-        <p class="lede">See how much you could have by retirement. Start with a monthly amount or a share of each paycheck, even if your income varies.</p>
-        ${DB ? inviteNote() : ""}<div class="row"><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a><a class="btn alt" href="#payday">Try it with your last payment</a></div>
-        ${DB ? `<p class="note">17 questions. Preview your plan before signing up. <a href="#signin">Sign in</a></p>` : ""}
+        <h1>Plan for retirement on <span>uneven pay</span></h1>
+        <p class="lede">Plan to save a fixed amount each month or a percentage of each payment. See a mix of stocks and bonds based on your answers.</p>
+        ${DB ? inviteNote() : ""}<div class="row"><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a><a class="btn alt" href="#payday">Split a payment</a></div>
+        ${DB ? `<p class="note">Answer ${QUIZ.length} questions to see your plan. No account needed. <a href="#signin">Sign in</a></p>` : ""}
       </div>
       <section class="saveLab splitLab" aria-labelledby="splitTitle">
-        <h2 id="splitTitle">Just got paid? See where the money could go.</h2>
-        <p class="splitIntro">Type a payment. We’ll show how much you could set aside for taxes, slow months and investing, and what’s left to spend.</p>
+        <h2 id="splitTitle">Just got paid? Try a split.</h2>
+        <p class="splitIntro">Enter one payment to see what’s left to spend after setting aside money for taxes, slow months and retirement. No money moves.</p>
         <div class="splitTop"><strong>This is Payday Split, free to try.</strong><button type="button" id="resetSplit">Reset</button></div>
         <div class="payChoice" role="group" aria-label="Payment type">
           <button type="button" id="grossPay" aria-pressed="true">Before tax</button>
@@ -2481,7 +2481,7 @@ function welcome() {
       </div></div>
     <div class="tour"><div><div class="kicker">Plan ahead</div><h2>What could you put away?</h2><p>Try two savings amounts. What would you put away when work is slow? What about when it picks up?</p></div>
       <section class="saveLab" aria-labelledby="saveTitle">
-        <h2 class="kicker" id="saveTitle">Retirement deposits</h2>
+        <h2 class="kicker" id="saveTitle">How much you’d put in by retirement</h2>
         <div class="labSummary" aria-live="polite" aria-atomic="true">
           <strong id="saveTotal"></strong><span id="saveBy"></span>
           <div id="saveBreak"></div>
@@ -2512,7 +2512,7 @@ function welcome() {
       <p>Two-step sign-in is available. You can leave the test at any time. Ballastline is not a registered adviser.</p>
       <a href="#help/safety">How we protect your account →</a>
       <a href="#crews">Own a shop? Explore the crew plan →</a></section>
-    <section class="invitation"><h2>Ready to try your numbers?</h2><a class="btn go" href="#payday">Try it with your last payment</a></section>`;
+    <section class="invitation"><h2>Ready to try your numbers?</h2><a class="btn go" href="#payday">Split a payment</a></section>`;
   welcomePreview();
 }
 
@@ -2875,27 +2875,28 @@ function planView() {
   const adjust = Number(ME.planAdjust) || 0, [m, fin] = finalMix(q, adjust), c = conflicts(q, m), p = nearestPilot(m);
   $("#view").innerHTML = `<ol class="journey" aria-label="Plan setup"><li class="past"><span aria-hidden="true">✓</span>Questions</li><li aria-current="step"><span aria-hidden="true">2</span>Plan</li><li><span aria-hidden="true">3</span>Agreements</li><li><span aria-hidden="true">4</span>Funding</li><li><span aria-hidden="true">5</span>First check</li></ol>
     <h1>Your plan</h1>
-    <p class="lede">${m.toRetire > 0 ? `You're ${m.age}, about ${m.toRetire} years from retiring.` : `You're ${m.age} and retired.`} Here's the mix the bot will run for you, and how it changes over time.</p>
+    <p class="lede">${m.toRetire > 0 ? `You're ${m.age}, about ${m.toRetire} years from retiring.` : `You're ${m.age} and retired.`} Here’s how your plan divides your money between stocks and bonds.</p>
     ${c.map(t => `<div class="msg warn">${esc(t)}</div>`).join("")}
     <div class="card planReveal"><h2 class="ico ico-mix">${fin.stocks}% stocks, ${fin.Bonds}% bonds</h2>${targetMix(fin) || stripHtml(fin)}
       <p class="dim mixSummary" style="font-size:14px;margin-top:12px">${fin.stocks > fin.Bonds ? "Stocks make up the larger share of your plan." : fin.Bonds > fin.stocks ? "Bonds make up the larger share of your plan." : "Your plan splits evenly between stocks and bonds."} About a third of the stock portion is invested outside the US.</p>
       <p class="dim" style="font-size:14px">${m.toRetire >= 20 ? "Starting 20 years before retirement, the age-based target gradually shifts toward bonds." : m.toRetire > 0 ? "The age-based target shifts toward bonds as retirement approaches, then back toward stocks over the first 10 years of retirement." : "The age-based target shifts toward stocks over the first 10 years of retirement."} Your answers can keep your stock share below that target.</p>
       <h3>Why this mix</h3><p class="dim" style="font-size:14px">Your timeline alone points to about <b class="pnum">${m.need}%</b> stocks.${m.limiter ? ` We set it at <b class="pnum">${m.stocks}%</b> because ${esc(m.limiter)}. We always use the most careful of your timeline, what you can afford to lose, and what you're comfortable with.` : " Nothing in your answers called for less, so the plan follows your timeline."}${q.experience === "none" ? " New to investing? A drop of 20% or more happens every several years; the plan is built so you can sit through it." : ""}</p>
-      <label class="f" for="adj">Want it a bit safer or bolder? <b id="adjv" class="pnum">${adjust > 0 ? "+" : ""}${adjust} pts stocks</b></label>
-      <input id="adj" type="range" min="-10" max="10" step="5" value="${adjust}" style="width:100%;accent-color:var(--cy)">
+      <label class="f" for="adj">Stock share <b id="adjv" class="pnum">${fin.stocks}%</b></label>
+      <input id="adj" aria-valuetext="${fin.stocks}% stocks, ${fin.Bonds}% bonds" type="range" min="-10" max="10" step="5" value="${adjust}" style="width:100%;accent-color:var(--cy)">
+      <p class="note">The rest goes to bonds. ${fin.stocks !== m.stocks + adjust ? "You’ve reached the limit for this plan." : "Move the slider to try a different mix."}</p>
       ${p ? `<h3>How far a mix like this has fallen</h3><div class="grid2">
         <div class="k"><span>Worst drop since 2000</span><b class="neg">${pct(p.worst_crash, 0)}</b></div></div>
         <p class="note">Expect drops like this along the way. Closest ready-made mix: ${esc(p.name)}. Past results don't guarantee future ones.</p>` : ""}
     </div>
-    ${m.goalCheck ? `<div class="card"><h2 class="ico ico-goal">Will it reach your goal?</h2>${m.goalCheck.ok
-        ? `<p>On track. At this mix, ${usd(+q.amount || 0)} plus ${addsText(q)}${payRange(q) ? ` (counting the slow month, ${usd(payRange(q).lo)})` : ""} could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b> in today's dollars, above your ${usd(q.target)} goal.</p>`
-        : `<p>At this mix it could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b>, short of your ${usd(q.target)} goal.${m.goalCheck.needStocks ? ` Reaching it by investing alone would take about ${m.goalCheck.needStocks}% stocks, more risk than your answers support, so we won't do that.` : ""}</p>
+    ${m.goalCheck ? `<div class="card"><h2 class="ico ico-goal">Could you reach your goal?</h2>${fin.stocks !== m.stocks ? `<p>This estimate stays at ${m.stocks}% stocks and ${m.Bonds}% bonds even if you move the slider.</p>` : ""}${m.goalCheck.ok
+        ? `<p>On track. Your starting balance of ${usd(+q.amount || 0)} plus ${addsText(q)}${payRange(q) ? ` (counting the slow month, ${usd(payRange(q).lo)})` : ""} could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b> in today's dollars, above your ${usd(q.target)} goal.</p>`
+        : `<p>Your savings could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b>, short of your ${usd(q.target)} goal.${m.goalCheck.needStocks ? ` Reaching it by investing alone would take about ${m.goalCheck.needStocks}% stocks, more risk than your answers support, so we won't do that.` : ""}</p>
            <p class="dim" style="font-size:14px">What would close the gap: saving about <b class="pnum">${usd(m.goalCheck.monthlyNeeded)}</b> a month instead of ${payRange(q) ? `about ${usd(payRange(q).lo)} in a slow month` : usd(+q.monthly || 0)}, retiring a few years later, or a smaller goal. You can change your answers any time.</p>`}
       <p class="note">Rough estimate, after inflation, assuming stocks earn about 5% a year and bonds about 1.5% over long periods. Real results vary a lot, and you could lose money.</p></div>` : ""}
     <div class="card"><h2 class="ico ico-bot">What the bot does for you</h2><ul class="checks">
       <li>Checks every weekday morning and rebalances only when the mix drifts too far</li><li>Sells the least-taxed shares first and harvests losses to cut your tax bill</li>
       <li>Moves out of single stocks you already own gradually, spreading the tax over 3 years</li><li>Never sells more than a set amount in a day without asking you</li></ul></div>
-    ${DB && !USER ? `<div class="msg">Like it? Create a free account to save this plan and try it with practice money. Nothing is saved until you do, except on this device.</div>` : ""}
+    ${DB && !USER ? `<div class="msg">Your answers are saved on this device. Create a free account to keep your practice plan. No real money moves.</div>` : ""}
     <div class="row"><a class="btn alt" href="#quiz/0">Change answers</a><button class="btn go" id="ok">${DB && !USER ? "Save my plan" : "Looks good"}</button></div>`;
   $("#adj").oninput = e => { ME.planAdjust = +e.target.value; save(); planView(); };
   $("#ok").onclick = () => {
