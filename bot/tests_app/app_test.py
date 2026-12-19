@@ -354,7 +354,7 @@ async def main():
         assert [n.split(" <")[0] for n in names] == ["Lab: trend rule", "Test: Young saver", "Robot: Barber", "Robot: Retiree taking $2,000 a month", "Test: Not started"], names
         assert "+$5,000 (+1.3%)" in tr and "+$90 (+1.4%)" in tr, "profit = worth now minus the money put in, withdrawals included: " + tr[:900]
         assert "Too early to tell (day 3 of 60)" in tr and "+0.8%" in tr and "Starts after its first check" in tr and "no money in yet" in tr, tr[:1200]
-        assert "paused" in tr and "stuck: Prices disagree today" in tr, "stuck and paused bots should be flagged in the list"
+        assert "paused" in tr and "Safety hold: Prices disagree today" in tr, "show safety holds separately from late check-ins"
         assert not await pg.locator("#tres img").count() and not await pg.evaluate("window.__pwned3"), "bot names must be escaped"
         await pg.click('#tres [data-tfk="robots"]'); await pg.wait_for_timeout(150)
         tr = await pg.inner_text("#tres")
