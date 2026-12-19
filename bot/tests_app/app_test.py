@@ -735,6 +735,29 @@ async def main():
           return bad;
         }""")
         assert bad == [], bad
+        # no tax on tips (#286 part 1): 11 made-up people against a separate calculation written from the form lines
+        # (Schedule SE, Schedule 1-A lines 9-15, Form 8995 line 11, the 2026/2027 rate schedules; the calculation is in
+        # the PR description). [[status, profit, job pay, tips, year], yearly tax this work adds, tips deduction]. California is
+        # the same with or without tips (it doesn't conform).
+        bad = await pg.evaluate("""(cases) => { const bad = [];
+          for (const [[status, se, w2, tips, year], dollars, ded] of cases) { const r = taxShare({status, state: "none", se, w2, tips, year});
+            if (Math.abs(r.dollars - dollars) > 0.02 || Math.abs(r.tipsDed - ded) > 0.02) bad.push(`${status} ${se}/${w2} tips ${tips} ${year}: ${r.dollars} / ${r.tipsDed}`); }
+          const ca = t => taxShare({status: "single", state: "ca", se: 60000, tips: t, year: 2026}).state;
+          if (ca(0) !== ca(20000)) bad.push("California tax shouldn't change with tips");
+          if (taxShare({status: "single", state: "none", se: 40000, tips: 15000, year: 2029}).tipsDed !== 0) bad.push("the deduction ends after 2028");
+          return bad; }""", [
+            [["single", 40000, 0, 0, 2026], 7426.93, 0.00],
+            [["single", 40000, 0, 15000, 2026], 6137.75, 15000.00],
+            [["single", 40000, 0, 25000, 2026], 5651.82, 25000.00],
+            [["single", 40000, 0, 30000, 2026], 5651.82, 25000.00],
+            [["joint", 120000, 0, 25000, 2027], 21562.40, 25000.00],
+            [["single", 170000, 0, 25000, 2026], 39428.05, 24300.00],
+            [["single", 100000, 100000, 20000, 2026], 27642.76, 15700.00],
+            [["head", 30000, 0, 10000, 2026], 4238.86, 10000.00],
+            [["joint", 50000, 260000, 25000, 2026], 11717.33, 24400.00],
+            [["single", 5000, 0, 8000, 2026], 706.48, 4646.76],
+            [["single", 300000, 0, 25000, 2026], 85615.51, 11600.00]])
+        assert bad == [], bad
         # no-penalty target (#230 step 2): a quarter of last year's federal tax (110% over $150,000 AGI) minus withholding,
         # California 30/40/0/30 (IRS Pub 505, FTB 540-ES, checked Dec 16, 2026)
         bad = await pg.evaluate("""() => { const bad = [], eq = (a, b, what) => { if (Math.abs(a - b) > 0.005) bad.push(`${what}: ${a} vs ${b}`); };
@@ -903,6 +926,10 @@ async def main():
         want = await pg.evaluate("taxShare({status: 'single', state: 'none', se: 40000, w2: 0})")
         t = await pg.inner_text("#peout")
         assert f"About {want['pct']}%" in t and "Self-employment tax" in t and "None" in t and "Federal income tax" in t, t
+        await pg.fill("#petp", "15000"); await pg.wait_for_timeout(100)
+        t = await pg.inner_text("#peout")
+        assert "About 15%" in t and "after $15,000 of tips came off" in t, "tips should lower the federal part (#286): " + t
+        await pg.fill("#petp", ""); await pg.wait_for_timeout(100)
         await pg.select_option("#pest", "other"); await pg.wait_for_timeout(100)
         assert "Not included" in await pg.inner_text("#peout") and "isn't included" in await pg.inner_text("#peout"), "another state's tax should say it's not included"
         await pg.press("#pese", "Enter"); await pg.wait_for_timeout(600)
