@@ -251,8 +251,9 @@ def run_once(cloud, log=print, now=None, force=False):
     except Exception as e:
         made = 0
         errors.append(f"client sync: {e}")
+    answers = []                                          # account changes: marked done once their files are saved (#255)
     try:
-        cloud.poll(lambda m: lines.append(m.strip()), cloud_mode=True)
+        cloud.poll(lambda m: lines.append(m.strip()), cloud_mode=True, later=answers)
     except Exception as e:
         errors.append(f"commands: {e}")
     settings = cloud.settings() or settings               # a command may have flipped the stop switch
@@ -360,7 +361,12 @@ def run_once(cloud, log=print, now=None, force=False):
     files_now[META] = json.dumps(meta)
     saved = CS.changed(before, files_now)
     if saved:
-        cloud.put_files(saved)
+        cloud.put_files(saved)                            # if this fails, the commands stay pending and the next run redoes them
+    if answers:                                           # only now tell the app they're done (#255)
+        try:
+            cloud.mark_done(answers)
+        except Exception as e:
+            errors.append(f"commands: {e}")
     summary = (f"{checks} check(s), {trades} trade(s), {made} new client(s); "
                + "; ".join(l for l in lines if l)[:1500])
     return {"ok": not errors, "checks": checks, "trades": trades, "publish": publish,
@@ -375,7 +381,9 @@ def month_summary(folder, month):
         return None
     f = lambda v: float(v or 0)
     start, end = (before[-1] if before else inside[0]), inside[-1]
-    added = f(end["deposits"]) - f(start["deposits"]) if before else 0.0
+    # deposits since the starting check. In an account's first month that check is its first one, so money added after
+    # day one counts as added, not as market gain (#306). The money that opened the account is in the starting value.
+    added = f(end["deposits"]) - f(start["deposits"])
     trades = sum(1 for t in X.read_csv(os.path.join(folder, "trades.csv")) if t["time"].startswith(month))
     return {"start": f(start["equity"]), "added": added, "change": f(end["equity"]) - f(start["equity"]) - added,
             "end": f(end["equity"]), "trades": trades}
