@@ -81,7 +81,7 @@ p{margin:0 0 12px} .lede{color:var(--dim);font-size:15px;max-width:62ch}
 #view #pdess::details-content{transition:none}
 #pdStart{min-height:44px;white-space:normal;margin-top:8px}
 .pdbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin-top:12px}
-.pdbar i{display:block;height:100%}.pd-tax{background:var(--amber)}.pd-cush{background:var(--violet)}.pd-inv{background:var(--cy)}.pd-spend{background:var(--line2)}
+.pdbar i{display:block;height:100%}.pd-tax{background:var(--amber)}.pd-cush{background:var(--violet)}.pd-inv{background:var(--cy)}.pd-spend{background:var(--line2)}.pd-cost{background:var(--dim)}
 .pdrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.pdrow small{grid-column:1/-1}
 .pdrow:has(.pdrm) small{grid-column:1}.pdrm{grid-row:2;grid-column:2;align-self:start;background:none;border:0;padding:2px 0 2px 8px;color:var(--cy);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:2px;cursor:pointer;min-height:24px}
 .k{border:1px solid var(--line);border-left:2px solid var(--cy);border-radius:9px;padding:10px 13px;background:rgba(5,9,14,.5)}
@@ -4442,10 +4442,10 @@ function leanCheck(pd, onISO, spendNow) {
    the amount is pd.paidAmt[due]. The split log keeps the last 400 payments (it was 120), about a year of daily pay. */
 const PAY_SOURCES = [["job", "A job"], ["tips", "Tips"], ["app", "App work (rides, delivery)"], ["side", "Side business or freelance"], ["other", "Other"]];
 function srcName(k) { return (PAY_SOURCES.find(([v]) => v === k) || [0, "Not tagged"])[1]; }
-function payYear(pd, y) {   // one calendar year: {total, n, by: [[source, amount, count]] biggest first, log}
+function payYear(pd, y) {   // one calendar year: {total, cost (work expenses), n, by: [[source, amount, count]] biggest first, log}
   const log = (pd.log || []).filter(e => String(e.d).slice(0, 4) === String(y)), by = {};
   log.forEach(e => { const k = PAY_SOURCES.some(([v]) => v === e.src) ? e.src : ""; (by[k] = by[k] || [k, 0, 0])[1] += +e.amt || 0; by[k][2]++; });
-  return {total: log.reduce((a, e) => a + (+e.amt || 0), 0), n: log.length, by: Object.values(by).sort((a, b) => b[1] - a[1]), log};
+  return {total: log.reduce((a, e) => a + (+e.amt || 0), 0), cost: log.reduce((a, e) => a + (+e.cost || 0), 0), n: log.length, by: Object.values(by).sort((a, b) => b[1] - a[1]), log};
 }
 function taxDates(years) {   // every estimated tax period of these tax years, with due dates moved like taxDue()
   const out = [];
@@ -4530,6 +4530,9 @@ function payday() {
       <fieldset class="fq"><legend class="f">Were taxes already taken out?</legend>
         <label class="check"><input type="radio" name="pdw" value="no" checked> No: cash, tips, 1099 work or my own business</label>
         <label class="check"><input type="radio" name="pdw" value="yes"> Yes: a regular paycheck with taxes taken out</label></fieldset>
+      <div id="pdcostBox"><label class="f" for="pdcost">Work expenses for this payment ($)</label>
+        <input id="pdcost" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" placeholder="Optional">
+        <p class="note">What this job cost you, like supplies, tools, platform fees or gas. Taxes, the cushion and investing come out of what's left. Driving for work? Count your gas and car costs or the IRS mileage rate for your miles, not both. Parking and tolls count either way.</p></div>
       <h2 class="pdStage"><span>2</span>Choose your percentages</h2>
       <p class="note">The cushion is money for slow months. Change any percentage to see the new amounts.</p>
       <div class="grid2 pdpct">
@@ -4559,7 +4562,7 @@ function payday() {
         <div class="grid2">${ESSENTIALS.map(([k, label]) => `<div><label class="f" for="pde-${k}">${label}</label><input id="pde-${k}" type="number" inputmode="decimal" min="0" max="1000000" step="10" value="${Number((pd.ess || {})[k]) || ""}" placeholder="0"></div>`).join("")}</div>
         <p id="pdesst" style="margin:10px 0 0">Total: <b>${esc(usd(essentialsTotal(pd.ess)))}</b> a month</p>
         <button class="btn alt" id="pdesss" type="button">Save essentials</button></details></div>
-    ${s.n || rm ? `<div class="card" id="pdlist"><h2 class="ico ico-own">Your splits</h2>${rm ? removedMsg(rm) : ""}${s.n ? `<p class="dim" style="font-size:14px;margin-top:0">Invested through Payday Split so far: <b class="mono">${usd(s.inv, 2)}</b></p>${pd.log.slice(0, 12).map((e, i) => `<div class="pdrow"><span>${esc(niceDate(e.d))}</span><b class="mono">${usd(+e.amt, 2)}</b><small class="dim">taxes ${usd(+e.tax)} · cushion ${usd(+e.cush)} · invest ${usd(+e.inv)}${e.added ? " (added)" : ""} · spend ${usd(+e.spend)}${+e.out ? ` · took ${usd(+e.out)} from the cushion` : ""}${e.src ? ` · ${esc(srcName(e.src))}` : ""}</small><button class="pdrm" type="button" data-rm="${i}" aria-label="Remove the ${esc(usd(+e.amt, 2))} payment from ${esc(niceDate(e.d))}">Remove</button></div>`).join("")}` : `<p class="dim" style="margin:0">No splits saved.</p>`}</div>` : ""}
+    ${s.n || rm ? `<div class="card" id="pdlist"><h2 class="ico ico-own">Your splits</h2>${rm ? removedMsg(rm) : ""}${s.n ? `<p class="dim" style="font-size:14px;margin-top:0">Invested through Payday Split so far: <b class="mono">${usd(s.inv, 2)}</b></p>${pd.log.slice(0, 12).map((e, i) => `<div class="pdrow"><span>${esc(niceDate(e.d))}</span><b class="mono">${usd(+e.amt, 2)}</b><small class="dim">${+e.cost ? `work expenses ${usd(+e.cost)} · ` : ""}taxes ${usd(+e.tax)} · cushion ${usd(+e.cush)} · invest ${usd(+e.inv)}${e.added ? " (added)" : ""} · spend ${usd(+e.spend)}${+e.out ? ` · took ${usd(+e.out)} from the cushion` : ""}${e.src ? ` · ${esc(srcName(e.src))}` : ""}</small><button class="pdrm" type="button" data-rm="${i}" aria-label="Remove the ${esc(usd(+e.amt, 2))} payment from ${esc(niceDate(e.d))}">Remove</button></div>`).join("")}` : `<p class="dim" style="margin:0">No splits saved.</p>`}</div>` : ""}
     ${s.n ? `<div class="card" id="pdyear"><h2 class="ico ico-pay">Where your money came from</h2>${yearSel}<div id="pdyrout"></div>
       <p class="note" id="gigIncome"><b>No 1099?</b> You still need to report income from gig work on your tax return. Use this list to add up the payments you recorded, and check your other records for any you missed. <a href="https://www.irs.gov/businesses/small-businesses-self-employed/manage-taxes-for-your-gig-work" target="_blank" rel="noopener">IRS guidance on gig income</a></p>
       <button class="btn alt" id="pdcsv" type="button"></button>
@@ -4580,17 +4583,22 @@ function payday() {
   const calc = () => {
     const took = !!($("#pdtake") && $("#pdtake").checked);   // redrawing the message mustn't untick "take from my cushion"
     const amt = Math.min(num("#pda"), 1e6), t = num("#pdt"), c = num("#pdc"), i = num("#pdi"), over = t + c + i > 100;
-    const cents = x => Math.round(amt * x) / 100, tax = cents(t), cush = cents(c), inv = cents(i), spend = Math.round((amt - tax - cush - inv) * 100) / 100;
+    // work expenses (#257, self-employed pay only): the split is of what's left after them, like the homepage example
+    const costIn = withheld() ? 0 : num("#pdcost"), costBad = !!amt && costIn > amt, cost = costBad ? 0 : Math.round(costIn * 100) / 100;
+    const base = Math.round((amt - cost) * 100) / 100;
+    const cents = x => Math.round(base * x) / 100, tax = cents(t), cush = cents(c), inv = cents(i), spend = Math.round((base - tax - cush - inv) * 100) / 100;
     start.hidden = !!amt;
-    $("#pdsp").textContent = over || !amt ? "—" : usd(spend, 2);
-    $("#pdout").innerHTML = !amt ? "" : over ? `<p class="msg warn">That adds up to ${t + c + i}%. Keep taxes, cushion and investing at 100% or less.</p>`
+    $("#pdsp").textContent = over || costBad || !amt ? "—" : usd(spend, 2);
+    $("#pdout").innerHTML = !amt ? "" : costBad ? `<p class="msg warn">Enter work expenses between zero and the payment amount.</p>`
+      : over ? `<p class="msg warn">That adds up to ${t + c + i}%. Keep taxes, cushion and investing at 100% or less.</p>`
       : `<div class="pdbar" role="img" aria-label="Taxes ${t}%, cushion ${c}%, invest ${i}%, spend ${Math.max(0, 100 - t - c - i)}%">${[["tax", t], ["cush", c], ["inv", i], ["spend", 100 - t - c - i]].map(([k, w]) => w > 0 ? `<i class="pd-${k}" style="width:${w}%"></i>` : "").join("")}</div>
-        <dl class="pdReview">${[["tax","Set aside for taxes",tax],["cush","Save for slow months",cush],["inv","Invest",inv],["spend","Yours to spend",spend]].map(([key,label,value]) =>
+        ${cost ? `<p class="note pdcostNote" style="margin:10px 0 0">${esc(usd(base, 2))} after ${esc(usd(cost, 2))} in expenses.</p>` : ""}
+        <dl class="pdReview">${[...(cost ? [["cost","Work expenses",cost]] : []), ["tax","Set aside for taxes",tax],["cush","Save for slow months",cush],["inv","Invest",inv],["spend","Yours to spend",spend]].map(([key,label,value]) =>
           `<div><dt><i aria-hidden="true" class="pd-${key}"></i>${label}</dt><dd>${usd(value, 2)}</dd></div>`).join("")}</dl>`;
     // a lean month: below the essentials pace by today (taxes already taken out = a paycheck, not a slow month)
     // lean or not is judged at the usual investing share, so turning investing off can't flip it back and forth
-    const iBase = leanSet && !invTouched ? d0.inv : i, spendBase = Math.round((amt - tax - cush - cents(iBase)) * 100) / 100;
-    const base = amt && !over && !withheld() ? leanCheck(pd, today(), spendBase) : null, isLean = !!(base && base.short >= 1);
+    const iBase = leanSet && !invTouched ? d0.inv : i, spendBase = Math.round((base - tax - cush - cents(iBase)) * 100) / 100;
+    const lc = amt && !over && !costBad && !withheld() ? leanCheck(pd, today(), spendBase) : null, isLean = !!(lc && lc.short >= 1);
     if (isLean && i > 0 && !invTouched && !leanSet) { leanSet = true; $("#pdi").value = 0; return calc(); }
     if (!isLean && leanSet && !invTouched) { leanSet = false; $("#pdi").value = d0.inv; return calc(); }
     const now = isLean ? leanCheck(pd, today(), spend) : null;
@@ -4598,11 +4606,11 @@ function payday() {
     if (now) $("#pdout").insertAdjacentHTML("beforeend", `<div class="msg warn pdlean" id="pdlean"><b>Lean month so far.</b> Based on your monthly bills, you’d need about ${esc(usd(now.pace))} by today. Your payments this month leave ${esc(usd(now.mtd))} to spend, including this one.
       ${leanUse >= 1 ? `You can take up to <b>${esc(usd(leanUse))}</b> from your cushion.` : now.short < 1 ? "Skipping investing this time covers it." : "Your cushion is empty for now, so go easy where you can."}${leanSet && !invTouched ? " Investing is set to 0% for this payment only. You can change it." : ""}
       ${leanUse >= 1 ? `<label class="check" style="margin-top:8px"><input type="checkbox" id="pdtake"${took ? " checked" : ""}> Take ${esc(usd(leanUse))} from my cushion</label>` : ""}</div>`);
-    return {amt, t, c, i, over, tax, cush, inv, spend};
+    return {amt, cost, costBad, t, c, i, over, tax, cush, inv, spend};
   };
   $("#pdi").addEventListener("input", () => { invTouched = true; });
-  ["#pda", "#pdt", "#pdc", "#pdi"].forEach(id => $(id).oninput = calc);
-  document.querySelectorAll('[name="pdw"]').forEach(r => r.onchange = () => { $("#pdt").value = payDefaults(pd, withheld()).tax; $("#pdest").hidden = withheld(); calc(); });
+  ["#pda", "#pdt", "#pdc", "#pdi", "#pdcost"].forEach(id => $(id).oninput = calc);
+  document.querySelectorAll('[name="pdw"]').forEach(r => r.onchange = () => { $("#pdt").value = payDefaults(pd, withheld()).tax; $("#pdest").hidden = withheld(); $("#pdcostBox").hidden = withheld(); calc(); });
   const est = () => {
     const se = Math.min(num("#pese"), 1e7), w2 = Math.min(num("#pew"), 1e7), kind = $("#pest").value;
     $("#peuse").disabled = !(se > 0);
@@ -4630,6 +4638,7 @@ function payday() {
     const r = calc(), w = withheld();                     // read the form now: it can change while we wait
     if (!(r.amt >= 1)) { toastError("Enter how much you got paid."); return; }
     if (r.over) { toastError("Keep taxes, cushion and investing at 100% or less."); return; }
+    if (r.costBad) { toastError("Enter work expenses between zero and the payment amount."); return; }
     const add = !!($("#pdadd") && $("#pdadd").checked && r.inv >= 1);
     const out = $("#pdtake") && $("#pdtake").checked ? leanUse : 0, lean = leanSet, inv = leanSet && !invTouched ? d0.inv : r.i, src = $("#pdsrc").value;   // the lean-month parts and where it came from too
     let id = newId(), added = false;                      // each payment keeps the same ID number as its deposit
@@ -4637,11 +4646,11 @@ function payday() {
       if (sent.lost) { toastError("Connection lost. Reconnect and tap Save this split again: it won’t be saved twice."); return; }
       id = sent.id; added = !sent.error;
       if (sent.error) toastError(/too many/i.test(sent.error.message) ? sent.error.message : problem(sent.error, "We couldn't add the practice money. Your split is still saved.")); }
-    const entry = Object.assign({id, d: today(), amt: r.amt, w, tax: r.tax, cush: r.cush, inv: r.inv, spend: r.spend, added}, out ? {out} : {}, lean ? {lean: true} : {});
+    const entry = Object.assign({id, d: today(), amt: r.amt, w, tax: r.tax, cush: r.cush, inv: r.inv, spend: r.spend, added}, r.cost ? {cost: r.cost} : {}, out ? {out} : {}, lean ? {lean: true} : {});
     if (PAY_SOURCES.some(([v]) => v === src)) { entry.src = src; pd.lastSrc = src; }
     pd.log.unshift(entry); pd.log = pd.log.slice(0, 400); PAY_RM = null;
     pd.pct = {tax: w ? (pd.pct || {}).tax ?? 30 : r.t, cush: r.c, inv};   // a lean month's 0% isn't the new default
-    logChange(`Payday Split: ${usd(r.amt, 2)} paid → taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${added ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}${out ? `, took ${usd(out, 2)} from the cushion` : ""}`);
+    logChange(`Payday Split: ${usd(r.amt, 2)} paid → ${r.cost ? `work expenses ${usd(r.cost, 2)}, ` : ""}taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${added ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}${out ? `, took ${usd(out, 2)} from the cushion` : ""}`);
     if (await saveNow(true)) toastError(`${added ? "Your practice money was added, but this split" : "This split"} isn’t saved yet: we couldn’t reach the server. Keep the app open and we’ll try again.`);   // #268: "Saved" only once the database has it
     else if (added || !add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account ${nextInvest()}.` : "Saved.");
     if ($("#pdf")) payday();
@@ -4656,15 +4665,15 @@ function payday() {
     toast(setGoal ? `Saved. Your cushion goal is now 2 months of essentials: ${usd(pd.cushGoal)}.` : "Saved."); payday();
   };
   const showYear = () => { if (!$("#pdyear")) return; const Y = payYear(pd, yr);
-    $("#pdyrout").innerHTML = `<p class="dim" style="font-size:14px;margin:6px 0 10px">${Y.n} payment${Y.n === 1 ? "" : "s"} in ${esc(yr)}, <b>${esc(usd(Y.total, 2))}</b> in all.</p>
+    $("#pdyrout").innerHTML = `<p class="dim" style="font-size:14px;margin:6px 0 10px">${Y.n} payment${Y.n === 1 ? "" : "s"} in ${esc(yr)}, <b>${esc(usd(Y.total, 2))}</b> in all${Y.cost >= 0.01 ? `, with <b>${esc(usd(Y.cost, 2))}</b> in work expenses` : ""}.</p>
       <div class="srcRows">${Y.by.map(([k, amt, n]) => `<div class="srcRow"><div class="srcTop"><span>${esc(srcName(k))}</span><b>${esc(usd(amt, 2))}</b></div>
         <div class="ownBar" aria-hidden="true"><i style="width:${Y.total > 0 ? (amt / Y.total * 100).toFixed(1) : 0}%"></i></div><small class="dim">${n} payment${n === 1 ? "" : "s"} · ${Y.total > 0 ? Math.round(amt / Y.total * 100) : 0}%</small></div>`).join("")}</div>`;
     $("#pdcsv").textContent = `Download ${yr} as a spreadsheet (CSV)`; };
   if ($("#pdyr")) $("#pdyr").onchange = () => { yr = $("#pdyr").value; showYear(); };
   if ($("#pdcsv")) $("#pdcsv").onclick = () => {
     const Y = payYear(pd, yr), cell = csvCell, m = x => (+x || 0).toFixed(2);
-    const rows = [["Date", "Amount", "Where it came from", "Taxes already taken out", "Set aside for taxes", "Cushion", "Invested", "Spend", "Taken from cushion"]]
-      .concat(Y.log.slice().reverse().map(e => [e.d, m(e.amt), srcName(e.src), e.w ? "yes" : "no", m(e.tax), m(e.cush), m(e.inv), m(e.spend), m(e.out)]));
+    const rows = [["Date", "Amount", "Work expenses", "Where it came from", "Taxes already taken out", "Set aside for taxes", "Cushion", "Invested", "Spend", "Taken from cushion"]]
+      .concat(Y.log.slice().reverse().map(e => [e.d, m(e.amt), m(e.cost), srcName(e.src), e.w ? "yes" : "no", m(e.tax), m(e.cush), m(e.inv), m(e.spend), m(e.out)]));
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
     a.download = `payday-split-${yr}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast("Downloaded.");
   };
