@@ -976,6 +976,43 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
         assert "Got paid? Split it" in await pg.inner_text("main"), "Home should show the Payday Split card once it's been used"
+        # "Got paid?" on Home (#265 step 1): after a first split, Home splits the next payment like the last one at the usual
+        # percentages, with the last amounts one tap away, and saves it the way the Payday Split page does: a double tap is
+        # one split and one deposit, sharing an ID number. A lean month skips investing this time, like the page.
+        keep = await pg.evaluate(f"JSON.stringify({rec}.data.settings.payday)")
+        setpd = f"(p) => {{ const S = window.__mockDB(), r = {rec}; r.data.settings.payday = p; r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}"
+        hp = lambda i, amt, w=False, src="app": {"id": f"hp{i}", "d": day, "amt": amt, "w": w, "tax": 0, "cush": 0, "inv": 0, "spend": 0, "added": False, "src": src}
+        await pg.evaluate(setpd, {"log": [hp(1, 850), hp(2, 1200), hp(3, 850), hp(4, 2000, True, "job"), hp(5, 400), hp(6, 300)], "paid": {}, "pct": {"tax": 30, "cush": 10, "inv": 15}})
+        await pg.reload(); await pg.wait_for_timeout(1200); await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
+        assert await pg.locator("[data-hpa]").evaluate_all("els => els.map(e => +e.dataset.hpa)") == [850, 1200, 400], "the last 3 different amounts of the same kind, newest first"
+        t = await pg.inner_text("#hpout")
+        assert "Taxes 30% · cushion 10% · invest 15%" in t and "Split like your last payment: App work (rides, delivery), no tax taken out." in t, t
+        await pg.click("[data-hpa='1200']")
+        assert await pg.input_value("#hpa") == "1200" and await pg.get_attribute("[data-hpa='1200']", "aria-pressed") == "true"
+        assert await pg.evaluate("document.activeElement.matches('#hpf button[type=submit]')"), "after tapping an amount, Save is next"
+        t = await pg.inner_text("#hpout")
+        assert "Taxes $360.00 · cushion $120.00 · invest $180.00 · yours to spend $540.00" in t, t
+        deps = "window.__mockDB().commands.filter(c => c.action === 'add_cash')"
+        d0 = len(await pg.evaluate(deps))
+        await pg.evaluate("(slow) => { window.__slow = slow; const b = document.querySelector('#hpf button[type=submit]'); b.click(); b.click(); }", 300)
+        await pg.wait_for_timeout(1200); await pg.evaluate("window.__slow = 0")
+        log = await pg.evaluate(f"{rec}.data.settings.payday.log"); dep = await pg.evaluate(deps)
+        assert (len(log), len(dep)) == (7, d0 + 1), f"a double tap on Home should save one payment and one deposit: {len(log)} splits, {len(dep) - d0} deposits"
+        n = log[0]
+        assert (n["amt"], n["w"], n["src"], n["tax"], n["cush"], n["inv"], n["spend"], n["added"]) == (1200, False, "app", 360, 120, 180, 540, True), n
+        assert any(c.get("request_id") == n["id"] and c.get("value") == "180.00" for c in dep), "the payment and its deposit share one ID number"
+        assert (await pg.evaluate("[...document.querySelectorAll('.toast')].pop().textContent")).startswith("Saved."), "Saved once the database has it"
+        assert await pg.input_value("#hpa") == "", "Home is ready for the next payment"
+        await pg.evaluate(f"() => {{ const S = window.__mockDB(), r = {rec}; r.data.settings.payday.ess = {{rent: 91000}}; r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}")
+        await pg.reload(); await pg.wait_for_timeout(1200); await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
+        await pg.fill("#hpa", "1000")
+        t = await pg.inner_text("#hpout")
+        assert "invest $0.00" in t and "Lean month so far" in t, t
+        await pg.click('#hpf button[type="submit"]'); await pg.wait_for_timeout(900)
+        p = await pg.evaluate(f"{rec}.data.settings.payday")
+        assert (p["log"][0]["amt"], p["log"][0]["inv"], p["log"][0]["spend"], p["log"][0].get("lean"), p["pct"]["inv"]) == (1000, 0, 600, True, 15), (p["log"][0], p["pct"])
+        await pg.evaluate(setpd, json.loads(keep))
+        await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.goto(B+"#install"); await pg.wait_for_timeout(400)
         t = await pg.inner_text("main")
         assert "Add Ballastline to your home screen" in t and "Add to Home Screen" in t and "Install app" in t, "the guide should have iPhone and Android steps"
