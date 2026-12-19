@@ -1064,6 +1064,32 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
         assert "Got paid? Split it" in await pg.inner_text("main"), "Home should show the Payday Split card once it's been used"
+        # "What should I charge?" (#273): Payday Split's math backwards. The issue's example both ways round (keep $300, $80 of
+        # supplies, 25%: charge $480), no costs, 0% and 60% tax, a 10% app fee, a price that doesn't cover costs, and every
+        # price is the smallest one, to the cent, that leaves what you wanted
+        ch = await pg.evaluate("""() => { const P = (k, c, f, t) => chargePrice(k, c, f, t), S = (p, c, f, t) => chargeSplit(p, c, f, t), bad = [];
+          for (const [k, c, f, t] of [[300, 80, 0, 25], [300, 0, 0, 25], [300, 80, 0, 0], [300, 80, 0, 60], [300, 80, 10, 25], [123.45, 17.3, 3, 27], [0.5, 0, 0, 30]]) {
+            const r = P(k, c, f, t), less = S(r.price - 0.01, c, f, t);
+            if (r.keep < k - 1e-9 || less.keep >= k - 1e-9) bad.push(`${k}/${c}/${f}/${t}: ${r.price} keeps ${r.keep}, a cent less keeps ${less.keep}`); }
+          return {bad, ex: P(300, 80, 0, 25), back: S(480, 80, 0, 25), zero: P(300, 0, 0, 25).price, t0: P(300, 80, 0, 0).price, t60: P(300, 80, 0, 60), fee: P(300, 80, 10, 25), short: S(50, 80, 0, 25).keep}; }""")
+        assert ch["bad"] == [], ch["bad"]
+        assert (ch["ex"]["price"], ch["ex"]["tax"], ch["ex"]["keep"]) == (480, 100, 300) and (ch["back"]["tax"], ch["back"]["keep"]) == (100, 300), ch
+        assert (ch["zero"], ch["t0"], ch["t60"]["price"], ch["t60"]["tax"]) == (400, 380, 830, 450) and (ch["fee"]["price"], ch["fee"]["fee"], ch["fee"]["keep"]) == (533.33, 53.33, 300) and ch["short"] < 0, ch
+        await pg.goto(B+"#charge"); await pg.wait_for_timeout(600)
+        await pg.fill("#chKeep", "300"); await pg.fill("#chCost", "80"); await pg.fill("#chTax", "25"); await pg.fill("#chHours", "4"); await pg.wait_for_timeout(150)
+        t = await pg.inner_text("#chOut")
+        assert "Charge $480.00" in t and "$100.00" in t and "$300.00" in t and "$75.00" in t, t
+        await pg.click("[data-chway='offer']"); await pg.fill("#chOffer", "50"); await pg.wait_for_timeout(150)
+        assert "doesn't cover the work expenses" in await pg.inner_text("#chOut")
+        await pg.fill("#chOffer", "480"); await pg.wait_for_timeout(150)
+        assert "You'd keep $300.00" in await pg.inner_text("#chOut")
+        await pg.fill("#chName", "Garage <b>cleanout</b>"); await pg.click("#chSave"); await pg.wait_for_timeout(500)
+        job = await pg.evaluate(f"{rec}.data.settings.payday.jobs[0]")
+        assert (job["name"], job["price"], job["got"], job["cost"], job["keep"]) == ("Garage <b>cleanout</b>", 480, 480, 80, 300), job
+        assert "Garage <b>cleanout</b>" in await pg.inner_text("#chJobs"), "a job name is shown as typed, never as page code"
+        await pg.click("[data-chpaid='0']"); await pg.wait_for_timeout(900)
+        assert (await pg.input_value("#pda"), await pg.input_value("#pdcost")) == ("480.00", "80.00"), "Got paid should open Payday Split filled in"
+        assert await pg.evaluate("document.activeElement.matches('#pdf button[type=submit]')"), "Save is next"
         # "Got paid?" on Home (#265 step 1): after a first split, Home splits the next payment like the last one at the usual
         # percentages, with the last amounts one tap away, and saves it the way the Payday Split page does: a double tap is
         # one split and one deposit, sharing an ID number. A lean month skips investing this time, like the page.
@@ -1172,6 +1198,14 @@ async def main():
         await ip.reload(); await ip.wait_for_timeout(1200)
         assert "New app icon" not in await ip.inner_text("main"), "after Hide it stays hidden"
         await ictx.close()
+        # signed out, "What should I charge?" works too, without saving (#273)
+        octx = await b.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+        op = await octx.new_page(); op.on("pageerror", lambda e: errs.append(str(e)))
+        await op.route("**/vendor/supabase-2.119.2.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
+        await op.goto(B+"#charge"); await op.wait_for_timeout(900)
+        await op.fill("#chKeep", "300"); await op.fill("#chCost", "80"); await op.fill("#chTax", "25"); await op.wait_for_timeout(150)
+        assert "Charge $480.00" in await op.inner_text("#chOut") and await op.locator("#chSave").count() == 0 and "Make a free account" in await op.inner_text("main")
+        await octx.close()
         assert "Yearly check-in" not in await pg.inner_text("main"), "check-in card should go away after 'Nothing changed'"
         await pg.goto(B+"#activity"); await pg.wait_for_timeout(500); await pg.click("details.trade summary"); await pg.wait_for_timeout(200)
         assert "lower your taxes" in await pg.inner_text("main"), "tapping a trade should explain why"
