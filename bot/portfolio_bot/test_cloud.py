@@ -152,3 +152,48 @@ class EmailRecord(unittest.TestCase):
         self.assertEqual(sent, 1)
         self.assertEqual([(l[0], l[1], l[4]) for l in cloud.logged], [("u1", "a@x.com", True), ("u2", "b@x.com", False)])
         self.assertIn("535", cloud.logged[1][5])
+
+
+class DepositCheck(unittest.TestCase):
+    """#281: one more look on weekdays after 11:45 for money that came in after the morning check."""
+    def setUp(self):
+        import json as J
+        self.J = J
+        self.d = tempfile.mkdtemp()
+        self.state = {"last_run": "2026-12-16", "deposits": 10600.0, "deposits_at_check": 10000.0}
+        test = self
+
+        class Store:
+            plan_path = os.path.join(test.d, "plan.json")
+            def load_state(self_): return dict(test.state)
+        self.store = Store()
+        self.prof = {"rules": {"min_trade": 25}}
+
+    def tearDown(self):
+        shutil.rmtree(self.d, ignore_errors=True)
+
+    def at(self, s):
+        from datetime import datetime
+        return datetime.fromisoformat(s)
+
+    def test_timing(self):
+        due = lambda t: CR.deposit_due(self.prof, self.store, self.at(t))
+        self.assertEqual(due("2026-12-16T11:30"), 0)               # before 11:45
+        self.assertEqual(due("2026-12-16T11:50"), 600)             # Wednesday after 11:45: $600 came in after the morning
+        self.assertEqual(due("2026-12-19T12:00"), 0)               # Saturday
+        self.state["deposit_check"] = "2026-12-16"
+        self.assertEqual(due("2026-12-16T12:30"), 0)               # at most once a day (a repeated run does nothing)
+        del self.state["deposit_check"]; self.state["last_run"] = "2026-12-15"
+        self.assertEqual(due("2026-12-16T12:00"), 0)               # the morning check hasn't run yet: it will take the money
+        self.state["last_run"] = "2026-12-16"; self.state["deposits"] = 10010.0
+        self.assertEqual(due("2026-12-16T12:00"), 0)               # less than one minimum trade
+        self.state = {"last_run": "2026-12-16", "deposits": 10600.0}
+        self.assertEqual(due("2026-12-16T12:00"), 0)               # the first day after this went live: no baseline yet
+
+    def test_never_replaces_a_plan_waiting_for_an_ok(self):
+        self.J.dump({"status": "pending approval", "date": "2026-12-16"}, open(self.store.plan_path, "w"))
+        self.assertTrue(CR.plan_waiting(self.store, "2026-12-16"))
+        self.assertFalse(CR.plan_waiting(self.store, "2026-12-17"))
+        self.J.dump({"status": "done", "date": "2026-12-16"}, open(self.store.plan_path, "w"))
+        self.assertFalse(CR.plan_waiting(self.store, "2026-12-16"))
+
