@@ -698,6 +698,20 @@ async def main():
         # practice money through the bot, and the tax set aside shows for the next estimated tax date
         await pg.goto(B+"#payday"); await pg.wait_for_timeout(400)
         assert "Split a payment" in await pg.inner_text("main")
+        # Earn UI is a read-only sample. No real payment or subscription can start here.
+        await pg.click(".earnDoor")
+        await pg.wait_for_selector(".earnApp")
+        assert "Work in progress" in await pg.inner_text(".earnApp")
+        assert await pg.locator('#tabs a[href="#goals"][aria-current]').count() == 1
+        await pg.click('.eaNav a[href="#earn/compare"]')
+        await pg.wait_for_selector(".eaNumber:text-is('$210')")
+        await pg.click('.earnApp a[href="#earn/job"]')
+        await pg.wait_for_selector(".eaFields")
+        assert not await pg.locator(".earnApp input:not([readonly]), .earnApp button:enabled").count()
+        await pg.click('.eaNav a[href="#earn/plus"]')
+        await pg.wait_for_selector(".eaNumber:text-is('$4.99')")
+        assert await pg.is_disabled(".earnApp .eaOff")
+        await pg.goto(B+"#payday"); await pg.wait_for_selector("#pda")
         await pg.wait_for_selector("html:not([data-nav])", state="attached")
         await pg.click("#payPlanner summary")
         await pg.fill("#ppCash", "100"); await pg.fill("#plannerBill-rent", "150"); await pg.fill("#due-rent", "8")
