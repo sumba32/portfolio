@@ -123,7 +123,8 @@ def make_broker(profile, store):
 
 
 # ---------------------------------------------------------------- one check
-def check(profile, store, dry_run=False, force_execute=False):
+def check(profile, store, dry_run=False, force_execute=False, invest_only=0.0):
+    """One check. invest_only > 0 is the afternoon deposits-only check (#281): invest that much new money, nothing else."""
     name = profile["name"]
     if os.path.exists(os.path.join(HERE, "STOP")) or not profile.get("enabled", True) or profile.get("paused"):
         store.log("PAUSED (emergency stop, paused, or turned off) -- doing nothing.")
@@ -136,6 +137,8 @@ def check(profile, store, dry_run=False, force_execute=False):
         profile, lab_notes = LAB.apply_trend(profile, today=today)
         for n in lab_notes:
             store.log("   " + n)
+    if invest_only:                                      # the planner invests only this much and never sells (engine.plan)
+        profile = dict(profile, rules=dict(profile["rules"], invest_only=round(float(invest_only), 2)))
     funds = sorted({f for spec in profile["classes"].values() for f in spec["funds"]})
     missed = X.missed_market_days(state.get("last_run"), today) if not dry_run else []
     if missed and state.get("missed_alerted") != today.isoformat():
@@ -172,7 +175,7 @@ def check(profile, store, dry_run=False, force_execute=False):
                 lots.append(E.Lot(s, gap, avg.get(s, prices.get(s, 0)), today))
         lots = [l for l in lots if pos.get(l.symbol, 0) > 1e-9]
 
-    pay = X.paycheck_due(profile, state, today) if not dry_run and state.get("started") else 0.0
+    pay = X.paycheck_due(profile, state, today) if not dry_run and state.get("started") and not invest_only else 0.0
     if pay and (profile.get("paycheck") or {}).get("flexible"):
         value = cash + sum(q * prices.get(s, 0) for s, q in pos.items())
         pay, note = X.paycheck_review(profile, state, value, today)
@@ -300,6 +303,8 @@ def check(profile, store, dry_run=False, force_execute=False):
                 "holdings": [{"symbol": s, "shares": round(q, 6), "price": prices.get(s),
                               "value": round(q * prices.get(s, 0), 2), "class": E.class_of(profile, s) or "not managed"}
                              for s, q in sorted(pos.items()) if q > 1e-9]}
+    if invest_only:
+        plan_doc["invest_only"] = round(float(invest_only), 2)      # so an approval later re-checks the same way
     drift_txt = ", ".join(f"{c} {d:+.1f}" for c, d in p.drift.items())
     store.log(f"[{name}] value ${equity:,.2f}  cash ${cash:,.2f}  drift(pts): {drift_txt}")
     for n in p.notes:
@@ -329,7 +334,7 @@ def check(profile, store, dry_run=False, force_execute=False):
             plan_doc["status"] = "waiting for market open"
             store.log("   market closed -- will try again later.")
         else:
-            execute(profile, store, broker, state, p, prices, lots, today)
+            execute(profile, store, broker, state, p, prices, lots, today, "dep" if invest_only else "plan")
             plan_doc["status"] = "done"
             cash, pos = broker.account()                     # show the account AFTER the trades
             vals = E.class_values(profile, {s: q for s, q in pos.items() if s in prices and E.class_of(profile, s)}, prices)
@@ -342,6 +347,9 @@ def check(profile, store, dry_run=False, force_execute=False):
     if not dry_run:                                      # a dry run changes nothing: it must not replace an approved plan
         json.dump(plan_doc, open(store.plan_path, "w"), indent=1, default=str)
         state["last_run"] = today.isoformat()
+        state["deposits_at_check"] = round(float(state.get("deposits") or 0), 2)   # money after this is "new" (#281)
+        if invest_only:
+            state["deposit_check"] = today.isoformat()                          # at most one afternoon check a day
         week = "%d-W%02d" % today.isocalendar()[:2]
         if state.get("summary_week") != week and profile.get("weekly_summary", True):
             try:
@@ -470,15 +478,16 @@ def run_approved(profile, store):
     broker = make_broker(profile, store)
     if not broker.market_open():
         return False
-    fresh = check(profile, store, dry_run=True)
+    inv = float(doc.get("invest_only") or 0)              # an afternoon deposits-only plan is re-checked the same way (#281)
+    fresh = check(profile, store, dry_run=True, invest_only=inv)
     same = (fresh and {(o["symbol"], o["side"]) for o in fresh["orders"]} == {(o["symbol"], o["side"]) for o in doc["orders"]}
             and abs(sum(o["dollars"] for o in fresh["orders"]) - sum(o["dollars"] for o in doc["orders"]))
             <= 0.05 * max(1, sum(o["dollars"] for o in doc["orders"])))
     if not same:
         store.log("Approved plan changed with new prices -- making a new plan for you to approve.")
-        check(profile, store)
+        check(profile, store, invest_only=inv)
         return True
-    check(profile, store, force_execute=True)
+    check(profile, store, force_execute=True, invest_only=inv)
     return True
 
 
