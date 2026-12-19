@@ -717,6 +717,8 @@ async def main():
         assert "$360.00" in t, t
         # where the money came from (#230 step 5): the year view and the CSV for a tax preparer
         t = await pg.inner_text("#pdyear")
+        assert "No 1099?" in t and "report income from gig work" in t
+        assert (await pg.get_attribute("#gigIncome a", "href")).startswith("https://www.irs.gov/")
         assert "Tips" in t and "$1,200.00" in t and "1 payment in" in t, t
         async with pg.expect_download() as dl: await pg.click("#pdcsv")
         csv = open(await (await dl.value).path()).read()
