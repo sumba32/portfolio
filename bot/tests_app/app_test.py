@@ -1065,8 +1065,9 @@ async def main():
         await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
         assert "Got paid? Split it" in await pg.inner_text("main"), "Home should show the Payday Split card once it's been used"
         # "What should I charge?" (#273): Payday Split's math backwards. The issue's example both ways round (keep $300, $80 of
-        # supplies, 25%: charge $480), no costs, 0% and 60% tax, a 10% app fee, a price that doesn't cover costs, and every
-        # price is the smallest one, to the cent, that leaves what you wanted
+        # supplies, 25%: charge $480), no costs, 0% and 60% tax (at 60%, $829.99 already leaves $300.00 once the tax rounds
+        # to the cent), a 10% app fee, a price that doesn't cover costs, and every price is the smallest one, to the cent,
+        # that leaves what you wanted
         ch = await pg.evaluate("""() => { const P = (k, c, f, t) => chargePrice(k, c, f, t), S = (p, c, f, t) => chargeSplit(p, c, f, t), bad = [];
           for (const [k, c, f, t] of [[300, 80, 0, 25], [300, 0, 0, 25], [300, 80, 0, 0], [300, 80, 0, 60], [300, 80, 10, 25], [123.45, 17.3, 3, 27], [0.5, 0, 0, 30]]) {
             const r = P(k, c, f, t), less = S(r.price - 0.01, c, f, t);
@@ -1074,7 +1075,7 @@ async def main():
           return {bad, ex: P(300, 80, 0, 25), back: S(480, 80, 0, 25), zero: P(300, 0, 0, 25).price, t0: P(300, 80, 0, 0).price, t60: P(300, 80, 0, 60), fee: P(300, 80, 10, 25), short: S(50, 80, 0, 25).keep}; }""")
         assert ch["bad"] == [], ch["bad"]
         assert (ch["ex"]["price"], ch["ex"]["tax"], ch["ex"]["keep"]) == (480, 100, 300) and (ch["back"]["tax"], ch["back"]["keep"]) == (100, 300), ch
-        assert (ch["zero"], ch["t0"], ch["t60"]["price"], ch["t60"]["tax"]) == (400, 380, 830, 450) and (ch["fee"]["price"], ch["fee"]["fee"], ch["fee"]["keep"]) == (533.33, 53.33, 300) and ch["short"] < 0, ch
+        assert (ch["zero"], ch["t0"], ch["t60"]["price"], ch["t60"]["tax"]) == (400, 380, 829.99, 449.99) and (ch["fee"]["price"], ch["fee"]["fee"], ch["fee"]["keep"]) == (533.33, 53.33, 300) and ch["short"] < 0, ch
         await pg.goto(B+"#charge"); await pg.wait_for_timeout(600)
         await pg.fill("#chKeep", "300"); await pg.fill("#chCost", "80"); await pg.fill("#chTax", "25"); await pg.fill("#chHours", "4"); await pg.wait_for_timeout(150)
         t = await pg.inner_text("#chOut")
