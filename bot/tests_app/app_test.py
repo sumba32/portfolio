@@ -971,6 +971,16 @@ async def main():
         await pg.fill("#pekids", ""); await pg.wait_for_timeout(100)
         await pg.select_option("#pest", "other"); await pg.wait_for_timeout(100)
         assert "Not included" in await pg.inner_text("#peout") and "isn't included" in await pg.inner_text("#peout"), "another state's tax should say it's not included"
+        # another state (#286): until it's built in, people can add their state's share, on all of the profit
+        assert await pg.is_visible("#pespBox")
+        await pg.fill("#pesp", "5"); await pg.wait_for_timeout(100)
+        t = await pg.inner_text("#peout")
+        assert "5.0%" in t and "the 5% you entered" in t and "Not included" not in t, t
+        assert await pg.evaluate("Math.abs(taxShare({status: 'single', state: 'other', se: 40000, statePct: 5, year: 2026}).dollars - taxShare({status: 'single', state: 'other', se: 40000, year: 2026}).dollars - 2000) < 0.01"), "5% of $40,000 is $2,000"
+        await pg.fill("#pesp", ""); await pg.wait_for_timeout(100)
+        await pg.select_option("#pest", "none"); await pg.wait_for_timeout(100)
+        assert await pg.is_hidden("#pespBox"), "only for another state"
+        await pg.select_option("#pest", "other"); await pg.wait_for_timeout(100)
         await pg.press("#pese", "Enter"); await pg.wait_for_timeout(600)
         assert await pg.input_value("#pdt") == str(want["pct"]), "using the estimate (Enter works too) should set Taxes %"
         assert await pg.evaluate("window.__mockDB().client_data.some(r => (((r.data.settings || {}).payday || {}).log || []).length === 1)"), "Enter in the estimate shouldn't save another split"
