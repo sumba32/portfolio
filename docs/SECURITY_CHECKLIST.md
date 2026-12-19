@@ -43,7 +43,7 @@ Anyone who gets into one of these accounts gets into Ballastline.
       Admin → Alerts) with "all clear" or the list of things to fix, plus the staff accounts to confirm. You can
       still run `bot/security_check.sql` by hand any time (read-only).
 - [ ] **Monthly: Advisors → Security Advisor** → fix anything red (the monthly ping reminds you).
-- [ ] **Monthly: who has access.** Admin → Oversight → Access review, and Supabase → Organization → Team.
+- [ ] **Monthly: who has access.** Admin → More → Oversight → Access review, and Supabase → Organization → Team.
 
 ## GitHub repository (once)
 - [ ] **Settings → Code security**: Dependabot alerts ON, Dependabot security updates ON, **Secret scanning ON with
