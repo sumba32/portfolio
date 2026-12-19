@@ -53,8 +53,10 @@ def tax_due(on):
 
 
 def tax_set_aside(payday, due, start, end):
-    """Dollars this client set aside in Payday Split for one due date (0 once they marked it paid)."""
-    if not isinstance(payday, dict) or (payday.get("paid") or {}).get(due.isoformat()):
+    """Dollars this client set aside in Payday Split for one due date. Once they marked it paid, only what they set aside
+    after that (#246): the app keeps what was set aside when they tapped "I've paid this one" in paidAmt. A date marked
+    paid before the app kept that amount counts as fully paid. Same rule as paySums in index.html."""
+    if not isinstance(payday, dict):
         return 0.0
     total = 0.0
     for e in payday.get("log") or []:
@@ -63,6 +65,12 @@ def tax_set_aside(payday, due, start, end):
                 total += max(0.0, float(e.get("tax") or 0))
         except (TypeError, ValueError, AttributeError):
             continue
+    if (payday.get("paid") or {}).get(due.isoformat()):
+        try:
+            covered = float((payday.get("paidAmt") or {}).get(due.isoformat()))
+        except (TypeError, ValueError):
+            return 0.0
+        return max(0.0, round(total - covered, 2))
     return total
 
 

@@ -58,6 +58,8 @@ async def main():
             await pg.set_viewport_size({"width": 390, "height": 844})
 
         async def at(tab):   # Admin is split into tabs; switch the way a person would, by tapping the tab
+            if tab in ("oversight", "team", "tools") and await pg.is_visible("#at-more"):   # compact navigation
+                await pg.click('#atabs [data-atab="more"]'); await pg.wait_for_timeout(100)
             await pg.click(f'[data-atab="{tab}"]'); await pg.wait_for_timeout(150)
 
         async def check_appearance(selector):
@@ -218,8 +220,54 @@ async def main():
         await pg.wait_for_selector("#atabs")
         await pg.wait_for_timeout(1200)
         await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
-        # Admin tabs: five tabs, one showing at a time, remembered in the address
-        assert await pg.locator("[data-atab]").count() == 6 and await pg.locator(".apane:not([hidden])").count() == 1, "Admin should show one tab at a time"
+        # Six sections in the desktop sidebar, four buttons and More on small screens.
+        await pg.set_viewport_size({"width":1440,"height":900})
+        await pg.wait_for_selector('#atabs[aria-orientation="vertical"]')
+        assert await pg.locator("#atabs button:visible").count() == 6
+        await pg.focus("#at-today")
+        await pg.keyboard.press("ArrowDown")
+        assert pg.url.endswith("#admin/clients") and await pg.evaluate("document.activeElement.id") == "at-clients"
+        await pg.keyboard.press("End")
+        assert pg.url.endswith("#admin/tools")
+        await pg.select_option("#aJump",label="Find a client")
+        assert await pg.evaluate("document.activeElement.id") == "cq"
+        await at("today")
+        await pg.evaluate("scrollTo(0,0)")
+        await pg.screenshot(path=os.path.join(HERE, "admin_desktop.png"))
+        await pg.set_viewport_size({"width":320,"height":844})
+        await pg.wait_for_selector('#atabs[aria-orientation="horizontal"]')
+        await pg.evaluate("document.getElementById('wla').open=false")
+        await pg.select_option("#aJump",label="Waitlist")
+        assert await pg.locator("#wla[open]").count() == 1 and pg.url.endswith("#admin/tools")
+        assert await pg.evaluate("document.querySelector('#amore').scrollWidth <= document.querySelector('#amore').clientWidth + 1")
+        await pg.evaluate("scrollTo(0,0)")
+        await pg.screenshot(path=os.path.join(HERE, "admin_compact.png"))
+        await at("bots")
+        # All details are already open in the layout fixture.
+        assert await pg.is_visible("#cmd")
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "open Terminal should fit a narrow phone"
+        await at("today")
+        await pg.set_viewport_size({"width":390,"height":844})
+        assert await pg.locator("#atabs [data-atab]").all_inner_texts() == ["Today", "Clients", "Bots", "More"], "four tabs on top (#287)"
+        assert await pg.locator("#amore [data-atab]").count() == 3 and await pg.locator(".apane:not([hidden])").count() == 1, "Admin should show one tab at a time"
+        assert await pg.locator("#amore").is_hidden(), "the More row shows only under More"
+        await at("tools"); assert pg.url.endswith("#admin/tools") and await pg.locator("#amore").is_visible() and await pg.get_attribute("#at-more", "aria-selected") == "true", "Tools should sit under More, with its own address"
+        await pg.click('#atabs [data-atab="today"]'); await pg.wait_for_timeout(150); await pg.click('#atabs [data-atab="more"]'); await pg.wait_for_timeout(150)
+        assert pg.url.endswith("#admin/tools"), "More should reopen the last section used"
+        await pg.focus("#at-more"); await pg.keyboard.press("ArrowLeft"); await pg.wait_for_timeout(150)
+        assert pg.url.endswith("#admin/bots") and await pg.evaluate("document.activeElement.id") == "at-bots", "arrow keys should move between the top tabs"
+        await pg.goto(B+"#admin/oversight"); await pg.wait_for_timeout(900)
+        assert await pg.locator('[data-pane="oversight"]').is_visible() and await pg.get_attribute("#at-oversight", "aria-selected") == "true", "old links like #admin/oversight should still work"
+        await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+        await at("bots")
+        assert await pg.evaluate("['tdel', 'trobdel'].every(id => document.getElementById(id).closest('.adanger'))") and "Accounts" in await pg.inner_text('[data-pane="bots"] .asplit h2'), "remove buttons should sit apart, and Portfolios reads Accounts"
+        assert await pg.evaluate("[...document.querySelectorAll('[data-pane=bots] > *')].pop().id") == "termbox", "the Terminal goes last on Bots"
+        await at("today"); assert await pg.evaluate("!!document.getElementById('kill').closest('.adanger')"), "Pause all trading should sit apart from everyday buttons"
+        await pg.set_viewport_size({"width": 390, "height": 1700}); await at("tools"); await pg.evaluate("scrollTo(0, 0)")
+        await pg.screenshot(path=os.path.join(HERE, "admin_more.png"), clip={"x": 0, "y": 0, "width": 390, "height": 560})
+        await at("bots"); await pg.evaluate("document.querySelectorAll('[data-pane=bots] details').forEach(d => d.open = true)")
+        await pg.locator('[data-pane="bots"] details:has(#tdel)').screenshot(path=os.path.join(HERE, "admin_danger.png"))
+        await pg.set_viewport_size({"width": 390, "height": 844})
         print("SYSTEM:", (await pg.inner_text("#sys"))[:260].replace("\n"," | "))
         assert await pg.evaluate("problem({message: 'policy xyz blocked'}).includes('For staff: policy xyz blocked')"), "staff should see the real reason an action failed"
         await at("tools"); assert pg.url.endswith("#admin/tools"), "the address should keep the tab"
@@ -246,7 +294,9 @@ async def main():
                              "file": "index.html", "where": ["payday()"]}],
                 "quiet": [{"n": 239, "title": "Polish layouts", "url": "https://github.com/x/issues/239", "who": "Codex", "days": 3}]}
         await pg.route("**/team.json*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(TEAM)))
-        await at("team"); await pg.wait_for_timeout(500)
+        await pg.select_option("#aJump",label="Owner approvals")
+        assert await pg.is_visible("#reviewQueue") and "-label%3Aowner-approved" in await pg.get_attribute("#reviewQueue","href")
+        await pg.wait_for_timeout(500)
         tb = await pg.inner_text("#teamb")
         assert "Waiting on you" in tb and "Needs an owner's OK" in tb and "Testing phase" in tb and "1 of 4 done" in tb and "Homepage" in tb, tb[:400]
         assert await pg.evaluate("!document.querySelector('#teamb b')") or "Robot testers <b>" in tb, "titles must be escaped"
@@ -273,6 +323,67 @@ async def main():
         await pg.evaluate("""() => { const S = window.__mockDB(), snap = JSON.parse(JSON.stringify(window.__SNAP));
           snap.plan.equity = 104000; snap.start = {date: '2026-12-16', equity: 100000}; snap.log = ['   Trend rule: VXUS is below its 10-month average, so World stocks (30%) waits in Bonds.'];
           S.portfolios.push({id: 'test_lab_trend', label: 'Lab: trend rule', is_demo: false, client: null, snapshot: snap, heartbeat: new Date().toISOString(), updated_at: new Date().toISOString()}); localStorage.setItem('MOCKDB', JSON.stringify(S)); }""")
+        # Admin -> Bots -> Test results (#287): every test bot in one list, best to worst, and a one-line summary on Today
+        await pg.evaluate("""() => { const S = window.__mockDB(), now = new Date().toISOString(), days = (n, a, b) => Array.from({length: n}, (_, i) => ({date: 'd' + i, bot: a + i, twin: b + i}));
+          S.portfolios.find(p => p.id === 'test_lab_trend').snapshot.deposits = 100000;
+          const add = (id, label, snap) => S.portfolios.push({id, label, is_demo: false, client: null, snapshot: snap, heartbeat: now, updated_at: now});
+          add('test_young_saver', 'Test: Young saver', {plan: {equity: 10250, status: 'nothing to do'}, deposits: 10000, control: 'auto', growth: days(65, 1, 1), start: {date: '2026-09-01', equity: 10000},
+            twin: days(65, 10100, 10000).concat([{date: 'last', bot: 10250, twin: 10168}]), trades: [{time: '2026-12-01T07:16:00', side: 'buy', symbol: 'VTI', dollars: '250', reason: 'Invest cash: US stocks is underweight'}]});
+          // a robot that took money out: profit is worth now minus what's still put in ($400,000 less two $2,000 paychecks)
+          add('test_robot_retiree_paycheck', 'Robot: Retiree taking $2,000 a month', {plan: {equity: 401000, status: 'pending approval', orders: [{}, {}]}, deposits: 396000, control: 'approve', paused: true, growth: days(3, 1, 1), twin: days(3, 400000, 400000)});
+          add('test_robot_barber', 'Robot: Barber <img src=x onerror="window.__pwned3=1">', {plan: {equity: 6510, status: 'blocked', blocked: ['Prices disagree today']}, deposits: 6420, control: 'approve', growth: days(2, 1, 1), twin: days(2, 6400, 6400)});
+          add('test_empty', 'Test: Not started', {});
+          localStorage.setItem('MOCKDB', JSON.stringify(S)); }""")
+        async def refresh():   # the "All accounts" toggle reloads Admin's data, like the 20-second refresh does
+            for _ in range(2): await pg.click("#cmdall"); await pg.wait_for_timeout(400)
+        await at("bots"); await refresh()
+        tr = await pg.inner_text("#tres")
+        assert "4 test bots put in $512,420. Worth $521,760 now: +$9,340 (+1.8%). 4 are up. 1 more hasn't invested yet." in tr, tr[:600]
+        names = await pg.evaluate("[...document.querySelectorAll('#tres .tbname')].map(b => b.textContent)")
+        assert [n.split(" <")[0] for n in names] == ["Lab: trend rule", "Test: Young saver", "Robot: Barber", "Robot: Retiree taking $2,000 a month", "Test: Not started"], names
+        assert "+$5,000 (+1.3%)" in tr and "+$90 (+1.4%)" in tr, "profit = worth now minus the money put in, withdrawals included: " + tr[:900]
+        assert "Too early to tell (day 3 of 60)" in tr and "+0.8%" in tr and "Starts after its first check" in tr and "no money in yet" in tr, tr[:1200]
+        assert "paused" in tr and "stuck: Prices disagree today" in tr, "stuck and paused bots should be flagged in the list"
+        assert not await pg.locator("#tres img").count() and not await pg.evaluate("window.__pwned3"), "bot names must be escaped"
+        await pg.click('#tres [data-tfk="robots"]'); await pg.wait_for_timeout(150)
+        tr = await pg.inner_text("#tres")
+        assert "2 robots put in $402,420. Worth $407,510 now: +$5,090 (+1.3%). 2 are up." in tr and "Young saver" not in tr and "Lab:" not in tr, tr[:600]
+        assert await pg.evaluate("document.activeElement.dataset.tfk") == "robots", "focus should stay on the button just pressed"
+        await pg.click('#tres [data-tfk="clients"]'); await pg.wait_for_timeout(150)
+        tr = await pg.inner_text("#tres")
+        assert "1 test client put in $10,000. Worth $10,250 now: +$250 (+2.5%). 1 is up. 1 more hasn't invested yet." in tr and "Robot:" not in tr, tr[:600]
+        await pg.click('#tres [data-tfk="lab"]'); await pg.wait_for_timeout(150)
+        tr = await pg.inner_text("#tres"); assert "1 Strategy Lab account put in $100,000. Worth $104,000 now: +$4,000 (+4.0%). 1 is up." in tr, tr[:600]
+        await pg.click('#tres [data-tfk="all"]'); await pg.wait_for_timeout(150)
+        await pg.click('#tres [data-tb="test_young_saver"]'); await pg.wait_for_timeout(150)
+        det = await pg.inner_text("#tres .tdetail")
+        assert "Now: On plan. Nothing to trade." in det and "Autopilot" in det and "Bought $250 VTI" in det and "Against doing nothing so far: +0.8%." in det, det
+        assert await pg.locator("#tres .tdetail svg.tspark polyline").count() == 2, "tapping a bot should show its chart against doing nothing"
+        assert await pg.get_attribute('#tres [data-tb="test_young_saver"]', "aria-expanded") == "true"
+        await refresh()
+        assert await pg.locator("#tres .tdetail").count() == 1, "the open bot should stay open when Admin refreshes"
+        await pg.click('#tres [data-tctl="test_young_saver"]'); await pg.wait_for_timeout(400)
+        assert "Controls: Test: Young saver" in await pg.inner_text("#ctl"), "Open its controls should pick that bot in Controls"
+        await pg.click('#tres [data-tb="test_robot_retiree_paycheck"]'); await pg.wait_for_timeout(150)
+        det = await pg.inner_text("#tres .tdetail")
+        assert "Paused: it won't trade until it's resumed." in det and "too early to tell (day 3 of 60)" in det and "No trades yet." in det, det
+        theme0 = await pg.evaluate("document.documentElement.dataset.theme")
+        for theme in ("light", "dark"):
+            await pg.evaluate("v => {document.documentElement.dataset.theme=v}", theme)
+            for width in (320, 375, 430, 1024):
+                await pg.set_viewport_size({"width": width, "height": 844})
+                assert await pg.evaluate("""() => { const box = document.querySelector('#tres'), wrap = box.querySelector('div[style*=overflow]'), hid = getComputedStyle(box.querySelector('.topt')).display === 'none';
+                    return box.scrollWidth <= box.clientWidth + 1 && wrap.scrollWidth <= wrap.clientWidth + 1 && hid === (innerWidth <= 560); }"""), ("test results should fit, phones show fewer columns", theme, width)
+            await pg.set_viewport_size({"width": 375, "height": 2200}); await pg.evaluate("scrollTo(0, 0)")   # tall, so the sticky tab bar stays out of the picture
+            await pg.locator("#tres").screenshot(path=os.path.join(HERE, f"admin_tests_{theme}.png"))
+        await pg.set_viewport_size({"width": 1100, "height": 1400}); await pg.evaluate("scrollTo(0, 0)")
+        await pg.locator("#tres").screenshot(path=os.path.join(HERE, "admin_tests_wide.png"))
+        await pg.evaluate("v => {if(v) document.documentElement.dataset.theme=v; else delete document.documentElement.dataset.theme}", theme0)
+        await pg.set_viewport_size({"width": 390, "height": 844})
+        await at("today"); ts = await pg.inner_text("#tsum"); await pg.locator("#tsum").screenshot(path=os.path.join(HERE, "admin_tests_today.png"))
+        assert "Test bots (practice money): +$9,340 (+1.8%) on $512,420 put in. 4 are up." in ts, ts
+        await pg.click("#tsumgo"); await pg.wait_for_timeout(500)
+        assert await pg.get_attribute('[data-atab="bots"]', "aria-selected") == "true" and await pg.locator("#tres").is_visible(), "See test results should open Bots"
         print("TESTCMD:", await pg.evaluate("window.__mockDB().commands.map(c=>c.portfolio_id+' '+c.action+' '+(c.value||'')).join(', ')"))
         await at("today"); await pg.click("#kill"); await pg.wait_for_timeout(500)
         await at("bots"); await pg.fill("#cmd","health"); await pg.press("#cmd","Enter"); await pg.wait_for_timeout(300)
@@ -308,6 +419,10 @@ async def main():
         await pg.goto(B+"#welcome"); await pg.wait_for_timeout(800)
         await pg.goto(B+"#status"); await pg.wait_for_timeout(500)
         assert "Example practice portfolio" in await pg.inner_text("main"), "status page should work signed out"
+        assert await pg.title() == "Status · Ballastline", "the Status tab title: " + await pg.title()
+        for page in ("welcome", "help", "learn", "waitlist", "crews", "signin", "signup", "quiz/0"):
+            await pg.goto(B+"#"+page); await pg.wait_for_timeout(250)
+            assert "undefined" not in await pg.title() and (await pg.title()).endswith("Ballastline"), (page, await pg.title())
         # --- plan preview: answer the questions and see the plan with no account
         await pg.goto(B+"#welcome")
         await pg.click('.intro [href="#quiz/0"]')
@@ -324,6 +439,41 @@ async def main():
             assert summary.startswith(expected), (stocks, bonds, summary)
         stocks, bonds = (int(v.split("%")[0]) for v in (await pg.inner_text(".planReveal h2")).split(", "))
         check_mix_summary(stocks, bonds, await pg.inner_text(".mixSummary"))
+        # --- uneven pay at sign-up (#262): answer with a share of each payment; the plan counts the slow month
+        toasts = "[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"
+        await pg.goto(B+"#quiz/4"); await pg.wait_for_timeout(300)
+        assert await pg.get_attribute('.payWay [data-way="same"]', "aria-pressed") == "true" and await pg.input_value("#num") == "500", "a monthly number should stay a monthly number"
+        await pg.click('.payWay [data-way="share"]'); await pg.wait_for_timeout(100)
+        assert await pg.locator("#paySame").is_hidden() and await pg.locator("#payShare").is_visible(), "the share answer should show its own boxes"
+        await pg.fill("#plow", "3000"); await pg.fill("#phigh", "800"); await pg.fill("#pshare", "10"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(250)
+        assert "#quiz/4" in pg.url and "at least as much as your slow month" in await pg.evaluate(toasts), "a good month below the slow month should be refused"
+        await pg.fill("#plow", "800"); await pg.fill("#phigh", "3000")
+        assert "That's about $80 to $300 a month. Your plan counts the slow month, $80" in await pg.inner_text("#pout"), await pg.inner_text("#pout")
+        await pg.evaluate("document.querySelectorAll('.toast').forEach(t => t.remove())"); await pg.screenshot(path=os.path.join(HERE, "phone_quiz_uneven.png"), full_page=True)
+        await pg.click("button[type=submit]"); await pg.wait_for_timeout(300)
+        pq = await pg.evaluate("JSON.parse(localStorage.getItem('bl_preview')).quiz")
+        assert pq["monthly"] == 80 and pq["pay"] == {"kind": "share", "low": 800, "high": 3000, "share": 10}, f"the plan should count the slow month: {pq.get('monthly')} {pq.get('pay')}"
+        await pg.goto(B+"#quiz/4"); await pg.wait_for_timeout(300)
+        assert await pg.get_attribute('.payWay [data-way="share"]', "aria-pressed") == "true" and await pg.input_value("#phigh") == "3000", "coming back should show the share answer"
+        await pg.goto(B+"#plan"); await pg.wait_for_timeout(400)
+        gt = await pg.inner_text("main")
+        assert "about $80 to $300 a month (counting the slow month, $80)" in gt or "instead of about $80 in a slow month" in gt, "the goal check should count the slow month: " + gt[:900]
+        # a new income answer gets today's most careful cap, so it never adds risk until the owners pick a rule
+        await pg.goto(B+"#quiz/11"); await pg.wait_for_timeout(300); await pg.click('.opt[data-v="uneven"]'); await pg.wait_for_timeout(300)
+        await pg.goto(B+"#plan"); await pg.wait_for_timeout(400)
+        st2 = int((await pg.inner_text(".planReveal h2")).split("%")[0])
+        assert st2 <= 60 and "your pay goes up and down" in await pg.inner_text(".planReveal"), f"'It goes up and down' should get the 60% cap of 'Uncertain or none': {st2}"
+        assert await pg.evaluate("(() => { const q = JSON.parse(localStorage.getItem('bl_preview')).quiz; return mixFor(Object.assign({}, q, {income: 'uneven'})).stocks === mixFor(Object.assign({}, q, {income: 'unsure'})).stocks; })()"), "uneven and uncertain income should give the same mix"
+        # changing only the good month still counts as a change; a plain monthly number reads as before
+        ch = await pg.evaluate("answerChanges({monthly: 80, pay: {kind: 'share', low: 800, high: 3000, share: 10}}, {monthly: 80, pay: {kind: 'share', low: 800, high: 4000, share: 10}}).join(' | ')")
+        assert "$80 to $300 (10% of each payment) → $80 to $400 (10% of each payment)" in ch, ch
+        assert await pg.evaluate("answerText('monthly', 200, {monthly: 200})") == "$200"
+        # back to the answers the rest of this test expects
+        await pg.goto(B+"#quiz/4"); await pg.wait_for_timeout(300); await pg.click('.payWay [data-way="same"]'); await pg.fill("#num", "500"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(300)
+        await pg.goto(B+"#quiz/11"); await pg.wait_for_timeout(300); await pg.click('.opt[data-v="steady"]'); await pg.wait_for_timeout(300)
+        pq = await pg.evaluate("JSON.parse(localStorage.getItem('bl_preview')).quiz")
+        assert pq["monthly"] == 500 and "pay" not in pq and pq["income"] == "steady", pq
+        await pg.goto(B+"#plan"); await pg.wait_for_timeout(400)
         await pg.screenshot(path=os.path.join(HERE, "phone_preview.png"), full_page=True)
         await pg.click("#ok"); await pg.wait_for_timeout(400)
         assert "#signup" in pg.url and "is saved on this device" in await pg.inner_text("main")
@@ -573,6 +723,20 @@ async def main():
         async with pg.expect_download() as dl: await pg.click("#pdcsv")
         csv = open(await (await dl.value).path()).read()
         assert csv.startswith('"Date","Amount","Where it came from"') and '"1200.00","Tips","no","360.00","120.00","180.00","540.00","0.00"' in csv, csv
+        # a payment typed wrong (#247): Remove takes it out of the list and the totals, says the practice money already
+        # added stays, keeps a line in the history, and Undo puts it back where it was
+        log0 = "(window.__mockDB().client_data.map(r => ((r.data.settings || {}).payday || {}).log).find(l => l) || [])"
+        before = await pg.evaluate(f"{log0}.length")
+        await pg.click("[data-rm='0']"); await pg.wait_for_timeout(700)
+        t = await pg.inner_text("#pdlist")
+        assert "Removed the $1,200.00 payment" in t and "doesn't take back the $180.00" in t and "Take money out" in t, t
+        assert await pg.evaluate(f"{log0}.length") == before - 1, "the removed payment should be gone from the saved list"
+        assert "$0.00" in await pg.inner_text("#pdtax"), "its taxes should come off the Taxes card"
+        assert await pg.evaluate("window.__mockDB().client_data.some(r => (r.data.history || []).some(h => h.what.includes('removed the $1,200.00 payment')))"), "the history keeps a record"
+        assert await pg.evaluate("document.activeElement && document.activeElement.id") == "pdundo", "Undo gets the focus, so it's one tap (or Enter) away"
+        await pg.click("#pdundo"); await pg.wait_for_timeout(700)
+        assert await pg.evaluate(f"{log0}.length") == before and await pg.evaluate(f"{log0}[0].amt") == 1200, "Undo should put it back"
+        assert "Removed the" not in await pg.inner_text("main") and "$360.00" in await pg.inner_text("#pdtax")
         # never twice (#245): a double tap saves one payment; a lost connection and a second try add one deposit; and two
         # real payments of the same size both count. Afterwards the extra ones are taken out again for the checks below.
         paid = "(() => { const S = window.__mockDB(), log = S.client_data.map(r => ((r.data.settings || {}).payday || {}).log).find(l => l && l.length); return {deposits: S.commands.filter(c => c.action === 'add_cash').length, splits: log.length, last: log[0]}; })()"
@@ -647,6 +811,29 @@ async def main():
         await pg.click("#pdpaid"); await pg.wait_for_timeout(500)
         assert "$0.00" in await pg.inner_text("#pdtax"), "marking it paid should clear the amount for that date"
         assert "You marked this one paid" in await pg.inner_text("#pdtax"), "the no-penalty target should follow 'I've paid this one'"
+        # after "I've paid this one" (#246): a payment split later still counts toward that date, "I've paid this too"
+        # covers it, and a mistaken tap can be undone
+        t = await pg.inner_text("#pdtax")
+        assert "marked it paid on" in t and "Set aside since you paid: $0.00" in t, t
+        await pg.fill("#pda", "500"); await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(900)
+        late = await pg.evaluate("window.__mockDB().client_data.map(r => ((r.data.settings || {}).payday || {}).log).find(l => l && l.length)[0].tax")
+        t = await pg.inner_text("#pdtax")
+        assert late > 0 and f"Set aside since you paid: ${late:,.2f}" in t and "I've paid this too" in t, t
+        await pg.click("#pdunpaid"); await pg.wait_for_timeout(500)
+        t = await pg.inner_text("#pdtax")
+        assert "marked it paid" not in t and "I've paid this one" in t, "Undo should take back a mistaken tap: " + t
+        await pg.click("#pdpaid"); await pg.wait_for_timeout(500)
+        assert "Set aside since you paid: $0.00" in await pg.inner_text("#pdtax")
+        sums = await pg.evaluate("""() => { const pd = {log: [{d: '2026-12-28', tax: 300}, {d: '2026-11-03', tax: 360}], paid: {'2027-01-15': '2026-12-20'}, paidAmt: {'2027-01-15': 360}};
+            const old = {log: pd.log, paid: pd.paid}; return [paySums(pd, '2026-12-29').tax, paySums(pd, '2026-12-29').total, paySums(old, '2026-12-29').tax]; }""")
+        assert sums == [300, 660, 0], f"$300 set aside after paying counts; a date marked paid before amounts were kept stays paid: {sums}"
+        # from January 1 to 15 new pay already belongs to the April date (#246): the card shows both (same in Apr, Jun, Sep)
+        jan = await pg.evaluate("""() => { const pd = {log: [{d: '2027-01-05', tax: 400}, {d: '2026-11-03', tax: 360}], paid: {}}, s = paySums(pd, '2027-01-05');
+            return {due: s.t.due, tax: s.tax, next: s.next && s.next.t.due, nextTax: s.next && s.next.tax, html: taxCard(pd, s, false),
+                    dec: paySums(pd, '2026-12-20').next, jun: paySums(pd, '2027-06-03').next.t.due, empty: taxCard({log: []}, paySums({log: []}, '2027-01-05'), false)}; }""")
+        assert (jan["due"], jan["tax"], jan["next"], jan["nextTax"], jan["dec"], jan["jun"]) == ("2027-01-15", 360, "2027-04-15", 400, None, "2027-09-15"), jan
+        assert "Already set aside for the payment due <b>Apr 15, 2027</b>" in jan["html"] and "$400.00" in jan["html"], jan["html"][:700]
+        assert "counts toward the payment due <b>Apr 15, 2027</b>" in jan["empty"], "with nothing set aside yet, say where new pay goes"
         # past due dates (#230 step 6): a payment from 200 days ago belongs to a due date that has passed
         await pg.evaluate("""() => { const S = window.__mockDB(), r = S.client_data.find(r => ((r.data.settings || {}).payday || {}).log);
           const d = new Date(Date.now() - 200 * 864e5), iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -657,6 +844,8 @@ async def main():
         await pg.fill("input[id^='pp-']", "250"); await pg.click("[data-paid]"); await pg.wait_for_timeout(600)
         t = await pg.inner_text(".pdpast")
         assert "paid $250.00" in t and "$50.00 left over" in t, t
+        await pg.click("[data-unpaid]"); await pg.wait_for_timeout(600)
+        assert "not marked paid" in await pg.inner_text(".pdpast"), "a past date marked paid by mistake can be undone (#246)"
         # two devices and quick closes (#268). The record is written whole, so a page left open used to write its old copy
         # over a payment logged on another device, and a change made just before closing the app was never sent.
         rec = "window.__mockDB().client_data.find(r => ((r.data.settings || {}).payday || {}).log)"
@@ -821,6 +1010,37 @@ async def main():
         await pg.evaluate("""() => { const S = window.__mockDB(), r = S.client_data.find(r => r.data && r.data.settings && r.data.settings.saveMore); r.data.quiz.monthly = %d; localStorage.MOCKDB = JSON.stringify(S); }""" % int(mo0))
         await pg.reload(); await pg.wait_for_timeout(1500)
         await pg.screenshot(path=os.path.join(HERE, "phone_goals_busy.png"), full_page=True)
+        # --- uneven pay (#262): once 3 full months have payments in Payday Split, the Plan tab offers the real numbers
+        jake = "(() => { const S = window.__mockDB(), port = S.portfolios.find(x => x.id === 'client_x'); return [S, S.client_data.find(x => x.user_id === port.client)]; })()"
+        keep = await pg.evaluate("""() => { const [S, r] = %s, keep = JSON.stringify({quiz: r.data.quiz, payday: (r.data.settings || {}).payday || null});
+            const d = new Date(), ym = k => { const x = new Date(d.getFullYear(), d.getMonth() - k, 12); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
+            r.data.settings = r.data.settings || {}; r.data.settings.payday = Object.assign({}, r.data.settings.payday || {}, {log: [
+              {id: 901, d: ym(3) + '-12', amt: 1000, tax: 300, cush: 50, inv: 100, spend: 550}, {id: 902, d: ym(2) + '-03', amt: 3000, tax: 900, cush: 150, inv: 300, spend: 1650},
+              {id: 903, d: ym(2) + '-20', amt: 500, tax: 150, cush: 25, inv: 50, spend: 275}, {id: 904, d: ym(1) + '-08', amt: 800, tax: 240, cush: 40, inv: 80, spend: 440}]});
+            localStorage.MOCKDB = JSON.stringify(S); return keep; }""" % jake)
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        prc = await pg.inner_text("#prc")
+        assert "From the last 3 months you split payments in Payday Split: you were paid $800 in the slowest and $3,500 in the best, and you invested about 10% of it." in prc and "it would count $80" in prc, prc
+        await pg.locator("#prc").scroll_into_view_if_needed(); await pg.wait_for_timeout(900); await pg.locator("#prc").screenshot(path=os.path.join(HERE, "phone_real_numbers.png"))
+        await pg.click("#prcno"); await pg.wait_for_timeout(900)   # the app saves 400 ms after a change
+        assert await pg.locator("#prc").count() == 0
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        assert await pg.locator("#prc").count() == 0, "Not now should hide the offer until next month"
+        await pg.evaluate("() => { const [S, r] = %s; delete r.data.settings.payReal; localStorage.MOCKDB = JSON.stringify(S); }" % jake)
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        await pg.click("#prcyes"); await pg.wait_for_timeout(900)
+        row = await pg.evaluate("(() => %s[1].data)()" % jake)
+        assert row["quiz"]["pay"] == {"kind": "share", "low": 800, "high": 3500, "share": 10, "from": "payday"} and row["quiz"]["monthly"] == 80, row["quiz"]
+        assert any("Monthly saving set from Payday Split: about $80 to $350 a month" in h["what"] for h in row["history"]), "the change should be in their history"
+        assert await pg.locator("#prc").count() == 0, "once the plan uses the real numbers, the offer goes away"
+        assert "(in a slow month)" in await pg.inner_text("label[for=smnow]")
+        assert await pg.evaluate("(() => { const q = {monthly: 80, pay: {kind: 'share', low: 800, high: 3500, share: 10}}; setMonthly(q, 105); const a = q.pay.share; setMonthly(q, 900); return a === 13.13 && !q.pay && q.monthly === 900; })()"), "a raise should move the share, and past the slow month's pay it becomes a fixed amount"
+        await pg.goto(B+"#home"); await pg.wait_for_timeout(800)
+        gtxt = await pg.inner_text(".gmeter >> xpath=ancestor::div[contains(@class,'card')][1]")
+        assert "You add about $80 to $350 a month. This counts the slow month" in gtxt, gtxt
+        await pg.evaluate("""k => { const [S, r] = %s, o = JSON.parse(k); r.data.quiz = o.quiz; if (o.payday) r.data.settings.payday = o.payday; else delete r.data.settings.payday;
+            delete r.data.settings.payReal; localStorage.MOCKDB = JSON.stringify(S); }""" % jake, keep)
+        await pg.goto(B+"#goals"); await pg.reload(); await pg.wait_for_timeout(1500)
         # --- "stay the course" (#107): markets are down, so a withdrawal pauses first; "Keep my plan" sends nothing
         before = await pg.evaluate("window.__mockDB().requests.length")
         await pg.fill("#wamt", "500"); await pg.click("#wgo"); await pg.wait_for_timeout(300)

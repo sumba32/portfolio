@@ -198,6 +198,20 @@ class TaxReminder(unittest.TestCase):
         cloud = Cloud({"u1": {"settings": {"pushDevices": [DEV], "payday": pay}}, "u2": {"settings": off}})
         self.assertEqual(P.send_all(cloud, [], {}, datetime(2027, 1, 10, 8), self.sender), 0)
 
+    def test_money_set_aside_after_paying_still_gets_a_reminder(self):
+        """#246: paid on Dec 20 with $360 set aside, then $300 more on Dec 28: the Jan 15 reminder is about that $300."""
+        from datetime import date
+        pay = {"log": [{"d": "2026-12-28", "tax": 300}, {"d": "2026-11-03", "tax": 360}],
+               "paid": {"2027-01-15": "2026-12-20"}, "paidAmt": {"2027-01-15": 360}}
+        self.assertEqual(P.tax_set_aside(pay, date(2027, 1, 15), date(2026, 9, 1), date(2026, 12, 31)), 300.0)
+        cloud = Cloud({"u1": {"settings": {"pushDevices": [DEV], "payday": pay}}})
+        self.assertEqual(P.send_all(cloud, [], {}, datetime(2027, 1, 8, 8), self.sender), 1)
+        self.assertNotIn("$", json.dumps(self.sent[0]))
+        done = dict(pay, paidAmt={"2027-01-15": 660})                  # "I've paid this too": nothing left for that date
+        self.assertEqual(P.tax_set_aside(done, date(2027, 1, 15), date(2026, 9, 1), date(2026, 12, 31)), 0.0)
+        old = {"log": pay["log"], "paid": pay["paid"]}                 # marked paid before the amount was kept: all paid
+        self.assertEqual(P.tax_set_aside(old, date(2027, 1, 15), date(2026, 9, 1), date(2026, 12, 31)), 0.0)
+
     def test_bad_log_entries_are_skipped(self):
         from datetime import date
         pay = {"log": [{"d": "2026-11-03", "tax": "oops"}, None, {"d": "2026-10-01", "tax": 100}]}

@@ -57,6 +57,19 @@ class Extras(unittest.TestCase):
         self.assertIn("+$1,000", msg); self.assertIn("+2.0% this week", msg); self.assertIn("S&P 500 +1.0%", msg)
         self.assertIn("sell BND $7,600", msg)
 
+    def test_weekly_summary_says_when_trades_wait(self):
+        # The plan's real status words are "pending approval" and "suggestion (you make the trades)". The summary looked for
+        # "waiting for approval" and "suggested", so it said "Nothing needs you this week" while trades waited for an OK.
+        write_csv(os.path.join(self.d, "snapshots.csv"), ["date", "equity", "cash", "deposits", "spy"], [
+            ["2026-12-04", 50000, 0, 50000, 700], ["2026-12-11", 51000, 0, 50000, 707]])
+        for status, want in (("pending approval", "Trades are waiting for your OK"), ("blocked", "held off on trades for safety"),
+                             ("suggestion (you make the trades)", "Suggested trades are ready for you to place"),
+                             ("done", "Nothing needs you this week."), ("nothing to do", "Nothing needs you this week.")):
+            json.dump({"status": status}, open(os.path.join(self.d, "plan.json"), "w"))
+            title, msg = X.weekly_summary(self.d, {"name": "t"}, {"deposits": 50000})
+            self.assertIn(want, msg, status)
+            self.assertEqual("Nothing needs you" in msg, want.startswith("Nothing"), status)
+
     def test_benchmark_follows_deposits(self):
         st = {}
         prof = {"benchmark": {"symbol": "VFORX"}}
@@ -138,6 +151,25 @@ class StatusAndStatement(unittest.TestCase):
         self.assertIn("VTI", h)
         self.assertIsNone(X.monthly_statement(self.d, "2025-01", "Test"))
         self.assertEqual(X.statement_months(self.d), ["2026-12", "2026-11"])
+
+    def test_first_month_statement_counts_later_deposits(self):
+        # #306: an account's first month has no check before it, so money added after its first day used to count as
+        # market gain: "added $0, gain $5,100" instead of "added $5,000, gain $100" (email numbers and statement alike)
+        from portfolio_bot import cloud_run as CR
+        self.w("snapshots.csv", [["date", "equity", "cash", "deposits", "spy"],
+                                 ["2026-12-10", "10000", "100", "10000", "700"],
+                                 ["2026-12-21", "15050", "100", "15000", "701"],
+                                 ["2026-12-31", "15100", "100", "15000", "702"]])
+        h = X.monthly_statement(self.d, "2026-12", "Test")
+        self.assertIn("<b>$10,000.00</b><span>starting value</span>", h)
+        self.assertIn("<b>$5,000.00</b><span>added (or taken out)</span>", h)
+        self.assertIn("<b>$100.00</b><span>market gain or loss</span>", h)
+        s = CR.month_summary(self.d, "2026-12")
+        self.assertEqual((s["start"], s["added"], s["change"], s["end"]), (10000.0, 5000.0, 100.0, 15100.0))
+        self.w("snapshots.csv", [["date", "equity", "cash", "deposits", "spy"],      # nothing added after day one: $0, as before
+                                 ["2026-12-10", "10000", "100", "10000", "700"], ["2026-12-31", "10100", "100", "10000", "702"]])
+        self.assertEqual((CR.month_summary(self.d, "2026-12")["added"], CR.month_summary(self.d, "2026-12")["change"]), (0.0, 100.0))
+        self.assertIn("<b>$0.00</b><span>added (or taken out)</span>", X.monthly_statement(self.d, "2026-12", "Test"))
 
 
 class ClientAppPublish(unittest.TestCase):

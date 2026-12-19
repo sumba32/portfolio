@@ -380,7 +380,10 @@ def plan(profile, positions, cash, prices, lots, history, today, prev_prices=Non
 
     p.orders = merge(t_orders + p.orders)
     proceeds_t = sum(o.dollars for o in t_orders)
-    safety(profile, p, invested + cash + outside_value - proceeds_t, cash - proceeds_t - reserve, all_pos, prices,
+    have = cash - proceeds_t                         # the account's own cash, before today's sales
+    if have < -0.01:
+        p.blocked.append(f"The account's cash is below zero (-${-have:,.2f}) -- needs a human look.")
+    safety(profile, p, invested + cash + outside_value - proceeds_t, have - reserve, all_pos, prices,
            extra_allowed={o.symbol for o in t_orders})
     return p
 
@@ -444,7 +447,10 @@ def safety(profile, p, equity, cash, positions, prices, extra_allowed=()):
         keep.append(o)
     buys = sum(o.dollars for o in keep if o.side == "buy")
     sells_ok = sum(o.dollars for o in keep if o.side == "sell")
-    if buys > cash + sells_ok + 0.01:
+    # `cash` is what's spare after the cushion. Below the cushion (the account grew after its cash was invested, so 1%
+    # of it is now a few cents more than what's left) nothing is spare, and buys may use only today's sales. This used
+    # to stop even a plan with no trades, with a "needs a look" alert to the owners and the client (Dec 17, 2026).
+    if buys > max(0.0, cash) + sells_ok + 0.01:
         p.blocked.append("Buys would need more cash than the account has (no borrowing allowed).")
     p.orders = keep
 
