@@ -1513,6 +1513,21 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 .safe.ok .safeBar i{background:var(--up)}
 .safe small{display:block;font-size:13px;line-height:1.45;color:var(--dim)}
 #pdsafe .check{margin-top:10px}
+.paynow .pnYear{margin:10px 0 4px;line-height:1.45}
+.paynow .pnYear b{font:800 21px var(--display);color:var(--ink)}
+.pnSteps{margin:8px 0 0;padding-left:22px}
+.pnSteps>li{margin:0 0 16px;line-height:1.5}
+.pnSteps>li::marker{font-weight:800;color:var(--cy)}
+.pnAmt{margin-top:8px}.pnAmt label.f{margin-top:4px}
+.pnRow{display:flex;gap:8px;align-items:stretch;max-width:380px}
+.pnRow input{flex:1;min-width:0}
+.paynow .pnRow .btn{margin:0;white-space:nowrap}
+.paynow .btn.go,.paynow li>.btn.alt{display:flex;width:fit-content;margin:10px 0}
+.pnPick{display:grid;gap:6px;margin:10px 0;max-width:460px}
+.pnPick div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px}
+.pnPick dt{color:var(--dim);font-size:14px}
+.pnPick dd{margin:0;font-weight:700;text-align:right}
+.pnPick dd.big{font:800 20px var(--display);color:var(--cy)}
 /* Payday Split: where the money came from, and past due dates (#230 steps 5 and 6) */
 #pdsrc{margin-bottom:4px}
 .srcRows{display:grid;gap:14px;margin:4px 0 12px}
@@ -4567,22 +4582,75 @@ function removedMsg(rm) {
 /* The Taxes card on Payday Split (#246: a function, so the app test can draw it for any day). Marked paid: what was set
    aside since then, with "I've paid this too" and an Undo. Between the end of a pay period and its due date: what
    already counts toward the next date. */
+/* "Pay this now" (#274): the estimated tax payment due on s.t.due, step by step. Checked on irs.gov and ftb.ca.gov on
+   Dec 18, 2026 (re-check before changing the steps):
+   - IRS Direct Pay needs no sign-up ("Make a payment" on irs.gov/payments/pay-personal-taxes-from-your-bank-account). Its first screen: Apply Payment To "Form 1040 - Income Tax", Reason for Payment
+     "Estimated Tax", Tax Period for Payment = the tax year. In January it offers this year and last year, and the
+     January 15 payment belongs to LAST year (the year the pay period started), so the year is shown big.
+   - It checks who you are with a past tax return (SSN, name, address) and takes the money from a U.S. bank account.
+     Open Monday to Saturday 12:00 a.m. to 11:45 p.m. ET, Sunday 7 a.m. to 11:45 p.m. ET. The confirmation number only
+     shows it was submitted: check the bank or IRS account at least 48 hours after the payment date.
+   - California: FTB Web Pay personal (no account: SSN and last name), payment type "Estimated tax". Its four dates take
+     30%, 40%, 0% and 30% of the year's state tax, so September has nothing for California.
+   Links are fixed .gov addresses, never built from anything typed. What's set aside is split between the IRS and
+   California in proportion to what each asks for on that date: last year's numbers (pd.safe) if they gave them, else
+   their tax share estimate (pd.est). People can change both amounts before copying. */
+const PAY_LINKS = {irs: "https://www.irs.gov/payments/pay-personal-taxes-from-your-bank-account",   // its "Make a payment" button opens Direct Pay ca: "https://www.ftb.ca.gov/pay/bank-account/index.asp",
+  states: "https://www.irs.gov/businesses/small-businesses-self-employed/state-government-websites"};
+function payNow(pd, s, kind) {   // {year, i, kind, fed, st, how}: what's set aside for s.t, for the IRS and for the state
+  const A = Math.max(0, Math.round((+s.tax || 0) * 100) / 100), i = taxPeriod(s.t), year = +String(s.t.from).slice(0, 4);
+  let st = 0, how = "";
+  if (kind === "ca") {
+    const caPct = [0.3, 0.4, 0, 0.3][i] ?? 0.25, sf = pd.safe || {}, e = pd.est || {};
+    let F = 0, C = 0;
+    if (+sf.y === year && (+sf.fed > 0 || +sf.ca > 0)) { const h = safeHarbor(sf, i); F = h.fed; C = h.ca; how = "safe"; }
+    else if (e.state === "ca") { const r = taxShare({status: e.status, state: "ca", se: +e.se || 0, w2: +e.w2 || 0, tips: +e.tips || 0, year: +e.y || year}); F = (r.se + r.fed) / 4; C = r.state * caPct; how = "est"; }
+    if (F + C > 0) st = Math.round(A * C / (F + C) * 100) / 100;
+  }
+  return {year, i, kind, fed: Math.round((A - st) * 100) / 100, st, how};
+}
+function payNowBox(pd, s) {
+  const pr = ME.profile || {}, kind = pd.est && pd.est.state ? pd.est.state : pr.state ? stateKind(pr.state) : "unknown";
+  const n = payNow(pd, s, kind), jan = today().slice(5, 7) === "01", conf = (pd.conf || {})[s.t.due] || "", m2 = x => Number(x).toFixed(2);
+  const amt = (id, label, v) => `<div class="pnAmt"><label class="f" for="${id}">${label}</label><div class="pnRow"><input id="${id}" type="number" inputmode="decimal" min="0" max="10000000" step="0.01" value="${m2(v)}"><button class="btn alt" type="button" data-pncopy="${id}">Copy</button></div></div>`;
+  const out = ` target="_blank" rel="noopener noreferrer"`;
+  const state = kind === "ca" ? (n.i === 2 ? `<li><b>California:</b> nothing this time. California asks for 0% of its yearly tax on September 15.</li>`
+      : `<li><b>Pay California with Web Pay.</b> No account needed. <a class="btn alt" href="${PAY_LINKS.ca}"${out}>Open FTB Web Pay</a>
+        Tap <b>Use Web Pay personal</b>, log in with your Social Security number and last name, choose <b>Estimated tax</b>, and enter the California amount for <b>${n.year}</b>. Print or save the confirmation page.</li>`)
+    : kind === "none" ? "" : `<li><b>Your state.</b> If your state has an income tax, it may want estimated payments too.${pd.est && pd.est.state === "other" ? " Your tax share estimate didn't include it, so it isn't in the amount above." : ""}
+        <a href="${PAY_LINKS.states}"${out}>Find your state's tax website</a> (an IRS list).</li>`;
+  return `<details class="pdest paynow" id="pdpaynow"><summary>Pay this now, step by step${conf ? " · confirmation saved" : ""}</summary>
+      <p class="pnYear">This payment is for tax year <b>${n.year}</b>${jan ? `. In January the IRS page offers ${n.year} and ${n.year + 1}: pick <b>${n.year}</b>` : ""}.</p>
+      <ol class="pnSteps">
+        <li><b>Your amount.</b> ${kind === "ca" && n.i !== 2 ? `What you set aside, split by what the IRS and California each ask for on this date${n.how ? "" : " (work out your tax share above to split it)"}.` : "What you set aside for this date."} It's a rule of thumb: change it if a tax preparer gave you a number.
+          ${amt("pnFed", "IRS (federal)", n.fed)}${kind === "ca" && n.i !== 2 ? amt("pnSt", "California (FTB)", n.st) : ""}</li>
+        <li><b>Pay the IRS with Direct Pay.</b> No sign-up. <a class="btn go" href="${PAY_LINKS.irs}"${out}>Open IRS Direct Pay</a>
+          Tap <b>Make a payment</b>, then pick:
+          <dl class="pnPick"><div><dt>Apply Payment To</dt><dd>Form 1040 - Income Tax</dd></div><div><dt>Reason for Payment</dt><dd>Estimated Tax</dd></div><div><dt>Tax Period for Payment</dt><dd class="big">${n.year}</dd></div></dl>
+          <p class="note">It checks it's you with the Social Security number, name and address from a past tax return, then takes the money from your bank account. We never ask for those. It's open Monday to Saturday from 12:00 a.m. to 11:45 p.m. Eastern time, and Sunday from 7 a.m. If it won't load, try again later.</p></li>
+        ${state}
+        <li><b>Come back here.</b> Tap <b>I've paid this one</b> below, and save the confirmation number.
+          <label class="f" for="pnConf">Confirmation number (optional)</label><div class="pnRow"><input id="pnConf" type="text" maxlength="40" autocomplete="off" spellcheck="false" value="${esc(conf)}"><button class="btn alt" type="button" id="pnConfSave">Save</button></div>
+          <p class="note">It only shows the payment was sent. Check your bank or IRS account at least 48 hours after the payment date to see it went through.</p></li>
+      </ol></details>`;
+}
 function taxCard(pd, s, ca) {
   const due = esc(niceDate(s.t.due)), span = `${esc(niceDate(s.t.from))} to ${esc(niceDate(s.t.to))}`;
   const buttons = (s.tax > 0 ? `<button class="btn alt" id="pdpaid" type="button">${s.paid ? "I've paid this too" : "I've paid this one"}</button>` : "")
     + (s.paid ? `<button class="btn alt" id="pdunpaid" type="button">Undo “paid”</button>` : "");
   return `<div class="card" id="pdtax"><h2 class="ico ico-tax">Taxes</h2>
-      ${s.paid ? `<p style="margin:0">Estimated tax payment due <b>${due}</b> (money you were paid ${span}): you marked it <b>paid on ${esc(niceDate(s.paid))}</b>.</p>
+      ${s.paid ? `<p style="margin:0">Estimated tax payment due <b>${due}</b> (money you were paid ${span}): you marked it <b>paid on ${esc(niceDate(s.paid))}</b>${(pd.conf || {})[s.t.due] ? ` (confirmation ${esc(pd.conf[s.t.due])})` : ""}.</p>
       <p style="margin:6px 0 0">Set aside since you paid: <b class="mono" style="font-size:20px">${usd(s.tax, 2)}</b>${s.tax > 0 ? `. You can add it to this payment by ${due}.` : ""}</p>`
       : `<p style="margin:0">Set aside for the estimated tax payment due <b>${due}</b> (money you were paid ${span}): <b class="mono" style="font-size:20px">${usd(s.tax, 2)}</b></p>`}
       ${s.next ? `<p class="pdnext" style="margin:8px 0 0">${s.next.tax > 0 ? `Already set aside for the payment due <b>${esc(niceDate(s.next.t.due))}</b> (money you're paid from ${esc(niceDate(s.next.t.from))}): <b class="mono">${usd(s.next.tax, 2)}</b>`
         : `Money you're paid from ${esc(niceDate(s.next.t.from))} on counts toward the payment due <b>${esc(niceDate(s.next.t.due))}</b>.`}</p>` : ""}
       <p class="dim" style="font-size:14px">The IRS wants estimated tax four times a year: April 15, June 15, September 15 and January 15. If a date lands on a weekend or holiday, the next business day counts.${ca ? " California uses the same dates but different shares of the year's state tax: 30%, 40%, nothing in September, then 30%." : ""} Not sure if you need to pay? A tax preparer can tell you.</p>
+      ${s.tax > 0 ? payNowBox(pd, s) : ""}
       ${safeBox(pd, s, ca)}
       ${buttons ? `<div class="row">${buttons}</div>` : ""}
       ${(past => past.length ? `<div class="pdpast"><h3>Past due dates</h3>${past.map(p => `<div class="pastRow">
         <div class="pastTop"><b>${esc(niceDate(p.due))}</b><small class="dim">pay from ${esc(niceDate(p.from))} to ${esc(niceDate(p.to))}</small></div>
-        <p>Set aside <b>${esc(usd(p.aside, 2))}</b>${p.paid ? ` · paid <b>${esc(usd(p.paidAmt, 2))}</b> on ${esc(niceDate(p.paid))}${Math.abs(p.left) >= 0.01 ? ` · ${p.left > 0 ? `<b>${esc(usd(p.left, 2))}</b> left over` : `${esc(usd(-p.left, 2))} more than you set aside`}` : ""}` : " · not marked paid"}</p>
+        <p>Set aside <b>${esc(usd(p.aside, 2))}</b>${p.paid ? ` · paid <b>${esc(usd(p.paidAmt, 2))}</b> on ${esc(niceDate(p.paid))}${(pd.conf || {})[p.due] ? ` · confirmation ${esc(pd.conf[p.due])}` : ""}${Math.abs(p.left) >= 0.01 ? ` · ${p.left > 0 ? `<b>${esc(usd(p.left, 2))}</b> left over` : `${esc(usd(-p.left, 2))} more than you set aside`}` : ""}` : " · not marked paid"}</p>
         ${p.paid ? `<div class="pastPay"><button class="btn alt" type="button" data-unpaid="${p.due}">Undo “paid”</button></div>` : `<div class="pastPay"><div><label class="f" for="pp-${p.due}">Amount paid</label><input id="pp-${p.due}" type="number" inputmode="decimal" min="0" max="10000000" step="0.01" value="${p.aside.toFixed(2)}"></div><button class="btn alt" type="button" data-paid="${p.due}">I've paid this one</button></div>`}</div>`).join("")}</div>` : "")(payPast(pd))}
       <p class="note" style="margin-bottom:0">With phone notifications on, we remind you a week before each date you've set money aside for. <a href="#settings/notifications">Notification settings</a></p></div>`;
 }
@@ -4767,6 +4835,13 @@ function payday() {
   const unpaid = due => { delete pd.paid[due]; if (pd.paidAmt) delete pd.paidAmt[due];   // a mistaken tap (#246)
     logChange(`Payday Split: the ${niceDate(due)} estimated tax is no longer marked paid`); toast("No longer marked as paid."); payday(); };
   if ($("#pdunpaid")) $("#pdunpaid").onclick = () => unpaid(s.t.due);
+  // "Pay this now" (#274): copy an amount for the IRS or state page, and keep the confirmation number with the date
+  document.querySelectorAll("[data-pncopy]").forEach(b => b.onclick = async () => { const el = $("#" + b.dataset.pncopy), v = Math.min(Math.max(0, +el.value || 0), 1e7).toFixed(2);
+    try { await navigator.clipboard.writeText(v); toast(`Copied ${v}.`); } catch (e) { el.select(); toast("Select the amount and copy it."); } });
+  if ($("#pnConfSave")) $("#pnConfSave").onclick = () => { const v = $("#pnConf").value.trim().replace(/[^A-Za-z0-9-]/g, "").slice(0, 40), due = s.t.due;
+    pd.conf = Object.assign({}, pd.conf); if (v) pd.conf[due] = v; else delete pd.conf[due];
+    logChange(`Payday Split: ${v ? "saved a" : "removed the"} confirmation number for the tax payment due ${niceDate(due)}`);
+    toast(v ? "Confirmation number saved." : "Confirmation number removed."); payday(); };
   document.querySelectorAll("[data-unpaid]").forEach(b => b.onclick = () => unpaid(b.dataset.unpaid));
   $("#pdgs").onclick = () => { const g = Math.min(num("#pdg"), 1e7), st = Math.min(num("#pds"), 1e7); pd.cushGoal = g; pd.cushStart = st;
     logChange(`Payday Split: cushion goal ${usd(g)}${st ? `, ${usd(st)} already saved` : ""}`); toast("Saved."); payday(); };
