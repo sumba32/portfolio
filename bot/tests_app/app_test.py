@@ -1312,6 +1312,14 @@ async def main():
         assert await pg.locator("#tabs .rip-box").count() == 1, "tapping should start a ripple"
         await pg.wait_for_timeout(1000)
         assert await pg.locator(".rip-box").count() == 0, "ripples should clean up after themselves"
+        # a page that loads first (#330): leaving Learn before its lessons arrive keeps the page you moved to, with no error
+        async def slow_learn(route): await asyncio.sleep(1.2); await route.continue_()
+        await pg.route("**/learn.json", slow_learn)
+        await pg.reload(); await pg.wait_for_timeout(1200); n_err = len(errs)
+        await pg.evaluate("location.hash = '#learn'"); await pg.wait_for_timeout(150); await pg.evaluate("location.hash = '#home'"); await pg.wait_for_timeout(1900)
+        assert "Short lessons about investing" not in await pg.inner_text("#view") and await pg.locator("nav.tabs a[href='#home'][aria-current=page]").count() == 1, "Learn loaded after we left: it shouldn't draw over Home"
+        assert len(errs) == n_err, errs[n_err:]
+        await pg.unroute("**/learn.json", slow_learn)
         await pg.goto(B+"#learn"); await pg.wait_for_timeout(300)
         await pg.evaluate("async () => { for (let y = 0; y <= document.body.scrollHeight; y += 250) { scrollTo(0, y); await new Promise(r => setTimeout(r, 80)); } }")
         await pg.wait_for_timeout(1600)
