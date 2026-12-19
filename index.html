@@ -3322,7 +3322,7 @@ function home() {
     $("#hpf").onsubmit = e => { e.preventDefault(); return once('#hpf button[type="submit"]', async () => {
       const a = amt(); if (!(a >= 1)) { toastError("Enter how much you got paid."); $("#hpa").focus(); return; }
       const h = homePay(payData(), a), add = !!($("#hpadd") && $("#hpadd").checked && h.r.inv >= 1);
-      if (!(await recordPay(Object.assign({amt: a, cost: 0, t: h.p.tax, c: h.p.cush}, h.r), {w: h.w, add, out: 0, lean: h.lean, inv: h.p.inv, src: h.src}))) return;
+      if (!(await recordPay(Object.assign({amt: a, cost: 0, t: h.p.tax, c: h.p.cush}, h.r), {w: h.w, add, out: 0, lean: h.lean, inv: h.p.inv, src: h.src, cush: h.p.usualCush}))) return;
       if ($("#hpf")) home();
     }); };
   }
@@ -4484,7 +4484,8 @@ function payPast(pd, onISO, k = 4) {   // the last k due dates before today that
 function payDefaults(pd, withheld, q = ME.quiz || {}) {
   const s = paySums(pd), full = +pd.cushGoal > 0 && s.cush >= +pd.cushGoal, p = pd.pct || {};
   const n = (x, dflt) => { const v = Number(x ?? dflt); return Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v * 100) / 100)) : dflt; };   // saved values are only ever numbers on screen
-  return {tax: withheld ? 0 : n(p.tax, 30), cush: full ? 0 : n(p.cush, q.emergency === "no" || q.income === "unsure" || q.income === "uneven" ? 10 : 5), inv: n(p.inv, 15)};
+  const usual = n(p.cush, q.emergency === "no" || q.income === "unsure" || q.income === "uneven" ? 10 : 5);   // #329: a full cushion's 0% is for now, not the new default
+  return {tax: withheld ? 0 : n(p.tax, 30), cush: full ? 0 : usual, inv: n(p.inv, 15), full, usualCush: usual};
 }
 const isCA = st => /^\s*(ca|calif\.?|california)\s*$/i.test(String(st || ""));
 function paySplit(amt, cost, t, c, i) {   // one payment in dollars and cents: what's left after work expenses (#257), then each part
@@ -4514,15 +4515,15 @@ function homePayForm(pd) {
 }
 function homePayNote(pd, amt) {
   const h = homePay(pd, amt), m = x => `<b>${esc(usd(x, 2))}</b>`;
-  const split = !(amt >= 1) ? `${h.w ? "Cushion" : `Taxes ${h.p.tax}% · cushion`} ${h.p.cush}% · invest ${h.p.inv}%`
+  const split = !(amt >= 1) ? `${h.w ? "Cushion" : `Taxes ${h.p.tax}% · cushion`} ${h.p.cush}%${h.p.full ? " (it's full)" : ""} · invest ${h.p.inv}%`
     : `${h.w ? "Cushion" : `Taxes ${m(h.r.tax)} · cushion`} ${m(h.r.cush)} · invest ${m(h.r.inv)} · yours to spend ${m(h.r.spend)}`;
   return `${split}${h.lean ? `<br>Lean month so far, so investing is skipped this time. To take money from your cushion, use Payday Split.` : ""}
     <br>Split like your last payment: ${h.src ? `${esc(srcName(h.src))}, ` : ""}${h.w ? "a paycheck with taxes taken out" : "no tax taken out"}. <a href="#payday">More options</a>`;
 }
 /* Saving a payment (#245, #265): the Payday Split page and the box on Home both save through here, so a double tap or a
    lost connection never saves a payment or its deposit twice (the payment keeps its deposit's ID number), and "Saved"
-   shows only once the database has it (#268). r = the split, o = {w, add, out, lean, inv: the investing % to keep as the
-   default, src}. False when nothing was written down (the deposit's answer was lost: tapping Save again is safe). */
+   shows only once the database has it (#268). r = the split, o = {w, add, out, lean, inv and cush: the investing and
+   cushion % to keep as the defaults, src}. False when nothing was written down (the deposit's answer was lost: tapping Save again is safe). */
 async function recordPay(r, o) {
   const pd = payData();
   let id = newId(), added = false;                      // each payment keeps the same ID number as its deposit
@@ -4533,7 +4534,7 @@ async function recordPay(r, o) {
   const entry = Object.assign({id, d: today(), amt: r.amt, w: o.w, tax: r.tax, cush: r.cush, inv: r.inv, spend: r.spend, added}, r.cost ? {cost: r.cost} : {}, o.out ? {out: o.out} : {}, o.lean ? {lean: true} : {});
   if (PAY_SOURCES.some(([v]) => v === o.src)) { entry.src = o.src; pd.lastSrc = o.src; }
   pd.log.unshift(entry); pd.log = pd.log.slice(0, 400); PAY_RM = null;
-  pd.pct = {tax: o.w ? (pd.pct || {}).tax ?? 30 : r.t, cush: r.c, inv: o.inv};   // a lean month's 0% isn't the new default
+  pd.pct = {tax: o.w ? (pd.pct || {}).tax ?? 30 : r.t, cush: o.cush ?? r.c, inv: o.inv};   // a lean month's 0% isn't the new default, nor a full cushion's (#329)
   logChange(`Payday Split: ${usd(r.amt, 2)} paid → ${r.cost ? `work expenses ${usd(r.cost, 2)}, ` : ""}taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${added ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}${o.out ? `, took ${usd(o.out, 2)} from the cushion` : ""}`);
   if (await saveNow(true)) toastError(`${added ? "Your practice money was added, but this split" : "This split"} isn’t saved yet: we couldn’t reach the server. Keep the app open and we’ll try again.`);   // #268: "Saved" only once the database has it
   else if (added || !o.add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account ${nextInvest()}.` : "Saved.");
@@ -4604,7 +4605,7 @@ function payday() {
         <input id="pdcost" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" placeholder="Optional">
         <p class="note">What this job cost you, like supplies, tools, platform fees or gas. Taxes, the cushion and investing come out of what's left. Driving for work? Count your gas and car costs or the IRS mileage rate for your miles, not both. Parking and tolls count either way.</p></div>
       <h2 class="pdStage"><span>2</span>Choose your percentages</h2>
-      <p class="note">The cushion is money for slow months. Change any percentage to see the new amounts.</p>
+      <p class="note">The cushion is money for slow months. Change any percentage to see the new amounts.${d0.full ? ` Your cushion has reached its goal, so it's 0% for now. It goes back to ${Number(d0.usualCush)}% if it runs low.` : ""}</p>
       <div class="grid2 pdpct">
         <div><label class="f" for="pdt">Taxes %</label><input id="pdt" type="number" inputmode="decimal" min="0" max="60" step="1" value="${Number(d0.tax)}"></div>
         <div><label class="f" for="pdc">Cushion (for slow months) %</label><input id="pdc" type="number" inputmode="decimal" min="0" max="100" step="1" value="${Number(d0.cush)}"></div>
@@ -4649,7 +4650,7 @@ function payday() {
     $("#pdess").scrollIntoView({block:"center",behavior:"instant"});
     $("#pde-rent").focus({preventScroll:true});
   };
-  let invTouched = false, leanSet = false, leanUse = 0;
+  let invTouched = false, cushTouched = false, leanSet = false, leanUse = 0;
   const calc = () => {
     const took = !!($("#pdtake") && $("#pdtake").checked);   // redrawing the message mustn't untick "take from my cushion"
     const amt = Math.min(num("#pda"), 1e6), t = num("#pdt"), c = num("#pdc"), i = num("#pdi"), over = t + c + i > 100;
@@ -4678,6 +4679,7 @@ function payday() {
     return {amt, cost, costBad, t, c, i, over, tax, cush, inv, spend};
   };
   $("#pdi").addEventListener("input", () => { invTouched = true; });
+  $("#pdc").addEventListener("input", () => { cushTouched = true; });
   ["#pda", "#pdt", "#pdc", "#pdi", "#pdcost"].forEach(id => $(id).oninput = calc);
   document.querySelectorAll('[name="pdw"]').forEach(r => r.onchange = () => { $("#pdt").value = payDefaults(pd, withheld()).tax; $("#pdest").hidden = withheld(); $("#pdcostBox").hidden = withheld(); calc(); });
   const est = () => {
@@ -4710,7 +4712,8 @@ function payday() {
     if (r.costBad) { toastError("Enter work expenses between zero and the payment amount."); return; }
     const add = !!($("#pdadd") && $("#pdadd").checked && r.inv >= 1);
     const out = $("#pdtake") && $("#pdtake").checked ? leanUse : 0, lean = leanSet, inv = leanSet && !invTouched ? d0.inv : r.i, src = $("#pdsrc").value;   // the lean-month parts and where it came from too
-    if (!(await recordPay(r, {w, add, out, lean, inv, src}))) return;
+    const cush = d0.full && !cushTouched ? d0.usualCush : r.c;   // #329: the cushion's usual share stays the default while it's full
+    if (!(await recordPay(r, {w, add, out, lean, inv, src, cush}))) return;
     if ($("#pdf")) payday();
   };
   const essSum = () => ESSENTIALS.reduce((a, [k]) => a + Math.min(num("#pde-" + k), 1e6), 0);
