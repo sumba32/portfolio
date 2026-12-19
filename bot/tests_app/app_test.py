@@ -601,7 +601,12 @@ async def main():
             await pg.locator("#inspect").press("Home")
             assert await pg.locator("#marketKey").is_hidden()
             assert "Portfolio" in await pg.inner_text("#reading")
+            day = (await pg.inner_text("#reading")).split(" · ")[0]
+            assert datetime.datetime.strptime(day, "%b %d, %Y"), f"the readout should show a date like Dec 15, 2026, not {day} (#333)"
             await pg.locator("#compare").check()
+        # the chart's guide lines (#333): round steps, at most 5 across the range, and the decimals the labels need
+        st = await pg.evaluate("[0.19, 0.022, 0.34, 0.0014, 0.02].map(x => { const r = chartStep(x); return [r.s, r.d]; })")
+        assert st == [[0.05, 0], [0.005, 1], [0.1, 0], [0.001, 1], [0.005, 1]], st
         txt = await pg.inner_text("main"); print("HOME:", txt[:900].replace("\n"," | "))
         await pg.screenshot(path=os.path.join(HERE, "home.png"), full_page=True)
         # A purchase check uses only typed cash. Try both screen sizes and themes.
