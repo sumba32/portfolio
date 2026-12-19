@@ -708,7 +708,7 @@ body:has(.admin) .demo{position:static}
  .top:has(#workspaceLink) #themeText{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
  #workspaceLink span{display:none}
  #workspaceLink{padding:0 10px}
- .admin .atabs{display:grid;grid-template-columns:1fr 1.05fr .85fr 1.35fr .85fr;gap:2px;padding:3px}
+
  .admin .atabs button{min-width:0;flex-direction:column;padding:4px 0;gap:2px;font-size:clamp(12px,3.35vw,15px);letter-spacing:-.02em}
  .admin .abadge{height:16px;font:700 11px/16px var(--head);padding:0 4px}
 }
@@ -1486,9 +1486,89 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
  .intro .row .btn{width:100%;min-height:44px;padding:8px;font-size:15px}
  .intro .row .go::after{content:none}
 }
+/* Reading and keyboard access across public, account and staff screens */
+.skipContent{position:fixed;top:8px;left:8px;z-index:2000;padding:12px 18px;color:var(--ink);background:var(--panel);border-radius:12px;transform:translateY(-160%)}
+.skipContent:focus{transform:none}
+#view:focus{outline:none}
+#view :where(h1,h2,h3,p,label,summary,.note){overflow-wrap:anywhere}
+#view :where(h1,h2,h3){text-wrap:balance}
+#view :where(input,select,textarea,button,a,summary){scroll-margin-block:80px 110px}
+#view :where(input,select,textarea){max-width:100%}
+#view :where(p,.note) a:not(.btn){text-underline-offset:.17em}
+@media(max-width:760px){
+ #view :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){font-size:max(16px,1em)}
+ #view summary{min-height:44px}
+ #view .btn{min-height:46px;white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding-block:8px}
+ #view :where(.grid2,.row)>*{min-width:0}
+}
+@media(prefers-reduced-motion:reduce){#view *,#view *::before,#view *::after{transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+/* Staff workspace */
+.admin .adminHead{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin:0 0 18px}
+.admin .adminHead h1{font-size:clamp(26px,3vw,34px);margin:0}
+.admin .adminHead h1::after{display:none}
+.adminHead .staffWho{min-width:0;flex:1 1 240px}
+.adminHead .staffWho p{font-size:14px;margin:4px 0 0}
+.adminHead select{font-size:16px;width:min(100%,285px);min-height:46px;margin:0;border-radius:14px;background-color:var(--panel);color:var(--ink)}
+.admin .adminNav{position:sticky;top:max(6px,env(safe-area-inset-top));z-index:6;align-self:start;margin:0 0 16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:var(--shadow);padding:5px}
+.admin .adminNav .atabs{position:static;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:0;border:none;background:transparent;margin:0;box-shadow:none;border-radius:12px;overflow:visible}
+.admin .adminNav .asub{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:5px;padding-top:5px;border-top:1px solid var(--line);border-radius:0}
+.admin .adminNav [hidden],.admin .apane[hidden]{display:none!important}
+.admin .adminNav button{min-height:46px;min-width:0;font:700 14px var(--head);padding:4px;letter-spacing:0;line-height:1.2}
+.admin .adminNav button:focus-visible{outline-offset:-3px}
+.admin .apane,.admin .asplit>*,.admin .card,.admin .grid2>*{min-width:0}
+.admin :is(.apane,.card,details,summary,[tabindex],#cq,#teamb){scroll-margin-top:140px}
+.admin .card .btn,.admin .tres .tbname{min-height:44px!important}
+.admin .card :is(input,select,textarea){font-size:16px}
+.admin .card .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.admin #needs .row>*,.admin #fleet b,.admin .k b{overflow-wrap:anywhere}
+.admin #fleet{gap:10px;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px}
+.admin #fleet .k{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:16px}
+.admin #fleet b{font-size:clamp(19px,2vw,26px);font-variant-numeric:tabular-nums}
+.admin details.card>summary{min-height:56px;align-items:center;row-gap:3px}
+.admin .adanger{padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:14px}
+.admin .adanger p{line-height:1.5;font-size:14px}
+.admin .reviewQueue{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.admin .reviewQueue p{margin:0;flex:1 1 260px}
+@media(max-width:999px){
+ .admin .adminHead{margin-bottom:12px}
+ .admin .adminHead select{flex:1 1 225px}
+ .admin #fleet{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin #fleet .k{padding:12px}
+ .admin .adminNav button{flex-direction:column;gap:3px}
+ .admin .adanger .btn{width:100%}
+ .admin :is(#ctl,#cdetail,#tres,#needs,#sys){scroll-margin-top:140px}
+ .admin .asplit .card{overflow-wrap:anywhere}
+}
+@media(max-width:375px){.admin .adminNav button{font-size:13px}.admin .adminNav{padding:4px}}
+@media(min-width:1000px){
+ .wrap:has(.admin){max-width:1430px;padding-inline:clamp(18px,3vw,48px)}
+ .admin{display:grid;grid-template-columns:clamp(170px,15vw,215px) minmax(0,1fr);column-gap:22px;align-items:start}
+ .admin .adminHead{grid-column:1/-1}
+ .admin .adminNav{grid-column:1;grid-row:2;top:18px;padding:9px;max-height:calc(100dvh - 36px);overflow:auto}
+ .admin .adminNav .atabs{grid-template-columns:1fr}
+ .admin .adminNav button{justify-content:start;gap:12px;padding:0 13px;min-height:50px;font-size:15px}
+ .admin .adminNav button::before{content:"";width:18px;height:18px;flex:none;background:currentColor;mask:var(--adminIcon) center/contain no-repeat;-webkit-mask:var(--adminIcon) center/contain no-repeat}
+ .admin .abadge{margin-left:auto}
+ .admin .apane{grid-column:2;grid-row:2;scroll-margin-top:18px}
+ .admin .apane :is(.card,summary,[tabindex],input){scroll-margin-top:30px}
+ .admin .asplit{grid-template-columns:minmax(270px,34%) minmax(0,1fr)}
+ .admin [data-pane=clients] .asplit>.card:first-child{top:18px;max-height:calc(100dvh - 36px)}
+ .admin #sys .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin [data-pane=today]:not([hidden]){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:16px;align-items:start}
+ .admin [data-pane=today]>:is(#needs,#fleet,#tsum){grid-column:1/-1}
+ .admin [data-pane=today] #sys{margin-top:0!important}
+ .admin [data-pane=today] #tsum:not(:empty){margin-bottom:14px}
+}
+#at-today{--adminIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'/%3E%3C/svg%3E")}
+#at-clients{--adminIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 21v-2a6 6 0 0 0-12 0v2M9 3a4 4 0 1 0 .01 0M16 4a4 4 0 0 1 0 7M21 21v-2a6 6 0 0 0-4-6'/%3E%3C/svg%3E")}
+#at-bots{--adminIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2M12 7V3M10 3h4M8 12v3M16 12v3'/%3E%3C/svg%3E")}
+#at-oversight{--adminIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l8 3v7q0 6-8 10-8-4-8-10V5zM8 12l3 3 5-6'/%3E%3C/svg%3E")}
+#at-team{--adminIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 3h16v18H4zM8 8h8M8 12h8M8 16h4'/%3E%3C/svg%3E")}
+#at-tools{--adminIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z'/%3E%3C/svg%3E")}
 </style>
 </head>
 <body>
+<a class="skipContent" href="#view">Skip to main content</a>
 <div id="splash" role="status" aria-label="Loading"><div class="in"><img src="view/icon-192.png?v=1" width="88" height="88" fetchpriority="high" alt=""><b>Ballastline</b><span>Steady, automated long-term investing</span><div class="bar"><i></i></div></div></div>
 <div class="demo" id="demo" role="region" aria-label="Test version notice">Demo: practice money only. Nothing here opens a real account or moves real money.</div>
 <div class="wrap">
@@ -1496,7 +1576,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
       <svg class="day" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
       <svg class="night" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg>
       <span id="themeText"></span></button></header>
-  <main id="view"><p class="dim">Loading…</p></main>
+  <main id="view" tabindex="-1"><p class="dim">Loading…</p></main>
 </div>
 <nav class="tabs" id="tabs" aria-label="Main" hidden></nav>
 <script src="vendor/supabase-2.119.2.js"></script>
@@ -4556,6 +4636,82 @@ function approve() {
 
 /* ======================================================= admin (staff only; the database enforces it, this screen just shows it) */
 let ADM = {sel: null, ports: [], hist: [], client: null, runs: [], alerts: [], invites: [], people: [], cdata: {}};
+// Keep one set of tabs and badges when crossing the desktop breakpoint.
+const adminWide = matchMedia("(min-width:1000px)");
+function arrangeAdmin() {
+  const nav = $("#atabs"), more = $("#amore");
+  if (!nav || !more) return;
+  const wide = adminWide.matches, focus = document.activeElement;
+  const oldTab = focus?.dataset.atab;
+  for (const [key] of AMORE) (wide ? nav : more).append($("#at-"+key));
+  $("#at-more").hidden = wide;
+  nav.setAttribute("aria-orientation", wide ? "vertical" : "horizontal");
+  if (ADM.tab) highlightAdmin(ADM.tab);
+  if (oldTab) (wide && oldTab === "more" ? $("#at-"+ADM.tab) : focus).focus({preventScroll:true});
+}
+adminWide.addEventListener("change", arrangeAdmin);
+function highlightAdmin(t) {
+  const sub = AMORE.some(([k])=>k===t), nested = sub && !adminWide.matches;
+  $("#amore").hidden = !nested;
+  document.querySelectorAll(".admin [data-atab]").forEach(b=>{
+    const on = b.dataset.atab === t || (nested && b.dataset.atab === "more");
+    b.setAttribute("aria-selected",String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+}
+function wireAdminNav() {
+  arrangeAdmin();
+  const nav = $("#atabs"), more = $("#amore"), chooser = $("#aJump");
+  const select = b => {
+    atab(b.dataset.atab);
+    const pane = document.querySelector(".apane:not([hidden])");
+    const edge = adminWide.matches ? 0 : $(".adminNav").getBoundingClientRect().bottom;
+    if (pane.getBoundingClientRect().top < edge) pane.scrollIntoView({block:"start",behavior:"instant"});
+  };
+  for (const list of [nav,more]) {
+    list.onkeydown = e => {
+      const keys = list.getAttribute("aria-orientation")==="vertical" ? ["ArrowUp","ArrowDown"] : ["ArrowLeft","ArrowRight"];
+      const tabs = [...list.querySelectorAll("button:not([hidden])")];
+      const i = tabs.indexOf(e.target);
+      if (i < 0 || ![...keys,"Home","End"].includes(e.key)) return;
+      e.preventDefault();
+      const to = e.key==="Home" ? 0 : e.key==="End" ? tabs.length-1 : (i+(e.key===keys[0]?-1:1)+tabs.length)%tabs.length;
+      select(tabs[to]); tabs[to].focus({preventScroll:true});
+    };
+    list.querySelectorAll("button").forEach(b=>b.onclick=()=>select(b));
+  }
+  const tasks = [];
+  const items = {today:[["needs","Needs you"],["sys","System health"],["alerts","Alerts"]],clients:[["cq","Find a client"],["reqs","Client requests"]],bots:[["tres","Test results"],["ports","Accounts"]],tools:[["talk","Notices and notifications"]],team:[["reviewQueue","Owner approvals"],["teamb","Team board"]]};
+  for (const [tab,title] of [...ATABS.slice(0,3),...AMORE]) {
+    const group = document.createElement("optgroup");
+    group.label = title;
+    const add = (target, name) => {
+      if (!target) return;
+      group.append(new Option(name,String(tasks.length)));
+      tasks.push({tab,target});
+    };
+    for (const [id,label] of items[tab] || []) add($("#"+id),label);
+    document.querySelectorAll('.apane[data-pane="'+tab+'"] > details.card').forEach(el=>{
+      const name = el.querySelector("summary h2")?.textContent;
+      if (name) add(el, name==="Team" ? "Staff access" : name);
+    });
+    chooser.append(group);
+  }
+  chooser.onchange = () => {
+    if (!chooser.value) return;
+    const {tab,target} = tasks[+chooser.value];
+    chooser.value = "";
+    atab(tab);
+    if (target.tagName==="DETAILS") target.open = true;
+    let dest = target;
+    if (target.tagName==="DETAILS") dest = target.querySelector("summary");
+    else if (target.tagName!=="INPUT") dest = target.closest(".card") || target;
+    if (dest.tabIndex < 0) dest.tabIndex = -1;
+    dest.focus({preventScroll:true});
+    dest.scrollIntoView({block:"start",behavior:"instant"});
+  };
+}
+
 const ATABS = [["today", "Today"], ["clients", "Clients"], ["bots", "Bots"], ["more", "More"]];
 const AMORE = [["oversight", "Oversight"], ["team", "Team"], ["tools", "Tools"]];   // inside More (#287): fewer tabs, one row on phones
 /* Admin is split into tabs so each job is one short screen. The address keeps the tab (#admin/clients) without reloading.
@@ -4563,13 +4719,13 @@ const AMORE = [["oversight", "Oversight"], ["team", "Team"], ["tools", "Tools"]]
 function atab(t) {
   if (t === "more") t = ADM.more || "oversight";
   if (!ATABS.concat(AMORE).some(x => x[0] === t)) t = "today";
-  const sub = AMORE.some(x => x[0] === t), top = sub ? "more" : t; ADM.tab = t; if (sub) ADM.more = t;
+  const sub = AMORE.some(x => x[0] === t); ADM.tab = t; if (sub) ADM.more = t;
   try { sessionStorage.setItem("ballastline.atab", t); } catch (e) {}
   document.querySelectorAll(".apane").forEach(p => p.hidden = p.dataset.pane !== t);
-  const pick = (b, on) => { b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; };
-  document.querySelectorAll("#atabs [data-atab]").forEach(b => pick(b, b.dataset.atab === top));
-  document.querySelectorAll("#amore [data-atab]").forEach(b => pick(b, b.dataset.atab === t));
-  if ($("#amore")) $("#amore").hidden = !sub;
+  highlightAdmin(t);
+
+
+
   const want = "#admin" + (t === "today" ? "" : "/" + t); if (location.hash !== want && history.replaceState) history.replaceState(null, "", want);
   if (t === "team") renderTeam();
 }
@@ -4648,9 +4804,11 @@ async function admin(tab) {
   if (AAL !== "aal2") { $("#view").innerHTML = `<h1>Admin</h1><div class="card"><p>Staff need a two-step code. Without it the database ignores admin powers, even for the owner.</p><a class="btn go" href="#code">Set up or enter my code</a></div>`; return; }
   const sm = "min-height:36px;padding:0 12px;font-size:13px", fold = (id, t, h, body, hid) => `<details class="card"${id ? ` id="${id}"` : ""}><summary><h2>${t}</h2> <span class="dim"${hid ? ` id="${hid}"` : ""}>${h}</span></summary>${body}</details>`;
   const pane = (k, html) => `<section class="apane" data-pane="${k}" role="tabpanel" aria-labelledby="at-${k}" hidden>${html}</section>`;
-  $("#view").innerHTML = `<div class="admin"><div class="kicker">Staff workspace</div><h1>Admin</h1><p class="dim" style="margin-top:-6px">${esc(ROLE === "owner" ? "Owner" : "Admin")} · ${esc(USER.email)}</p>
+  $("#view").innerHTML = `<div class="admin"><div class="adminHead"><div class="staffWho"><h1>Admin</h1><p class="dim">${esc(ROLE === "owner" ? "Owner" : "Admin")} · ${esc(USER.email)}</p></div>
+    <select id="aJump" aria-label="Jump to a task"><option value="">Jump to a task…</option></select></div>
+    <div class="adminNav">
     <nav class="atabs" id="atabs" role="tablist" aria-label="Admin sections">${ATABS.map(([k, t]) => `<button type="button" role="tab" id="at-${k}" data-atab="${k}" aria-selected="false">${t}<span class="abadge" id="ab-${k}"></span></button>`).join("")}</nav>
-    <nav class="atabs asub" id="amore" role="tablist" aria-label="More" hidden>${AMORE.map(([k, t]) => `<button type="button" role="tab" id="at-${k}" data-atab="${k}" aria-selected="false">${t}<span class="abadge" id="ab-${k}"></span></button>`).join("")}</nav>
+    <nav class="atabs asub" id="amore" role="tablist" aria-label="More" hidden>${AMORE.map(([k, t]) => `<button type="button" role="tab" id="at-${k}" data-atab="${k}" aria-selected="false">${t}<span class="abadge" id="ab-${k}"></span></button>`).join("")}</nav></div>
     ${pane("today", `<div class="card" id="needs"><h2>Needs you</h2><p class="dim">Loading…</p></div>
       <div class="grid2" id="fleet"></div><div id="tsum"></div>
       <div class="card" id="sys" style="margin-top:14px"><h2>System</h2><p class="dim">Loading…</p></div>
@@ -4668,16 +4826,16 @@ async function admin(tab) {
         <p class="note">On the 1st of each month the bot grades every test account (stays on plan, no errors, "Ask me first" respected, keeps up with doing nothing: the same money in the same mix, never traded) and pings your phone. The full card is in the alerts.</p>
         <div class="row"><button class="btn go" id="trob" style="${sm}">Add 20 robot testers</button><button class="btn alt" id="treport" style="${sm}">Report card now</button></div>
         <div class="adanger"><p>Removes the 20 robots and their records. Your other test clients stay.</p><button class="btn warn" id="trobdel" style="${sm}">Remove robots only</button></div>`)}
-      <details class="card" id="termbox"><summary><h2>Terminal</h2> <span class="dim">type commands</span></summary><div style="margin:12px -20px -18px;overflow:hidden;border-top:1px solid var(--line)">
+      <details class="card" id="termbox"><summary><h2>Terminal</h2> <span class="dim">type commands</span></summary><div style="margin-top:12px;overflow:hidden;border-radius:10px;border:1px solid var(--line)">
       <div id="out" role="log" aria-live="polite" style="font:13px/1.6 var(--mono);color:#9BE7DF;background:#03070B;height:230px;overflow:auto;padding:10px 14px;white-space:pre-wrap;word-break:break-word"></div>
       <form id="tf" autocomplete="off" style="display:flex;gap:8px;align-items:center;background:#03070B;border-top:1px solid var(--line);padding:8px 14px">
-        <label for="cmd" class="mono" style="color:var(--cy);font-size:13px">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off" style="flex:1;background:transparent;border:0;min-height:40px;padding:0;font:16px var(--mono);color:var(--ink)"></form></div></details>`)}
+        <label for="cmd" class="mono" style="color:var(--cy);font-size:13px">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off" style="flex:1;min-width:0;background:transparent;border:0;min-height:44px;padding:0;font:16px var(--mono);color:var(--ink)"></form></div></details>`)}
     ${pane("oversight", `<p class="dim" style="font-size:14px;margin:0 2px 12px">What a registered adviser checks. The line next to each one says where it stands; tap to open.</p>
       ${[["ovp", "Profits", "every client, best to worst"], ["ovt", "Trade review", "sign off on each day's trades"], ["ove", "Exceptions", "anything that looks off"], ["ovs", "Suitability", "plans that may not fit"],
          ["ovc", "Complaints", "log and close"], ["ovm", "Emails", "what the bot sent"], ["ovg", "Growth", "sign-ups and money"],
          ["ova", "Access review", "who has staff access"], ["ovx", "Records export", "for an exam or audit"], ["ovk", "Compliance calendar", "what's due"]]
         .map(([id, t, h]) => fold(id, t, h, `<div id="${id}-b" style="margin-top:12px"><p class="dim">Loading…</p></div>`, id + "-s")).join("")}`)}
-    ${pane("team", `<div id="teambot"></div><div id="teamb"><p class="dim">Loading…</p></div>`)}
+    ${pane("team", `${ROLE === "owner" ? `<div class="card reviewQueue"><p><b>Owner approvals</b><br>On GitHub, select reviewed changes and apply the owner-approved label together. Drafts stay drafts.</p><a class="btn alt" id="reviewQueue" href="https://github.com/sumba32/portfolio/pulls?q=is%3Apr+is%3Aopen+-label%3Aowner-approved" target="_blank" rel="noopener">Review on GitHub ↗</a></div>` : ""}<div id="teambot"></div><div id="teamb"><p class="dim">Loading…</p></div>`)}
     ${pane("tools", `<div class="card" id="talk"><h2>Talk to clients</h2>
       <h3 style="margin-top:6px">Banner on everyone's Home</h3><p class="dim" style="font-size:13.5px">Shows at the top of every client's Home screen, e.g. planned maintenance or a market note.</p>
       <label class="f" for="nt">Message</label><textarea id="nt" rows="2" maxlength="300" style="width:100%"></textarea>
@@ -4693,10 +4851,10 @@ async function admin(tab) {
       ${ROLE === "owner" ? fold("", "Team", "add or remove admins", `<p class="dim" style="font-size:14px;margin-top:12px">Only you (the owner) can add or remove admins. They need an account first and must set up a two-step code before admin powers work.</p>
         <div id="team"></div><form id="af" class="row" style="margin-top:10px"><input id="ae" type="email" placeholder="their account email" aria-label="Email of the person to make an admin" style="flex:1;min-width:200px"><button class="btn go" type="submit">Make admin</button></form>`) : ""}
       ${fold("", "Audit log", "every admin action", `<div id="aud" style="margin-top:12px"><p class="dim">Loading…</p></div>`)}`)}</div>`;
-  document.querySelectorAll("[data-atab]").forEach(b => b.onclick = () => atab(b.dataset.atab));
-  const arrows = (nav, list, cur) => nav.onkeydown = e => { const k = list.map(x => x[0]), i = k.indexOf(cur()), d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (d) { e.preventDefault(); const to = k[(i + d + k.length) % k.length]; atab(to); $("#at-" + to).focus(); } };
-  arrows($("#atabs"), ATABS, () => AMORE.some(x => x[0] === ADM.tab) ? "more" : ADM.tab); arrows($("#amore"), AMORE, () => ADM.tab);
+  wireAdminNav();
+
+
+
   atab(tab || (() => { try { return sessionStorage.getItem("ballastline.atab"); } catch (e) { return null; } })() || "today");
   $("#tf").onsubmit = e => { e.preventDefault(); const v = $("#cmd").value; $("#cmd").value = ""; term(v); };
   if ($("#af")) $("#af").onsubmit = async e => { e.preventDefault(); const em = $("#ae").value.trim(); if (!em) return;
@@ -5633,8 +5791,8 @@ function route() {
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "crews", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
   // one list of page names: "status" was missing from a second copy, so its tab said "undefined · Ballastline" (#312)
-  const pageName = {welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
-  document.title = (pageName ? pageName + " · " : "") + "Ballastline";
+  const pageName = {welcome: "", reset: "Reset password", newpass: "New password", code: "Two-step sign-in", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
+  document.title = r === "help" && arg === "safety" ? "Account safety · Ballastline" : (pageName ? pageName + " · " : "") + "Ballastline";
   window.scrollTo(0, 0);
   if (r === "settings" && arg === "notifications") {
     $("#notificationPrefs").focus({preventScroll:true});
@@ -5642,6 +5800,7 @@ function route() {
   }
   return shown;
 }
+$(".skipContent").onclick = e => { e.preventDefault(); $("#view").focus({preventScroll:true}); $("#view").scrollIntoView({block:"start"}); };
 window.addEventListener("hashchange", () => fxGo());
 (async () => {
   if (!DB && CFG.mode !== "demo") return lockScreen("Sign-in couldn’t load. Reconnect and try again.");
