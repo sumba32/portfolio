@@ -2389,10 +2389,10 @@ function welcome() {
     <section class="intro">
       <div>
         <div class="practiceTag">Practice money, real prices</div>
-        <h1>Investing for <span>uneven paychecks</span></h1>
-        <p class="lede">Earn tips or get paid by the job? See what to save for taxes and slow months, what to invest and what’s yours to spend.</p>
-        ${DB ? inviteNote() : ""}<div class="row"><a class="btn go" href="#payday">Try it with your last payment</a><a class="btn alt" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a></div>
-        ${DB ? `<p class="note">No account needed. <a href="#signin">Sign in</a></p>` : ""}
+        <h1>Invest for <span>retirement</span></h1>
+        <p class="lede">See how much you could have by retirement. Start with a monthly amount or a share of each paycheck, even if your income varies.</p>
+        ${DB ? inviteNote() : ""}<div class="row"><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a><a class="btn alt" href="#payday">Try it with your last payment</a></div>
+        ${DB ? `<p class="note">17 questions. Preview your plan before signing up. <a href="#signin">Sign in</a></p>` : ""}
       </div>
       <section class="saveLab splitLab" aria-labelledby="splitTitle">
         <h2 id="splitTitle">Just got paid? See where the money could go.</h2>
@@ -2941,7 +2941,7 @@ async function docPrints() {
 }
 function fund() {
   $("#view").innerHTML = `<ol class="journey" aria-label="Plan setup"><li class="past"><span aria-hidden="true">✓</span>Questions</li><li class="past"><span aria-hidden="true">✓</span>Plan</li><li class="past"><span aria-hidden="true">✓</span>Agreements</li><li aria-current="step"><span aria-hidden="true">4</span>Funding</li><li><span aria-hidden="true">5</span>First check</li></ol>
-    <h1>Fund your account</h1><p class="lede">${CFG.mode === "live" ? "Your account is opened in your name at an independent brokerage. We can trade and rebalance it; we can never withdraw money to ourselves." : "This is practice money: no real account is opened and no real money moves. Pick how your practice account starts and how much to practice with."}</p>
+    <h1>${CFG.mode === "live" ? "Fund your account" : "Choose a practice balance"}</h1><p class="lede">${CFG.mode === "live" ? "Your account is opened in your name at an independent brokerage. We can trade and rebalance it; we can never withdraw money to ourselves." : "This is practice money: no real account is opened and no real money moves. Pick how your practice account starts and how much to practice with."}</p>
     <div class="opts">
       <button class="opt" type="button" data-m="transfer"><span><b>Move an existing account</b><small>From Fidelity, Schwab, Vanguard and others. Single stocks you own are moved into the plan gradually to keep taxes low.</small></span></button>
       <button class="opt" type="button" data-m="bank"><span><b>Deposit from your bank</b><small>One-time or monthly.</small></span></button>
@@ -3019,13 +3019,15 @@ function goalCard(value, onPlan = false) {
   const m = mixFor(q), years = m.toRetire; if (years <= 0) return "";
   const g = goalCheck(Object.assign({}, q, {amount: value}), m.stocks, years), prog = Math.max(0, Math.min(1, value / q.target));
   const r = g.reach / q.target, more = g.ok ? 0 : Math.max(10, g.monthlyNeeded - (+q.monthly || 0));
-  return `<div class="card"><h2 class="ico ico-goal">Your goal: ${usd(q.target)} by ${esc(q.retire)}</h2>
-    <div class="row" style="gap:16px;flex-wrap:nowrap;align-items:center"><div class="ring sm" style="--p:${Math.min(100, prog * 100).toFixed(1)}" role="img" aria-label="${Math.floor(prog * 100)}% of the way to your goal"><div><b>${prog > 0 && prog < 0.01 ? "&lt;1" : Math.floor(prog * 100)}%</b><span>of your goal</span></div></div>
-    <p style="font-size:15px;margin:0">${g.ok ? `<b class="pos">On track.</b> At this pace it grows to about ${usd(g.reach)}.` : `<b style="color:${r >= 0.8 ? "var(--amber)" : "var(--hot)"}">${r >= 0.8 ? "Close." : "Behind."}</b> At this pace it grows to about ${usd(g.reach)}.`} ${onPlan ? "" : '<a href="#goals">Details</a>'}</p></div>
+  return `<div class="card"><h2 class="ico ico-goal">Retirement goal · ${usd(q.target)} by age ${esc(q.retire)}</h2>
+    <div class="row" style="gap:16px;flex-wrap:nowrap;align-items:center"><div class="ring sm" style="--p:${Math.min(100, prog * 100).toFixed(1)}" role="img" aria-label="${Math.floor(prog * 100)}% of the way to your goal"><div><b>${prog > 0 && prog < 0.01 ? "&lt;1" : Math.floor(prog * 100)}%</b><span>saved so far</span></div></div>
+    <p style="font-size:15px;margin:0">${g.ok ? '<b class="pos">On track.</b>' : `<b style="color:${r >= 0.8 ? "var(--amber)" : "var(--hot)"}">${r >= 0.8 ? "Close." : "Behind."}</b>`}
+      At this pace, you could have <b>${usd(g.reach)}</b> at age ${esc(q.retire)} in today’s dollars.</p></div>
     ${goalMeter(r)}
     ${payRange(q) ? `<p class="dim" style="font-size:14px;margin:8px 0 0">You add ${addsText(q)}. This counts the slow month, so good months put you ahead.</p>` : ""}
-    ${g.ok ? "" : `<p style="font-size:15px;margin:10px 0 0">Saving about <b>${usd(more)} more a month</b> (${usd(g.monthlyNeeded)} in total) would get you there. So would retiring a little later or a smaller goal.</p>`}
-    <p class="note" style="margin-bottom:0">Estimates assume stocks earn about 5% a year and bonds about 1.5% after inflation over long periods. Real results vary a lot.</p></div>`;
+    ${g.ok ? "" : `<p style="font-size:15px;margin:10px 0 0">Saving about <b>${usd(more)} more a month</b> (${usd(g.monthlyNeeded)} in total) could bring you to your goal.</p>`}
+    <p class="note" style="margin-bottom:0">Assumes 5% a year for stocks and 1.5% for bonds after inflation. Actual returns will vary.</p>
+    ${onPlan ? "" : '<a class="btn alt" style="margin-top:12px" href="#goals">Explore retirement scenarios</a>'}</div>`;
 }
 /* "On track" meter (#106): where the client is heading at their current pace, as a share of their goal.
    Behind is under 80%, close is 80-99%, on track is 100% or more (the scale stops at 125%). */
@@ -3374,7 +3376,7 @@ function home() {
   $("#view").innerHTML = `
     <section class="balance">
       <div>
-        <h1>${CFG.mode === "demo" ? "Example practice portfolio" : "Portfolio value"}</h1>
+        <h1>${CFG.mode === "demo" ? "Example practice portfolio" : CFG.mode === "live" ? "Portfolio value" : "Practice portfolio value"}</h1>
         <div class="amt" id="amt">${usd(p ? value : (d && d.last ? +d.last.equity : 0) || ((ME.funded || {}).amount || 0),2)}</div>
         ${!p ? "<p>Funded. Your first trades happen at the next weekday morning check.</p>" : a ? `
           <p>${d.last?.deposits != null ? `<b class="${gain >= 0 ? "pos" : "neg"}">${gain >= 0 ? "+" : ""}${usd(gain,2)}</b> · ` : ""}${pct(a.bot-1)} since you started</p>
@@ -3386,6 +3388,7 @@ function home() {
     ${d ? `<div class="card nextAction" style="margin-top:12px;${waiting ? "border-color:var(--amber)" : ""}"><div class="kicker">Start here</div><h2>${waiting ? "Ready for review" : "What's next"}</h2>
       <p style="font-size:15px;margin:0">${CFG.mode === "demo" ? (p ? esc(p.status) : "") : nextStep(d)}</p>
       ${waiting ? `<a class="btn go" href="#approve" style="margin-top:12px">Review trades</a>` : ""}</div>` : ""}
+    ${goalCard(d?.plan?.equity ?? ME.funded?.amount ?? ME.quiz?.amount ?? 0)}
     ${purchaseButton()}
     ${newIcon ? iconCard() : ""}
     ${ownCard(d)}
@@ -3402,7 +3405,6 @@ function home() {
     ${p && CFG.mode !== "demo" ? todayStory(d) : ""}
     ${ME.plan && CFG.mode === "demo" ? `<div class="card"><h2>Your plan</h2>${stripHtml(ME.plan.mix)}<p class="note">${pctNum(ME.plan.mix.stocks)}% stocks, ${pctNum(ME.plan.mix.Bonds)}% bonds. The example portfolio may have a different mix.</p></div>` : ""}
     ${showChart ? performanceCard(d) : ""}
-    ${goalCard(value || +((ME.funded || {}).amount) || 0)}
     ${moneyCard(d)}
     ${DB ? `<div class="card"><h2 class="ico ico-bell">Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${tradeList(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
   $(".purchaseLaunch").onclick = purchaseCheck;
@@ -3532,6 +3534,7 @@ function goals() {
   const succ = L ? Math.round(L.success * 100) : null, mix = (ME.plan || {}).mix;
   $("#view").innerHTML = `<h1>Your plan</h1>
     ${goalCard(d?.plan?.equity ?? ME.funded?.amount ?? ME.quiz?.amount ?? 0, true)}
+    ${whatIfCard()}
     ${mix ? `<div class="card"><h2 class="ico ico-mix">${pctNum(mix.stocks)}% stocks, ${pctNum(mix.Bonds)}% bonds</h2>${stripHtml(mix)}<p class="note">From your answers on ${esc(niceDate(ME.plan.made))}. <a href="#quiz/0">Retake the questions</a> if your life changes.</p></div>` : ""}
 
     ${CFG.mode !== "demo" ? `<div class="card"><h2>Paid unevenly?</h2><p style="margin:0">Jobs, tips or 1099 work: split each payment into taxes, a cushion for slow months, investing and spending.</p><a class="btn alt" href="#payday" style="margin-top:12px">Split a payment</a>${earnDoor()}</div>` : ""}
@@ -3539,7 +3542,6 @@ function goals() {
     ${milestonesCard(d)}
     ${d && d.plan ? `<div class="card"><h2 class="ico ico-gauge">Right now</h2>${driftRows(d)}
       <p class="note">Markets move the mix a little every day. When any part drifts ${d.band} points from the plan, your bot rebalances it.</p>${pointsHelp(d.band)}</div>` : ""}
-    ${whatIfCard()}
     ${saveMoreSetup()}
     ${matchSetup()}
     ${ME.quiz && ME.quiz.target > 0 ? `<p class="note" style="margin:0 2px 12px">Goal estimates use long-run returns after inflation (stocks about 5% a year, bonds about 1.5%). Markets don't move in straight lines.</p>` : ""}
@@ -3661,7 +3663,8 @@ function matchCardHome() {
 function whatIfCard() {
   const q = ME.quiz || {}; if (!(q.born > 0) || !(q.retire > 0)) return "";
   const m = mixFor(q); if (m.toRetire <= 0) return "";
-  return `<div class="card whatIf"><h2 class="ico ico-sliders">What if...</h2>
+  return `<div class="card whatIf"><h2 class="ico ico-sliders">Explore retirement scenarios</h2>
+    <p class="dim">Try a different retirement age or monthly amount. Your saved plan stays the same.</p>
     <label class="f" for="wiy">Retire <b id="wiyv">at ${esc(q.retire)}</b></label><input id="wiy" type="range" min="-5" max="10" step="1" value="0" style="width:100%;accent-color:var(--cy)">
     <label class="f" for="wim">Add <b id="wimv">${usd(+q.monthly || 0)}</b> a month</label><input id="wim" type="range" min="0" max="3000" step="25" value="${Math.min(3000, +q.monthly || 0)}" style="width:100%;accent-color:var(--cy)">
     <div id="wiout" aria-live="polite"></div>
@@ -3697,10 +3700,10 @@ function documents() {
 function billing() {
   const f = CFG.fees, B = P() && P().billing, inv = B ? B.invoices : [], est = B && B.estimate, S = ME.settings || {};
   $("#view").innerHTML = `<h1>Billing</h1>
-    <div class="card"><h2 class="ico ico-tag">Your price</h2>${feeText(f)}</div>
+    <div class="card"><h2 class="ico ico-tag">${CFG.mode === "live" ? "Your price" : "Practice account · $0 due"}</h2>${CFG.mode === "live" ? "" : "<p>These fees and invoices are examples. You won’t be charged.</p>"}${feeText(f)}</div>
     ${est ? `<div class="card"><h2 class="ico ico-cal">This quarter so far</h2><div class="amt" style="font-size:34px">${usd(est.fee, 2)}</div><p class="dim" style="font-size:14px">${esc(est.formula)}. Full-quarter estimate: ${usd(est.full_quarter_estimate, 2)}.</p></div>` : ""}
     <div class="card"><h2 class="ico ico-inv">Invoices</h2>${inv.length ? `<table><thead><tr><th>Quarter</th><th>Period</th><th class="r">Fee</th><th><span class="sr">Download</span></th></tr></thead><tbody>${inv.map(i => `<tr><td class="mono">${esc(i.number)}</td><td class="dim">${esc(i.start)} to ${esc(i.end)}</td><td class="r">${usd(i.fee, 2)}</td><td><span class="tag">${esc(i.status)}</span></td></tr><tr><td></td><td colspan="3" class="dim" style="border-top:0;padding-top:0;font-size:13px">${esc(i.formula)}</td></tr>`).join("")}</tbody></table>`
-      : `<p class="dim">Your first invoice comes after your first full quarter.</p>`}
+      : `<p class="dim">${CFG.mode === "live" ? "Your first invoice comes after your first full quarter." : "No sample invoices yet."}</p>`}
       <p class="note">Every invoice shows the formula, your average account value and the dates, so you can check the math.</p></div>
     <div class="card"><h2 class="ico ico-pay">How you pay</h2><div class="opts">
       <button class="opt" type="button" data-pay="deduct" aria-pressed="${(S.pay || "deduct") === "deduct"}"><span><b>From the account (most common)</b><small>The brokerage pays the fee from your account each quarter, with your written OK and an itemized invoice each time. Nothing to remember.</small></span></button>
