@@ -99,7 +99,7 @@ async def main():
                         intro = await pg.inner_text(".intro")
                         assert intro.index("Just got paid?") < intro.index("Payday Split")
                         assert all(word in intro for word in ["Set aside for taxes", "Save for slow months", "Yours to spend"])
-                        assert await pg.locator('.intro a[href="#payday"], .invitation a[href="#payday"]').all_text_contents() == ["Try it with your last payment"] * 2
+                        assert await pg.locator('.intro a[href="#payday"], .invitation a[href="#payday"]').all_text_contents() == ["Split a payment"] * 2
                         if width in (375,390,1440):
                             await pg.locator(".intro").screenshot(path=os.path.join(HERE, f"preview_{width}_{before}.png"))
                             await pg.locator(".whyUs").screenshot(path=os.path.join(HERE, f"welcome_{width}_{before}.png"))
@@ -133,7 +133,8 @@ async def main():
         assert await pg.evaluate("""() => problem({message: 'invalid login credentials'}).includes('reset')
             && problem({message:'failed to fetch'}).includes('Reconnect')
             && !problem({message:'raw backend message'}).includes('raw backend message')""")
-        assert "Invest for retirement" in await pg.text_content(".intro h1")
+        assert "Plan for retirement on uneven pay" in await pg.text_content(".intro h1")
+        assert "Answer 17 questions" in await pg.inner_text(".intro")
         assert await pg.locator('.intro .go[href="#quiz/0"]').count() == 1
         await pg.click('.invitation [href="#payday"]')
         assert await pg.evaluate("document.activeElement.id") == "tryPay"
@@ -450,6 +451,7 @@ async def main():
             expected = "Bonds make up" if bonds > stocks else "Stocks make up" if stocks > bonds else "Your plan splits evenly"
             assert summary.startswith(expected), (stocks, bonds, summary)
         stocks, bonds = (int(v.split("%")[0]) for v in (await pg.inner_text(".planReveal h2")).split(", "))
+        assert await pg.inner_text("#adjv") == f"{stocks}%"
         check_mix_summary(stocks, bonds, await pg.inner_text(".mixSummary"))
         # --- uneven pay at sign-up (#262): answer with a share of each payment; the plan counts the slow month
         toasts = "[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"
