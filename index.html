@@ -1380,13 +1380,17 @@ body .feedFilters button:disabled{opacity:.78}
  .accessIntro~#f .row{flex-wrap:wrap;row-gap:2px}
  .accessIntro~#f :is(input,select){font-size:16px}
 }
+.messageCheck{overflow-wrap:anywhere}
+.messageCheck p{max-width:74ch}
+.messageCheck a{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.messageCheck>a{display:inline-flex;align-items:center;min-height:44px}
 #view .helpContact a[href^="mailto:"]{display:inline-flex;align-items:center;min-height:44px;color:var(--cy);font-weight:650;text-underline-offset:4px}
 #view .helpContact .list a{flex-wrap:wrap;gap:6px 12px}
 @media(min-width:960px){
- #view:has(>.helpContact){display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);grid-template-rows:auto auto 1fr auto;gap:18px;align-items:start}
- #view:has(>.helpContact)>:is(h1,footer,.helpLegal){grid-column:1/-1}
+ #view:has(>.helpContact){display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);grid-template-rows:auto auto auto 1fr auto;gap:18px;align-items:start}
+ #view:has(>.helpContact)>:is(h1,footer,.helpLegal,.messageCheck){grid-column:1/-1}
  #view:has(>.helpContact)>.card{margin:0;min-width:0}
- #view:has(>.helpContact)>.faq{grid-row:2/4;grid-column:1}
+ #view:has(>.helpContact)>.faq{grid-row:3/5;grid-column:1}
  #view>.helpContact,#view>.helpLinks{grid-column:2}
  #view>.helpLegal p{max-width:85ch;line-height:1.6}
 }
@@ -4611,7 +4615,13 @@ function help(topic) {
     ["How do you choose the funds?", "Low-cost index funds covering the whole US market, the rest of the world, and high-quality bonds. Fund fees are about 0.03% to 0.05% a year."],
     ["How do I complain or report a problem?", "Contact support first. You can also contact your state securities regulator or the SEC."],
   ];
-  $("#view").innerHTML = `<h1>How can we help?</h1><div class="card faq">${QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
+  $("#view").innerHTML = `<h1>How can we help?</h1><section class="card messageCheck" aria-labelledby="verifyMessage">
+      <h2 id="verifyMessage" class="ico ico-shield">Is this really us?</h2>
+      <p>If a message looks suspicious, leave its links and attachments alone. Open Ballastline yourself and choose <a href="#talk">Talk to a person</a>.</p>
+      <p>Keep your password and sign-in codes private, even if someone says they work here. ${CFG.mode !== "live" ? "This practice app uses pretend money. Don’t send money, gift cards or crypto to fund it." : ""}</p>
+      <p class="note">Our support address is <b>${esc(CFG.support)}</b>. A sender’s name or address can be faked.</p>
+      <a href="https://reportfraud.ftc.gov/" target="_blank" rel="noopener">Report a scam to the FTC</a>
+    </section><div class="card faq">${QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
     <div class="card helpContact"><h2 class="ico ico-chat">Contact</h2><a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a><div class="list"><a href="#talk">Talk to a person<span class="dim">15-minute call</span></a></div></div>
     <div class="card helpLinks"><h2>Quick links</h2><div class="list"><a href="#learn">Browse short lessons<span class="dim">›</span></a><a href="#install">Add Ballastline to your home screen<span class="dim">›</span></a></div></div>
     <div class="card helpLegal"><h2 class="ico ico-doc">Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p><div class="list"><a href="legal/" target="_blank" rel="noopener">Agreements and disclosures (drafts)<span class="dim">›</span></a></div></div>`;

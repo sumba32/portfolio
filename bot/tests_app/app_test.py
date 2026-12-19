@@ -105,6 +105,12 @@ async def main():
         assert await pg.locator("footer.site .footLinks a").count() == 10
         await pg.click('footer.site a[href="#help"]')
         await pg.wait_for_selector(".helpContact")
+        for _ in range(2):
+            assert "Is this really us?" in await pg.inner_text(".messageCheck")
+            assert await pg.is_visible('.messageCheck a[href="#talk"]')
+            assert await pg.is_visible('.messageCheck a[href="https://reportfraud.ftc.gov/"]')
+            await pg.click("#appearance")
+            await pg.wait_for_timeout(150)
         for width in (320, 375, 1024, 1440):
             await pg.set_viewport_size({"width": width, "height": 844})
             assert await pg.evaluate("""() => {
