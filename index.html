@@ -4586,6 +4586,63 @@ function taxCard(pd, s, ca) {
         ${p.paid ? `<div class="pastPay"><button class="btn alt" type="button" data-unpaid="${p.due}">Undo “paid”</button></div>` : `<div class="pastPay"><div><label class="f" for="pp-${p.due}">Amount paid</label><input id="pp-${p.due}" type="number" inputmode="decimal" min="0" max="10000000" step="0.01" value="${p.aside.toFixed(2)}"></div><button class="btn alt" type="button" data-paid="${p.due}">I've paid this one</button></div>`}</div>`).join("")}</div>` : "")(payPast(pd))}
       <p class="note" style="margin-bottom:0">With phone notifications on, we remind you a week before each date you've set money aside for. <a href="#settings/notifications">Notification settings</a></p></div>`;
 }
+function wirePayPlanner(pd, saved, defaults) {
+  const panel = $("#payPlanner"), money = cents => usd(cents / 100, 2);
+  const input = (id,label,val,max=10000000,step="0.01") => `<div style="min-width:0"><label class="f" for="${id}">${label}</label>
+    <input id="${id}" type="number" min="0" max="${max}" step="${step}" inputmode="${step === 1 ? "numeric" : "decimal"}" value="${esc(val)}"></div>`;
+  panel.insertAdjacentHTML("beforeend", `<p class="note">Practice only. Nothing here saves or moves money. Start on the day you expected to get paid, before the payment arrives.</p>
+    <div class="grid2">${input("ppCash","Cash available, excluding cushion ($)","")}
+    <div><label class="f" for="ppDelay">Payment delay</label><select id="ppDelay">${[7,14,30].map(n => `<option value="${n}">${n} days</option>`).join("")}</select></div></div>
+    <h3>Bills while you wait</h3><p class="note">Check each amount and enter how many days after payday it’s due. Use 0 for payday itself. Leave the day blank to skip a bill. Bills on the arrival day count before the payment.</p>
+    ${[...ESSENTIALS,["other","Other bill"]].map(([k,label]) => `<div class="grid2">${input("pp-"+k,label+" ($)",Number(pd.ess?.[k]) || "")}${input("due-"+k,"Days until due · "+label,"",365,1)}</div>`).join("")}
+    <h3>Rebuild your cushion</h3>
+    <div class="grid2">${input("ppGoal","Target ($)",Number(pd.cushGoal) || "")}${input("ppMonthly","Monthly refill ($)","")}</div>
+    <div id="ppResult" aria-live="polite"></div>
+    <h3>Compare past splits</h3><p class="note">Try different shares of pay after work costs. Each payment keeps its recorded tax amount. This preview ignores automatic pauses for low income or a full cushion.</p>
+    <div class="grid2">${input("ppSave","Cushion (%)",defaults.usualCush,100)}${input("ppInvest","Investing (%)",defaults.inv,100)}</div>
+    <div id="ppCompare" aria-live="polite"></div>`);
+  const cents = x => Math.round((+x || 0)*100);
+  const entries = pd.log.filter(e => /^\d{4}-\d\d-\d\d$/.test(e.d) && e.amt > 0 && e.d.slice(0,7) < today().slice(0,7));
+  const months = [...new Set(entries.map(e => e.d.slice(0,7)))].sort().reverse()
+    .filter(m => pd.log.length < 400 || m > pd.log[399].d.slice(0,7)).slice(0,6);
+  function compare() {
+    const c = $("#ppSave"), i = $("#ppInvest");
+    if (!months.length) return "Once a month with logged payments ends, compare your splits here.";
+    if ([c,i].some(el => !el.value || !el.validity.valid) || +c.value + +i.value > 100) return "Enter two percentages totaling at most 100%.";
+    return `<p class="note">Last ${months.length} completed months with logged pay. Only recorded payments count.</p>` + months.map(m => {
+      const old = [0,0,0], next = [0,0,0];
+      for (const e of entries.filter(e => e.d.startsWith(m))) {
+        const r = paySplit(+e.amt, +e.cost || 0, 0, +c.value, +i.value);
+        const spend = cents(r.spend) - cents(e.tax);
+        if (spend < 0) return `<p class="msg warn">${esc(m)} · Lower the shares to leave room for taxes.</p>`;
+        [e.cush,e.inv,e.spend].forEach((v,j) => old[j] += cents(v));
+        next[0] += cents(r.cush); next[1] += cents(r.inv); next[2] += spend;
+      }
+      return `<section><h3>${esc(m)}</h3><p class="note">Recorded → Preview</p>${["Cushion","Investing","Spending"].map((label,j) =>
+        `<div class="row" style="justify-content:space-between;flex-wrap:wrap"><span>${label}</span><b>${money(old[j])} → ${money(next[j])}</b></div>`).join("")}</section>`;
+    }).join("");
+  }
+  function forecast() {
+    if (!$("#ppCash").value) return "Enter available cash, even if it’s $0.";
+    if ([...panel.querySelectorAll("input")].some(x => !["ppSave","ppInvest"].includes(x.id) && !x.validity.valid)) return "Check your amounts and enter whole days from 0 to 365.";
+    const delay = +$("#ppDelay").value, start = Math.max(0,cents(saved));
+    let cash = cents($("#ppCash").value), reserve = start, gap = 0;
+    const bills = [...ESSENTIALS,["other","Other bill"]].map(([k,label]) =>
+      ({label, due:$("#due-"+k).value, amount:cents($("#pp-"+k).value)})).filter(b => b.due !== "" && +b.due <= delay).sort((a,b) => a.due-b.due);
+    if (bills.some(b => !b.amount)) return "Enter an amount for each bill with a due day.";
+    const rows = bills.map(b => {
+      const paid = Math.min(cash,b.amount), draw = Math.min(reserve,b.amount-paid), short = b.amount-paid-draw;
+      cash -= paid; reserve -= draw; gap += short;
+      return `<p><b>Day ${esc(b.due)} · ${b.label} · ${money(b.amount)}</b><br>${draw ? money(draw)+" from cushion. " : ""}${short ? money(short)+" short" : "Covered"}</p>`;
+    });
+    const target = cents($("#ppGoal").value), refill = cents($("#ppMonthly").value), need = Math.max(0,target-reserve);
+    return `<div class="msg ${gap ? "warn" : ""}"><b>${gap ? money(gap)+" uncovered" : bills.length ? "Listed bills covered" : "No bills selected within this delay"}</b>
+      <p>${money(start-reserve)} used from your cushion · ${money(reserve)} left</p>
+      ${!target ? "Enter a target to see the gap." : !need ? "Target reached." : money(need)+" below target. "+(refill ? Math.ceil(need/refill)+" months to rebuild at this rate, assuming no other withdrawals." : "Enter a monthly refill to see how long it takes.")}</div>${rows.join("")}`;
+  }
+  const draw = () => { $("#ppResult").innerHTML = forecast(); $("#ppCompare").innerHTML = compare(); };
+  panel.addEventListener("input", draw); draw();
+}
 function payday() {
   const rm = PAY_RM && Date.now() - PAY_RM.at < 10 * 60e3 ? PAY_RM : null;
   const pd = payData(), q = ME.quiz || {}, s = paySums(pd), ca = pd.est && pd.est.state ? pd.est.state === "ca" : isCA((ME.profile || {}).state), practice = CFG.mode !== "live";   // where they live: the tax estimate's answer, else their profile
@@ -4625,6 +4682,7 @@ function payday() {
       <p class="note">Rules of thumb, not tax advice. People who are self-employed often set aside 25–30% for taxes: that covers the 15.3% self-employment tax (Social Security and Medicare) plus income tax, which depends on your income and state. A tax preparer can give you your real number.${practice ? " Practice money: nothing leaves your bank." : ""}</p>
     </form>
     ${purchaseButton()}
+    <details class="card pdest" id="payPlanner"><summary>Payday Planner · What if pay is late?</summary></details>
     ${taxCard(pd, s, ca)}
     <div class="card"><h2 class="ico ico-shield">Cushion for slow months</h2>
       <p style="margin:0">Saved so far: <b class="mono" style="font-size:20px">${usd(s.cush, 2)}</b>${+pd.cushGoal ? ` of your ${usd(+pd.cushGoal)} goal` : ""}</p>
@@ -4642,6 +4700,7 @@ function payday() {
       <p class="note" id="gigIncome"><b>No 1099?</b> You still need to report income from gig work on your tax return. Use this list to add up the payments you recorded, and check your other records for any you missed. <a href="https://www.irs.gov/businesses/small-businesses-self-employed/manage-taxes-for-your-gig-work" target="_blank" rel="noopener">IRS guidance on gig income</a></p>
       <button class="btn alt" id="pdcsv" type="button"></button>
       <p class="note" style="margin-bottom:0">A list of the payments you split, as you typed them, for you or a tax preparer.${pd.log.length >= 400 ? " Payday Split keeps your last 400 payments, so older ones aren't in it." : ""}</p></div>` : ""}`;
+  wirePayPlanner(pd, s.cush, d0);
   $(".purchaseLaunch").onclick = purchaseCheck;
   const num = id => Math.max(0, +$(id).value || 0), withheld = () => document.querySelector('[name="pdw"]:checked').value === "yes";
   const start = document.createElement("div");

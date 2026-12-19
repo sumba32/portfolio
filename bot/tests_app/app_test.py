@@ -699,6 +699,13 @@ async def main():
         await pg.goto(B+"#payday"); await pg.wait_for_timeout(400)
         assert "Split a payment" in await pg.inner_text("main")
         await pg.wait_for_selector("html:not([data-nav])", state="attached")
+        await pg.click("#payPlanner summary")
+        await pg.fill("#ppCash", "100"); await pg.fill("#pp-rent", "150"); await pg.fill("#due-rent", "8")
+        assert "No bills selected" in await pg.inner_text("#ppResult")
+        await pg.select_option("#ppDelay", "14")
+        assert "$50.00 uncovered" in await pg.inner_text("#ppResult")
+        assert await pg.input_value("#pda") == ""
+        await pg.click("#payPlanner summary")
         await pg.click("#pdStart")
         await pg.wait_for_selector("#pde-rent:focus")
         assert await pg.evaluate("document.querySelector('#pdess').open && document.activeElement.id === 'pde-rent'")
