@@ -708,7 +708,7 @@ body:has(.admin) .demo{position:static}
  .top:has(#workspaceLink) #themeText{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
  #workspaceLink span{display:none}
  #workspaceLink{padding:0 10px}
- .admin .atabs{display:grid;grid-template-columns:1fr 1.05fr .85fr 1.35fr .85fr;gap:2px;padding:3px}
+
  .admin .atabs button{min-width:0;flex-direction:column;padding:4px 0;gap:2px;font-size:clamp(12px,3.35vw,15px);letter-spacing:-.02em}
  .admin .abadge{height:16px;font:700 11px/16px var(--head);padding:0 4px}
 }
@@ -796,6 +796,43 @@ canvas.chart{animation:wipe 1.3s var(--spring) .15s both}
   :is(a.card,.lessons>a):hover{transform:none}
 }
 @media print{.rv{opacity:1;transform:none}}
+/* polish pass (Dec 18, 2026): more things that move, and small fixes. All of it is decoration: reduced motion turns it off.
+   Rows inside a card follow it in, one after another, the first time it scrolls into view; Activity's filter buttons bring
+   the matching rows in; dark/light mode spreads out from its button in a circle; the Payday Split bar slides between
+   amounts (the last two in the script). */
+.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi){animation:rowin .55s var(--spring) .18s both}
+.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi):nth-child(2){animation-delay:0.24s}.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi):nth-child(3){animation-delay:0.30s}.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi):nth-child(4){animation-delay:0.36s}.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi):nth-child(5){animation-delay:0.42s}.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi):nth-child(6){animation-delay:0.48s}.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi):nth-child(7){animation-delay:0.54s}.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi):nth-child(8){animation-delay:0.60s}
+.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi):nth-child(n+9){animation-delay:.62s}
+@keyframes rowin{from{opacity:0;transform:translateY(12px)}}
+.feed[data-f=trade] .k-trade,.feed[data-f=update] .k-update,.feed[data-f=change] .k-change{animation:rowin .42s var(--spring) both}
+.feed:not([data-f=all]) .fi:nth-child(2){animation-delay:0.04s}.feed:not([data-f=all]) .fi:nth-child(3){animation-delay:0.08s}.feed:not([data-f=all]) .fi:nth-child(4){animation-delay:0.12s}.feed:not([data-f=all]) .fi:nth-child(5){animation-delay:0.16s}.feed:not([data-f=all]) .fi:nth-child(6){animation-delay:0.20s}.feed:not([data-f=all]) .fi:nth-child(7){animation-delay:0.24s}.feed:not([data-f=all]) .fi:nth-child(8){animation-delay:0.28s}
+:root[data-vt=theme] nav.tabs{view-transition-name:none}
+:root[data-vt=theme]::view-transition-old(root){animation:none}
+:root[data-vt=theme]::view-transition-new(root){-webkit-mask:none;mask:none;animation:themein .62s var(--spring) both}
+@keyframes themein{from{clip-path:circle(0 at var(--tx,50%) var(--ty,0))}to{clip-path:circle(var(--tr,150vmax) at var(--tx,50%) var(--ty,0))}}
+#appearance svg{animation:themeicon .55s var(--bounce)}
+@keyframes themeicon{from{transform:rotate(-120deg) scale(.4);opacity:0}}
+/* Learn's quick check: the right answer pops and gets a check mark, a wrong one gives a small shake and an x, so the
+   answer isn't shown by color alone; the "why" slides in under it */
+#lcheck .opt.right{animation:yes .5s var(--bounce)}
+#lcheck .opt.wrong{animation:nope .42s ease-out}
+#lcheck .opt.right::before,#lcheck .opt.wrong::before{display:grid;place-items:center;color:#fff;box-shadow:none;font:800 11px/1 var(--head)}
+#lcheck .opt.right::before{content:"✓";background:var(--up);border-color:var(--up)}
+#lcheck .opt.wrong::before{content:"✕";background:var(--hot);border-color:var(--hot)}
+#lwhy:not([hidden]){animation:rowin .35s var(--spring)}
+@keyframes yes{0%{transform:scale(.97)}45%{transform:scale(1.03)}100%{transform:none}}
+@keyframes nope{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+/* small labels stay readable (12px or more) */
+.ring.sm>div span,.ring:not(.sm)>div span{font-size:12px}
+.mseye{font-size:12px}
+@media(max-width:520px){.mixWheel b,.intro .sample .mixWheel b{font-size:12px}}
+/* a milestone's date stays on one line; the name wraps instead */
+.mslist small{white-space:nowrap}
+/* Payday Split: room above "Were taxes already taken out?", and "Yours to spend" reads like the boxes next to it */
+#pdf fieldset.fq{margin-top:16px}
+#pdf .pdpct span.f{display:block;font-size:14px;color:var(--dim);margin:12px 0 6px}
+#pdf .pdpct #pdsp{display:flex!important;align-items:center;min-height:46px;margin-top:6px;padding:0 14px!important;border:1.5px dashed var(--line2);border-radius:12px;font-size:19px!important}
+@media(prefers-reduced-motion:reduce){.rv-in :is(.mslist li,.ownRow,.driftRow,.opts>.opt:not([aria-pressed=true]),.feed .fi),.feed .fi,#appearance svg,#lcheck .opt,#lwhy{animation:none!important}}
 /* signature details: sea-chart lines behind the page, a waterline under page titles, ledger-style trades */
 body{background:url("sea-chart-dark.svg") right -140px top -90px/1400px auto no-repeat fixed,var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 :root[data-theme=light] body{background:url("sea-chart-light.svg") right -140px top -90px/1400px auto no-repeat fixed,var(--bg)}
@@ -1380,13 +1417,17 @@ body .feedFilters button:disabled{opacity:.78}
  .accessIntro~#f .row{flex-wrap:wrap;row-gap:2px}
  .accessIntro~#f :is(input,select){font-size:16px}
 }
+.messageCheck{overflow-wrap:anywhere}
+.messageCheck p{max-width:74ch}
+.messageCheck a{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.messageCheck>a{display:inline-flex;align-items:center;min-height:44px}
 #view .helpContact a[href^="mailto:"]{display:inline-flex;align-items:center;min-height:44px;color:var(--cy);font-weight:650;text-underline-offset:4px}
 #view .helpContact .list a{flex-wrap:wrap;gap:6px 12px}
 @media(min-width:960px){
- #view:has(>.helpContact){display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);grid-template-rows:auto auto 1fr auto;gap:18px;align-items:start}
- #view:has(>.helpContact)>:is(h1,footer,.helpLegal){grid-column:1/-1}
+ #view:has(>.helpContact){display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);grid-template-rows:auto auto auto 1fr auto;gap:18px;align-items:start}
+ #view:has(>.helpContact)>:is(h1,footer,.helpLegal,.messageCheck){grid-column:1/-1}
  #view:has(>.helpContact)>.card{margin:0;min-width:0}
- #view:has(>.helpContact)>.faq{grid-row:2/4;grid-column:1}
+ #view:has(>.helpContact)>.faq{grid-row:3/5;grid-column:1}
  #view>.helpContact,#view>.helpLinks{grid-column:2}
  #view>.helpLegal p{max-width:85ch;line-height:1.6}
 }
@@ -1486,6 +1527,85 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
  .intro .row .btn{width:100%;min-height:44px;padding:8px;font-size:15px}
  .intro .row .go::after{content:none}
 }
+/* Reading and keyboard access across public, account and staff screens */
+.skipContent{position:fixed;top:8px;left:8px;z-index:2000;padding:12px 18px;color:var(--ink);background:var(--panel);border-radius:12px;transform:translateY(-160%)}
+.skipContent:focus{transform:none}
+#view:focus{outline:none}
+#view :where(h1,h2,h3,p,label,summary,.note){overflow-wrap:anywhere}
+#view :where(h1,h2,h3){text-wrap:balance}
+#view :where(input,select,textarea,button,a,summary){scroll-margin-block:80px 110px}
+#view :where(input,select,textarea){max-width:100%}
+#view :where(p,.note) a:not(.btn){text-underline-offset:.17em}
+@media(max-width:760px){
+ #view :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){font-size:max(16px,1em)}
+ #view summary{min-height:44px}
+ #view .btn{min-height:46px;white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding-block:8px}
+ #view :where(.grid2,.row)>*{min-width:0}
+}
+@media(prefers-reduced-motion:reduce){#view *,#view *::before,#view *::after{transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+/* Staff workspace */
+.admin .adminHead{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin:0 0 18px}
+.admin .adminHead h1{font-size:clamp(26px,3vw,34px);margin:0}
+.admin .adminHead h1::after{display:none}
+.adminHead .staffWho{min-width:0;flex:1 1 240px}
+.adminHead .staffWho p{font-size:14px;margin:4px 0 0}
+.adminHead select{font-size:16px;width:min(100%,285px);min-height:46px;margin:0;border-radius:14px;background-color:var(--panel);color:var(--ink)}
+.admin .adminNav{position:sticky;top:max(6px,env(safe-area-inset-top));z-index:6;align-self:start;margin:0 0 16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:var(--shadow);padding:5px}
+.admin .adminNav .atabs{position:static;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:0;border:none;background:transparent;margin:0;box-shadow:none;border-radius:12px;overflow:visible}
+.admin .adminNav .asub{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:5px;padding-top:5px;border-top:1px solid var(--line);border-radius:0}
+.admin .adminNav [hidden],.admin .apane[hidden]{display:none!important}
+.admin .adminNav button{min-height:46px;min-width:0;font:700 14px var(--head);padding:4px;letter-spacing:0;line-height:1.2}
+.admin .adminNav button:focus-visible{outline-offset:-3px}
+.admin .apane,.admin .asplit>*,.admin .card,.admin .grid2>*{min-width:0}
+.admin :is(.apane,.card,details,summary,[tabindex],#cq,#teamb){scroll-margin-top:140px}
+.admin .card .btn,.admin .tres .tbname{min-height:44px!important}
+.admin .card :is(input,select,textarea){font-size:16px}
+.admin .card .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.admin #needs .row>*,.admin #fleet b,.admin .k b{overflow-wrap:anywhere}
+.admin #fleet{gap:10px;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px}
+.admin #fleet .k{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:16px}
+.admin #fleet b{font-size:clamp(19px,2vw,26px);font-variant-numeric:tabular-nums}
+.admin details.card>summary{min-height:56px;align-items:center;row-gap:3px}
+.admin .adanger{padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:14px}
+.admin .adanger p{line-height:1.5;font-size:14px}
+.admin .reviewQueue{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.admin .reviewQueue p{margin:0;flex:1 1 260px}
+@media(max-width:999px){
+ .admin .adminHead{margin-bottom:12px}
+ .admin .adminHead select{flex:1 1 225px}
+ .admin #fleet{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin #fleet .k{padding:12px}
+ .admin .adminNav button{flex-direction:column;gap:3px}
+ .admin .adanger .btn{width:100%}
+ .admin :is(#ctl,#cdetail,#tres,#needs,#sys){scroll-margin-top:140px}
+ .admin .asplit .card{overflow-wrap:anywhere}
+}
+@media(max-width:375px){.admin .adminNav button{font-size:13px}.admin .adminNav{padding:4px}}
+@media(min-width:1000px){
+ .wrap:has(.admin){max-width:1430px;padding-inline:clamp(18px,3vw,48px)}
+ .admin{display:grid;grid-template-columns:clamp(170px,15vw,215px) minmax(0,1fr);column-gap:22px;align-items:start}
+ .admin .adminHead{grid-column:1/-1}
+ .admin .adminNav{grid-column:1;grid-row:2;top:18px;padding:9px;max-height:calc(100dvh - 36px);overflow:auto}
+ .admin .adminNav .atabs{grid-template-columns:1fr}
+ .admin .adminNav button{justify-content:start;gap:12px;padding:0 13px;min-height:50px;font-size:15px}
+ .admin .adminNav button::before{content:"";width:18px;height:18px;flex:none;background:currentColor;mask:var(--adminIcon) center/contain no-repeat;-webkit-mask:var(--adminIcon) center/contain no-repeat}
+ .admin .abadge{margin-left:auto}
+ .admin .apane{grid-column:2;grid-row:2;scroll-margin-top:18px}
+ .admin .apane :is(.card,summary,[tabindex],input){scroll-margin-top:30px}
+ .admin .asplit{grid-template-columns:minmax(270px,34%) minmax(0,1fr)}
+ .admin [data-pane=clients] .asplit>.card:first-child{top:18px;max-height:calc(100dvh - 36px)}
+ .admin #sys .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin [data-pane=today]:not([hidden]){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:16px;align-items:start}
+ .admin [data-pane=today]>:is(#needs,#fleet,#tsum){grid-column:1/-1}
+ .admin [data-pane=today] #sys{margin-top:0!important}
+ .admin [data-pane=today] #tsum:not(:empty){margin-bottom:14px}
+}
+#at-today{--adminIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'/%3E%3C/svg%3E")}
+#at-clients{--adminIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 21v-2a6 6 0 0 0-12 0v2M9 3a4 4 0 1 0 .01 0M16 4a4 4 0 0 1 0 7M21 21v-2a6 6 0 0 0-4-6'/%3E%3C/svg%3E")}
+#at-bots{--adminIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2M12 7V3M10 3h4M8 12v3M16 12v3'/%3E%3C/svg%3E")}
+#at-oversight{--adminIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l8 3v7q0 6-8 10-8-4-8-10V5zM8 12l3 3 5-6'/%3E%3C/svg%3E")}
+#at-team{--adminIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 3h16v18H4zM8 8h8M8 12h8M8 16h4'/%3E%3C/svg%3E")}
+#at-tools{--adminIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z'/%3E%3C/svg%3E")}
 .purchaseLaunch{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;cursor:pointer;font:700 17px var(--head);color:var(--ink);padding:14px 18px;align-items:center}
 .purchaseLaunch .buyName{margin-bottom:3px}
 .purchaseLaunch small{grid-column:1;margin-left:0;font:400 14px/1.4 var(--head);color:var(--dim)}
@@ -1517,6 +1637,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 </style>
 </head>
 <body>
+<a class="skipContent" href="#view">Skip to main content</a>
 <div id="splash" role="status" aria-label="Loading"><div class="in"><img src="view/icon-192.png?v=1" width="88" height="88" fetchpriority="high" alt=""><b>Ballastline</b><span>Steady, automated long-term investing</span><div class="bar"><i></i></div></div></div>
 <div class="demo" id="demo" role="region" aria-label="Test version notice">Demo: practice money only. Nothing here opens a real account or moves real money.</div>
 <div class="wrap">
@@ -1524,7 +1645,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
       <svg class="day" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
       <svg class="night" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg>
       <span id="themeText"></span></button></header>
-  <main id="view"><p class="dim">Loading…</p></main>
+  <main id="view" tabindex="-1"><p class="dim">Loading…</p></main>
 </div>
 <nav class="tabs" id="tabs" aria-label="Main" hidden></nav>
 <script src="vendor/supabase-2.119.2.js"></script>
@@ -1580,12 +1701,26 @@ function updateAppearance() {
   document.querySelector('meta[name="theme-color"]').content = light ? "#f2f6fb" : "#070f1b";
   if ($("#ch")) repaintChart?.();
 }
-$("#appearance").onclick = () => {
-  const root = document.documentElement;
-  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-  try { localStorage.setItem("ballastline.theme", root.dataset.theme); } catch {}
-  updateAppearance();
-};
+/* dark/light: the new colors spread out in a circle from the button that was tapped (the top button or Profile's
+   Appearance row). Browsers with view transitions; instant with reduced motion. */
+function toggleTheme(from) {
+  const root = document.documentElement, flip = () => {
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("ballastline.theme", root.dataset.theme); } catch {}
+    updateAppearance();
+  };
+  const still = typeof CALM === "undefined" || CALM.matches;
+  if (still || !document.startViewTransition || document.hidden || !from || (typeof FX !== "undefined" && FX.vt)) return flip();
+  const r = from.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  root.style.setProperty("--tx", x + "px"); root.style.setProperty("--ty", y + "px");
+  root.style.setProperty("--tr", Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + "px");
+  root.dataset.vt = "theme";
+  let vt;
+  try { vt = document.startViewTransition(flip); } catch (err) { delete root.dataset.vt; return flip(); }
+  FX.theme = vt;   // a second tap starts a new circle; only the newest one tidies up when it's done
+  vt.finished.catch(() => {}).then(() => { if (FX.theme === vt) { FX.theme = null; delete root.dataset.vt; } });
+}
+$("#appearance").onclick = e => toggleTheme(e.currentTarget);
 updateAppearance();
 window.addEventListener("resize", () => { if ($("#ch")) repaintChart?.(); });
 
@@ -1641,6 +1776,15 @@ const KEY = "pc_client_v1";
 let ME = DB ? {} : load(), USER = null, ROLE = "client", AAL = "aal1", APPSET = {}, VIEW_AS = null;
 const RUNNER = () => APPSET.runner === "cloud" ? "cloud" : "pc";
 const PICKUP = () => RUNNER() !== "cloud" ? "within about a minute" : APPSET.wake === true ? "usually within a minute or two" : "within about 15 minutes on weekdays (a few hours on weekends)";
+/* #281: when new practice money gets invested. In the cloud, the morning check runs on weekdays after 7:15 AM Pacific, and a
+   second, deposits-only check after 11:45 AM while the market is open. Market holidays aren't known here, so it says "usually". */
+function nextInvest(now = new Date()) {
+  if (RUNNER() !== "cloud") return "at the bot's next check";
+  const pt = new Date(now.toLocaleString("en-US", {timeZone: "America/Los_Angeles"})), d = pt.getDay(), m = pt.getHours() * 60 + pt.getMinutes(), wk = d >= 1 && d <= 5;
+  if (wk && m < 7 * 60 + 15) return "this morning, usually soon after 7:15 AM Pacific";
+  if (wk && m < 12 * 60 + 40) return "today, usually around noon Pacific";
+  return `${d === 5 || d === 6 || d === 0 ? "Monday" : "tomorrow"} morning, usually soon after 7:15 AM Pacific`;
+}
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 let saveTimer = null;
 // before signing up, answers and the plan live only on this device ("preview"), then move into the new account
@@ -2819,7 +2963,7 @@ function todayStory(d) {
     const b = t.filter(x => x.side === "buy"), sl = t.filter(x => x.side === "sell");
     text = `${when} your bot ${[sl.length ? `sold ${usd(sumD(sl))}` : "", b.length ? `bought ${usd(sumD(b))}` : ""].filter(Boolean).join(" and ")} in ${t.length} trade${t.length === 1 ? "" : "s"} to keep your account on plan. <a href="#activity">See why</a>.`;
   } else text = `${when} your bot checked your account. Every part is within ${band} points of your plan${far && Math.abs(far[1]) >= 0.5 ? ` (the furthest is ${esc(far[0])}, ${Math.abs(far[1]).toFixed(1)} points ${far[1] > 0 ? "over" : "under"})` : ""}, so no trades were needed.`;
-  const hb = LIVE && LIVE.heartbeat ? `<p class="botPulse"><i aria-hidden="true"></i>Bot last checked in ${esc(ago(LIVE.heartbeat))}. <a href="#status">Status</a></p>` : "";
+  const hb = LIVE && LIVE.heartbeat ? `<p class="botPulse"><i aria-hidden="true"></i>Bot last checked in ${esc(agoWords(LIVE.heartbeat))}. <a href="#status">Status</a></p>` : "";
   return `<div class="card botCard"><h2 class="ico ico-bot">What your bot did</h2><p style="font-size:15px;margin:0">${text}</p>${hb}${pointsHelp(band)}</div>`;
 }
 // why each trade happened, from the reason the bot wrote down
@@ -3474,7 +3618,7 @@ function profile() {
     </div>
     ${DB ? '<button class="btn alt full" id="profileOut" type="button">Sign out</button>' : ""}
   </section>`;
-  $("#profileTheme").onclick = () => $("#appearance").click();
+  $("#profileTheme").onclick = e => toggleTheme(e.currentTarget);
   updateAppearance();
   if ($("#profileOut")) $("#profileOut").onclick = signOutHere;
 }
@@ -4417,6 +4561,7 @@ function payday() {
         <button class="btn alt" id="pdesss" type="button">Save essentials</button></details></div>
     ${s.n || rm ? `<div class="card" id="pdlist"><h2 class="ico ico-own">Your splits</h2>${rm ? removedMsg(rm) : ""}${s.n ? `<p class="dim" style="font-size:14px;margin-top:0">Invested through Payday Split so far: <b class="mono">${usd(s.inv, 2)}</b></p>${pd.log.slice(0, 12).map((e, i) => `<div class="pdrow"><span>${esc(niceDate(e.d))}</span><b class="mono">${usd(+e.amt, 2)}</b><small class="dim">taxes ${usd(+e.tax)} · cushion ${usd(+e.cush)} · invest ${usd(+e.inv)}${e.added ? " (added)" : ""} · spend ${usd(+e.spend)}${+e.out ? ` · took ${usd(+e.out)} from the cushion` : ""}${e.src ? ` · ${esc(srcName(e.src))}` : ""}</small><button class="pdrm" type="button" data-rm="${i}" aria-label="Remove the ${esc(usd(+e.amt, 2))} payment from ${esc(niceDate(e.d))}">Remove</button></div>`).join("")}` : `<p class="dim" style="margin:0">No splits saved.</p>`}</div>` : ""}
     ${s.n ? `<div class="card" id="pdyear"><h2 class="ico ico-pay">Where your money came from</h2>${yearSel}<div id="pdyrout"></div>
+      <p class="note" id="gigIncome"><b>No 1099?</b> You still need to report income from gig work on your tax return. Use this list to add up the payments you recorded, and check your other records for any you missed. <a href="https://www.irs.gov/businesses/small-businesses-self-employed/manage-taxes-for-your-gig-work" target="_blank" rel="noopener">IRS guidance on gig income</a></p>
       <button class="btn alt" id="pdcsv" type="button"></button>
       <p class="note" style="margin-bottom:0">A list of the payments you split, as you typed them, for you or a tax preparer.${pd.log.length >= 400 ? " Payday Split keeps your last 400 payments, so older ones aren't in it." : ""}</p></div>` : ""}`;
   $(".purchaseLaunch").onclick = purchaseCheck;
@@ -4498,7 +4643,7 @@ function payday() {
     pd.pct = {tax: w ? (pd.pct || {}).tax ?? 30 : r.t, cush: r.c, inv};   // a lean month's 0% isn't the new default
     logChange(`Payday Split: ${usd(r.amt, 2)} paid → taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${added ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}${out ? `, took ${usd(out, 2)} from the cushion` : ""}`);
     if (await saveNow(true)) toastError(`${added ? "Your practice money was added, but this split" : "This split"} isn’t saved yet: we couldn’t reach the server. Keep the app open and we’ll try again.`);   // #268: "Saved" only once the database has it
-    else if (added || !add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account at the bot's next check.` : "Saved.");
+    else if (added || !add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account ${nextInvest()}.` : "Saved.");
     if ($("#pdf")) payday();
   };
   const essSum = () => ESSENTIALS.reduce((a, [k]) => a + Math.min(num("#pde-" + k), 1e6), 0);
@@ -4652,7 +4797,13 @@ function help(topic) {
     ["How do you choose the funds?", "Low-cost index funds covering the whole US market, the rest of the world, and high-quality bonds. Fund fees are about 0.03% to 0.05% a year."],
     ["How do I complain or report a problem?", "Contact support first. You can also contact your state securities regulator or the SEC."],
   ];
-  $("#view").innerHTML = `<h1>How can we help?</h1><div class="card faq">${QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
+  $("#view").innerHTML = `<h1>How can we help?</h1><section class="card messageCheck" aria-labelledby="verifyMessage">
+      <h2 id="verifyMessage" class="ico ico-shield">Is this really us?</h2>
+      <p>If a message looks suspicious, leave its links and attachments alone. Open Ballastline yourself and choose <a href="#talk">Talk to a person</a>.</p>
+      <p>Keep your password and sign-in codes private, even if someone says they work here. ${CFG.mode !== "live" ? "This practice app uses pretend money. Don’t send money, gift cards or crypto to fund it." : ""}</p>
+      <p class="note">Our support address is <b>${esc(CFG.support)}</b>. A sender’s name or address can be faked.</p>
+      <a href="https://reportfraud.ftc.gov/" target="_blank" rel="noopener">Report a scam to the FTC</a>
+    </section><div class="card faq">${QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
     <div class="card helpContact"><h2 class="ico ico-chat">Contact</h2><a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a><div class="list"><a href="#talk">Talk to a person<span class="dim">15-minute call</span></a></div></div>
     <div class="card helpLinks"><h2>Quick links</h2><div class="list"><a href="#learn">Browse short lessons<span class="dim">›</span></a><a href="#install">Add Ballastline to your home screen<span class="dim">›</span></a></div></div>
     <div class="card helpLegal"><h2 class="ico ico-doc">Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p><div class="list"><a href="legal/" target="_blank" rel="noopener">Agreements and disclosures (drafts)<span class="dim">›</span></a></div></div>`;
@@ -4678,6 +4829,82 @@ function approve() {
 
 /* ======================================================= admin (staff only; the database enforces it, this screen just shows it) */
 let ADM = {sel: null, ports: [], hist: [], client: null, runs: [], alerts: [], invites: [], people: [], cdata: {}};
+// Keep one set of tabs and badges when crossing the desktop breakpoint.
+const adminWide = matchMedia("(min-width:1000px)");
+function arrangeAdmin() {
+  const nav = $("#atabs"), more = $("#amore");
+  if (!nav || !more) return;
+  const wide = adminWide.matches, focus = document.activeElement;
+  const oldTab = focus?.dataset.atab;
+  for (const [key] of AMORE) (wide ? nav : more).append($("#at-"+key));
+  $("#at-more").hidden = wide;
+  nav.setAttribute("aria-orientation", wide ? "vertical" : "horizontal");
+  if (ADM.tab) highlightAdmin(ADM.tab);
+  if (oldTab) (wide && oldTab === "more" ? $("#at-"+ADM.tab) : focus).focus({preventScroll:true});
+}
+adminWide.addEventListener("change", arrangeAdmin);
+function highlightAdmin(t) {
+  const sub = AMORE.some(([k])=>k===t), nested = sub && !adminWide.matches;
+  $("#amore").hidden = !nested;
+  document.querySelectorAll(".admin [data-atab]").forEach(b=>{
+    const on = b.dataset.atab === t || (nested && b.dataset.atab === "more");
+    b.setAttribute("aria-selected",String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+}
+function wireAdminNav() {
+  arrangeAdmin();
+  const nav = $("#atabs"), more = $("#amore"), chooser = $("#aJump");
+  const select = b => {
+    atab(b.dataset.atab);
+    const pane = document.querySelector(".apane:not([hidden])");
+    const edge = adminWide.matches ? 0 : $(".adminNav").getBoundingClientRect().bottom;
+    if (pane.getBoundingClientRect().top < edge) pane.scrollIntoView({block:"start",behavior:"instant"});
+  };
+  for (const list of [nav,more]) {
+    list.onkeydown = e => {
+      const keys = list.getAttribute("aria-orientation")==="vertical" ? ["ArrowUp","ArrowDown"] : ["ArrowLeft","ArrowRight"];
+      const tabs = [...list.querySelectorAll("button:not([hidden])")];
+      const i = tabs.indexOf(e.target);
+      if (i < 0 || ![...keys,"Home","End"].includes(e.key)) return;
+      e.preventDefault();
+      const to = e.key==="Home" ? 0 : e.key==="End" ? tabs.length-1 : (i+(e.key===keys[0]?-1:1)+tabs.length)%tabs.length;
+      select(tabs[to]); tabs[to].focus({preventScroll:true});
+    };
+    list.querySelectorAll("button").forEach(b=>b.onclick=()=>select(b));
+  }
+  const tasks = [];
+  const items = {today:[["needs","Needs you"],["sys","System health"],["alerts","Alerts"]],clients:[["cq","Find a client"],["reqs","Client requests"]],bots:[["tres","Test results"],["ports","Accounts"]],tools:[["talk","Notices and notifications"]],team:[["reviewQueue","Owner approvals"],["teamb","Team board"]]};
+  for (const [tab,title] of [...ATABS.slice(0,3),...AMORE]) {
+    const group = document.createElement("optgroup");
+    group.label = title;
+    const add = (target, name) => {
+      if (!target) return;
+      group.append(new Option(name,String(tasks.length)));
+      tasks.push({tab,target});
+    };
+    for (const [id,label] of items[tab] || []) add($("#"+id),label);
+    document.querySelectorAll('.apane[data-pane="'+tab+'"] > details.card').forEach(el=>{
+      const name = el.querySelector("summary h2")?.textContent;
+      if (name) add(el, name==="Team" ? "Staff access" : name);
+    });
+    chooser.append(group);
+  }
+  chooser.onchange = () => {
+    if (!chooser.value) return;
+    const {tab,target} = tasks[+chooser.value];
+    chooser.value = "";
+    atab(tab);
+    if (target.tagName==="DETAILS") target.open = true;
+    let dest = target;
+    if (target.tagName==="DETAILS") dest = target.querySelector("summary");
+    else if (target.tagName!=="INPUT") dest = target.closest(".card") || target;
+    if (dest.tabIndex < 0) dest.tabIndex = -1;
+    dest.focus({preventScroll:true});
+    dest.scrollIntoView({block:"start",behavior:"instant"});
+  };
+}
+
 const ATABS = [["today", "Today"], ["clients", "Clients"], ["bots", "Bots"], ["more", "More"]];
 const AMORE = [["oversight", "Oversight"], ["team", "Team"], ["tools", "Tools"]];   // inside More (#287): fewer tabs, one row on phones
 /* Admin is split into tabs so each job is one short screen. The address keeps the tab (#admin/clients) without reloading.
@@ -4685,13 +4912,13 @@ const AMORE = [["oversight", "Oversight"], ["team", "Team"], ["tools", "Tools"]]
 function atab(t) {
   if (t === "more") t = ADM.more || "oversight";
   if (!ATABS.concat(AMORE).some(x => x[0] === t)) t = "today";
-  const sub = AMORE.some(x => x[0] === t), top = sub ? "more" : t; ADM.tab = t; if (sub) ADM.more = t;
+  const sub = AMORE.some(x => x[0] === t); ADM.tab = t; if (sub) ADM.more = t;
   try { sessionStorage.setItem("ballastline.atab", t); } catch (e) {}
   document.querySelectorAll(".apane").forEach(p => p.hidden = p.dataset.pane !== t);
-  const pick = (b, on) => { b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; };
-  document.querySelectorAll("#atabs [data-atab]").forEach(b => pick(b, b.dataset.atab === top));
-  document.querySelectorAll("#amore [data-atab]").forEach(b => pick(b, b.dataset.atab === t));
-  if ($("#amore")) $("#amore").hidden = !sub;
+  highlightAdmin(t);
+
+
+
   const want = "#admin" + (t === "today" ? "" : "/" + t); if (location.hash !== want && history.replaceState) history.replaceState(null, "", want);
   if (t === "team") renderTeam();
 }
@@ -4770,9 +4997,11 @@ async function admin(tab) {
   if (AAL !== "aal2") { $("#view").innerHTML = `<h1>Admin</h1><div class="card"><p>Staff need a two-step code. Without it the database ignores admin powers, even for the owner.</p><a class="btn go" href="#code">Set up or enter my code</a></div>`; return; }
   const sm = "min-height:36px;padding:0 12px;font-size:13px", fold = (id, t, h, body, hid) => `<details class="card"${id ? ` id="${id}"` : ""}><summary><h2>${t}</h2> <span class="dim"${hid ? ` id="${hid}"` : ""}>${h}</span></summary>${body}</details>`;
   const pane = (k, html) => `<section class="apane" data-pane="${k}" role="tabpanel" aria-labelledby="at-${k}" hidden>${html}</section>`;
-  $("#view").innerHTML = `<div class="admin"><div class="kicker">Staff workspace</div><h1>Admin</h1><p class="dim" style="margin-top:-6px">${esc(ROLE === "owner" ? "Owner" : "Admin")} · ${esc(USER.email)}</p>
+  $("#view").innerHTML = `<div class="admin"><div class="adminHead"><div class="staffWho"><h1>Admin</h1><p class="dim">${esc(ROLE === "owner" ? "Owner" : "Admin")} · ${esc(USER.email)}</p></div>
+    <select id="aJump" aria-label="Jump to a task"><option value="">Jump to a task…</option></select></div>
+    <div class="adminNav">
     <nav class="atabs" id="atabs" role="tablist" aria-label="Admin sections">${ATABS.map(([k, t]) => `<button type="button" role="tab" id="at-${k}" data-atab="${k}" aria-selected="false">${t}<span class="abadge" id="ab-${k}"></span></button>`).join("")}</nav>
-    <nav class="atabs asub" id="amore" role="tablist" aria-label="More" hidden>${AMORE.map(([k, t]) => `<button type="button" role="tab" id="at-${k}" data-atab="${k}" aria-selected="false">${t}<span class="abadge" id="ab-${k}"></span></button>`).join("")}</nav>
+    <nav class="atabs asub" id="amore" role="tablist" aria-label="More" hidden>${AMORE.map(([k, t]) => `<button type="button" role="tab" id="at-${k}" data-atab="${k}" aria-selected="false">${t}<span class="abadge" id="ab-${k}"></span></button>`).join("")}</nav></div>
     ${pane("today", `<div class="card" id="needs"><h2>Needs you</h2><p class="dim">Loading…</p></div>
       <div class="grid2" id="fleet"></div><div id="tsum"></div>
       <div class="card" id="sys" style="margin-top:14px"><h2>System</h2><p class="dim">Loading…</p></div>
@@ -4790,16 +5019,16 @@ async function admin(tab) {
         <p class="note">On the 1st of each month the bot grades every test account (stays on plan, no errors, "Ask me first" respected, keeps up with doing nothing: the same money in the same mix, never traded) and pings your phone. The full card is in the alerts.</p>
         <div class="row"><button class="btn go" id="trob" style="${sm}">Add 20 robot testers</button><button class="btn alt" id="treport" style="${sm}">Report card now</button></div>
         <div class="adanger"><p>Removes the 20 robots and their records. Your other test clients stay.</p><button class="btn warn" id="trobdel" style="${sm}">Remove robots only</button></div>`)}
-      <details class="card" id="termbox"><summary><h2>Terminal</h2> <span class="dim">type commands</span></summary><div style="margin:12px -20px -18px;overflow:hidden;border-top:1px solid var(--line)">
+      <details class="card" id="termbox"><summary><h2>Terminal</h2> <span class="dim">type commands</span></summary><div style="margin-top:12px;overflow:hidden;border-radius:10px;border:1px solid var(--line)">
       <div id="out" role="log" aria-live="polite" style="font:13px/1.6 var(--mono);color:#9BE7DF;background:#03070B;height:230px;overflow:auto;padding:10px 14px;white-space:pre-wrap;word-break:break-word"></div>
       <form id="tf" autocomplete="off" style="display:flex;gap:8px;align-items:center;background:#03070B;border-top:1px solid var(--line);padding:8px 14px">
-        <label for="cmd" class="mono" style="color:var(--cy);font-size:13px">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off" style="flex:1;background:transparent;border:0;min-height:40px;padding:0;font:16px var(--mono);color:var(--ink)"></form></div></details>`)}
+        <label for="cmd" class="mono" style="color:var(--cy);font-size:13px">ops&gt;</label><input id="cmd" spellcheck="false" autocapitalize="off" style="flex:1;min-width:0;background:transparent;border:0;min-height:44px;padding:0;font:16px var(--mono);color:var(--ink)"></form></div></details>`)}
     ${pane("oversight", `<p class="dim" style="font-size:14px;margin:0 2px 12px">What a registered adviser checks. The line next to each one says where it stands; tap to open.</p>
       ${[["ovp", "Profits", "every client, best to worst"], ["ovt", "Trade review", "sign off on each day's trades"], ["ove", "Exceptions", "anything that looks off"], ["ovs", "Suitability", "plans that may not fit"],
          ["ovc", "Complaints", "log and close"], ["ovm", "Emails", "what the bot sent"], ["ovg", "Growth", "sign-ups and money"],
          ["ova", "Access review", "who has staff access"], ["ovx", "Records export", "for an exam or audit"], ["ovk", "Compliance calendar", "what's due"]]
         .map(([id, t, h]) => fold(id, t, h, `<div id="${id}-b" style="margin-top:12px"><p class="dim">Loading…</p></div>`, id + "-s")).join("")}`)}
-    ${pane("team", `<div id="teambot"></div><div id="teamb"><p class="dim">Loading…</p></div>`)}
+    ${pane("team", `${ROLE === "owner" ? `<div class="card reviewQueue"><p><b>Owner approvals</b><br>On GitHub, select reviewed changes and apply the owner-approved label together. Drafts stay drafts.</p><a class="btn alt" id="reviewQueue" href="https://github.com/sumba32/portfolio/pulls?q=is%3Apr+is%3Aopen+-label%3Aowner-approved" target="_blank" rel="noopener">Review on GitHub ↗</a></div>` : ""}<div id="teambot"></div><div id="teamb"><p class="dim">Loading…</p></div>`)}
     ${pane("tools", `<div class="card" id="talk"><h2>Talk to clients</h2>
       <h3 style="margin-top:6px">Banner on everyone's Home</h3><p class="dim" style="font-size:13.5px">Shows at the top of every client's Home screen, e.g. planned maintenance or a market note.</p>
       <label class="f" for="nt">Message</label><textarea id="nt" rows="2" maxlength="300" style="width:100%"></textarea>
@@ -4815,10 +5044,10 @@ async function admin(tab) {
       ${ROLE === "owner" ? fold("", "Team", "add or remove admins", `<p class="dim" style="font-size:14px;margin-top:12px">Only you (the owner) can add or remove admins. They need an account first and must set up a two-step code before admin powers work.</p>
         <div id="team"></div><form id="af" class="row" style="margin-top:10px"><input id="ae" type="email" placeholder="their account email" aria-label="Email of the person to make an admin" style="flex:1;min-width:200px"><button class="btn go" type="submit">Make admin</button></form>`) : ""}
       ${fold("", "Audit log", "every admin action", `<div id="aud" style="margin-top:12px"><p class="dim">Loading…</p></div>`)}`)}</div>`;
-  document.querySelectorAll("[data-atab]").forEach(b => b.onclick = () => atab(b.dataset.atab));
-  const arrows = (nav, list, cur) => nav.onkeydown = e => { const k = list.map(x => x[0]), i = k.indexOf(cur()), d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (d) { e.preventDefault(); const to = k[(i + d + k.length) % k.length]; atab(to); $("#at-" + to).focus(); } };
-  arrows($("#atabs"), ATABS, () => AMORE.some(x => x[0] === ADM.tab) ? "more" : ADM.tab); arrows($("#amore"), AMORE, () => ADM.tab);
+  wireAdminNav();
+
+
+
   atab(tab || (() => { try { return sessionStorage.getItem("ballastline.atab"); } catch (e) { return null; } })() || "today");
   $("#tf").onsubmit = e => { e.preventDefault(); const v = $("#cmd").value; $("#cmd").value = ""; term(v); };
   if ($("#af")) $("#af").onsubmit = async e => { e.preventDefault(); const em = $("#ae").value.trim(); if (!em) return;
@@ -4855,6 +5084,9 @@ async function admin(tab) {
   clearInterval(ADM.timer); ADM.timer = setInterval(() => { if (location.hash === "#admin" && !document.hidden) adminData(true); }, 20000);
 }
 const ago = t => { if (!t) return "never"; const m = (Date.now() - new Date(t)) / 60000; return m < 1 ? "just now" : m < 60 ? Math.round(m) + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
+// the same in plain words, for screens clients see: "5 minutes ago", "1 hour ago", "3 days ago"
+const agoWords = t => { if (!t) return "never"; const m = (Date.now() - new Date(t)) / 60000, n = (x, w) => `${x} ${w}${x === 1 ? "" : "s"} ago`;
+  return m < 1 ? "just now" : m < 60 ? n(Math.round(m), "minute") : m < 1440 ? n(Math.round(m / 60), "hour") : n(Math.round(m / 1440), "day"); };
 /* How often the bots should be running right now: every 15 min on weekdays 5am-3pm Pacific in the cloud, otherwise every 3 hours;
    GitHub can start scheduled runs late, so "late" allows for that before raising an alarm. */
 function cloudGap(t) { const d = t || new Date(), h = d.getUTCHours(), w = d.getUTCDay(); return w >= 1 && w <= 5 && h >= 13 && h <= 22 ? 15 : 180; }
@@ -5671,7 +5903,7 @@ function status() {
   const mine = DB && USER && LIVE && LIVE.own ? LIVE : null, d = mine && mine.d;
   const ex = DEMO && DEMO.d && DEMO.d.system;
   $("#view").innerHTML = `<h1>Status</h1><p class="lede">Is the bot running? It checks in every 15 minutes on weekdays during market hours, and every few hours otherwise.</p>
-    ${mine ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2>${line(fresh(mine.heartbeat), fresh(mine.heartbeat) ? "Running normally" : "Running late", `Last checked in ${esc(ago(mine.heartbeat))}.${d && d.last_run ? ` Last daily check: ${esc(niceDate(d.last_run))}.` : ""} Next daily check: ${esc(nextAt(d))}.`)}
+    ${mine ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2>${line(fresh(mine.heartbeat), fresh(mine.heartbeat) ? "Running normally" : "Running late", `Last checked in ${esc(agoWords(mine.heartbeat))}.${d && d.last_run ? ` Last daily check: ${esc(niceDate(d.last_run))}.` : ""} Next daily check: ${esc(nextAt(d))}.`)}
       <p class="note">If it's late, GitHub (where the bot runs) is usually just busy. Nothing is lost: a late check catches up on the next run.</p></div>`
       : DB && USER ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2><p class="dim">Your bot is made at the next run after you fund your practice account.</p></div>` : ""}
     <div class="card"><h2 class="ico ico-own">Example practice portfolio</h2>${DEMO ? line(!!(ex ? ex.alive : true), ex && ex.alive === false ? "Not checking in" : "Running", `Last updated ${esc(DEMO.updated || "recently")}.${ex && ex.next_check ? ` Next daily check: ${esc(nextAt(DEMO.d))}.` : ""}`) : `<p class="dim">Couldn't load right now. Try again in a minute.</p>`}</div>
@@ -5755,8 +5987,8 @@ function route() {
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "crews", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
   // one list of page names: "status" was missing from a second copy, so its tab said "undefined · Ballastline" (#312)
-  const pageName = {welcome: "", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
-  document.title = (pageName ? pageName + " · " : "") + "Ballastline";
+  const pageName = {welcome: "", reset: "Reset password", newpass: "New password", code: "Two-step sign-in", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
+  document.title = r === "help" && arg === "safety" ? "Account safety · Ballastline" : (pageName ? pageName + " · " : "") + "Ballastline";
   window.scrollTo(0, 0);
   if (r === "settings" && arg === "notifications") {
     $("#notificationPrefs").focus({preventScroll:true});
@@ -5764,6 +5996,7 @@ function route() {
   }
   return shown;
 }
+$(".skipContent").onclick = e => { e.preventDefault(); $("#view").focus({preventScroll:true}); $("#view").scrollIntoView({block:"start"}); };
 window.addEventListener("hashchange", () => fxGo());
 (async () => {
   if (!DB && CFG.mode !== "demo") return lockScreen("Sign-in couldn’t load. Reconnect and try again.");
@@ -5819,6 +6052,14 @@ function fxPage() {
   fxNumbers();
 }
 if ($("#view")) new MutationObserver(() => { cancelAnimationFrame(FX.raf); FX.raf = requestAnimationFrame(fxPage); }).observe($("#view"), {childList: true});
+// Payday Split: its four-part bar is drawn again on every keystroke; slide each part from its last width to the new one
+if ($("#view")) new MutationObserver(() => {
+  const bar = document.querySelector("#pdout .pdbar"), now = bar ? [...bar.children].map(i => [i.className, i.style.width]) : null;
+  const was = FX.bar; FX.bar = now;
+  if (!bar || !was || CALM.matches) return;
+  [...bar.children].forEach(i => { const o = was.find(([c]) => c === i.className), from = o ? o[1] : "0%";
+    if (from !== i.style.width && i.animate) i.animate([{width: from}, {width: i.style.width}], {duration: 320, easing: "cubic-bezier(.2,.8,.2,1)"}); });
+}).observe($("#view"), {childList: true, subtree: true});
 const TAP = ".btn, .opt, #appearance, .sample > a, nav.tabs a, .list > a, .list > button, a.card, .scale button, .profileLinks a, .profileLinks button, .faq summary, #workspaceLink, .atabs button";
 addEventListener("pointerdown", e => {
   if (CALM.matches || e.button > 0) return;
