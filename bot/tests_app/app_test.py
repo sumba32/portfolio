@@ -700,7 +700,7 @@ async def main():
         assert "Split a payment" in await pg.inner_text("main")
         await pg.wait_for_selector("html:not([data-nav])", state="attached")
         await pg.click("#payPlanner summary")
-        await pg.fill("#ppCash", "100"); await pg.fill("#pp-rent", "150"); await pg.fill("#due-rent", "8")
+        await pg.fill("#ppCash", "100"); await pg.fill("#plannerBill-rent", "150"); await pg.fill("#due-rent", "8")
         assert "No bills selected" in await pg.inner_text("#ppResult")
         await pg.select_option("#ppDelay", "14")
         assert "$50.00 uncovered" in await pg.inner_text("#ppResult")
@@ -805,6 +805,38 @@ async def main():
         assert await pg.evaluate("window.__mockDB().client_data.some(r => ((r.data.settings || {}).payday || {}).log && r.data.settings.payday.log[0].tax === 360)"), "the split should be saved"
         t = await pg.inner_text("#pdtax")
         assert "$360.00" in t, t
+        # "Pay this now" (#274): the tax year (the January 15 payment is LAST year's, even in January), what's set aside split
+        # between the IRS and California by what each asks for that date (nothing for California in September), and no
+        # state step without state income tax. Then the walkthrough itself: the year, the IRS choices, fixed .gov links,
+        # Copy, and the confirmation number kept with the date.
+        pn = await pg.evaluate("""() => {
+          const est = {status: "single", state: "ca", se: 60000, w2: 0, y: 2026}, at = (due, from, to) => ({t: {due, from, to}, tax: 1000});
+          const jan = at("2027-01-15", "2026-09-01", "2026-12-31"), apr = at("2027-04-15", "2027-01-01", "2027-03-31"), jun = at("2026-06-15", "2026-04-01", "2026-05-31"), sep = at("2026-09-15", "2026-06-01", "2026-08-31");
+          return {r: taxShare({status: "single", state: "ca", se: 60000, w2: 0, year: 2026}), jan: payNow({est}, jan, "ca"), apr: payNow({est: Object.assign({}, est, {y: 2027})}, apr, "ca"),
+            jun: payNow({est}, jun, "ca"), sep: payNow({est}, sep, "ca"), none: payNow({}, jan, "none"), other: payNow({est: {state: "other"}}, jan, "other"),
+            safe: payNow({safe: {y: 2026, fed: 8000, fedWh: 2000, ca: 1000}}, jun, "ca"), oldSafe: payNow({safe: {y: 2025, fed: 8000, ca: 1000}}, jun, "ca")}; }""")
+        F = (pn["r"]["se"] + pn["r"]["fed"]) / 4
+        for k, ca_pct in (("jan", .3), ("jun", .4)):
+            C = pn["r"]["state"] * ca_pct
+            assert abs(pn[k]["st"] - 1000 * C / (F + C)) <= .01 and abs(pn[k]["fed"] + pn[k]["st"] - 1000) <= .005 and pn[k]["how"] == "est", (k, pn[k])
+        assert [pn[k]["year"] for k in ("jan", "apr", "jun", "sep")] == [2026, 2027, 2026, 2026], "the January 15 payment is for the year before"
+        assert (pn["sep"]["fed"], pn["sep"]["st"]) == (1000, 0) and (pn["none"]["fed"], pn["none"]["st"]) == (1000, 0) and (pn["other"]["fed"], pn["other"]["st"]) == (1000, 0)
+        assert (pn["safe"]["fed"], pn["safe"]["st"], pn["safe"]["how"]) == (789.47, 210.53, "safe"), pn["safe"]   # June: IRS $1,500 and California $400 due
+        assert pn["oldSafe"]["how"] == "" and pn["oldSafe"]["st"] == 0, "last year's target isn't used for a new year"
+        await ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=B.rstrip("/"))
+        await pg.click("#pdpaynow > summary"); await pg.wait_for_timeout(400)
+        yr = await pg.evaluate("taxDue().from.slice(0, 4)")
+        t = await pg.inner_text("#pdpaynow")
+        assert f"tax year {yr}" in t and "Form 1040 - Income Tax" in t and "Estimated Tax" in t and "We never ask for those" in t and "48 hours" in t, t
+        assert "California" not in t and "Your state" not in t, "Texas has no state income tax: no state step"
+        assert await pg.input_value("#pnFed") == "360.00" and await pg.locator("#pnSt").count() == 0
+        links = await pg.eval_on_selector_all("#pdpaynow a[href^='http']", "els => els.map(a => [a.getAttribute('href'), a.target, a.rel])")
+        assert links == [["https://www.irs.gov/payments/pay-personal-taxes-from-your-bank-account", "_blank", "noopener noreferrer"]], links
+        await pg.click("[data-pncopy='pnFed']"); await pg.wait_for_timeout(200)
+        assert await pg.evaluate("navigator.clipboard.readText()") == "360.00", "Copy should put the plain amount on the clipboard"
+        await pg.fill("#pnConf", "abc 123-XYZ<b>"); await pg.click("#pnConfSave"); await pg.wait_for_timeout(500)
+        assert await pg.evaluate("window.__mockDB().client_data.some(r => (((r.data.settings || {}).payday || {}).conf || {})[taxDue().due] === 'abc123-XYZb')"), "the confirmation number is kept with its date, letters, digits and dashes only"
+        assert "confirmation saved" in await pg.inner_text("#pdpaynow > summary")
         # where the money came from (#230 step 5): the year view and the CSV for a tax preparer
         t = await pg.inner_text("#pdyear")
         assert "No 1099?" in t and "report income from gig work" in t
