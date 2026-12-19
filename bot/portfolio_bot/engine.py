@@ -218,6 +218,9 @@ def plan(profile, positions, cash, prices, lots, history, today, prev_prices=Non
     weights_check(profile)
     rules = profile["rules"]
     p = Plan()
+    # #281: the afternoon check invests only the money that came in since the morning check (this many dollars at most):
+    # no selling, no tax-loss swaps, and any other cash (a paycheck, a withdrawal) stays where it is
+    invest_only = max(0.0, float(rules.get("invest_only") or 0))
 
     # --- price sanity: a missing or crazy price stops everything (bad data must never trade)
     managed = {f for spec in profile["classes"].values() for f in spec["funds"]}
@@ -241,7 +244,7 @@ def plan(profile, positions, cash, prices, lots, history, today, prev_prices=Non
     reserve = cash_reserve(rules, invested + cash)
     total = invested + cash - reserve
     t_orders = []
-    if unknown and (profile.get("transition") or {}).get("enabled"):
+    if unknown and (profile.get("transition") or {}).get("enabled") and not invest_only:
         lim = profile["limits"].get("max_sell_pct_per_day", 35) / 100
         rates0 = profile.get("tax_rates", {"short_term": 24, "long_term": 15})
         t_orders, p.transition_state, tn = transition_sells(profile, all_pos, prices, lots, today, tstate,
@@ -274,7 +277,7 @@ def plan(profile, positions, cash, prices, lots, history, today, prev_prices=Non
     sim_pos = dict(positions)
 
     # --- 1) tax-loss harvesting (taxable only): swap a losing fund for its twin
-    if taxable and rules.get("tax_loss_harvest", True):
+    if taxable and rules.get("tax_loss_harvest", True) and not invest_only:
         bought_recently = recent_buys(history, today)
         for c, spec in profile["classes"].items():
             funds = spec["funds"]
@@ -309,6 +312,8 @@ def plan(profile, positions, cash, prices, lots, history, today, prev_prices=Non
     # --- 2) is a rebalance needed?
     band = rules.get("band_pct", 5.0)
     out_of_band = {c: d for c, d in p.drift.items() if abs(d) >= band}
+    if invest_only:                                  # the afternoon check never sells; the next morning check rebalances
+        out_of_band = {}
     if out_of_band and sim_cash >= min_trade:
         # would investing the spare cash alone pull everything back inside the band? then don't sell.
         after = cash_fill(profile, sim_vals, sim_cash)
@@ -359,6 +364,9 @@ def plan(profile, positions, cash, prices, lots, history, today, prev_prices=Non
         p.notes.append(f"Held back about ${held_back:,.0f} of sales to stay under your ${gain_cap:,.0f} yearly limit on "
                        "taxable gains. New deposits will fix the rest of the drift.")
     # --- 3) put spare cash to work, most-underweight first (this alone fixes most drift)
+    if invest_only:
+        sim_cash = min(sim_cash, invest_only)
+        p.notes.append(f"Afternoon check: investing the ${invest_only:,.2f} that came in since this morning. No selling.")
     if sim_cash >= min_trade:
         total_after = sum(sim_vals.values()) + sim_cash
         gaps = {c: total_after * spec["target"] / 100 - sim_vals[c] for c, spec in profile["classes"].items()}

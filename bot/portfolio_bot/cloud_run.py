@@ -224,6 +224,31 @@ def due(profile, store, now):
     return now.weekday() < 5 and now.strftime("%H:%M") >= run_at and st.get("last_run") != now.date().isoformat()
 
 
+DEPOSIT_TIME = "11:45"   # #281: weekdays after this (Pacific), one more look for money that came in after the morning check
+
+
+def deposit_due(profile, store, now):
+    """Dollars of new money since this morning's check, if it's time for the afternoon deposits-only check, else 0:
+    a weekday after 11:45, the morning check done, no afternoon check yet today, and at least one minimum trade."""
+    if now.weekday() >= 5 or now.strftime("%H:%M") < DEPOSIT_TIME:
+        return 0.0
+    st = store.load_state()
+    day = now.date().isoformat()
+    if st.get("last_run") != day or st.get("deposit_check") == day or "deposits_at_check" not in st:
+        return 0.0
+    new = float(st.get("deposits") or 0) - float(st.get("deposits_at_check") or 0)
+    return round(new, 2) if new >= float((profile.get("rules") or {}).get("min_trade", 25)) else 0.0
+
+
+def plan_waiting(store, day):
+    """A plan from today is waiting for the client's OK: the afternoon check never replaces it (#281)."""
+    try:
+        doc = json.load(open(store.plan_path))
+    except (OSError, ValueError):
+        return False
+    return doc.get("status") == "pending approval" and doc.get("date") == day
+
+
 def run_once(cloud, log=print, now=None, force=False):
     """One cloud run. Returns a dict summary (also saved to bot_runs)."""
     now = now or datetime.now()
@@ -283,6 +308,12 @@ def run_once(cloud, log=print, now=None, force=False):
             elif due(profile, store, now):
                 RP.check(profile, store)
                 ran = True
+            else:                                                         # new money since the morning check (#281)
+                new = deposit_due(profile, store, now)
+                if new and B.nyse_open() and not plan_waiting(store, now.date().isoformat()):
+                    lines.append(f"{name}: afternoon check for ${new:,.2f} of new money")
+                    RP.check(profile, store, invest_only=new)
+                    ran = True
             if ran:
                 checks += 1
                 ran_any = True

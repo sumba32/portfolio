@@ -357,3 +357,31 @@ class CashCushion(unittest.TestCase):
     def test_cash_below_zero_still_needs_a_look(self):
         p = run({"VTI": 60, "VXUS": 40, "BND": 25}, -50)
         self.assertTrue(any("below zero" in b for b in p.blocked), p.blocked)
+
+
+class AfternoonDeposits(unittest.TestCase):
+    """#281: the afternoon check invests only the new money: no selling, no tax-loss swaps, other cash left alone."""
+    def drifted(self):
+        return {"VTI": 90, "VXUS": 20, "BND": 10}               # 9000 / 1000 / 800: US stocks far over its 60%
+
+    def test_full_check_sells_to_rebalance(self):
+        p = run(self.drifted(), 500)
+        self.assertGreater(total_by_side(p, "sell"), 0)
+
+    def test_afternoon_check_only_buys_and_only_the_new_money(self):
+        prof = copy.deepcopy(PROFILE); prof["rules"]["invest_only"] = 300
+        p = run(self.drifted(), 500, profile=prof)               # $500 cash, of which $300 came in since the morning
+        self.assertFalse(p.blocked)
+        self.assertEqual(total_by_side(p, "sell"), 0)
+        self.assertLessEqual(total_by_side(p, "buy"), 300 + 0.01)
+        self.assertGreater(total_by_side(p, "buy"), 0)
+        self.assertTrue(all("Invest cash" in o.reason for o in p.orders))
+        self.assertTrue(any("Afternoon check" in n for n in p.notes))
+
+    def test_afternoon_check_never_harvests_losses(self):
+        prof = copy.deepcopy(PROFILE); prof["rules"]["invest_only"] = 300
+        pos = {"VTI": 60, "VXUS": 40, "BND": 25}
+        p = run(pos, 300, lots=lots_for(pos, PRICES, cost_mult=1.5), profile=prof)   # VTI etc. down a third: a full check would swap
+        self.assertEqual(total_by_side(p, "sell"), 0)
+        self.assertFalse(any("harvest" in o.reason.lower() for o in p.orders))
+

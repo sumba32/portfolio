@@ -184,6 +184,39 @@ class EndToEnd(unittest.TestCase):
         doc = json.load(open(self.store.plan_path))
         self.assertIn(doc["status"], ("pending approval", "done"))
 
+    def test_afternoon_check_invests_new_money_only(self):
+        # #281: money added after the morning check is invested by an afternoon check that never sells
+        prof = self.write()
+        R.check(prof, self.store)                                  # morning: invests the $10,000
+        st = self.store.load_state(); self.assertAlmostEqual(st["deposits_at_check"], st["deposits"], delta=0.01)
+        broker = B.SimBroker(self.store.p("sim_account.json")); broker.add_cash(600)
+        st["deposits"] += 600; self.store.save_state(st)
+        self.prices["VTI"] = 330.0                                 # US stocks drift up; a full check might sell
+        d = R.check(prof, self.store, invest_only=600)
+        self.assertEqual(d["status"], "done")
+        self.assertTrue(d["orders"] and all(o["side"] == "buy" for o in d["orders"]), d["orders"])
+        self.assertLessEqual(sum(o["dollars"] for o in d["orders"]), 600 + 0.01)
+        st = self.store.load_state()
+        self.assertEqual(st["deposit_check"], R.date.today().isoformat())
+        self.assertAlmostEqual(st["deposits_at_check"], st["deposits"], delta=0.01)
+        ids = list(json.load(open(self.store.p("sim_account.json"))).get("orders", {}))
+        self.assertTrue(any("-dep" in k for k in ids) and len(ids) == len(set(ids)), f"afternoon orders get their own IDs: {ids}")
+
+    def test_approved_afternoon_plan_trades_instead_of_becoming_a_full_plan(self):
+        prof = self.write(approval=True)
+        R.check(prof, self.store); R.approve(prof, self.store); R.run_approved(prof, self.store)   # morning, approved and done
+        st = self.store.load_state(); broker = B.SimBroker(self.store.p("sim_account.json")); broker.add_cash(600)
+        st["deposits"] += 600; self.store.save_state(st)
+        self.prices["VTI"] = 330.0
+        d = R.check(prof, self.store, invest_only=600)
+        self.assertEqual(d["status"], "pending approval")
+        self.assertEqual(d["invest_only"], 600)
+        R.approve(prof, self.store)
+        self.assertTrue(R.run_approved(prof, self.store))
+        doc = json.load(open(self.store.plan_path))
+        self.assertEqual(doc["status"], "done", "the approved afternoon plan should trade, not turn into a new full plan")
+        self.assertTrue(all(o["side"] == "buy" for o in doc["orders"]))
+
     def test_dry_run_changes_nothing(self):
         prof = self.write(approval=True)
         R.check(prof, self.store)

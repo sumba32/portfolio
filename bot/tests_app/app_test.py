@@ -57,8 +57,13 @@ async def main():
                 }"""), ("tabs", width)
             await pg.set_viewport_size({"width": 390, "height": 844})
 
+        async def theme_settled():   # dark/light now spreads out in a circle; wait until it's done (the app's CSP blocks wait_for_function)
+            for _ in range(60):
+                if not await pg.evaluate("document.documentElement.dataset.vt || ''"): return
+                await pg.wait_for_timeout(50)
+
         async def at(tab):   # Admin is split into tabs; switch the way a person would, by tapping the tab
-            if tab in ("oversight", "team", "tools"):   # these three live under More (#287)
+            if tab in ("oversight", "team", "tools") and await pg.is_visible("#at-more"):   # compact navigation
                 await pg.click('#atabs [data-atab="more"]'); await pg.wait_for_timeout(100)
             await pg.click(f'[data-atab="{tab}"]'); await pg.wait_for_timeout(150)
 
@@ -68,7 +73,7 @@ async def main():
                 await pg.set_viewport_size({"width": width, "height": 844})
                 for _ in range(2):
                     before = await pg.evaluate("document.documentElement.dataset.theme")
-                    await pg.click("#appearance")
+                    await pg.click("#appearance"); await theme_settled()   # the theme circle has finished
                     await pg.wait_for_timeout(100)
                     assert await pg.evaluate("""old => {
                         const theme = document.documentElement.dataset.theme;
@@ -105,6 +110,12 @@ async def main():
         assert await pg.locator("footer.site .footLinks a").count() == 10
         await pg.click('footer.site a[href="#help"]')
         await pg.wait_for_selector(".helpContact")
+        for _ in range(2):
+            assert "Is this really us?" in await pg.inner_text(".messageCheck")
+            assert await pg.is_visible('.messageCheck a[href="#talk"]')
+            assert await pg.is_visible('.messageCheck a[href="https://reportfraud.ftc.gov/"]')
+            await pg.click("#appearance")
+            await pg.wait_for_timeout(150)
         for width in (320, 375, 1024, 1440):
             await pg.set_viewport_size({"width": width, "height": 844})
             assert await pg.evaluate("""() => {
@@ -163,11 +174,11 @@ async def main():
         assert await pg.inner_text("#saveTotal") == "$2,700"
         await pg.fill("#saveAge","30")
         await check_appearance(".intro")
-        await pg.click("#appearance")
+        await pg.click("#appearance"); await theme_settled()   # the theme circle has finished
         saved = await pg.evaluate("document.documentElement.dataset.theme")
         await pg.reload(wait_until="networkidle")
         assert await pg.evaluate("document.documentElement.dataset.theme") == saved
-        await pg.click("#appearance")
+        await pg.click("#appearance"); await theme_settled()   # the theme circle has finished
         # --- owner signs up, two-step, admin
         assert await pg.locator(".intro [href=\"#quiz/0\"]").count(), "welcome should offer the plan preview"
         async def check_access(page):
@@ -176,7 +187,7 @@ async def main():
             for width in (320, 375, 390, 430, 768, 1024, 1440):
                 await pg.set_viewport_size({"width": width, "height": 844})
                 for _ in range(2):
-                    await pg.click("#appearance")
+                    await pg.click("#appearance"); await theme_settled()   # the theme circle has finished
                     await pg.wait_for_timeout(120)
                     assert await pg.evaluate("""() => {
                         const box = s => document.querySelector(s).getBoundingClientRect();
@@ -220,7 +231,34 @@ async def main():
         await pg.wait_for_selector("#atabs")
         await pg.wait_for_timeout(1200)
         await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
-        # Admin tabs: five tabs, one showing at a time, remembered in the address
+        # Six sections in the desktop sidebar, four buttons and More on small screens.
+        await pg.set_viewport_size({"width":1440,"height":900})
+        await pg.wait_for_selector('#atabs[aria-orientation="vertical"]')
+        assert await pg.locator("#atabs button:visible").count() == 6
+        await pg.focus("#at-today")
+        await pg.keyboard.press("ArrowDown")
+        assert pg.url.endswith("#admin/clients") and await pg.evaluate("document.activeElement.id") == "at-clients"
+        await pg.keyboard.press("End")
+        assert pg.url.endswith("#admin/tools")
+        await pg.select_option("#aJump",label="Find a client")
+        assert await pg.evaluate("document.activeElement.id") == "cq"
+        await at("today")
+        await pg.evaluate("scrollTo(0,0)")
+        await pg.screenshot(path=os.path.join(HERE, "admin_desktop.png"))
+        await pg.set_viewport_size({"width":320,"height":844})
+        await pg.wait_for_selector('#atabs[aria-orientation="horizontal"]')
+        await pg.evaluate("document.getElementById('wla').open=false")
+        await pg.select_option("#aJump",label="Waitlist")
+        assert await pg.locator("#wla[open]").count() == 1 and pg.url.endswith("#admin/tools")
+        assert await pg.evaluate("document.querySelector('#amore').scrollWidth <= document.querySelector('#amore').clientWidth + 1")
+        await pg.evaluate("scrollTo(0,0)")
+        await pg.screenshot(path=os.path.join(HERE, "admin_compact.png"))
+        await at("bots")
+        # All details are already open in the layout fixture.
+        assert await pg.is_visible("#cmd")
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "open Terminal should fit a narrow phone"
+        await at("today")
+        await pg.set_viewport_size({"width":390,"height":844})
         assert await pg.locator("#atabs [data-atab]").all_inner_texts() == ["Today", "Clients", "Bots", "More"], "four tabs on top (#287)"
         assert await pg.locator("#amore [data-atab]").count() == 3 and await pg.locator(".apane:not([hidden])").count() == 1, "Admin should show one tab at a time"
         assert await pg.locator("#amore").is_hidden(), "the More row shows only under More"
@@ -267,7 +305,9 @@ async def main():
                              "file": "index.html", "where": ["payday()"]}],
                 "quiet": [{"n": 239, "title": "Polish layouts", "url": "https://github.com/x/issues/239", "who": "Codex", "days": 3}]}
         await pg.route("**/team.json*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(TEAM)))
-        await at("team"); await pg.wait_for_timeout(500)
+        await pg.select_option("#aJump",label="Owner approvals")
+        assert await pg.is_visible("#reviewQueue") and "-label%3Aowner-approved" in await pg.get_attribute("#reviewQueue","href")
+        await pg.wait_for_timeout(500)
         tb = await pg.inner_text("#teamb")
         assert "Waiting on you" in tb and "Needs an owner's OK" in tb and "Testing phase" in tb and "1 of 4 done" in tb and "Homepage" in tb, tb[:400]
         assert await pg.evaluate("!document.querySelector('#teamb b')") or "Robot testers <b>" in tb, "titles must be escaped"
@@ -547,8 +587,8 @@ async def main():
         assert await pg.evaluate("""() => [...document.querySelectorAll('#tabs a')].every(a =>
             a.offsetHeight >= 24 && a.offsetWidth >= 24)""")
         await check_appearance(".profilePage")
-        await pg.click("#profileTheme")
-        await pg.click("#profileTheme")
+        await pg.click("#profileTheme"); await theme_settled()   # the theme circle has finished
+        await pg.click("#profileTheme"); await theme_settled()   # the theme circle has finished
         await pg.click('.profileLinks a[href="#documents"]')
         await pg.wait_for_selector('#tabs a[href="#profile"][aria-current="page"]')
         await pg.click('#tabs a[href="#profile"]')
@@ -561,9 +601,50 @@ async def main():
             await pg.locator("#inspect").press("Home")
             assert await pg.locator("#marketKey").is_hidden()
             assert "Portfolio" in await pg.inner_text("#reading")
+            day = (await pg.inner_text("#reading")).split(" · ")[0]
+            assert datetime.datetime.strptime(day, "%b %d, %Y"), f"the readout should show a date like Dec 15, 2026, not {day} (#333)"
             await pg.locator("#compare").check()
+        # the chart's guide lines (#333): round steps, at most 5 across the range, and the decimals the labels need
+        st = await pg.evaluate("[0.19, 0.022, 0.34, 0.0014, 0.02].map(x => { const r = chartStep(x); return [r.s, r.d]; })")
+        assert st == [[0.05, 0], [0.005, 1], [0.1, 0], [0.001, 1], [0.005, 1]], st
         txt = await pg.inner_text("main"); print("HOME:", txt[:900].replace("\n"," | "))
         await pg.screenshot(path=os.path.join(HERE, "home.png"), full_page=True)
+        # A purchase check uses only typed cash. Try both screen sizes and themes.
+        await pg.wait_for_selector("html:not([data-nav])", state="attached")
+        for width in (320, 1280):
+            await pg.set_viewport_size({"width": width, "height": 844})
+            if width == 1280:
+                await pg.click("#appearance")
+            await pg.click(".purchaseLaunch")
+            assert await pg.input_value("#buy-cash") == ""
+            for field, value in zip(["price","cash","bills","tax","reserve","late"], ["600","$1,700.00","550","200","250","180"]):
+                await pg.fill("#buy-"+field, value)
+            submit = pg.locator(".purchaseCheck button[type=submit]")
+            await submit.click()
+            assert await pg.inner_text(".buySummary h3") == "$100.00 left"
+            assert "$80.00 short" in await pg.inner_text(".buyDelay")
+            assert await pg.evaluate("() => { const d = document.querySelector('.purchaseCheck'); return d.scrollWidth <= d.clientWidth + 1 }")
+            await pg.locator(".purchaseCheck").screenshot(path=os.path.join(HERE, f"purchase_{width}.png"))
+            await pg.click(".purchaseCheck section button")
+            assert await pg.input_value("#buy-cash") == "$1,700.00"
+            for invalid in ["", "0", "-20", "1,23", "2.555", "1e6", "1000000000"]:
+                await pg.fill("#buy-price", invalid)
+                await submit.click()
+                assert await pg.get_attribute("#buy-price","aria-invalid") == "true"
+            await pg.fill("#buy-late", "")
+            for price, expected in [("699.99","$0.01 left"),("700","$0.00 left"),("700.01","$0.01 short")]:
+                await pg.fill("#buy-price",price)
+                await submit.click()
+                assert await pg.inner_text(".buySummary h3") == expected
+                assert await pg.locator(".buyDelay").count() == 0
+                await pg.click(".purchaseCheck section button")
+            await pg.fill("#buy-cash","900")
+            await submit.click()
+            assert "Even without buying" in await pg.inner_text(".buySummary")
+            await pg.keyboard.press("Escape")
+            await pg.wait_for_selector(".purchaseCheck", state="detached")
+        await pg.click("#appearance")
+        await pg.set_viewport_size({"width":390,"height":844})
         await pg.wait_for_timeout(4500)
         print("SEEN:", await pg.evaluate("window.__mockDB().alerts.map(a=>a.title+':'+a.seen).join(', ')"))
         await pg.goto(B+"#activity"); await pg.wait_for_timeout(500); print("ACTIVITY:", (await pg.inner_text("main"))[:160].replace("\n"," | "))
@@ -686,8 +767,8 @@ async def main():
           if (leanCheck({}, "2026-12-15", 0) !== null) bad.push("no essentials, no check");
           eq(paySums({cushStart: 100, log: [{d: "2026-12-01", cush: 50, out: 30}]}, "2026-12-15").cush, 120, "cushion after taking some out");
           // where the money came from, and past due dates (#230 steps 5 and 6)
-          const Y = payYear({log: [{d: "2026-03-01", amt: 100, src: "tips"}, {d: "2026-05-01", amt: 300, src: "app"}, {d: "2026-06-01", amt: 50}, {d: "2026-07-01", amt: 25, src: "tips"}, {d: "2025-12-31", amt: 999, src: "job"}]}, 2026);
-          eq(Y.total, 475, "year total"); eq(Y.n, 4, "year count");
+          const Y = payYear({log: [{d: "2026-03-01", amt: 100, src: "tips"}, {d: "2026-05-01", amt: 300, src: "app", cost: 40.5}, {d: "2026-06-01", amt: 50}, {d: "2026-07-01", amt: 25, src: "tips"}, {d: "2025-12-31", amt: 999, src: "job", cost: 9}]}, 2026);
+          eq(Y.total, 475, "year total"); eq(Y.n, 4, "year count"); eq(Y.cost, 40.5, "work expenses in the year");
           if (JSON.stringify(Y.by) !== JSON.stringify([["app", 300, 1], ["tips", 125, 2], ["", 50, 1]])) bad.push("by source " + JSON.stringify(Y.by));
           if (srcName("app") !== "App work (rides, delivery)" || srcName(undefined) !== "Not tagged") bad.push("source names");
           const P = payPast({log: [{d: "2026-07-10", tax: 300}, {d: "2026-08-01", tax: 200}, {d: "2026-04-20", tax: 100}], paid: {"2026-09-15": "2026-09-10"}, paidAmt: {"2026-09-15": 450}}, "2026-12-16");
@@ -697,10 +778,41 @@ async def main():
         assert bad == [], bad
         await pg.fill("#pda", "1200"); await pg.fill("#pdc", "10"); await pg.wait_for_timeout(100)
         assert await pg.locator(".pdReview dd").all_text_contents() == ["$360.00","$120.00","$180.00","$540.00"]
+        # work expenses (#257): pay with no tax taken out is split after what the job cost, like the homepage example.
+        # $1,200 with $300 of expenses at 30/10/15 is $270 taxes, $90 cushion, $135 invest and $405 to spend
+        assert await pg.is_visible("#pdcostBox")
+        await pg.fill("#pdcost", "300"); await pg.wait_for_timeout(100)
+        assert await pg.locator(".pdReview dd").all_text_contents() == ["$300.00","$270.00","$90.00","$135.00","$405.00"]
+        assert "$900.00 after $300.00 in expenses." in await pg.inner_text("#pdout") and await pg.inner_text("#pdsp") == "$405.00"
+        await pg.fill("#pdcost", "1300"); await pg.wait_for_timeout(100)
+        assert "Enter work expenses between zero and the payment amount" in await pg.inner_text("#pdout") and await pg.inner_text("#pdsp") == "—", "expenses can't be more than the payment"
+        await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(400)
+        assert "between zero and the payment amount" in await pg.inner_text(".toast")
+        assert not await pg.evaluate("window.__mockDB().client_data.some(r => (((r.data.settings || {}).payday || {}).log || []).length)"), "too much in expenses shouldn't save"
+        await pg.click('[name="pdw"][value="yes"]'); await pg.wait_for_timeout(100)
+        assert await pg.is_hidden("#pdcostBox"), "a paycheck with taxes taken out doesn't ask for work expenses"
+        assert await pg.locator(".pdReview dd").all_text_contents() == ["$0.00","$120.00","$180.00","$900.00"], "a hidden expenses box shouldn't change the split"
+        await pg.click('[name="pdw"][value="no"]'); await pg.fill("#pdcost", ""); await pg.wait_for_timeout(100)
+        assert await pg.locator(".pdReview dd").all_text_contents() == ["$360.00","$120.00","$180.00","$540.00"]
         assert await pg.is_hidden("#pdGuide")
         assert await pg.evaluate("document.querySelector('#pdout').compareDocumentPosition(document.querySelector('#pdest')) & 4")
         out = await pg.inner_text("#pdout")
+        await pg.click(".purchaseLaunch")
+        assert await pg.input_value("#buy-price") == ""
+        await pg.click(".buyClose")
+        assert await pg.input_value("#pda") == "1200" and await pg.inner_text("#pdout") == out
         assert "$360.00" in out and "$120.00" in out and "$180.00" in out and "$540.00" in out, out
+        # polish (Dec 18): the bar slides to new amounts instead of jumping; "Yours to spend" sits in a box like its neighbors
+        await pg.fill("#pdt", "35"); await pg.wait_for_timeout(40)
+        assert await pg.evaluate("document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.pdbar')).length") >= 1, "the split bar should slide to the new amounts"
+        await pg.fill("#pdt", "30"); await pg.wait_for_timeout(400)
+        assert await pg.evaluate("getComputedStyle(document.querySelector('#pdsp')).minHeight") == "46px" and await pg.evaluate("getComputedStyle(document.querySelector('#pdf fieldset.fq')).marginTop") == "16px"
+        # #281: saying when new money gets invested (Mon 9 AM, Tue 5 AM, Wed 2 PM, Fri 2 PM, Sat 10 AM Pacific)
+        ni = await pg.evaluate("""() => ['2026-12-14T17:00:00Z', '2026-12-15T13:00:00Z', '2026-12-16T22:00:00Z', '2026-12-18T22:00:00Z', '2026-12-19T18:00:00Z']
+            .map(t => nextInvest(new Date(t)))""")
+        assert ni == ["today, usually around noon Pacific", "this morning, usually soon after 7:15 AM Pacific",
+                      "tomorrow morning, usually soon after 7:15 AM Pacific", "Monday morning, usually soon after 7:15 AM Pacific",
+                      "Monday morning, usually soon after 7:15 AM Pacific"], ni
         await pg.fill("#pdt", "60"); await pg.fill("#pdi", "40"); await pg.wait_for_timeout(100)
         assert "adds up to 110%" in await pg.inner_text("#pdout"), "over 100% should be explained"
         await pg.fill("#pdt", "30"); await pg.fill("#pdi", "15"); await pg.select_option("#pdsrc", "tips")
@@ -709,12 +821,46 @@ async def main():
         assert await pg.evaluate("window.__mockDB().client_data.some(r => ((r.data.settings || {}).payday || {}).log && r.data.settings.payday.log[0].tax === 360)"), "the split should be saved"
         t = await pg.inner_text("#pdtax")
         assert "$360.00" in t, t
+        # "Pay this now" (#274): the tax year (the January 15 payment is LAST year's, even in January), what's set aside split
+        # between the IRS and California by what each asks for that date (nothing for California in September), and no
+        # state step without state income tax. Then the walkthrough itself: the year, the IRS choices, fixed .gov links,
+        # Copy, and the confirmation number kept with the date.
+        pn = await pg.evaluate("""() => {
+          const est = {status: "single", state: "ca", se: 60000, w2: 0, y: 2026}, at = (due, from, to) => ({t: {due, from, to}, tax: 1000});
+          const jan = at("2027-01-15", "2026-09-01", "2026-12-31"), apr = at("2027-04-15", "2027-01-01", "2027-03-31"), jun = at("2026-06-15", "2026-04-01", "2026-05-31"), sep = at("2026-09-15", "2026-06-01", "2026-08-31");
+          return {r: taxShare({status: "single", state: "ca", se: 60000, w2: 0, year: 2026}), jan: payNow({est}, jan, "ca"), apr: payNow({est: Object.assign({}, est, {y: 2027})}, apr, "ca"),
+            jun: payNow({est}, jun, "ca"), sep: payNow({est}, sep, "ca"), none: payNow({}, jan, "none"), other: payNow({est: {state: "other"}}, jan, "other"),
+            safe: payNow({safe: {y: 2026, fed: 8000, fedWh: 2000, ca: 1000}}, jun, "ca"), oldSafe: payNow({safe: {y: 2025, fed: 8000, ca: 1000}}, jun, "ca")}; }""")
+        F = (pn["r"]["se"] + pn["r"]["fed"]) / 4
+        for k, ca_pct in (("jan", .3), ("jun", .4)):
+            C = pn["r"]["state"] * ca_pct
+            assert abs(pn[k]["st"] - 1000 * C / (F + C)) <= .01 and abs(pn[k]["fed"] + pn[k]["st"] - 1000) <= .005 and pn[k]["how"] == "est", (k, pn[k])
+        assert [pn[k]["year"] for k in ("jan", "apr", "jun", "sep")] == [2026, 2027, 2026, 2026], "the January 15 payment is for the year before"
+        assert (pn["sep"]["fed"], pn["sep"]["st"]) == (1000, 0) and (pn["none"]["fed"], pn["none"]["st"]) == (1000, 0) and (pn["other"]["fed"], pn["other"]["st"]) == (1000, 0)
+        assert (pn["safe"]["fed"], pn["safe"]["st"], pn["safe"]["how"]) == (789.47, 210.53, "safe"), pn["safe"]   # June: IRS $1,500 and California $400 due
+        assert pn["oldSafe"]["how"] == "" and pn["oldSafe"]["st"] == 0, "last year's target isn't used for a new year"
+        await ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=B.rstrip("/"))
+        await pg.click("#pdpaynow > summary"); await pg.wait_for_timeout(400)
+        yr = await pg.evaluate("taxDue().from.slice(0, 4)")
+        t = await pg.inner_text("#pdpaynow")
+        assert f"tax year {yr}" in t and "Form 1040 - Income Tax" in t and "Estimated Tax" in t and "We never ask for those" in t and "48 hours" in t, t
+        assert "California" not in t and "Your state" not in t, "Texas has no state income tax: no state step"
+        assert await pg.input_value("#pnFed") == "360.00" and await pg.locator("#pnSt").count() == 0
+        links = await pg.eval_on_selector_all("#pdpaynow a[href^='http']", "els => els.map(a => [a.getAttribute('href'), a.target, a.rel])")
+        assert links == [["https://www.irs.gov/payments/pay-personal-taxes-from-your-bank-account", "_blank", "noopener noreferrer"]], links
+        await pg.click("[data-pncopy='pnFed']"); await pg.wait_for_timeout(200)
+        assert await pg.evaluate("navigator.clipboard.readText()") == "360.00", "Copy should put the plain amount on the clipboard"
+        await pg.fill("#pnConf", "abc 123-XYZ<b>"); await pg.click("#pnConfSave"); await pg.wait_for_timeout(500)
+        assert await pg.evaluate("window.__mockDB().client_data.some(r => (((r.data.settings || {}).payday || {}).conf || {})[taxDue().due] === 'abc123-XYZb')"), "the confirmation number is kept with its date, letters, digits and dashes only"
+        assert "confirmation saved" in await pg.inner_text("#pdpaynow > summary")
         # where the money came from (#230 step 5): the year view and the CSV for a tax preparer
         t = await pg.inner_text("#pdyear")
+        assert "No 1099?" in t and "report income from gig work" in t
+        assert (await pg.get_attribute("#gigIncome a", "href")).startswith("https://www.irs.gov/")
         assert "Tips" in t and "$1,200.00" in t and "1 payment in" in t, t
         async with pg.expect_download() as dl: await pg.click("#pdcsv")
         csv = open(await (await dl.value).path()).read()
-        assert csv.startswith('"Date","Amount","Where it came from"') and '"1200.00","Tips","no","360.00","120.00","180.00","540.00","0.00"' in csv, csv
+        assert csv.startswith('"Date","Amount","Work expenses","Where it came from"') and '"1200.00","0.00","Tips","no","360.00","120.00","180.00","540.00","0.00"' in csv, csv
         # a payment typed wrong (#247): Remove takes it out of the list and the totals, says the practice money already
         # added stays, keeps a line in the history, and Undo puts it back where it was
         log0 = "(window.__mockDB().client_data.map(r => ((r.data.settings || {}).payday || {}).log).find(l => l) || [])"
@@ -754,6 +900,15 @@ async def main():
         await pg.evaluate("window.__noRequestIds = true"); await pay(); await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(700); e = await pg.evaluate(paid)
         await pg.evaluate("window.__noRequestIds = false")
         assert (e["deposits"], e["splits"]) == (d["deposits"] + 1, d["splits"] + 1), f"a second real payment of the same size should count, also before the database update has run: {d} -> {e}"
+        # a payment with work expenses (#257) keeps them: in the saved split, its row, the year's total and the spreadsheet
+        await pay(); await pg.fill("#pdcost", "300"); await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(900)
+        w = await pg.evaluate("window.__mockDB().client_data.map(r => ((r.data.settings || {}).payday || {}).log).find(l => l && l.length)[0]")
+        assert (w["amt"], w.get("cost"), w["tax"], w["cush"], w["inv"], w["spend"]) == (1200, 300, 270, 90, 135, 405), w
+        assert "work expenses $300 · taxes $270" in await pg.inner_text("#pdlist")
+        assert "with $300.00 in work expenses" in await pg.inner_text("#pdyear")
+        async with pg.expect_download() as dl: await pg.click("#pdcsv")
+        csv = open(await (await dl.value).path()).read()
+        assert '"1200.00","300.00","Tips","no","270.00","90.00","135.00","405.00","0.00"' in csv, csv
         await pg.evaluate("""() => { const S = window.__mockDB(), p = S.client_data.map(r => (r.data.settings || {}).payday).find(p => p && p.log.length); p.log = p.log.slice(-1); localStorage.MOCKDB = JSON.stringify(S); }""")
         await pg.reload(); await pg.wait_for_timeout(1500)
         # work out the tax share: the page shows the parts and "Use this estimate" sets Taxes % and remembers it
@@ -885,6 +1040,55 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
         assert "Got paid? Split it" in await pg.inner_text("main"), "Home should show the Payday Split card once it's been used"
+        # "Got paid?" on Home (#265 step 1): after a first split, Home splits the next payment like the last one at the usual
+        # percentages, with the last amounts one tap away, and saves it the way the Payday Split page does: a double tap is
+        # one split and one deposit, sharing an ID number. A lean month skips investing this time, like the page.
+        keep = await pg.evaluate(f"JSON.stringify({rec}.data.settings.payday)")
+        setpd = f"(p) => {{ const S = window.__mockDB(), r = {rec}; r.data.settings.payday = p; r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}"
+        hp = lambda i, amt, w=False, src="app": {"id": f"hp{i}", "d": day, "amt": amt, "w": w, "tax": 0, "cush": 0, "inv": 0, "spend": 0, "added": False, "src": src}
+        await pg.evaluate(setpd, {"log": [hp(1, 850), hp(2, 1200), hp(3, 850), hp(4, 2000, True, "job"), hp(5, 400), hp(6, 300)], "paid": {}, "pct": {"tax": 30, "cush": 10, "inv": 15}})
+        await pg.reload(); await pg.wait_for_timeout(1200); await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
+        assert await pg.locator("[data-hpa]").evaluate_all("els => els.map(e => +e.dataset.hpa)") == [850, 1200, 400], "the last 3 different amounts of the same kind, newest first"
+        t = await pg.inner_text("#hpout")
+        assert "Taxes 30% · cushion 10% · invest 15%" in t and "Split like your last payment: App work (rides, delivery), no tax taken out." in t, t
+        await pg.click("[data-hpa='1200']")
+        assert await pg.input_value("#hpa") == "1200" and await pg.get_attribute("[data-hpa='1200']", "aria-pressed") == "true"
+        assert await pg.evaluate("document.activeElement.matches('#hpf button[type=submit]')"), "after tapping an amount, Save is next"
+        t = await pg.inner_text("#hpout")
+        assert "Taxes $360.00 · cushion $120.00 · invest $180.00 · yours to spend $540.00" in t, t
+        deps = "window.__mockDB().commands.filter(c => c.action === 'add_cash')"
+        d0 = len(await pg.evaluate(deps))
+        await pg.evaluate("(slow) => { window.__slow = slow; const b = document.querySelector('#hpf button[type=submit]'); b.click(); b.click(); }", 300)
+        await pg.wait_for_timeout(1200); await pg.evaluate("window.__slow = 0")
+        log = await pg.evaluate(f"{rec}.data.settings.payday.log"); dep = await pg.evaluate(deps)
+        assert (len(log), len(dep)) == (7, d0 + 1), f"a double tap on Home should save one payment and one deposit: {len(log)} splits, {len(dep) - d0} deposits"
+        n = log[0]
+        assert (n["amt"], n["w"], n["src"], n["tax"], n["cush"], n["inv"], n["spend"], n["added"]) == (1200, False, "app", 360, 120, 180, 540, True), n
+        assert any(c.get("request_id") == n["id"] and c.get("value") == "180.00" for c in dep), "the payment and its deposit share one ID number"
+        assert (await pg.evaluate("[...document.querySelectorAll('.toast')].pop().textContent")).startswith("Saved."), "Saved once the database has it"
+        assert await pg.input_value("#hpa") == "", "Home is ready for the next payment"
+        await pg.evaluate(f"() => {{ const S = window.__mockDB(), r = {rec}; r.data.settings.payday.ess = {{rent: 91000}}; r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}")
+        await pg.reload(); await pg.wait_for_timeout(1200); await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
+        await pg.fill("#hpa", "1000")
+        t = await pg.inner_text("#hpout")
+        assert "invest $0.00" in t and "Lean month so far" in t, t
+        await pg.click('#hpf button[type="submit"]'); await pg.wait_for_timeout(900)
+        p = await pg.evaluate(f"{rec}.data.settings.payday")
+        assert (p["log"][0]["amt"], p["log"][0]["inv"], p["log"][0]["spend"], p["log"][0].get("lean"), p["pct"]["inv"]) == (1000, 0, 600, True, 15), (p["log"][0], p["pct"])
+        await pg.evaluate(setpd, json.loads(keep))
+        await pg.reload(); await pg.wait_for_timeout(1200)
+        # a full cushion (#329): 0% this time, but the usual 10% stays the default and comes back once the cushion runs low
+        await pg.evaluate(setpd, {"log": [hp(1, 850)], "paid": {}, "pct": {"tax": 30, "cush": 10, "inv": 15}, "cushGoal": 100, "cushStart": 100})
+        await pg.reload(); await pg.wait_for_timeout(1200); await pg.goto(B+"#payday"); await pg.wait_for_timeout(600)
+        assert await pg.input_value("#pdc") == "0" and "It goes back to 10% if it runs low" in await pg.inner_text("#pdf"), "a full cushion gets 0% for now, and says so"
+        await pg.fill("#pda", "1000"); await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(900)
+        p = await pg.evaluate(f"{rec}.data.settings.payday")
+        assert (p["log"][0]["cush"], p["pct"]["cush"]) == (0, 10), f"0% this time, 10% stays the usual share: {p['log'][0]} {p['pct']}"
+        await pg.evaluate(f"() => {{ const S = window.__mockDB(), r = {rec}; r.data.settings.payday.cushStart = 40; r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}")
+        await pg.reload(); await pg.wait_for_timeout(1200); await pg.goto(B+"#payday"); await pg.wait_for_timeout(600)
+        assert await pg.input_value("#pdc") == "10", "below the goal again, the usual share is back"
+        await pg.evaluate(setpd, json.loads(keep))
+        await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.goto(B+"#install"); await pg.wait_for_timeout(400)
         t = await pg.inner_text("main")
         assert "Add Ballastline to your home screen" in t and "Add to Home Screen" in t and "Install app" in t, "the guide should have iPhone and Android steps"
@@ -1167,6 +1371,14 @@ async def main():
         assert await pg.locator("#tabs .rip-box").count() == 1, "tapping should start a ripple"
         await pg.wait_for_timeout(1000)
         assert await pg.locator(".rip-box").count() == 0, "ripples should clean up after themselves"
+        # a page that loads first (#330): leaving Learn before its lessons arrive keeps the page you moved to, with no error
+        async def slow_learn(route): await asyncio.sleep(1.2); await route.continue_()
+        await pg.route("**/learn.json", slow_learn)
+        await pg.reload(); await pg.wait_for_timeout(1200); n_err = len(errs)
+        await pg.evaluate("location.hash = '#learn'"); await pg.wait_for_timeout(150); await pg.evaluate("location.hash = '#home'"); await pg.wait_for_timeout(1900)
+        assert "Short lessons about investing" not in await pg.inner_text("#view") and await pg.locator("nav.tabs a[href='#home'][aria-current=page]").count() == 1, "Learn loaded after we left: it shouldn't draw over Home"
+        assert len(errs) == n_err, errs[n_err:]
+        await pg.unroute("**/learn.json", slow_learn)
         await pg.goto(B+"#learn"); await pg.wait_for_timeout(300)
         await pg.evaluate("async () => { for (let y = 0; y <= document.body.scrollHeight; y += 250) { scrollTo(0, y); await new Promise(r => setTimeout(r, 80)); } }")
         await pg.wait_for_timeout(1600)
@@ -1183,6 +1395,10 @@ async def main():
         assert await pg.evaluate("document.documentElement.dataset.nav") == "back", "going to an earlier tab should wash in from the left"
         await pg.wait_for_timeout(900)
         await pg.emulate_media(reduced_motion="reduce"); await pg.goto(B+"#goals"); await pg.wait_for_timeout(500)
+        assert all(float(x) >= 12 for x in await pg.evaluate("[...document.querySelectorAll('.ring span')].map(s => parseFloat(getComputedStyle(s).fontSize))")), "ring labels should be 12px or more"
+        th0 = await pg.evaluate("document.documentElement.dataset.theme"); await pg.click("#appearance")
+        assert await pg.evaluate("document.documentElement.dataset.theme") != th0 and not await pg.evaluate("document.documentElement.dataset.vt"), "with reduced motion the theme should switch at once, no circle"
+        await pg.click("#appearance"); await pg.wait_for_timeout(100)
         assert await pg.locator("#tabs .tabink").count() == 0 and await pg.evaluate("document.documentElement.dataset.nav === undefined"), "with reduce motion on, page changes shouldn't animate"
         assert await pg.locator("#view .rv").count() == 0, "with reduce motion on, nothing should animate in"
         await pg.emulate_media(reduced_motion="no-preference"); await pg.evaluate("scrollTo(0, 0)")
@@ -1198,6 +1414,8 @@ async def main():
         assert (await pg.inner_text("#lwhy")).startswith("Not quite."), "a wrong answer should say so"
         await pg.click('#lcheck [data-k="1"]'); await pg.wait_for_timeout(150)
         assert (await pg.inner_text("#lwhy")).startswith("Right."), "the right answer should say so"
+        marks = await pg.evaluate("""() => [...document.querySelectorAll('#lcheck [data-k]')].map(b => getComputedStyle(b, '::before').content)""")
+        assert '"✓"' in marks and '"✕"' not in marks, f"the right answer should get a check mark, and the earlier wrong one lose its x: {marks}"
         await pg.screenshot(path=os.path.join(HERE, "phone_lesson.png"), full_page=True)
         await pg.click("#ldone"); await pg.wait_for_timeout(700)
         assert pg.url.endswith("#learn/rebalancing"), "Next lesson should open the second lesson"
