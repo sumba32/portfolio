@@ -15,7 +15,8 @@ from email.utils import formataddr, make_msgid, formatdate
 BRAND = "Ballastline"
 APP_URL = "https://sumba32.github.io/portfolio/"
 FOOT = ("Practice account: pretend money with real prices. Nothing real is bought or sold. "
-        "Ballastline is not yet registered as an investment adviser.")
+        "Ballastline is not yet registered as an investment adviser. "
+        "Unsure about this email? Open Ballastline yourself and look for ‘Is this really us?’ in Help.")
 
 
 class Mailer:
