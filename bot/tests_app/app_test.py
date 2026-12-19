@@ -775,6 +775,24 @@ async def main():
             [["single", 5000, 0, 8000, 2026], 706.48, 4646.76],
             [["single", 300000, 0, 25000, 2026], 85615.51, 11600.00]])
         assert bad == [], bad
+        # child tax credit (#286 part 2): 10 made-up families against a separate calculation from the 2026 Schedule 8812 lines
+        # (credit, $50 per $1,000 phase-out, only against income tax, refundable part up to $1,700 or 15% of earned income
+        # over $2,500; 2027: $2,300 and $1,800). [[status, profit, job pay, tips, year, children], yearly tax this work adds]
+        bad = await pg.evaluate("""(cases) => { const bad = [];
+          for (const [[status, se, w2, tips, year, kids], dollars] of cases) { const r = taxShare({status, state: "none", se, w2, tips, kids, year});
+            if (Math.abs(r.dollars - dollars) > 0.02) bad.push(`${status} ${se}/${w2} tips ${tips} ${year} kids ${kids}: ${r.dollars}`); }
+          return bad; }""", [
+            [["head", 40000, 0, 0, 2026, 2], 2293.75],
+            [["head", 40000, 0, 0, 2026, 0], 6693.75],
+            [["joint", 20000, 60000, 0, 2026, 2], 4610.27],
+            [["joint", 15000, 0, 0, 2026, 3], 403.39],
+            [["single", 210000, 0, 0, 2026, 1], 53392.71],
+            [["joint", 80000, 360000, 0, 2027, 2], 27993.41],
+            [["head", 60000, 30000, 10000, 2027, 1], 12607.30],
+            [["joint", 120000, 0, 25000, 2026, 4], 12874.40],
+            [["single", 3000, 0, 0, 2026, 1], 380.68],
+            [["head", 25000, 20000, 0, 2026, 2], 3284.09]])
+        assert bad == [], bad
         # no-penalty target (#230 step 2): a quarter of last year's federal tax (110% over $150,000 AGI) minus withholding,
         # California 30/40/0/30 (IRS Pub 505, FTB 540-ES, checked Dec 16, 2026)
         bad = await pg.evaluate("""() => { const bad = [], eq = (a, b, what) => { if (Math.abs(a - b) > 0.005) bad.push(`${what}: ${a} vs ${b}`); };
@@ -947,6 +965,10 @@ async def main():
         t = await pg.inner_text("#peout")
         assert "About 15%" in t and "after $15,000 of tips came off" in t, "tips should lower the federal part (#286): " + t
         await pg.fill("#petp", ""); await pg.wait_for_timeout(100)
+        await pg.fill("#pekids", "2"); await pg.wait_for_timeout(100)
+        t = await pg.inner_text("#peout")
+        assert "after the child tax credit" in t, "children should show in the federal part (#286): " + t
+        await pg.fill("#pekids", ""); await pg.wait_for_timeout(100)
         await pg.select_option("#pest", "other"); await pg.wait_for_timeout(100)
         assert "Not included" in await pg.inner_text("#peout") and "isn't included" in await pg.inner_text("#peout"), "another state's tax should say it's not included"
         await pg.press("#pese", "Enter"); await pg.wait_for_timeout(600)
