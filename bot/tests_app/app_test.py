@@ -57,8 +57,13 @@ async def main():
                 }"""), ("tabs", width)
             await pg.set_viewport_size({"width": 390, "height": 844})
 
+        async def theme_settled():   # dark/light now spreads out in a circle; wait until it's done (the app's CSP blocks wait_for_function)
+            for _ in range(60):
+                if not await pg.evaluate("document.documentElement.dataset.vt || ''"): return
+                await pg.wait_for_timeout(50)
+
         async def at(tab):   # Admin is split into tabs; switch the way a person would, by tapping the tab
-            if tab in ("oversight", "team", "tools"):   # these three live under More (#287)
+            if tab in ("oversight", "team", "tools") and await pg.is_visible("#at-more"):   # compact navigation
                 await pg.click('#atabs [data-atab="more"]'); await pg.wait_for_timeout(100)
             await pg.click(f'[data-atab="{tab}"]'); await pg.wait_for_timeout(150)
 
@@ -68,7 +73,7 @@ async def main():
                 await pg.set_viewport_size({"width": width, "height": 844})
                 for _ in range(2):
                     before = await pg.evaluate("document.documentElement.dataset.theme")
-                    await pg.click("#appearance")
+                    await pg.click("#appearance"); await theme_settled()   # the theme circle has finished
                     await pg.wait_for_timeout(100)
                     assert await pg.evaluate("""old => {
                         const theme = document.documentElement.dataset.theme;
@@ -105,6 +110,12 @@ async def main():
         assert await pg.locator("footer.site .footLinks a").count() == 10
         await pg.click('footer.site a[href="#help"]')
         await pg.wait_for_selector(".helpContact")
+        for _ in range(2):
+            assert "Is this really us?" in await pg.inner_text(".messageCheck")
+            assert await pg.is_visible('.messageCheck a[href="#talk"]')
+            assert await pg.is_visible('.messageCheck a[href="https://reportfraud.ftc.gov/"]')
+            await pg.click("#appearance")
+            await pg.wait_for_timeout(150)
         for width in (320, 375, 1024, 1440):
             await pg.set_viewport_size({"width": width, "height": 844})
             assert await pg.evaluate("""() => {
@@ -163,11 +174,11 @@ async def main():
         assert await pg.inner_text("#saveTotal") == "$2,700"
         await pg.fill("#saveAge","30")
         await check_appearance(".intro")
-        await pg.click("#appearance")
+        await pg.click("#appearance"); await theme_settled()   # the theme circle has finished
         saved = await pg.evaluate("document.documentElement.dataset.theme")
         await pg.reload(wait_until="networkidle")
         assert await pg.evaluate("document.documentElement.dataset.theme") == saved
-        await pg.click("#appearance")
+        await pg.click("#appearance"); await theme_settled()   # the theme circle has finished
         # --- owner signs up, two-step, admin
         assert await pg.locator(".intro [href=\"#quiz/0\"]").count(), "welcome should offer the plan preview"
         async def check_access(page):
@@ -176,7 +187,7 @@ async def main():
             for width in (320, 375, 390, 430, 768, 1024, 1440):
                 await pg.set_viewport_size({"width": width, "height": 844})
                 for _ in range(2):
-                    await pg.click("#appearance")
+                    await pg.click("#appearance"); await theme_settled()   # the theme circle has finished
                     await pg.wait_for_timeout(120)
                     assert await pg.evaluate("""() => {
                         const box = s => document.querySelector(s).getBoundingClientRect();
@@ -220,7 +231,34 @@ async def main():
         await pg.wait_for_selector("#atabs")
         await pg.wait_for_timeout(1200)
         await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
-        # Admin tabs: five tabs, one showing at a time, remembered in the address
+        # Six sections in the desktop sidebar, four buttons and More on small screens.
+        await pg.set_viewport_size({"width":1440,"height":900})
+        await pg.wait_for_selector('#atabs[aria-orientation="vertical"]')
+        assert await pg.locator("#atabs button:visible").count() == 6
+        await pg.focus("#at-today")
+        await pg.keyboard.press("ArrowDown")
+        assert pg.url.endswith("#admin/clients") and await pg.evaluate("document.activeElement.id") == "at-clients"
+        await pg.keyboard.press("End")
+        assert pg.url.endswith("#admin/tools")
+        await pg.select_option("#aJump",label="Find a client")
+        assert await pg.evaluate("document.activeElement.id") == "cq"
+        await at("today")
+        await pg.evaluate("scrollTo(0,0)")
+        await pg.screenshot(path=os.path.join(HERE, "admin_desktop.png"))
+        await pg.set_viewport_size({"width":320,"height":844})
+        await pg.wait_for_selector('#atabs[aria-orientation="horizontal"]')
+        await pg.evaluate("document.getElementById('wla').open=false")
+        await pg.select_option("#aJump",label="Waitlist")
+        assert await pg.locator("#wla[open]").count() == 1 and pg.url.endswith("#admin/tools")
+        assert await pg.evaluate("document.querySelector('#amore').scrollWidth <= document.querySelector('#amore').clientWidth + 1")
+        await pg.evaluate("scrollTo(0,0)")
+        await pg.screenshot(path=os.path.join(HERE, "admin_compact.png"))
+        await at("bots")
+        # All details are already open in the layout fixture.
+        assert await pg.is_visible("#cmd")
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "open Terminal should fit a narrow phone"
+        await at("today")
+        await pg.set_viewport_size({"width":390,"height":844})
         assert await pg.locator("#atabs [data-atab]").all_inner_texts() == ["Today", "Clients", "Bots", "More"], "four tabs on top (#287)"
         assert await pg.locator("#amore [data-atab]").count() == 3 and await pg.locator(".apane:not([hidden])").count() == 1, "Admin should show one tab at a time"
         assert await pg.locator("#amore").is_hidden(), "the More row shows only under More"
@@ -267,7 +305,9 @@ async def main():
                              "file": "index.html", "where": ["payday()"]}],
                 "quiet": [{"n": 239, "title": "Polish layouts", "url": "https://github.com/x/issues/239", "who": "Codex", "days": 3}]}
         await pg.route("**/team.json*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(TEAM)))
-        await at("team"); await pg.wait_for_timeout(500)
+        await pg.select_option("#aJump",label="Owner approvals")
+        assert await pg.is_visible("#reviewQueue") and "-label%3Aowner-approved" in await pg.get_attribute("#reviewQueue","href")
+        await pg.wait_for_timeout(500)
         tb = await pg.inner_text("#teamb")
         assert "Waiting on you" in tb and "Needs an owner's OK" in tb and "Testing phase" in tb and "1 of 4 done" in tb and "Homepage" in tb, tb[:400]
         assert await pg.evaluate("!document.querySelector('#teamb b')") or "Robot testers <b>" in tb, "titles must be escaped"
@@ -547,8 +587,8 @@ async def main():
         assert await pg.evaluate("""() => [...document.querySelectorAll('#tabs a')].every(a =>
             a.offsetHeight >= 24 && a.offsetWidth >= 24)""")
         await check_appearance(".profilePage")
-        await pg.click("#profileTheme")
-        await pg.click("#profileTheme")
+        await pg.click("#profileTheme"); await theme_settled()   # the theme circle has finished
+        await pg.click("#profileTheme"); await theme_settled()   # the theme circle has finished
         await pg.click('.profileLinks a[href="#documents"]')
         await pg.wait_for_selector('#tabs a[href="#profile"][aria-current="page"]')
         await pg.click('#tabs a[href="#profile"]')
@@ -564,6 +604,42 @@ async def main():
             await pg.locator("#compare").check()
         txt = await pg.inner_text("main"); print("HOME:", txt[:900].replace("\n"," | "))
         await pg.screenshot(path=os.path.join(HERE, "home.png"), full_page=True)
+        # A purchase check uses only typed cash. Try both screen sizes and themes.
+        await pg.wait_for_selector("html:not([data-nav])", state="attached")
+        for width in (320, 1280):
+            await pg.set_viewport_size({"width": width, "height": 844})
+            if width == 1280:
+                await pg.click("#appearance")
+            await pg.click(".purchaseLaunch")
+            assert await pg.input_value("#buy-cash") == ""
+            for field, value in zip(["price","cash","bills","tax","reserve","late"], ["600","$1,700.00","550","200","250","180"]):
+                await pg.fill("#buy-"+field, value)
+            submit = pg.locator(".purchaseCheck button[type=submit]")
+            await submit.click()
+            assert await pg.inner_text(".buySummary h3") == "$100.00 left"
+            assert "$80.00 short" in await pg.inner_text(".buyDelay")
+            assert await pg.evaluate("() => { const d = document.querySelector('.purchaseCheck'); return d.scrollWidth <= d.clientWidth + 1 }")
+            await pg.locator(".purchaseCheck").screenshot(path=os.path.join(HERE, f"purchase_{width}.png"))
+            await pg.click(".purchaseCheck section button")
+            assert await pg.input_value("#buy-cash") == "$1,700.00"
+            for invalid in ["", "0", "-20", "1,23", "2.555", "1e6", "1000000000"]:
+                await pg.fill("#buy-price", invalid)
+                await submit.click()
+                assert await pg.get_attribute("#buy-price","aria-invalid") == "true"
+            await pg.fill("#buy-late", "")
+            for price, expected in [("699.99","$0.01 left"),("700","$0.00 left"),("700.01","$0.01 short")]:
+                await pg.fill("#buy-price",price)
+                await submit.click()
+                assert await pg.inner_text(".buySummary h3") == expected
+                assert await pg.locator(".buyDelay").count() == 0
+                await pg.click(".purchaseCheck section button")
+            await pg.fill("#buy-cash","900")
+            await submit.click()
+            assert "Even without buying" in await pg.inner_text(".buySummary")
+            await pg.keyboard.press("Escape")
+            await pg.wait_for_selector(".purchaseCheck", state="detached")
+        await pg.click("#appearance")
+        await pg.set_viewport_size({"width":390,"height":844})
         await pg.wait_for_timeout(4500)
         print("SEEN:", await pg.evaluate("window.__mockDB().alerts.map(a=>a.title+':'+a.seen).join(', ')"))
         await pg.goto(B+"#activity"); await pg.wait_for_timeout(500); print("ACTIVITY:", (await pg.inner_text("main"))[:160].replace("\n"," | "))
@@ -693,7 +769,22 @@ async def main():
         assert await pg.is_hidden("#pdGuide")
         assert await pg.evaluate("document.querySelector('#pdout').compareDocumentPosition(document.querySelector('#pdest')) & 4")
         out = await pg.inner_text("#pdout")
+        await pg.click(".purchaseLaunch")
+        assert await pg.input_value("#buy-price") == ""
+        await pg.click(".buyClose")
+        assert await pg.input_value("#pda") == "1200" and await pg.inner_text("#pdout") == out
         assert "$360.00" in out and "$120.00" in out and "$180.00" in out and "$540.00" in out, out
+        # polish (Dec 18): the bar slides to new amounts instead of jumping; "Yours to spend" sits in a box like its neighbors
+        await pg.fill("#pdt", "35"); await pg.wait_for_timeout(40)
+        assert await pg.evaluate("document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.pdbar')).length") >= 1, "the split bar should slide to the new amounts"
+        await pg.fill("#pdt", "30"); await pg.wait_for_timeout(400)
+        assert await pg.evaluate("getComputedStyle(document.querySelector('#pdsp')).minHeight") == "46px" and await pg.evaluate("getComputedStyle(document.querySelector('#pdf fieldset.fq')).marginTop") == "16px"
+        # #281: saying when new money gets invested (Mon 9 AM, Tue 5 AM, Wed 2 PM, Fri 2 PM, Sat 10 AM Pacific)
+        ni = await pg.evaluate("""() => ['2026-12-14T17:00:00Z', '2026-12-15T13:00:00Z', '2026-12-16T22:00:00Z', '2026-12-18T22:00:00Z', '2026-12-19T18:00:00Z']
+            .map(t => nextInvest(new Date(t)))""")
+        assert ni == ["today, usually around noon Pacific", "this morning, usually soon after 7:15 AM Pacific",
+                      "tomorrow morning, usually soon after 7:15 AM Pacific", "Monday morning, usually soon after 7:15 AM Pacific",
+                      "Monday morning, usually soon after 7:15 AM Pacific"], ni
         await pg.fill("#pdt", "60"); await pg.fill("#pdi", "40"); await pg.wait_for_timeout(100)
         assert "adds up to 110%" in await pg.inner_text("#pdout"), "over 100% should be explained"
         await pg.fill("#pdt", "30"); await pg.fill("#pdi", "15"); await pg.select_option("#pdsrc", "tips")
@@ -704,6 +795,8 @@ async def main():
         assert "$360.00" in t, t
         # where the money came from (#230 step 5): the year view and the CSV for a tax preparer
         t = await pg.inner_text("#pdyear")
+        assert "No 1099?" in t and "report income from gig work" in t
+        assert (await pg.get_attribute("#gigIncome a", "href")).startswith("https://www.irs.gov/")
         assert "Tips" in t and "$1,200.00" in t and "1 payment in" in t, t
         async with pg.expect_download() as dl: await pg.click("#pdcsv")
         csv = open(await (await dl.value).path()).read()
@@ -1230,6 +1323,10 @@ async def main():
         assert await pg.evaluate("document.documentElement.dataset.nav") == "back", "going to an earlier tab should wash in from the left"
         await pg.wait_for_timeout(900)
         await pg.emulate_media(reduced_motion="reduce"); await pg.goto(B+"#goals"); await pg.wait_for_timeout(500)
+        assert all(float(x) >= 12 for x in await pg.evaluate("[...document.querySelectorAll('.ring span')].map(s => parseFloat(getComputedStyle(s).fontSize))")), "ring labels should be 12px or more"
+        th0 = await pg.evaluate("document.documentElement.dataset.theme"); await pg.click("#appearance")
+        assert await pg.evaluate("document.documentElement.dataset.theme") != th0 and not await pg.evaluate("document.documentElement.dataset.vt"), "with reduced motion the theme should switch at once, no circle"
+        await pg.click("#appearance"); await pg.wait_for_timeout(100)
         assert await pg.locator("#tabs .tabink").count() == 0 and await pg.evaluate("document.documentElement.dataset.nav === undefined"), "with reduce motion on, page changes shouldn't animate"
         assert await pg.locator("#view .rv").count() == 0, "with reduce motion on, nothing should animate in"
         await pg.emulate_media(reduced_motion="no-preference"); await pg.evaluate("scrollTo(0, 0)")
@@ -1245,6 +1342,8 @@ async def main():
         assert (await pg.inner_text("#lwhy")).startswith("Not quite."), "a wrong answer should say so"
         await pg.click('#lcheck [data-k="1"]'); await pg.wait_for_timeout(150)
         assert (await pg.inner_text("#lwhy")).startswith("Right."), "the right answer should say so"
+        marks = await pg.evaluate("""() => [...document.querySelectorAll('#lcheck [data-k]')].map(b => getComputedStyle(b, '::before').content)""")
+        assert '"✓"' in marks and '"✕"' not in marks, f"the right answer should get a check mark, and the earlier wrong one lose its x: {marks}"
         await pg.screenshot(path=os.path.join(HERE, "phone_lesson.png"), full_page=True)
         await pg.click("#ldone"); await pg.wait_for_timeout(700)
         assert pg.url.endswith("#learn/rebalancing"), "Next lesson should open the second lesson"
