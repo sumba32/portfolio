@@ -1748,6 +1748,15 @@ const KEY = "pc_client_v1";
 let ME = DB ? {} : load(), USER = null, ROLE = "client", AAL = "aal1", APPSET = {}, VIEW_AS = null;
 const RUNNER = () => APPSET.runner === "cloud" ? "cloud" : "pc";
 const PICKUP = () => RUNNER() !== "cloud" ? "within about a minute" : APPSET.wake === true ? "usually within a minute or two" : "within about 15 minutes on weekdays (a few hours on weekends)";
+/* #281: when new practice money gets invested. In the cloud, the morning check runs on weekdays after 7:15 AM Pacific, and a
+   second, deposits-only check after 11:45 AM while the market is open. Market holidays aren't known here, so it says "usually". */
+function nextInvest(now = new Date()) {
+  if (RUNNER() !== "cloud") return "at the bot's next check";
+  const pt = new Date(now.toLocaleString("en-US", {timeZone: "America/Los_Angeles"})), d = pt.getDay(), m = pt.getHours() * 60 + pt.getMinutes(), wk = d >= 1 && d <= 5;
+  if (wk && m < 7 * 60 + 15) return "this morning, usually soon after 7:15 AM Pacific";
+  if (wk && m < 12 * 60 + 40) return "today, usually around noon Pacific";
+  return `${d === 5 || d === 6 || d === 0 ? "Monday" : "tomorrow"} morning, usually soon after 7:15 AM Pacific`;
+}
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 let saveTimer = null;
 // before signing up, answers and the plan live only on this device ("preview"), then move into the new account
@@ -4512,7 +4521,7 @@ function payday() {
     pd.pct = {tax: w ? (pd.pct || {}).tax ?? 30 : r.t, cush: r.c, inv};   // a lean month's 0% isn't the new default
     logChange(`Payday Split: ${usd(r.amt, 2)} paid → taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${added ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}${out ? `, took ${usd(out, 2)} from the cushion` : ""}`);
     if (await saveNow(true)) toastError(`${added ? "Your practice money was added, but this split" : "This split"} isn’t saved yet: we couldn’t reach the server. Keep the app open and we’ll try again.`);   // #268: "Saved" only once the database has it
-    else if (added || !add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account at the bot's next check.` : "Saved.");
+    else if (added || !add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account ${nextInvest()}.` : "Saved.");
     if ($("#pdf")) payday();
   };
   const essSum = () => ESSENTIALS.reduce((a, [k]) => a + Math.min(num("#pde-" + k), 1e6), 0);

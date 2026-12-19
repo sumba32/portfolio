@@ -723,6 +723,12 @@ async def main():
         assert await pg.evaluate("document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.pdbar')).length") >= 1, "the split bar should slide to the new amounts"
         await pg.fill("#pdt", "30"); await pg.wait_for_timeout(400)
         assert await pg.evaluate("getComputedStyle(document.querySelector('#pdsp')).minHeight") == "46px" and await pg.evaluate("getComputedStyle(document.querySelector('#pdf fieldset.fq')).marginTop") == "16px"
+        # #281: saying when new money gets invested (Mon 9 AM, Tue 5 AM, Wed 2 PM, Fri 2 PM, Sat 10 AM Pacific)
+        ni = await pg.evaluate("""() => ['2026-12-14T17:00:00Z', '2026-12-15T13:00:00Z', '2026-12-16T22:00:00Z', '2026-12-18T22:00:00Z', '2026-12-19T18:00:00Z']
+            .map(t => nextInvest(new Date(t)))""")
+        assert ni == ["today, usually around noon Pacific", "this morning, usually soon after 7:15 AM Pacific",
+                      "tomorrow morning, usually soon after 7:15 AM Pacific", "Monday morning, usually soon after 7:15 AM Pacific",
+                      "Monday morning, usually soon after 7:15 AM Pacific"], ni
         await pg.fill("#pdt", "60"); await pg.fill("#pdi", "40"); await pg.wait_for_timeout(100)
         assert "adds up to 110%" in await pg.inner_text("#pdout"), "over 100% should be explained"
         await pg.fill("#pdt", "30"); await pg.fill("#pdi", "15"); await pg.select_option("#pdsrc", "tips")
