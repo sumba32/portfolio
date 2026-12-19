@@ -4706,7 +4706,8 @@ function charge() {
     if (r.keep < 0) { $("#chOut").innerHTML = `<p class="msg warn">That price doesn't cover the work expenses${r.fee ? " and fees" : ""}.</p>`; return; }
     const rows = [r.fee ? ["Fees taken out", r.fee] : null, ["Work expenses", r.cost], [`Taxes (${tax}% of what's left)`, r.tax], ["Yours (for your cushion, investing and spending)", r.keep]].filter(Boolean);
     $("#chOut").innerHTML = `<p class="chBig">${way === "keep" ? `Charge <b>${m2(r.price)}</b>` : `You'd keep <b>${m2(r.keep)}</b>`}</p>
-      <dl class="pdReview">${rows.map(([k, x]) => `<div><dt>${k}</dt><dd>${m2(x)}</dd></div>`).join("")}${hrs > 0 ? `<div><dt>Yours per hour</dt><dd>${m2(r.keep / hrs)}</dd></div>` : ""}</dl>
+      <dl class="pdReview">${rows.map(([k, x]) => `<div><dt>${k}</dt><dd>${m2(x)}</dd></div>`).join("")}</dl>
+      ${hrs > 0 ? `<p class="note" style="margin-top:8px">That's <b>${m2(r.keep / hrs)}</b> an hour for ${esc(String(hrs))} ${hrs === 1 ? "hour" : "hours"} of work.</p>` : ""}
       ${mine ? `<div class="row" style="margin-top:12px"><input id="chName" type="text" maxlength="60" placeholder="Job name (optional)" aria-label="Job name" style="flex:1;min-width:0"><button class="btn alt" type="button" id="chSave">Save this job</button></div>` : ""}`;
     if ($("#chSave")) $("#chSave").onclick = () => { if (!last) return; const p = payData(), name = $("#chName").value.trim().slice(0, 60);
       p.jobs = [Object.assign({id: newId(), d: today(), price: last.price, got: last.got, cost: last.cost, fee: last.fee, tax: last.tax, keep: last.keep}, name ? {name} : {})].concat(p.jobs || []).slice(0, 30);
