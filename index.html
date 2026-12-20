@@ -1655,6 +1655,83 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 .purchaseCheck dd{margin:0 0 0 auto;font-weight:650;font-variant-numeric:tabular-nums}
 .purchaseCheck dl>div:nth-last-child(2){font-weight:750}
 @media(max-width:510px){.purchaseCheck{padding:0 15px 18px}.buyInputs{grid-template-columns:minmax(0,1fr);gap:12px}}
+/* Earn preview. Scoped so the existing app and its navigation keep their layout. */
+.wrap:has(.earnApp){max-width:1050px}
+.earnDoor,.earnApp a{text-decoration:none}
+.earnDoor{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);margin-top:18px;padding:15px 0 0;min-height:52px}
+.earnDoor span{flex:1;min-width:0;color:var(--ink)}
+.earnDoor small,.earnApp small{display:block;font-weight:500;font-size:14px;line-height:1.45;color:var(--dim)}
+.earnDoor small{margin-top:3px}
+.earnDoor svg,.earnApp svg{flex:none;vertical-align:middle}
+.earnDoor:hover b,.earnApp a:hover strong{text-decoration:underline;text-underline-offset:3px}
+.earnApp{font-variant-numeric:tabular-nums;line-height:1.45;overflow-wrap:anywhere}
+.earnApp *{min-width:0}
+.earnApp .eaFlex{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.earnApp .eaTop a,.earnApp .eaLink{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:720;min-height:44px}
+.earnApp .eaTop a:hover,.earnApp .eaLink:hover{text-decoration:underline}
+.earnApp .eaTop{border-bottom:1px solid var(--line);margin-bottom:18px}
+.earnApp .eaFlag{color:var(--amber);font-size:14px;font-weight:700}
+.earnApp .eaFlag:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin:0 7px 2px 0}
+.earnApp h1{margin:0;font-size:clamp(34px,5vw,50px);letter-spacing:-.045em}
+.earnApp h1:after,.earnApp h2:after{display:none}
+.earnApp h2{font-size:22px;margin:0}
+.earnApp p{margin:8px 0 12px}
+.earnApp .eaHint{color:var(--dim);font-size:15px}
+.earnApp .eaNav{display:flex;gap:26px;border-bottom:1px solid var(--line);margin:6px 0 20px}
+.earnApp .eaNav a{color:var(--dim);font-weight:680;border-bottom:3px solid transparent;min-height:46px;display:flex;align-items:center}
+.earnApp .eaNav a[aria-current],.earnApp .eaNav a:hover{border-color:var(--cy);color:var(--cy)}
+.earnApp .eaGrid{display:grid;grid-template-columns:1.12fr 1fr;gap:16px;align-items:start}
+.earnApp .eaBox{padding:clamp(18px,2.3vw,26px);background:var(--panel);border:1px solid var(--line);border-radius:21px}
+.earnApp .eaStack{display:grid;gap:16px}
+.earnApp .eaHero{background:linear-gradient(115deg,#113d39,#0b292f);color:#fff;border-color:#275752;position:relative;isolation:isolate;overflow:hidden}
+.earnApp .eaHero .eaArt{position:absolute;right:-12px;top:0;width:45%;height:148px;z-index:-1;opacity:.64}
+.earnApp .eaHero small{color:#d3eee7}
+.earnApp .eaHero b{font-size:20px}
+.earnApp .eaHero .eaNumber{display:block;font:800 clamp(42px,6vw,60px)/1.12 var(--head);letter-spacing:-.05em;margin:6px 0 3px}
+.earnApp .eaTotals{display:flex;border-top:1px solid #ffffff40;padding-top:16px;margin-top:20px;gap:8px}
+.earnApp .eaTotals>div{flex:1}
+.earnApp .eaItem{display:flex;align-items:center;gap:12px;color:var(--ink);border-bottom:1px solid var(--line);padding:15px 0}
+.earnApp .eaItem:last-child{border:0;padding-bottom:4px}
+.earnApp .eaItem>span:nth-child(2){flex:1}
+.earnApp .eaIcon,.earnDoor>svg:first-child{color:var(--cy);background:var(--panel2);padding:10px;width:42px;height:42px;box-sizing:border-box;border-radius:13px;flex:none}
+.earnApp .eaEnd{text-align:right}
+.earnApp .eaDue{color:var(--amber)}
+.earnApp .eaBar{height:10px;margin:7px 0 18px;background:var(--line);border-radius:6px;overflow:hidden}
+.earnApp .eaBar span{display:block;height:100%;background:var(--cy);border-radius:6px}
+.earnApp .eaBar:nth-of-type(4) span{background:var(--violet)}
+.earnApp .eaBar:nth-of-type(6) span{background:var(--line2)}
+.earnApp .eaTip{border-left:3px solid var(--cy);padding:4px 0 4px 14px;margin:18px 0 0}
+.earnApp .eaTip p{margin:5px 0;font-size:15px}
+.earnApp .eaChoices{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.earnApp .eaChoices a{color:var(--dim);display:inline-flex;align-items:center;min-height:44px;border-radius:12px;padding:0 14px;background:var(--panel2);font-weight:680}
+.earnApp .eaChoices a[aria-current]{background:var(--ink);color:var(--panel)}
+.earnApp dl{margin:8px 0}
+.earnApp dl>div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.earnApp dt{color:var(--dim)}
+.earnApp dd{margin:0;font-weight:720;text-align:right}
+.earnApp .eaFields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.earnApp .eaFields label{display:grid;align-content:end;gap:5px;font-size:14px;color:var(--dim);font-weight:600}
+.earnApp .eaFields input{width:100%;background:var(--soft);color:var(--ink);opacity:1;-webkit-text-fill-color:var(--ink)}
+.earnApp .eaFields label:first-child{grid-column:1/-1}
+.earnApp .eaOff{background:var(--panel2);color:var(--dim);width:100%;padding:12px 8px;border-radius:12px;border:1px dashed var(--line2);opacity:1;font-weight:700;cursor:not-allowed}
+.earnApp .eaBottom{margin:20px 0 10px;padding:12px 0;border-top:1px solid var(--line)}
+.earnApp .eaBottom a{font-weight:720;display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:760px){
+ .earnApp .eaGrid{grid-template-columns:1fr;gap:14px}
+ .earnApp .eaNav{gap:0;justify-content:space-between;font-size:15px}
+ .earnApp .eaHero .eaArt{width:38%;top:-15px}
+ .earnApp .eaTop{margin:0 0 12px}
+ .earnApp .eaItem{gap:9px}
+ .earnApp .eaTop a,.earnApp .eaFlag{font-size:14px}
+ .earnApp .eaFlex>.btn{padding:0 14px}
+}
+@media(max-width:370px){.earnApp .eaIcon{display:none}.earnApp .eaChoices a{padding:0 10px}.earnApp .eaFields{grid-template-columns:1fr}}
+
+.earnEntry .earnDoor{border:0;margin:0;padding:0}
+.earnApp .eaBar:nth-of-type(6) span{background:var(--dim)}
+.earnApp .eaItem:hover{color:var(--cy)}
+.earnApp .eaNav a:focus-visible,.earnApp a:focus-visible,.earnDoor:focus-visible{outline:3px solid var(--cy);outline-offset:3px}
+
 </style>
 </head>
 <body>
@@ -2387,14 +2464,14 @@ function welcome() {
     <section class="intro">
       <div>
         <div class="practiceTag">Practice money, real prices</div>
-        <h1>Investing for <span>uneven paychecks</span></h1>
-        <p class="lede">Earn tips or get paid by the job? See what to save for taxes and slow months, what to invest and what’s yours to spend.</p>
-        ${DB ? inviteNote() : ""}<div class="row"><a class="btn go" href="#payday">Try it with your last payment</a><a class="btn alt" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a></div>
-        ${DB ? `<p class="note">No account needed. <a href="#signin">Sign in</a></p>` : ""}
+        <h1>Plan for retirement on <span>uneven pay</span></h1>
+        <p class="lede">Plan to save a fixed amount each month or a percentage of each payment. See a mix of stocks and bonds based on your answers.</p>
+        ${DB ? inviteNote() : ""}<div class="row"><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a><a class="btn alt" href="#payday">Split a payment</a></div>
+        ${DB ? `<p class="note">Answer ${QUIZ.length} questions to see your plan. No account needed. <a href="#signin">Sign in</a></p>` : ""}
       </div>
       <section class="saveLab splitLab" aria-labelledby="splitTitle">
-        <h2 id="splitTitle">Just got paid? See where the money could go.</h2>
-        <p class="splitIntro">Type a payment. We’ll show how much you could set aside for taxes, slow months and investing, and what’s left to spend.</p>
+        <h2 id="splitTitle">Just got paid? Try a split.</h2>
+        <p class="splitIntro">Enter one payment to see what’s left to spend after setting aside money for taxes, slow months and retirement. No money moves.</p>
         <div class="splitTop"><strong>This is Payday Split, free to try.</strong><button type="button" id="resetSplit">Reset</button></div>
         <div class="payChoice" role="group" aria-label="Payment type">
           <button type="button" id="grossPay" aria-pressed="true">Before tax</button>
@@ -2479,7 +2556,7 @@ function welcome() {
       </div></div>
     <div class="tour"><div><div class="kicker">Plan ahead</div><h2>What could you put away?</h2><p>Try two savings amounts. What would you put away when work is slow? What about when it picks up?</p></div>
       <section class="saveLab" aria-labelledby="saveTitle">
-        <h2 class="kicker" id="saveTitle">Retirement deposits</h2>
+        <h2 class="kicker" id="saveTitle">How much you’d put in by retirement</h2>
         <div class="labSummary" aria-live="polite" aria-atomic="true">
           <strong id="saveTotal"></strong><span id="saveBy"></span>
           <div id="saveBreak"></div>
@@ -2510,7 +2587,7 @@ function welcome() {
       <p>Two-step sign-in is available. You can leave the test at any time. Ballastline is not a registered adviser.</p>
       <a href="#help/safety">How we protect your account →</a>
       <a href="#crews">Own a shop? Explore the crew plan →</a></section>
-    <section class="invitation"><h2>Ready to try your numbers?</h2><a class="btn go" href="#payday">Try it with your last payment</a></section>`;
+    <section class="invitation"><h2>Ready to try your numbers?</h2><a class="btn go" href="#payday">Split a payment</a></section>`;
   welcomePreview();
 }
 
@@ -2873,27 +2950,28 @@ function planView() {
   const adjust = Number(ME.planAdjust) || 0, [m, fin] = finalMix(q, adjust), c = conflicts(q, m), p = nearestPilot(m);
   $("#view").innerHTML = `<ol class="journey" aria-label="Plan setup"><li class="past"><span aria-hidden="true">✓</span>Questions</li><li aria-current="step"><span aria-hidden="true">2</span>Plan</li><li><span aria-hidden="true">3</span>Agreements</li><li><span aria-hidden="true">4</span>Funding</li><li><span aria-hidden="true">5</span>First check</li></ol>
     <h1>Your plan</h1>
-    <p class="lede">${m.toRetire > 0 ? `You're ${m.age}, about ${m.toRetire} years from retiring.` : `You're ${m.age} and retired.`} Here's the mix the bot will run for you, and how it changes over time.</p>
+    <p class="lede">${m.toRetire > 0 ? `You're ${m.age}, about ${m.toRetire} years from retiring.` : `You're ${m.age} and retired.`} Here’s how your plan divides your money between stocks and bonds.</p>
     ${c.map(t => `<div class="msg warn">${esc(t)}</div>`).join("")}
     <div class="card planReveal"><h2 class="ico ico-mix">${fin.stocks}% stocks, ${fin.Bonds}% bonds</h2>${targetMix(fin) || stripHtml(fin)}
       <p class="dim mixSummary" style="font-size:14px;margin-top:12px">${fin.stocks > fin.Bonds ? "Stocks make up the larger share of your plan." : fin.Bonds > fin.stocks ? "Bonds make up the larger share of your plan." : "Your plan splits evenly between stocks and bonds."} About a third of the stock portion is invested outside the US.</p>
       <p class="dim" style="font-size:14px">${m.toRetire >= 20 ? "Starting 20 years before retirement, the age-based target gradually shifts toward bonds." : m.toRetire > 0 ? "The age-based target shifts toward bonds as retirement approaches, then back toward stocks over the first 10 years of retirement." : "The age-based target shifts toward stocks over the first 10 years of retirement."} Your answers can keep your stock share below that target.</p>
       <h3>Why this mix</h3><p class="dim" style="font-size:14px">Your timeline alone points to about <b class="pnum">${m.need}%</b> stocks.${m.limiter ? ` We set it at <b class="pnum">${m.stocks}%</b> because ${esc(m.limiter)}. We always use the most careful of your timeline, what you can afford to lose, and what you're comfortable with.` : " Nothing in your answers called for less, so the plan follows your timeline."}${q.experience === "none" ? " New to investing? A drop of 20% or more happens every several years; the plan is built so you can sit through it." : ""}</p>
-      <label class="f" for="adj">Want it a bit safer or bolder? <b id="adjv" class="pnum">${adjust > 0 ? "+" : ""}${adjust} pts stocks</b></label>
-      <input id="adj" type="range" min="-10" max="10" step="5" value="${adjust}" style="width:100%;accent-color:var(--cy)">
+      <label class="f" for="adj">Stock share <b id="adjv" class="pnum">${fin.stocks}%</b></label>
+      <input id="adj" aria-valuetext="${fin.stocks}% stocks, ${fin.Bonds}% bonds" type="range" min="-10" max="10" step="5" value="${adjust}" style="width:100%;accent-color:var(--cy)">
+      <p class="note">The rest goes to bonds. ${fin.stocks !== m.stocks + adjust ? "You’ve reached the limit for this plan." : "Move the slider to try a different mix."}</p>
       ${p ? `<h3>How far a mix like this has fallen</h3><div class="grid2">
         <div class="k"><span>Worst drop since 2000</span><b class="neg">${pct(p.worst_crash, 0)}</b></div></div>
         <p class="note">Expect drops like this along the way. Closest ready-made mix: ${esc(p.name)}. Past results don't guarantee future ones.</p>` : ""}
     </div>
-    ${m.goalCheck ? `<div class="card"><h2 class="ico ico-goal">Will it reach your goal?</h2>${m.goalCheck.ok
-        ? `<p>On track. At this mix, ${usd(+q.amount || 0)} plus ${addsText(q)}${payRange(q) ? ` (counting the slow month, ${usd(payRange(q).lo)})` : ""} could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b> in today's dollars, above your ${usd(q.target)} goal.</p>`
-        : `<p>At this mix it could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b>, short of your ${usd(q.target)} goal.${m.goalCheck.needStocks ? ` Reaching it by investing alone would take about ${m.goalCheck.needStocks}% stocks, more risk than your answers support, so we won't do that.` : ""}</p>
+    ${m.goalCheck ? `<div class="card"><h2 class="ico ico-goal">Could you reach your goal?</h2>${fin.stocks !== m.stocks ? `<p>This estimate stays at ${m.stocks}% stocks and ${m.Bonds}% bonds even if you move the slider.</p>` : ""}${m.goalCheck.ok
+        ? `<p>On track. Your starting balance of ${usd(+q.amount || 0)} plus ${addsText(q)}${payRange(q) ? ` (counting the slow month, ${usd(payRange(q).lo)})` : ""} could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b> in today's dollars, above your ${usd(q.target)} goal.</p>`
+        : `<p>Your savings could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b>, short of your ${usd(q.target)} goal.${m.goalCheck.needStocks ? ` Reaching it by investing alone would take about ${m.goalCheck.needStocks}% stocks, more risk than your answers support, so we won't do that.` : ""}</p>
            <p class="dim" style="font-size:14px">What would close the gap: saving about <b class="pnum">${usd(m.goalCheck.monthlyNeeded)}</b> a month instead of ${payRange(q) ? `about ${usd(payRange(q).lo)} in a slow month` : usd(+q.monthly || 0)}, retiring a few years later, or a smaller goal. You can change your answers any time.</p>`}
       <p class="note">Rough estimate, after inflation, assuming stocks earn about 5% a year and bonds about 1.5% over long periods. Real results vary a lot, and you could lose money.</p></div>` : ""}
     <div class="card"><h2 class="ico ico-bot">What the bot does for you</h2><ul class="checks">
       <li>Checks every weekday morning and rebalances only when the mix drifts too far</li><li>Sells the least-taxed shares first and harvests losses to cut your tax bill</li>
       <li>Moves out of single stocks you already own gradually, spreading the tax over 3 years</li><li>Never sells more than a set amount in a day without asking you</li></ul></div>
-    ${DB && !USER ? `<div class="msg">Like it? Create a free account to save this plan and try it with practice money. Nothing is saved until you do, except on this device.</div>` : ""}
+    ${DB && !USER ? `<div class="msg">Your answers are saved on this device. Create a free account to keep your practice plan. No real money moves.</div>` : ""}
     <div class="row"><a class="btn alt" href="#quiz/0">Change answers</a><button class="btn go" id="ok">${DB && !USER ? "Save my plan" : "Looks good"}</button></div>`;
   $("#adj").oninput = e => { ME.planAdjust = +e.target.value; save(); planView(); };
   $("#ok").onclick = () => {
@@ -2939,7 +3017,7 @@ async function docPrints() {
 }
 function fund() {
   $("#view").innerHTML = `<ol class="journey" aria-label="Plan setup"><li class="past"><span aria-hidden="true">✓</span>Questions</li><li class="past"><span aria-hidden="true">✓</span>Plan</li><li class="past"><span aria-hidden="true">✓</span>Agreements</li><li aria-current="step"><span aria-hidden="true">4</span>Funding</li><li><span aria-hidden="true">5</span>First check</li></ol>
-    <h1>Fund your account</h1><p class="lede">${CFG.mode === "live" ? "Your account is opened in your name at an independent brokerage. We can trade and rebalance it; we can never withdraw money to ourselves." : "This is practice money: no real account is opened and no real money moves. Pick how your practice account starts and how much to practice with."}</p>
+    <h1>${CFG.mode === "live" ? "Fund your account" : "Choose a practice balance"}</h1><p class="lede">${CFG.mode === "live" ? "Your account is opened in your name at an independent brokerage. We can trade and rebalance it; we can never withdraw money to ourselves." : "This is practice money: no real account is opened and no real money moves. Pick how your practice account starts and how much to practice with."}</p>
     <div class="opts">
       <button class="opt" type="button" data-m="transfer"><span><b>Move an existing account</b><small>From Fidelity, Schwab, Vanguard and others. Single stocks you own are moved into the plan gradually to keep taxes low.</small></span></button>
       <button class="opt" type="button" data-m="bank"><span><b>Deposit from your bank</b><small>One-time or monthly.</small></span></button>
@@ -3017,13 +3095,15 @@ function goalCard(value, onPlan = false) {
   const m = mixFor(q), years = m.toRetire; if (years <= 0) return "";
   const g = goalCheck(Object.assign({}, q, {amount: value}), m.stocks, years), prog = Math.max(0, Math.min(1, value / q.target));
   const r = g.reach / q.target, more = g.ok ? 0 : Math.max(10, g.monthlyNeeded - (+q.monthly || 0));
-  return `<div class="card"><h2 class="ico ico-goal">Your goal: ${usd(q.target)} by ${esc(q.retire)}</h2>
-    <div class="row" style="gap:16px;flex-wrap:nowrap;align-items:center"><div class="ring sm" style="--p:${Math.min(100, prog * 100).toFixed(1)}" role="img" aria-label="${Math.floor(prog * 100)}% of the way to your goal"><div><b>${prog > 0 && prog < 0.01 ? "&lt;1" : Math.floor(prog * 100)}%</b><span>of your goal</span></div></div>
-    <p style="font-size:15px;margin:0">${g.ok ? `<b class="pos">On track.</b> At this pace it grows to about ${usd(g.reach)}.` : `<b style="color:${r >= 0.8 ? "var(--amber)" : "var(--hot)"}">${r >= 0.8 ? "Close." : "Behind."}</b> At this pace it grows to about ${usd(g.reach)}.`} ${onPlan ? "" : '<a href="#goals">Details</a>'}</p></div>
+  return `<div class="card"><h2 class="ico ico-goal">Retirement goal · ${usd(q.target)} by age ${esc(q.retire)}</h2>
+    <div class="row" style="gap:16px;flex-wrap:nowrap;align-items:center"><div class="ring sm" style="--p:${Math.min(100, prog * 100).toFixed(1)}" role="img" aria-label="${Math.floor(prog * 100)}% of the way to your goal"><div><b>${prog > 0 && prog < 0.01 ? "&lt;1" : Math.floor(prog * 100)}%</b><span>saved so far</span></div></div>
+    <p style="font-size:15px;margin:0">${g.ok ? '<b class="pos">On track.</b>' : `<b style="color:${r >= 0.8 ? "var(--amber)" : "var(--hot)"}">${r >= 0.8 ? "Close." : "Behind."}</b>`}
+      At this pace, you could have <b>${usd(g.reach)}</b> at age ${esc(q.retire)} in today’s dollars.</p></div>
     ${goalMeter(r)}
     ${payRange(q) ? `<p class="dim" style="font-size:14px;margin:8px 0 0">You add ${addsText(q)}. This counts the slow month, so good months put you ahead.</p>` : ""}
-    ${g.ok ? "" : `<p style="font-size:15px;margin:10px 0 0">Saving about <b>${usd(more)} more a month</b> (${usd(g.monthlyNeeded)} in total) would get you there. So would retiring a little later or a smaller goal.</p>`}
-    <p class="note" style="margin-bottom:0">Estimates assume stocks earn about 5% a year and bonds about 1.5% after inflation over long periods. Real results vary a lot.</p></div>`;
+    ${g.ok ? "" : `<p style="font-size:15px;margin:10px 0 0">Saving about <b>${usd(more)} more a month</b> (${usd(g.monthlyNeeded)} in total) could bring you to your goal.</p>`}
+    <p class="note" style="margin-bottom:0">Assumes 5% a year for stocks and 1.5% for bonds after inflation. Actual returns will vary.</p>
+    ${onPlan ? "" : '<a class="btn alt" style="margin-top:12px" href="#goals">Explore retirement scenarios</a>'}</div>`;
 }
 /* "On track" meter (#106): where the client is heading at their current pace, as a share of their goal.
    Behind is under 80%, close is 80-99%, on track is 100% or more (the scale stops at 125%). */
@@ -3372,7 +3452,7 @@ function home() {
   $("#view").innerHTML = `
     <section class="balance">
       <div>
-        <h1>${CFG.mode === "demo" ? "Example practice portfolio" : "Portfolio value"}</h1>
+        <h1>${CFG.mode === "demo" ? "Example practice portfolio" : CFG.mode === "live" ? "Portfolio value" : "Practice portfolio value"}</h1>
         <div class="amt" id="amt">${usd(p ? value : (d && d.last ? +d.last.equity : 0) || ((ME.funded || {}).amount || 0),2)}</div>
         ${!p ? "<p>Funded. Your first trades happen at the next weekday morning check.</p>" : a ? `
           <p>${d.last?.deposits != null ? `<b class="${gain >= 0 ? "pos" : "neg"}">${gain >= 0 ? "+" : ""}${usd(gain,2)}</b> · ` : ""}${pct(a.bot-1)} since you started</p>
@@ -3384,6 +3464,7 @@ function home() {
     ${d ? `<div class="card nextAction" style="margin-top:12px;${waiting ? "border-color:var(--amber)" : ""}"><div class="kicker">Start here</div><h2>${waiting ? "Ready for review" : "What's next"}</h2>
       <p style="font-size:15px;margin:0">${CFG.mode === "demo" ? (p ? esc(p.status) : "") : nextStep(d)}</p>
       ${waiting ? `<a class="btn go" href="#approve" style="margin-top:12px">Review trades</a>` : ""}</div>` : ""}
+    ${goalCard(d?.plan?.equity ?? ME.funded?.amount ?? ME.quiz?.amount ?? 0)}
     ${purchaseButton()}
     ${newIcon ? iconCard() : ""}
     ${ownCard(d)}
@@ -3400,7 +3481,6 @@ function home() {
     ${p && CFG.mode !== "demo" ? todayStory(d) : ""}
     ${ME.plan && CFG.mode === "demo" ? `<div class="card"><h2>Your plan</h2>${stripHtml(ME.plan.mix)}<p class="note">${pctNum(ME.plan.mix.stocks)}% stocks, ${pctNum(ME.plan.mix.Bonds)}% bonds. The example portfolio may have a different mix.</p></div>` : ""}
     ${showChart ? performanceCard(d) : ""}
-    ${goalCard(value || +((ME.funded || {}).amount) || 0)}
     ${moneyCard(d)}
     ${DB ? `<div class="card"><h2 class="ico ico-bell">Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${tradeList(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
   $(".purchaseLaunch").onclick = purchaseCheck;
@@ -3530,14 +3610,14 @@ function goals() {
   const succ = L ? Math.round(L.success * 100) : null, mix = (ME.plan || {}).mix;
   $("#view").innerHTML = `<h1>Your plan</h1>
     ${goalCard(d?.plan?.equity ?? ME.funded?.amount ?? ME.quiz?.amount ?? 0, true)}
+    ${whatIfCard()}
     ${mix ? `<div class="card"><h2 class="ico ico-mix">${pctNum(mix.stocks)}% stocks, ${pctNum(mix.Bonds)}% bonds</h2>${stripHtml(mix)}<p class="note">From your answers on ${esc(niceDate(ME.plan.made))}. <a href="#quiz/0">Retake the questions</a> if your life changes.</p></div>` : ""}
 
-    ${CFG.mode !== "demo" ? `<div class="card"><h2>Paid unevenly?</h2><p style="margin:0">Jobs, tips or 1099 work: split each payment into taxes, a cushion for slow months, investing and spending.</p><a class="btn alt" href="#payday" style="margin-top:12px">Split a payment</a></div>` : ""}
+    ${CFG.mode !== "demo" ? `<div class="card"><h2>Paid unevenly?</h2><p style="margin:0">Jobs, tips or 1099 work: split each payment into taxes, a cushion for slow months, investing and spending.</p><a class="btn alt" href="#payday" style="margin-top:12px">Split a payment</a>${earnDoor()}</div>` : ""}
     ${payRealCard()}
     ${milestonesCard(d)}
     ${d && d.plan ? `<div class="card"><h2 class="ico ico-gauge">Right now</h2>${driftRows(d)}
       <p class="note">Markets move the mix a little every day. When any part drifts ${d.band} points from the plan, your bot rebalances it.</p>${pointsHelp(d.band)}</div>` : ""}
-    ${whatIfCard()}
     ${saveMoreSetup()}
     ${matchSetup()}
     ${ME.quiz && ME.quiz.target > 0 ? `<p class="note" style="margin:0 2px 12px">Goal estimates use long-run returns after inflation (stocks about 5% a year, bonds about 1.5%). Markets don't move in straight lines.</p>` : ""}
@@ -3659,7 +3739,8 @@ function matchCardHome() {
 function whatIfCard() {
   const q = ME.quiz || {}; if (!(q.born > 0) || !(q.retire > 0)) return "";
   const m = mixFor(q); if (m.toRetire <= 0) return "";
-  return `<div class="card whatIf"><h2 class="ico ico-sliders">What if...</h2>
+  return `<div class="card whatIf"><h2 class="ico ico-sliders">Explore retirement scenarios</h2>
+    <p class="dim">Try a different retirement age or monthly amount. Your saved plan stays the same.</p>
     <label class="f" for="wiy">Retire <b id="wiyv">at ${esc(q.retire)}</b></label><input id="wiy" type="range" min="-5" max="10" step="1" value="0" style="width:100%;accent-color:var(--cy)">
     <label class="f" for="wim">Add <b id="wimv">${usd(+q.monthly || 0)}</b> a month</label><input id="wim" type="range" min="0" max="3000" step="25" value="${Math.min(3000, +q.monthly || 0)}" style="width:100%;accent-color:var(--cy)">
     <div id="wiout" aria-live="polite"></div>
@@ -3695,10 +3776,10 @@ function documents() {
 function billing() {
   const f = CFG.fees, B = P() && P().billing, inv = B ? B.invoices : [], est = B && B.estimate, S = ME.settings || {};
   $("#view").innerHTML = `<h1>Billing</h1>
-    <div class="card"><h2 class="ico ico-tag">Your price</h2>${feeText(f)}</div>
+    <div class="card"><h2 class="ico ico-tag">${CFG.mode === "live" ? "Your price" : "Practice account · $0 due"}</h2>${CFG.mode === "live" ? "" : "<p>These fees and invoices are examples. You won’t be charged.</p>"}${feeText(f)}</div>
     ${est ? `<div class="card"><h2 class="ico ico-cal">This quarter so far</h2><div class="amt" style="font-size:34px">${usd(est.fee, 2)}</div><p class="dim" style="font-size:14px">${esc(est.formula)}. Full-quarter estimate: ${usd(est.full_quarter_estimate, 2)}.</p></div>` : ""}
     <div class="card"><h2 class="ico ico-inv">Invoices</h2>${inv.length ? `<table><thead><tr><th>Quarter</th><th>Period</th><th class="r">Fee</th><th><span class="sr">Download</span></th></tr></thead><tbody>${inv.map(i => `<tr><td class="mono">${esc(i.number)}</td><td class="dim">${esc(i.start)} to ${esc(i.end)}</td><td class="r">${usd(i.fee, 2)}</td><td><span class="tag">${esc(i.status)}</span></td></tr><tr><td></td><td colspan="3" class="dim" style="border-top:0;padding-top:0;font-size:13px">${esc(i.formula)}</td></tr>`).join("")}</tbody></table>`
-      : `<p class="dim">Your first invoice comes after your first full quarter.</p>`}
+      : `<p class="dim">${CFG.mode === "live" ? "Your first invoice comes after your first full quarter." : "No sample invoices yet."}</p>`}
       <p class="note">Every invoice shows the formula, your average account value and the dates, so you can check the math.</p></div>
     <div class="card"><h2 class="ico ico-pay">How you pay</h2><div class="opts">
       <button class="opt" type="button" data-pay="deduct" aria-pressed="${(S.pay || "deduct") === "deduct"}"><span><b>From the account (most common)</b><small>The brokerage pays the fee from your account each quarter, with your written OK and an itemized invoice each time. Nothing to remember.</small></span></button>
@@ -4437,6 +4518,15 @@ function paySums(pd, onISO) {
      instructions, line 15). QBI is profit minus that half, capped at 20% of taxable income (Form 8995 instructions).
    - California 2026 Schedules X, Y and Z and standard deductions ($5,900 / $11,800): FTB Tax News, October 2026.
      1% Behavioral Health Services Tax on taxable income over $1,000,000 (FTB 540 booklet).
+   - No tax on tips (#286 part 1, checked Dec 18, 2026): 2026 Schedule 1-A, Part II. Up to $25,000 of qualified tips a
+     year (per return) comes off federal taxable income, 2025 through 2028, less $100 for each full $1,000 of MAGI over
+     $150,000 ($300,000 joint). For the self-employed it's only tips a 1099 reports in its tips box (1099-NEC 1(b),
+     1099-MISC 13(a), 1099-K 1(c)), in a job on the IRS list (irs.gov/TippedOccupations), and no more than that
+     business's net profit (here: profit minus the deductible half of self-employment tax, the safer, smaller limit).
+     Married filing separately can't take it. It doesn't touch self-employment tax. Form 8995 instructions (2025): the
+     20%-of-taxable-income cap is figured after it (line 11a minus 12e and 13b), and deducted tips aren't QBI.
+     California doesn't conform (FTB "Summary of Federal Income Tax Changes", PL 119-21 section 70201; its 2026 bills
+     SB 984 and AB 1550 died), so California tax is the same with or without tips.
    The share is the extra tax this work adds, divided by its profit (a regular job's own tax is covered by its
    withholding). Left out: credits (like the child tax credit and California's exemption credits), the $400 minimum
    QBI deduction, itemized deductions, other income and local taxes. Joint filers: the Social Security part isn't
@@ -4459,22 +4549,27 @@ function taxTables() { return {fed: TAX_YEARS, ca: CA_TAX}; }
 function bracketTax(table, x) { let tax = 0, lo = 0; for (const [hi, r] of table) { if (x <= lo) break; tax += (Math.min(x, hi) - lo) * r; lo = hi; } return tax; }
 const NO_INCOME_TAX = /^\s*(ak|alaska|fl|fla\.?|florida|nv|nev\.?|nevada|nh|new hampshire|sd|south dakota|tn|tenn\.?|tennessee|tx|tex\.?|texas|wa|wash\.?|washington( state)?|wy|wyo\.?|wyoming)\s*$/i;
 function stateKind(st) { return isCA(st) ? "ca" : NO_INCOME_TAX.test(String(st || "")) ? "none" : "other"; }
-// {status: single|joint|head, state: ca|none|other, se: yearly profit, w2: yearly job pay, year} -> % of profit
-function taxShare({status = "single", state = "other", se = 0, w2 = 0, year = +today().slice(0, 4)} = {}) {
+// {status: single|joint|head, state: ca|none|other, se: yearly profit, w2: yearly job pay, tips: qualified tips in that
+// profit, year} -> % of profit
+function taxShare({status = "single", state = "other", se = 0, w2 = 0, tips = 0, year = +today().slice(0, 4)} = {}) {
   const ys = Object.keys(TAX_YEARS).map(Number), yr = ys.includes(+year) ? +year : +year > Math.max(...ys) ? Math.max(...ys) : Math.min(...ys);
   const T = TAX_YEARS[yr], st = ["single", "joint", "head"].includes(status) ? status : "single";
   se = Math.max(0, Math.min(+se || 0, 1e8)); w2 = Math.max(0, Math.min(+w2 || 0, 1e8));
   const ne = se * 0.9235, owes = ne >= 400, ssRoom = st === "joint" ? T.ssBase : Math.max(0, T.ssBase - w2);
   const seTax = owes ? 0.124 * Math.min(ne, ssRoom) + 0.029 * ne : 0, half = seTax / 2;
   const addMed = owes ? 0.009 * Math.max(0, ne - Math.max(0, (st === "joint" ? 250000 : 200000) - w2)) : 0;
-  const fed = (income, minus, qbiBase) => {
-    const before = Math.max(0, income - minus - T.std[st]), cut = Math.min(1, Math.max(0, (before - T.qbi[st]) / (st === "joint" ? 150000 : 75000)));
+  // no tax on tips (Schedule 1-A lines 9-15): MAGI here is AGI, job pay plus profit minus the half of SE tax
+  const tipsIn = Math.max(0, Math.min(+tips || 0, se)), magi = w2 + se - half, tipsCut = 100 * Math.floor(Math.max(0, magi - (st === "joint" ? 300000 : 150000)) / 1000);
+  const ty = Number.isFinite(+year) ? +year : yr;   // the tax year asked for: a later year may borrow the newest tables, but the deduction ends after 2028
+  const tipsDed = ty >= 2025 && ty <= 2028 ? Math.max(0, Math.min(tipsIn, 25000, Math.max(0, se - half)) - tipsCut) : 0;
+  const fed = (income, minus, qbiBase, ded = 0) => {
+    const before = Math.max(0, income - minus - T.std[st] - ded), cut = Math.min(1, Math.max(0, (before - T.qbi[st]) / (st === "joint" ? 150000 : 75000)));
     return bracketTax(T.fed[st], Math.max(0, before - Math.min(0.2 * Math.max(0, qbiBase) * (1 - cut), 0.2 * before)));
   };
   const ca = income => { const ti = Math.max(0, income - CA_TAX.std[st]); return bracketTax(CA_TAX.sched[st], ti) + 0.01 * Math.max(0, ti - 1e6); };
-  const parts = {se: seTax + addMed, fed: fed(w2 + se, half, se - half) - fed(w2, 0, 0), state: state === "ca" ? ca(w2 + se - half) - ca(w2) : 0};
+  const parts = {se: seTax + addMed, fed: fed(w2 + se, half, se - half - tipsDed, tipsDed) - fed(w2, 0, 0), state: state === "ca" ? ca(w2 + se - half) - ca(w2) : 0};
   const pct = x => se > 0 ? x / se * 100 : 0, dollars = parts.se + parts.fed + parts.state;
-  return {year: yr, caYear: CA_TAX.year, se: pct(parts.se), fed: pct(parts.fed), state: pct(parts.state), total: pct(dollars), dollars,
+  return {year: yr, caYear: CA_TAX.year, se: pct(parts.se), fed: pct(parts.fed), state: pct(parts.state), total: pct(dollars), dollars, tipsDed,
     pct: Math.min(60, Math.max(0, Math.round(pct(dollars))))};
 }
 function taxEstBox(pd, s) {
@@ -4486,6 +4581,7 @@ function taxEstBox(pd, s) {
           <div><label class="f" for="pes">Filing status</label><select id="pes">${opt("single", "Single", e.status || "single")}${opt("joint", "Married filing jointly", e.status)}${opt("head", "Head of household", e.status)}</select></div>
           <div><label class="f" for="pest">Where you live</label><select id="pest">${opt("ca", "California", kind)}${opt("none", "No state income tax: AK, FL, NV, NH, SD, TN, TX, WA, WY", kind)}${opt("other", "Another state", kind)}</select></div>
           <div><label class="f" for="pese">Profit from this work this year</label><input id="pese" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(e.se) || ""}" placeholder="For example 40000" aria-describedby="pesehint"><small class="dim" id="pesehint">Your best guess for the whole year, after costs like gas, tools or supplies.</small></div>
+          <div><label class="f" for="petp">Tips in that profit</label><input id="petp" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(e.tips) || ""}" placeholder="0" aria-describedby="petphint"><small class="dim" id="petphint">Only tips a 1099 shows in its tips box, from a job on the <a href="https://www.irs.gov/forms-pubs/occupations-that-customarily-and-regularly-received-tips-on-or-before-dec-31-2024" target="_blank" rel="noopener noreferrer">IRS list of tipped jobs</a>. Through 2028, up to $25,000 of them is free of federal income tax (less above $150,000 of income, $300,000 joint, and not if married filing separately). Social Security, Medicare and California tax still apply.</small></div>
           <div><label class="f" for="pew">Pay from a regular job this year</label><input id="pew" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(e.w2) || ""}" placeholder="0" aria-describedby="pewhint"><small class="dim" id="pewhint">Before taxes, from a job that takes taxes out (a W-2). Filing jointly? Add your spouse's. Leave it empty if there's none.</small></div>
         </div>
         <div id="peout" aria-live="polite"></div>
@@ -4735,6 +4831,151 @@ function taxCard(pd, s, ca) {
         ${p.paid ? `<div class="pastPay"><button class="btn alt" type="button" data-unpaid="${p.due}">Undo “paid”</button></div>` : `<div class="pastPay"><div><label class="f" for="pp-${p.due}">Amount paid</label><input id="pp-${p.due}" type="number" inputmode="decimal" min="0" max="10000000" step="0.01" value="${p.aside.toFixed(2)}"></div><button class="btn alt" type="button" data-paid="${p.due}">I've paid this one</button></div>`}</div>`).join("")}</div>` : "")(payPast(pd))}
       <p class="note" style="margin-bottom:0">With phone notifications on, we remind you a week before each date you've set money aside for. <a href="#settings/notifications">Notification settings</a></p></div>`;
 }
+function wirePayPlanner(pd, saved, defaults) {
+  const panel = $("#payPlanner"), money = cents => usd(cents / 100, 2);
+  const input = (id,label,val,max=10000000,step="0.01") => `<div style="min-width:0"><label class="f" for="${id}">${label}</label>
+    <input id="${id}" type="number" min="0" max="${max}" step="${step}" inputmode="${step === 1 ? "numeric" : "decimal"}" value="${esc(val)}"></div>`;
+  panel.insertAdjacentHTML("beforeend", `<p class="note">Practice only. Nothing here saves or moves money. Start on the day you expected to get paid, before the payment arrives.</p>
+    <div class="grid2">${input("ppCash","Cash available, excluding cushion ($)","")}
+    <div><label class="f" for="ppDelay">Payment delay</label><select id="ppDelay">${[7,14,30].map(n => `<option value="${n}">${n} days</option>`).join("")}</select></div></div>
+    <h3>Bills while you wait</h3><p class="note">Check each amount and enter how many days after payday it’s due. Use 0 for payday itself. Leave the day blank to skip a bill. Bills on the arrival day count before the payment.</p>
+    ${[...ESSENTIALS,["other","Other bill"]].map(([k,label]) => `<div class="grid2">${input("plannerBill-"+k,label+" ($)",Number(pd.ess?.[k]) || "")}${input("due-"+k,"Days until due · "+label,"",365,1)}</div>`).join("")}
+    <h3>Rebuild your cushion</h3>
+    <div class="grid2">${input("ppGoal","Target ($)",Number(pd.cushGoal) || "")}${input("ppMonthly","Monthly refill ($)","")}</div>
+    <div id="ppResult" aria-live="polite"></div>
+    <h3>Compare past splits</h3><p class="note">Try different shares of pay after work costs. Each payment keeps its recorded tax amount. This preview ignores automatic pauses for low income or a full cushion.</p>
+    <div class="grid2">${input("ppSave","Cushion (%)",defaults.usualCush,100)}${input("ppInvest","Investing (%)",defaults.inv,100)}</div>
+    <div id="ppCompare" aria-live="polite"></div>`);
+  const cents = x => Math.round((+x || 0)*100);
+  const entries = pd.log.filter(e => /^\d{4}-\d\d-\d\d$/.test(e.d) && e.amt > 0 && e.d.slice(0,7) < today().slice(0,7));
+  const months = [...new Set(entries.map(e => e.d.slice(0,7)))].sort().reverse()
+    .filter(m => pd.log.length < 400 || m > pd.log[399].d.slice(0,7)).slice(0,6);
+  function compare() {
+    const c = $("#ppSave"), i = $("#ppInvest");
+    if (!months.length) return "Once a month with logged payments ends, compare your splits here.";
+    if ([c,i].some(el => !el.value || !el.validity.valid) || +c.value + +i.value > 100) return "Enter two percentages totaling at most 100%.";
+    return `<p class="note">Last ${months.length} completed months with logged pay. Only recorded payments count.</p>` + months.map(m => {
+      const old = [0,0,0], next = [0,0,0];
+      for (const e of entries.filter(e => e.d.startsWith(m))) {
+        const r = paySplit(+e.amt, +e.cost || 0, 0, +c.value, +i.value);
+        const spend = cents(r.spend) - cents(e.tax);
+        if (spend < 0) return `<p class="msg warn">${esc(m)} · Lower the shares to leave room for taxes.</p>`;
+        [e.cush,e.inv,e.spend].forEach((v,j) => old[j] += cents(v));
+        next[0] += cents(r.cush); next[1] += cents(r.inv); next[2] += spend;
+      }
+      return `<section><h3>${esc(m)}</h3><p class="note">Recorded → Preview</p>${["Cushion","Investing","Spending"].map((label,j) =>
+        `<div class="row" style="justify-content:space-between;flex-wrap:wrap"><span>${label}</span><b>${money(old[j])} → ${money(next[j])}</b></div>`).join("")}</section>`;
+    }).join("");
+  }
+  function forecast() {
+    if (!$("#ppCash").value) return "Enter available cash, even if it’s $0.";
+    if ([...panel.querySelectorAll("input")].some(x => !["ppSave","ppInvest"].includes(x.id) && !x.validity.valid)) return "Check your amounts and enter whole days from 0 to 365.";
+    const delay = +$("#ppDelay").value, start = Math.max(0,cents(saved));
+    let cash = cents($("#ppCash").value), reserve = start, gap = 0;
+    const bills = [...ESSENTIALS,["other","Other bill"]].map(([k,label]) =>
+      ({label, due:$("#due-"+k).value, amount:cents($("#plannerBill-"+k).value)})).filter(b => b.due !== "" && +b.due <= delay).sort((a,b) => a.due-b.due);
+    if (bills.some(b => !b.amount)) return "Enter an amount for each bill with a due day.";
+    const rows = bills.map(b => {
+      const paid = Math.min(cash,b.amount), draw = Math.min(reserve,b.amount-paid), short = b.amount-paid-draw;
+      cash -= paid; reserve -= draw; gap += short;
+      return `<p><b>Day ${esc(b.due)} · ${b.label} · ${money(b.amount)}</b><br>${draw ? money(draw)+" from cushion. " : ""}${short ? money(short)+" short" : "Covered"}</p>`;
+    });
+    const target = cents($("#ppGoal").value), refill = cents($("#ppMonthly").value), need = Math.max(0,target-reserve);
+    return `<div class="msg ${gap ? "warn" : ""}"><b>${gap ? money(gap)+" uncovered" : bills.length ? "Listed bills covered" : "No bills selected within this delay"}</b>
+      <p>${money(start-reserve)} used from your cushion · ${money(reserve)} left</p>
+      ${!target ? "Enter a target to see the gap." : !need ? "Target reached." : money(need)+" below target. "+(refill ? Math.ceil(need/refill)+" months to rebuild at this rate, assuming no other withdrawals." : "Enter a monthly refill to see how long it takes.")}</div>${rows.join("")}`;
+  }
+  const draw = () => { $("#ppResult").innerHTML = forecast(); $("#ppCompare").innerHTML = compare(); };
+  panel.addEventListener("input", draw); draw();
+}
+function earnIcon(name) {
+  const paths = {
+    case:'M3 8h18v12H3z M8 8V5h8v3 M3 12q9 4 18 0 M12 13v3',
+    wash:'M12 2C9 7 5 10 5 14a7 7 0 0 0 14 0c0-4-4-7-7-12Z M9 14q0 3 3 3',
+    detail:'M10 3Q9 11 2 12q7 1 8 9 1-8 8-9-7-1-8-9Z M19 2v6 M16 5h6',
+    shift:'M3 7h15v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6z M18 8h1a3 3 0 0 1 0 6h-1 M7 2v2 M12 2v2',
+    waiting:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l4 2',
+    right:'M5 12h14 M13 6l6 6-6 6', back:'M19 12H5 M11 6l-6 6 6 6'
+  };
+  return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+}
+function earnDoor() {
+  return `<a class="earnDoor" href="#earn">${earnIcon("case")}<span><b>Earn · Plus preview</b><small>Which jobs pay best after costs and travel?</small></span>${earnIcon("right")}</a>`;
+}
+// #354 — Read-only samples. No account data, purchases or saved payments.
+function earnPreview(arg) {
+  const work = [
+    {id:"wash", name:"Express wash", day:"Fri, Dec 11", pay:"$100", cost:"$10", net:"$90", time:"1h 30m", hours:"1h", extra:"30m", rate:"$60", items:[["Supplies","$6"],["Travel costs","$4"]]},
+    {id:"detail", name:"Full detail", day:"Thu, Dec 10", pay:"$180", cost:"$30", net:"$150", time:"3h", hours:"2h 15m", extra:"45m", rate:"$50", items:[["Supplies","$22"],["Travel costs","$8"]]},
+    {id:"shift", name:"Café shift", day:"Tue, Dec 8", pay:"$160", cost:"$0", net:"$160", time:"4h", hours:"3h 30m", extra:"30m", rate:"$40", items:[["Wages","$120"],["Tips","$40"]]},
+    {id:"waiting", name:"Interior clean", day:"Mon, Dec 7", pay:"$150", cost:"$20", net:"$130", time:"2h", hours:"1h 30m", extra:"30m", rate:"$65", items:[["Supplies","$15"],["Travel costs","$5"]]}
+  ];
+  const row = work.find(w => w.id === arg), logging = ["job","shift-entry"].includes(arg);
+  const tab = row || ["paid","unpaid","work","split","received"].includes(arg) ? "work" : arg === "compare" ? "compare" : arg === "plus" ? "plus" : "overview";
+  const route = key => key === "overview" ? "#earn" : "#earn/" + key;
+  const link = (key,label) => `<a class="eaLink" href="${route(key)}">${label} ${earnIcon("right")}</a>`;
+  const choices = (list,selected) => list.map(([id,label]) => `<a href="${route(id)}"${selected === id ? ' aria-current="page"' : ""}>${label}</a>`).join("");
+  const facts = list => `<dl>${list.map(([k,v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+  const off = label => `<button class="eaOff" type="button" disabled>${label} · Coming soon</button>`;
+  const total = (label,value,sub,more="") => `<section class="eaBox eaHero"><small>${label}</small><strong class="eaNumber">${value}</strong><small>${sub}</small>${more}</section>`;
+  const list = records => records.map(w => `<a class="eaItem" href="${route(w.id)}"><span class="eaIcon">${earnIcon(w.id)}</span>
+    <span><strong>${w.name}</strong><small>${w.day} · ${w.time}</small></span><span class="eaEnd"><b>${w.id === "waiting" ? w.pay : w.net}</b>
+    ${w.id === "waiting" ? '<small class="eaDue">Unpaid</small>' : `<small>${w.rate}/hr</small>`}</span></a>`).join("");
+  const chart = `<section class="eaBox"><h2>Pay per hour</h2><p class="eaHint">After costs, before taxes. Includes travel and setup.</p>
+    ${work.slice(0,3).map((w,i) => `<div class="eaFlex"><span>${w.name}</span><b>${w.rate}/hr</b></div><div class="eaBar" aria-hidden="true"><span style="width:${[100,83.33,66.67][i]}%"></span></div>`).join("")}
+    <div class="eaTip"><b>The smaller job paid $10 more per hour.</b><p>The wash left $90 in 90 minutes. The detail left $150 in three hours.</p></div>
+    ${tab === "compare" ? "" : link("compare","What price would match $60/hr?")}</section>`;
+  const waiting = `<section class="eaBox"><h2>Still to collect</h2>${list(work.slice(3))}<p class="eaHint">Due Dec 14. This payment is outside the paid totals.</p></section>`;
+  let content;
+  if (logging) {
+    const shift = arg === "shift-entry";
+    const fields = shift ? [["Shift name","Café shift"],["Work date","Dec 8, 2026"],["Payment","Received"],["Wages","$120"],["Tips kept","$40"],["Time on shift","3h 30m"],["Travel & setup","30m"],["Travel costs","$0"],["Other costs","$0"]]
+      : [["Job name","Full detail"],["Work date","Dec 10, 2026"],["Payment","Received"],["Price","$180"],["Tips kept","$0"],["Time on job","2h 15m"],["Travel & setup","45m"],["Supplies","$22"],["Travel costs","$8"],["Platform fees","$0"],["Other costs","$0"]];
+    content = `<section class="eaBox"><h2>Log work</h2><div class="eaChoices">${choices([["job","Job"],["shift-entry","Shift"]],arg)}</div>
+      <small>Sample entry · Fields are read-only.</small><div class="eaFields">${fields.map(([k,v]) => `<label>${k}<input readonly value="${v}"></label>`).join("")}</div>${off("Save entry")}</section>
+      <div class="eaStack">${total("After costs per hour",shift ? "$40" : "$50", shift ? "$160 over 4 hours before taxes" : "$150 over 3 hours before taxes")}
+      <section class="eaBox"><h2>Count the whole trip</h2><p>${shift ? "The café shift includes 30 minutes getting there and back." : "The detail took 2 hours and 15 minutes on site. Travel and setup added another 45 minutes."}</p>${link(shift ? "shift" : "detail","Preview the saved entry")}</section></div>`;
+  } else if (row) {
+    const due = row.id === "waiting";
+    content = `<section class="eaBox"><small>${row.day} · ${due ? "Due Dec 14" : "Paid"}</small><h2>${row.name}</h2>
+      ${facts([...row.items,[due ? "Amount due" : "Received",row.pay],["Total costs",row.cost],["Work time",row.hours],["Travel & setup",row.extra],["Total time",row.time]])}
+      ${link("work","All work")}</section><div class="eaStack">${total(due ? "Expected after costs" : "After costs",row.net,`${row.rate}/hr before taxes · ${due ? "Unpaid" : "Paid"}`)}
+      <section class="eaBox"><h2>${due ? "Waiting for payment" : "What’s next?"}</h2>
+      ${due ? `<p>Keep unpaid work separate until the money arrives.</p>${link("received","Preview marking it paid")}` : row.id === "detail" ? `<p>Carry the payment and costs into Payday Split without typing them twice.</p>${link("split","Preview Payday Split")}` : `<p>See how this compares with the other paid work from this week.</p>${link("compare","Compare hourly pay")}`}</section></div>`;
+  } else if (arg === "received") {
+    content = `<section class="eaBox"><h2>Confirm payment</h2><p>Interior clean · Sample receipt</p>${facts([["Amount due","$150"],["Received","$150"],["Received on","Dec 14, 2026"],["Remaining","$0"]])}${off("Mark as paid")}</section>
+      <section class="eaBox"><h2>After confirmation</h2><p>This job would move into paid work. You’d review the split separately.</p><small>This sample is still unpaid.</small>${link("unpaid","Back to unpaid work")}</section>`;
+  } else if (arg === "split") {
+    content = `<section class="eaBox"><h2>Review a payment</h2><p>Full detail · Example only</p>${facts([["Payment","$180"],["Work costs","−$30"],["Available to split","$150"]])}
+      <small>Sample percentages for illustration. Your saved split stays the same.</small>${link("detail","Back to full detail")}</section>
+      <section class="eaBox"><h2>Payday Split</h2>${facts([["Taxes · 30%","$45"],["Cushion · 10%","$15"],["Practice investing · 15%","$22.50"],["Spending · 45%","$67.50"]])}${off("Review in Payday Split")}</section>`;
+  } else if (tab === "plus") {
+    content = `<div class="eaStack">${total("Ballastline Plus · Proposed price","$4.99","per month, or $48 per year ($4/month)")}
+      <section class="eaBox"><h2>Keep the basics</h2><p>Payday Split and the existing planner stay available without Plus. Any investing fees are separate.</p></section></div>
+      <section class="eaBox"><h2>Earn comes with Plus</h2><p>See what each job or shift paid for your time.</p>
+      ${link("job","Log time, tips and costs")}<br>${link("unpaid","Track unpaid work")}<br>${link("compare","Compare the work you take")}<br>${link("split","Reuse payments in Payday Split")}
+      <p class="eaHint">The annual plan would save $11.88 over 12 monthly payments. No enrollment or charges during this preview.</p>${off("Subscribe to Plus")}</section>`;
+  } else if (tab === "compare") {
+    content = `${chart}<div class="eaStack">${total("To match the wash’s hourly pay","$210","Price for a 3-hour detail with $30 in costs")}
+      <section class="eaBox"><h2>How the price works</h2>${facts([["3 hours × $60","$180"],["Add work costs","+$30"],["Price to match the wash","$210"],["Increase over $180","+$30"]])}
+      <p class="eaHint">One example of each job. A faster detail or higher supply costs would change the comparison.</p>${link("detail","Check the detail’s costs")}</section></div>`;
+  } else if (tab === "work") {
+    content = `<section class="eaBox"><h2>Work history</h2><div class="eaChoices">${choices([["work","All (4)"],["paid","Paid (3)"],["unpaid","Unpaid (1)"]],arg)}</div>
+      <small>Paid amounts show earnings after costs. Unpaid amounts show what’s owed.</small>${list(arg === "paid" ? work.slice(0,3) : arg === "unpaid" ? work.slice(3) : work)}</section>
+      <div class="eaStack">${total("Still owed","$150","1 payment due Dec 14")}<section class="eaBox"><h2>Paid work</h2>${facts([["Money received","$440"],["Costs","−$40"],["Before taxes","$400"],["Time","8h 30m"]])}${link("compare","Compare the three entries")}</section></div>`;
+  } else {
+    content = `<div class="eaStack">${total("After costs, before taxes","$400","3 paid entries · 8h 30m",
+      `<svg class="eaArt" aria-hidden="true" viewBox="0 0 220 150" fill="none">${Array.from({length:14},(_,i)=>`<path d="M0 ${96+i*5} C55 ${96+i*5} 63 ${15+i*7} 133 ${45+i*6} S199 ${22+i*7} 245 ${3+i*7}" stroke="#59dbb6" stroke-width="1.4"/>`).join("")}</svg>
+      <div class="eaTotals"><div><small>Received</small><b>$440</b></div><div><small>Costs</small><b>$40</b></div><div><small>Hourly avg.</small><b>$47.06</b></div></div>`)}
+      ${chart}</div><div class="eaStack">${waiting}<section class="eaBox"><div class="eaFlex"><h2>Paid work</h2>${link("work","See all")}</div><small>Amounts after work costs</small>${list(work.slice(0,3))}</section></div>`;
+  }
+  $("#view").innerHTML = `<div class="earnApp"><div class="eaFlex eaTop"><a href="${logging || row || arg === "received" || arg === "split" ? "#earn" : "#goals"}">${earnIcon("back")}${logging || row || arg === "received" || arg === "split" ? "Earn" : "Plan"}</a><span class="eaFlag">Work in progress</span></div>
+    <div class="eaFlex"><h1>Earn</h1>${logging ? "" : '<a class="btn go" href="#earn/job">+ Log work</a>'}</div>
+    <p class="eaHint">Dec 7–13, 2026 · Sample data only. Nothing is saved or charged.</p>
+    <nav class="eaNav" aria-label="Earn">${choices([["overview","Overview"],["work","Work"],["compare","Compare"],["plus","Plus"]],logging ? "" : tab)}</nav>
+    <div class="eaGrid">${content}</div>
+    <div class="eaFlex eaBottom"><small>Ballastline Earn · Preview</small>${tab === "plus" ? link("overview","Back to Earn") : link("plus","Explore Plus")}</div></div>`;
+}
 function payday() {
   const rm = PAY_RM && Date.now() - PAY_RM.at < 10 * 60e3 ? PAY_RM : null;
   const pd = payData(), q = ME.quiz || {}, s = paySums(pd), ca = pd.est && pd.est.state ? pd.est.state === "ca" : isCA((ME.profile || {}).state), practice = CFG.mode !== "live";   // where they live: the tax estimate's answer, else their profile
@@ -4774,6 +5015,8 @@ function payday() {
       <p class="note">Rules of thumb, not tax advice. People who are self-employed often set aside 25–30% for taxes: that covers the 15.3% self-employment tax (Social Security and Medicare) plus income tax, which depends on your income and state. A tax preparer can give you your real number.${practice ? " Practice money: nothing leaves your bank." : ""}</p>
     </form>
     ${purchaseButton()}
+    <div class="card earnEntry">${earnDoor()}</div>
+    <details class="card pdest" id="payPlanner"><summary>Payday Planner · What if pay is late?</summary></details>
     ${taxCard(pd, s, ca)}
     <div class="card"><h2 class="ico ico-shield">Cushion for slow months</h2>
       <p style="margin:0">Saved so far: <b class="mono" style="font-size:20px">${usd(s.cush, 2)}</b>${+pd.cushGoal ? ` of your ${usd(+pd.cushGoal)} goal` : ""}</p>
@@ -4791,6 +5034,7 @@ function payday() {
       <p class="note" id="gigIncome"><b>No 1099?</b> You still need to report income from gig work on your tax return. Use this list to add up the payments you recorded, and check your other records for any you missed. <a href="https://www.irs.gov/businesses/small-businesses-self-employed/manage-taxes-for-your-gig-work" target="_blank" rel="noopener">IRS guidance on gig income</a></p>
       <button class="btn alt" id="pdcsv" type="button"></button>
       <p class="note" style="margin-bottom:0">A list of the payments you split, as you typed them, for you or a tax preparer.${pd.log.length >= 400 ? " Payday Split keeps your last 400 payments, so older ones aren't in it." : ""}</p></div>` : ""}`;
+  wirePayPlanner(pd, s.cush, d0);
   $(".purchaseLaunch").onclick = purchaseCheck;
   const num = id => Math.max(0, +$(id).value || 0), withheld = () => document.querySelector('[name="pdw"]:checked').value === "yes";
   const start = document.createElement("div");
@@ -4836,24 +5080,24 @@ function payday() {
   ["#pda", "#pdt", "#pdc", "#pdi", "#pdcost"].forEach(id => $(id).oninput = calc);
   document.querySelectorAll('[name="pdw"]').forEach(r => r.onchange = () => { $("#pdt").value = payDefaults(pd, withheld()).tax; $("#pdest").hidden = withheld(); $("#pdcostBox").hidden = withheld(); calc(); });
   const est = () => {
-    const se = Math.min(num("#pese"), 1e7), w2 = Math.min(num("#pew"), 1e7), kind = $("#pest").value;
+    const se = Math.min(num("#pese"), 1e7), w2 = Math.min(num("#pew"), 1e7), tips = Math.min(num("#petp"), se), kind = $("#pest").value;
     $("#peuse").disabled = !(se > 0);
     if (!(se > 0)) { $("#peout").innerHTML = ""; return null; }
-    const r = taxShare({status: $("#pes").value, state: kind, se, w2}), y = +today().slice(0, 4), p1 = x => `${(Math.round(x * 10) / 10).toFixed(1)}%`;
+    const r = taxShare({status: $("#pes").value, state: kind, se, w2, tips}), y = +today().slice(0, 4), p1 = x => `${(Math.round(x * 10) / 10).toFixed(1)}%`;
     $("#peout").innerHTML = `<div class="peRes"><p class="peBig">About <b>${esc(String(r.pct))}%</b> of each payment</p>
       <ul class="peParts"><li><span>Self-employment tax (Social Security and Medicare)</span><b>${esc(p1(r.se))}</b></li>
-        <li><span>Federal income tax</span><b>${esc(p1(r.fed))}</b></li>
+        <li><span>Federal income tax${r.tipsDed >= 1 ? `, after ${esc(usd(r.tipsDed))} of tips came off` : ""}</span><b>${esc(p1(r.fed))}</b></li>
         <li><span>${kind === "ca" ? "California income tax" : "State income tax"}</span><b>${kind === "ca" ? esc(p1(r.state)) : kind === "none" ? "None" : "Not included"}</b></li></ul>
       <p class="peNote">That's about ${esc(usd(r.dollars))} for the year on ${esc(usd(se))} of profit. It uses the IRS's ${esc(String(r.year))} tax tables${r.year < y ? " (the newest out)" : ""}${kind === "ca" ? ` and California's ${esc(String(r.caYear))} tables${r.caYear < y ? " (the newest out)" : ""}` : ""} with the standard deduction, and leaves out credits like the child tax credit, so your real number may differ.${kind === "other" ? " Your state's income tax isn't included: your state's tax agency or a tax preparer can tell you how much to add." : ""}</p></div>`;
-    return {r, se, w2, kind};
+    return {r, se, w2, tips, kind};
   };
-  ["#pes", "#pest", "#pese", "#pew"].forEach(id => $(id).addEventListener($(id).tagName === "SELECT" ? "change" : "input", est));
-  ["#pese", "#pew"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (!$("#peuse").disabled) $("#peuse").click(); } }));   // Enter uses the estimate, it doesn't save a split
+  ["#pes", "#pest", "#pese", "#pew", "#petp"].forEach(id => $(id).addEventListener($(id).tagName === "SELECT" ? "change" : "input", est));
+  ["#pese", "#pew", "#petp"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (!$("#peuse").disabled) $("#peuse").click(); } }));   // Enter uses the estimate, it doesn't save a split
   $("#peuse").onclick = () => { const x = est(); if (!x) return;
     $("#pdt").value = x.r.pct; calc();
-    pd.est = {status: $("#pes").value, state: x.kind, se: x.se, w2: x.w2, y: +today().slice(0, 4), pct: x.r.pct, d: today()};
+    pd.est = Object.assign({status: $("#pes").value, state: x.kind, se: x.se, w2: x.w2, y: +today().slice(0, 4), pct: x.r.pct, d: today()}, x.tips ? {tips: x.tips} : {});
     pd.pct = Object.assign({}, pd.pct, {tax: x.r.pct});
-    logChange(`Payday Split: taxes set to ${x.r.pct}% from an estimate (${usd(x.se)} profit this year${x.w2 ? `, ${usd(x.w2)} job pay` : ""})`);
+    logChange(`Payday Split: taxes set to ${x.r.pct}% from an estimate (${usd(x.se)} profit this year${x.tips ? `, ${usd(x.tips)} of it tips` : ""}${x.w2 ? `, ${usd(x.w2)} job pay` : ""})`);
     toast(`Taxes set to ${x.r.pct}% of each payment.`);
     $("#pdest").open = false; $("#pdest > summary").textContent = `Your tax share: about ${x.r.pct}%. Work it out again`; };
   est();
@@ -5322,18 +5566,41 @@ const agoWords = t => { if (!t) return "never"; const m = (Date.now() - new Date
 /* How often the bots should be running right now: every 15 min on weekdays 5am-3pm Pacific in the cloud, otherwise every 3 hours;
    GitHub can start scheduled runs late, so "late" allows for that before raising an alarm. */
 function cloudGap(t) { const d = t || new Date(), h = d.getUTCHours(), w = d.getUTCDay(); return w >= 1 && w <= 5 && h >= 13 && h <= 22 ? 15 : 180; }
-function freshMin() { return RUNNER() === "cloud" ? cloudGap() * 2 + 30 : 3; }
+function runCutoff(now, count, grace) {
+  // Match bot/supabase_schedule.sql in UTC. Count only slots whose grace period has passed.
+  const until = now - grace * 60000;
+  for (let hour = Math.floor(until / 3600000) * 3600000; ; hour -= 3600000) {
+    const d = new Date(hour), h = d.getUTCHours(), weekend = [0,6].includes(d.getUTCDay());
+    const slots = h >= 13 && h <= 22 ? (weekend ? ((h - 13) % 3 ? [] : [41]) : [52,37,22,7])
+      : (h === 23 || h % 3 === 0 ? [41] : []);
+    for (const m of slots) {
+      const at = hour + m * 60000;
+      if (at <= until && --count === 0) return at;
+    }
+  }
+}
+function freshMin() {
+  const now = Date.now();
+  return RUNNER() === "cloud" ? (now - runCutoff(now, 2, 30)) / 60000 : 3;
+}
+function holdReason(pl) {
+  const reason = blockWhy((pl.blocked || [])[0]) || "A safety check stopped this plan.";
+  return /no borrowing|more cash/i.test(reason)
+    ? "Cash check held this plan. Check the plan date, available cash and proposed buys before taking action. " + reason
+    : reason;
+}
 const online = p => p.heartbeat && (Date.now() - new Date(p.heartbeat)) < freshMin() * 60000;
 function health() {
   if (RUNNER() !== "cloud") { const on = ADM.ports.filter(online).length;
     return on === ADM.ports.length && on ? {c: "ok", t: "Running on the PC", d: "The PC must stay on. Move the bots to the cloud with move_to_cloud.bat."}
       : {c: "bad", t: "PC bots offline", d: `${on} of ${ADM.ports.length} portfolios checked in recently. Is the PC on and the Portfolio window open?`}; }
   const r = ADM.runs[0]; if (!r) return {c: "bad", t: "No cloud runs yet", d: "Check GitHub: the PORTFOLIO_SUPABASE_SECRET secret and the Actions tab."};
-  const age = (Date.now() - new Date(r.started_at)) / 60000, gap = cloudGap();
+  const started = Date.parse(r.started_at), gap = cloudGap();
+  if (!Number.isFinite(started)) return {c:"warn", t:"Run time unavailable", d:"Check the run history in GitHub Actions."};
   if (r.ok === false) return {c: "bad", t: "Last run had a problem", d: (r.error || "").split("\n")[0].slice(0, 200)};
-  if (age > gap * 4 + 60) return {c: "bad", t: `No run for ${ago(r.started_at).replace(" ago", "")}`, d: "GitHub may have paused the schedule or be having an outage. Open the Actions tab and press Run workflow."};
-  if (age > gap * 2 + 30) return {c: "warn", t: "Running late", d: "GitHub sometimes starts scheduled runs late when it's busy. The next run catches up."};
-  return {c: "ok", t: "Healthy", d: `Runs every ${gap === 15 ? "15 minutes (weekday market hours)" : "3 hours (off-hours)"}.`};
+  if (started < runCutoff(Date.now(), 4, 60)) return {c: "bad", t: `No run for ${ago(r.started_at).replace(" ago", "")}`, d: "GitHub may have paused the schedule or be having an outage. Open the Actions tab and press Run workflow."};
+  if (started < runCutoff(Date.now(), 2, 30)) return {c: "warn", t: "Running late", d: "Two scheduled starts have passed with at least 30 minutes to check in. Check Portfolio bots in GitHub Actions."};
+  return {c: "ok", t: "On schedule", d: `Individual plans can still be on hold. Runs every ${gap === 15 ? "15 minutes (weekday market hours)" : "3 hours (off-hours)"}.`};
 }
 /* Owner dashboard: everything that's waiting on a person, in one list (oldest first within each kind). */
 function renderNeeds(people, reqs, day) {
@@ -5344,6 +5611,7 @@ function renderNeeds(people, reqs, day) {
   real.forEach(p => { const pl = p.snapshot && p.snapshot.plan;
     if (pl && pl.status === "pending approval") { const old = pl.made && Date.now() - new Date(pl.made) > 864e5;
       rows.push([old ? "warn" : "info", `${name(p.client)}: trades waiting for their OK since ${ago(pl.made)}${old ? " (nudge them?)" : ""}`, p.client]); }
+    if (pl && pl.status === "blocked") rows.push(["warn", `${name(p.client)} · Safety hold${pl.made ? " (" + pl.made + ")" : ""}: ${holdReason(pl)}`, p.client]);
     if (!online(p)) rows.push(["warn", `${name(p.client)}: bot hasn't checked in since ${ago(p.heartbeat)}`, p.client]); });
   people.filter(p => p.role === "client").forEach(p => { const d = ADM.cdata[p.id] || {};
     const step = !d.plan ? "hasn't finished the questions" : !(d.agreed && d.agreed.date) ? "hasn't signed the agreements" : !d.funded ? "hasn't funded the practice account" : null;
@@ -5517,7 +5785,7 @@ function exceptionsList() {
       out.push(["warn", nm, `${far.map(([c, d]) => `${c} ${d > 0 ? "+" : ""}${(+d).toFixed(1)} points`).join(", ")} off plan, and no trade planned`]);
     const cash = +pl.cash || 0, eq = +pl.equity || 0, keep = Math.min(1000, eq * 0.01);
     if (eq > 0 && cash - keep > Math.max(100, eq * 0.05)) out.push(["info", nm, `${usd(cash)} cash not invested (${(cash / eq * 100).toFixed(0)}% of the account)`]);
-    if (pl.status === "blocked") out.push(["warn", nm, `held off: ${(pl.blocked || [])[0] || "a safety check"}`]);
+    if (pl.status === "blocked") out.push(["warn", nm, `Safety hold: ${holdReason(pl)}`]);
     const ws = (s.tax && s.tax.possible_wash_sales) || []; if (ws.length) out.push(["warn", nm, `${ws.length} possible wash sale${ws.length === 1 ? "" : "s"}`]);
     if (s.system && s.system.errors_7d) out.push(["warn", nm, `${s.system.errors_7d} error(s) in the last 7 days`]);
     if (s.system && (s.system.missed || []).length) out.push(["warn", nm, `missed checks: ${s.system.missed.slice(0, 3).join(", ")}`]);
@@ -5784,9 +6052,12 @@ async function clientLegal(uid) {
     ${A.signature ? `<p class="dim" style="font-size:13px">Typed name: ${esc(A.signature)}${A.log ? ` · signature log ${esc(A.log)}` : ""}</p>` : ""}
     ${setup ? `<p class="msg warn" style="font-size:13px">Run <b>bot/supabase_records.sql</b> in Supabase to turn on the signature log and legal holds. Until then, signatures shown come from the client's own saved data.</p>` : ""}
     <div class="row" style="margin-top:8px"><button class="btn alt" id="cfile" style="${sm}">Download their complete file</button>
+      <button class="btn alt" id="creport" style="${sm}">Printable report</button>
+      <p class="note">Includes private staff notes. Open the downloaded report offline and choose Print to save a PDF.</p>
       ${setup ? "" : hold ? `<button class="btn alt" id="hrel" style="${sm}">Release legal hold</button>` : `<button class="btn warn" id="hput" style="${sm}">Put on legal hold</button>`}</div>
     <p class="note">Put a client on hold as soon as a lawsuit, complaint to a regulator, or investigation seems likely, even before anything is filed. Courts expect records to be kept from that moment.</p>`;
   $("#cfile").onclick = () => clientFile(uid);
+  $("#creport").onclick = () => clientFile(uid, true);
   if ($("#hput")) $("#hput").onclick = async () => { const why = ((window.prompt && window.prompt("Why? (e.g. 'Says he'll sue over the March trades')")) || "").trim(); if (!why) { toastError("Write the reason first."); return; }
     const {error} = await DB.from("legal_holds").insert({client: uid, reason: why.slice(0, 1000)}); toast(error ? problem(error) : "Legal hold placed.", !!error); await oversightData(); clientLegal(uid); renderNeeds(ADM.people, ADM.reqs || [], ADM.runs.filter(r => Date.now() - new Date(r.started_at) < 864e5)); };
   if ($("#hrel")) $("#hrel").onclick = async () => { const why = ((window.prompt && window.prompt("Why is the hold over? (e.g. 'Settled, no claim')")) || "").trim(); if (!why) { toastError("Write why it's over first."); return; }
@@ -5794,22 +6065,82 @@ async function clientLegal(uid) {
     const {error} = await DB.from("legal_holds").update({release_note: why.slice(0, 1000)}).eq("id", hold.id); toast(error ? problem(error) : "Hold released.", !!error); await oversightData(); clientLegal(uid); };
 }
 /* Everything we hold on one client, in one file: for a lawsuit, a regulator, or their own request for a copy. */
-async function clientFile(uid) {
+function clientReport(f, snapshot, limited) {
+  const events = [], warnings = [], counts = [];
+  function source(label, rows, key, title) {
+    if (!Array.isArray(rows)) { warnings.push(label + " unavailable"); return; }
+    counts.push(label + " (" + rows.length + ")");
+    rows.forEach((r,i) => {
+      const at = r[key] || r.date || r.month || "";
+      events.push({at, label, i, title:title(r), r});
+      if (label === "Legal holds" && r.released_at) events.push({at:r.released_at,label,i,title:"Hold released",r});
+      if (label === "Complaints" && r.closed_on) events.push({at:r.closed_on,label,i,title:"Complaint closed",r});
+    });
+  }
+  const a = f.account, d = f.their_data, p = f.person;
+  if (!d) warnings.push("Client data unavailable");
+  if (!a || !snapshot) warnings.push("Portfolio snapshot unavailable");
+  if (limited) warnings.push("One or more queries may have reached a row limit");
+  source("Profile", [p], "joined", () => "Account created");
+  source("Changes", d && d.history, "at", r => r.what);
+  source("Trades", snapshot && snapshot.trades, "time", r => [r.side,r.shares,r.symbol,"at",r.price].join(" "));
+  source("Paychecks", snapshot && snapshot.paychecks, "date", r => "Practice paycheck " + usd(+r.amount || 0,2));
+  source("Signatures", f.signatures, "signed_at", r => "Signed " + r.doc + " · " + r.version);
+  source("Staff notes", f.staff_notes, "at", r => r.note);
+  source("Legal holds", f.legal_holds, "placed_at", r => "Hold placed · " + r.reason);
+  source("Complaints", f.complaints, "received_on", r => r.summary);
+  source("Email log", f.emails_sent, "sent_at", r => (r.ok ? "Sent · " : "Delivery unconfirmed · ") + r.subject);
+  source("Requests", f.requests, "created_at", r => r.kind);
+  source("Alerts", f.updates_shown, "created_at", r => r.title);
+  source("Commands", f.commands, "requested_at", r => "Requested · " + r.action);
+  source("Audit", f.audit, "at", r => r.action);
+  const stamp = e => Date.parse(e.at) || 0;
+  events.sort((x,y) => stamp(y) - stamp(x));
+  const fields = row => Object.entries(row).filter(([,v]) => v != null && v !== "").map(([k,v]) =>
+    `<div><b>${esc(k.replaceAll("_"," "))}</b> · ${esc(typeof v === "object" ? JSON.stringify(v) : String(v))}</div>`).join("");
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+    <title>Ballastline client record</title><style>
+    body{max-width:48rem;margin:auto;padding:5%;font:16px/1.5 system-ui;color:#162f38;overflow-wrap:anywhere}
+    h1,h2,h3{line-height:1.2;margin:.6em 0}small{color:#21635e}article{padding:1em 0;border-top:1px solid #aabbbd;break-inside:avoid}
+    aside{padding:1em;background:#eff5f5;border-left:4px solid #206b68}strong{color:#913810}div{white-space:pre-wrap;font-size:.9em}
+    @media print{body{font-size:10pt;padding:0}h2,h3{break-after:avoid}nav{display:none}}</style>
+    <small>BALLASTLINE &nbsp; / &nbsp; CONFIDENTIAL · PRACTICE MONEY</small><h1>${esc(p.name || p.email || p.id)}</h1>
+    <p>Prepared by ${esc(f.made_by)} · ${esc(f.made_at)}</p><nav>Use Print to save as PDF. Store securely. This includes internal notes.</nav>
+    <h2>Coverage</h2><aside>${warnings.length ? `<strong>${esc(warnings.join(". "))}.</strong>` : ""} ${esc(counts.join(" · "))}
+    <p>Only returned records are shown. Query limits and snapshot history can omit older activity. Audit entries require an exact account, portfolio or email target.</p></aside>
+    <h2>Current details</h2>${fields(p)}${fields({portfolio:a?.portfolio,plan_status:a?.plan?.status,state:d?.profile?.state})}
+    <h2>Recorded events</h2><p>Newest first. Dates are shown as recorded. Status and detail fields reflect the export date. A request alone does not prove completion.</p>
+    ${events.map(e => `<article><small>${esc(e.at || "Date unavailable")} · ${esc(e.label)} #${e.i+1}</small><h3>${esc(e.title || e.label)}</h3>${fields(e.r)}</article>`).join("")}</html>`;
+}
+async function clientFile(uid, printable = false) {
+  const staff = USER?.id, allowed = () => staff && USER?.id === staff && isAdmin() && AAL === "aal2" && !staffLocked() && !sessionBlocked && !ending && ADM.client === uid && !!$("#cfile");
+  if (!allowed()) return;
   const p = ADM.people.find(x => x.id === uid) || {}, pt = portOf(uid), em = (p.email || "").toLowerCase();
   toast("Gathering their file…");
   const q = (t, cols, col, val, ord) => DB.from(t).select(cols).eq(col, val).order(ord || "id", {ascending: true}).limit(5000);
-  const [SG, NT, HD, CP, EM, RQ, AL, CM, AU] = await Promise.all([q("signatures", "doc, version, sha256, typed_name, user_agent, signed_at", "client", uid), q("client_notes", "at, author_email, note", "client", uid),
+  const [SG, NT, HD, CP, EM, RQ, AL, CM, AU] = await Promise.allSettled([q("signatures", "doc, version, sha256, typed_name, user_agent, signed_at", "client", uid), q("client_notes", "at, author_email, note", "client", uid),
     q("legal_holds", "reason, placed_by_email, placed_at, released_at, release_note", "client", uid), q("complaints", "received_on, from_text, summary, action, status, closed_on", "client", uid),
     q("email_log", "sent_at, to_email, kind, subject, ok, error", "client", uid), q("requests", "kind, amount, note, status, created_at", "user_id", uid),
     q("alerts", "created_at, level, title, body, seen", "client", uid), pt ? q("commands", "action, value, status, result, requested_email, requested_at", "portfolio_id", pt.id) : Promise.resolve({data: []}),
-    DB.from("audit").select("at, actor_email, action, target, detail").order("id", {ascending: true}).limit(20000)]);
+    DB.from("audit").select("at, actor_email, action, target, detail").order("id", {ascending: true}).limit(20000)]).then(results => results.map(r => r.status === "fulfilled" && r.value ? r.value : {error:{message:"Request failed"}}));
+  if (!allowed() || checkIdle() || !allowed()) return;
   const pick = r => r && !r.error ? r.data || [] : "not available (" + ((r && r.error && r.error.message) || "not set up") + ")";
   const s = pt && pt.snapshot || {};
   const file = {made_at: new Date().toISOString(), made_by: USER.email, note: "Test version: practice money only. Everything Ballastline holds about this client.",
     person: {id: uid, email: p.email, name: p.full_name, role: p.role, joined: p.created_at}, their_data: ADM.cdata[uid] || null,
     account: pt ? {portfolio: pt.id, start: s.start || null, deposits: s.deposits ?? null, plan: s.plan || null, trades: s.trades || [], paychecks: s.paychecks || [], billing: s.billing || null} : null,
     signatures: pick(SG), staff_notes: pick(NT), legal_holds: pick(HD), complaints: pick(CP), emails_sent: pick(EM), requests: pick(RQ), updates_shown: pick(AL), commands: pick(CM),
-    audit: AU.error ? "not available" : (AU.data || []).filter(a => a.target === uid || (pt && a.target === pt.id) || (em && String(a.detail || "").toLowerCase().includes(em)) || (em && String(a.target || "").toLowerCase() === em))};
+    audit: AU.error ? "not available" : (AU.data || []).filter(a => a.target === uid || (pt && a.target === pt.id) || (!printable && em && String(a.detail || "").toLowerCase().includes(em)) || (em && String(a.target || "").toLowerCase() === em))};
+  if (printable) {
+    const limited = [SG, NT, HD, CP, EM, RQ, AL, CM, AU].some(r => r.data?.length >= 1000);
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([clientReport(file, pt?.snapshot, limited)], {type:"text/html;charset=utf-8"}));
+    link.download = "client-report-" + today() + ".html";
+    document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    toast("Report downloaded. Keep this private file secure.");
+    return;
+  }
   const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 1)], {type: "application/json"})), a = document.createElement("a");
   a.href = url; a.download = `client-file-${(p.email || uid).replace(/[^a-z0-9]+/gi, "-")}-${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   toast("Their complete file is downloading. It has personal information: keep it somewhere safe.");
@@ -5852,7 +6183,7 @@ function testRow(p) {
   const flags = [], errs = +sy.errors_7d || 0;
   if (!online(p)) flags.push(["bad", "not checked in since " + ago(p.heartbeat)]);
   if (errs) flags.push(["bad", errs + " error" + (errs === 1 ? "" : "s") + " in 7 days"]);
-  if (pl.status === "blocked") flags.push(["bad", "stuck: " + (blockWhy((pl.blocked || [])[0]) || "a safety check")]);
+  if (pl.status === "blocked") flags.push(["bad", "Safety hold: " + holdReason(pl)]);
   if (s.paused) flags.push(["wait", "paused"]);
   return {p, id: p.id, name: p.label || p.id, group: testGroup(p.id), g: profitOf(p), vs: last ? +last.bot / +last.twin - 1 : null,
     days: Math.max((s.growth || []).length, tw.length), tw, flags};
@@ -6192,6 +6523,7 @@ function showPage(page, arg) {
     case "talk": return talk(arg);
     case "resign": return resign(arg);
     case "rewards": return rewards(arg);
+    case "earn": return earnPreview(arg);
     case "payday": return payday(arg);
     case "about": return about(arg);
     default: return welcome();
@@ -6211,7 +6543,7 @@ function route() {
   ROUTED = location.hash; const n = ++PAGE_N;
   let h = location.hash.slice(1); if (/error_description|[&?]?error=/.test(h) && oauthError(h)) h = "signup"; if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about", "payday", "crews"];
+  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about", "payday", "earn", "crews"];
   const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk", "rewards", "crews"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (USER && (name === "signin" || name === "signup")) r = st;
@@ -6226,7 +6558,7 @@ function route() {
   $("#tabs").hidden = r === "admin" || !inApp.includes(r) || (DB && !USER);
   if ($("#tabs").hidden) $("#tabs").replaceChildren();
   else tabs(["billing","documents","settings","help","status","install","feedback","talk"].includes(r) ? "profile" :
-    ({recap:"goals",waitlist:"home",crews:"home",resign:"home",approve:"home",payday:"goals"}[r] || r));
+    ({recap:"goals",waitlist:"home",crews:"home",resign:"home",approve:"home",payday:"goals",earn:"goals"}[r] || r));
   $("#who").textContent = ME.profile && ME.profile.name ? `${["Good morning", "Good afternoon", "Good evening"][new Date().getHours() < 12 ? 0 : new Date().getHours() < 18 ? 1 : 2]}, ${ME.profile.name.split(" ")[0]}` : "";
   $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
   $("#demo").hidden = CFG.mode === "live";
@@ -6235,7 +6567,7 @@ function route() {
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "crews", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
   // one list of page names: "status" was missing from a second copy, so its tab said "undefined · Ballastline" (#312)
-  const pageName = {welcome: "", reset: "Reset password", newpass: "New password", code: "Two-step sign-in", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
+  const pageName = {welcome: "", reset: "Reset password", newpass: "New password", code: "Two-step sign-in", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", earn: "Earn preview", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
   document.title = r === "help" && arg === "safety" ? "Account safety · Ballastline" : (pageName ? pageName + " · " : "") + "Ballastline";
   window.scrollTo(0, 0);
   if (r === "settings" && arg === "notifications") {
