@@ -1640,6 +1640,15 @@ async def main():
         await at("today"); needs = await pg.inner_text("#needs")
         assert "waiting for their OK" in needs, "a client waiting on approval should show under Needs you"; print("NEEDS:", needs[:300].replace("\n"," | "))
         assert "Needs you" in needs
+        # a Safety hold is one row with a readable time, and isn't counted again as an "exception" (#363)
+        setplan = """(st) => { const S = window.__mockDB(), port = S.portfolios.find(x => x.id === 'client_x'); port.snapshot.plan.status = st;
+          port.snapshot.plan.blocked = st === 'blocked' ? ['Buys would need more cash than the account has (no borrowing allowed).'] : []; localStorage.MOCKDB = JSON.stringify(S); }"""
+        await pg.evaluate(setplan, "blocked"); await pg.reload(); await pg.wait_for_timeout(1500)
+        await at("today"); needs = await pg.inner_text("#needs")
+        others = await pg.evaluate("exceptionsList().filter(x => x[0] !== 'info' && !x[3] && !/^Safety hold: /.test(x[2])).length")
+        assert needs.count("Safety hold") == 1 and "Safety hold (Jan 1, 7:16" in needs and "2026-01-01T07:16" not in needs, needs[:500]
+        assert (f"{others} exception" in needs) if others else ("exception" not in needs), f"the hold shouldn't also count as an exception: {needs[:500]}"
+        await pg.evaluate(setplan, "pending approval"); await pg.reload(); await pg.wait_for_timeout(1500); await at("today")
         await pg.locator("#needs").screenshot(path=os.path.join(HERE, "admin_needs.png"))
         if await pg.locator("#needs [data-go]").count():
             await pg.locator("#needs [data-go]").first.click(); await pg.wait_for_timeout(300)

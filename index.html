@@ -5530,7 +5530,7 @@ function renderNeeds(people, reqs, day) {
   real.forEach(p => { const pl = p.snapshot && p.snapshot.plan;
     if (pl && pl.status === "pending approval") { const old = pl.made && Date.now() - new Date(pl.made) > 864e5;
       rows.push([old ? "warn" : "info", `${name(p.client)}: trades waiting for their OK since ${ago(pl.made)}${old ? " (nudge them?)" : ""}`, p.client]); }
-    if (pl && pl.status === "blocked") rows.push(["warn", `${name(p.client)} · Safety hold${pl.made ? " (" + pl.made + ")" : ""}: ${holdReason(pl)}`, p.client]);
+    if (pl && pl.status === "blocked") rows.push(["warn", `${name(p.client)} · Safety hold${pl.made ? ` (${niceStamp(pl.made)})` : ""}: ${holdReason(pl)}`, p.client]);
     if (!online(p)) rows.push(["warn", `${name(p.client)}: bot hasn't checked in since ${ago(p.heartbeat)}`, p.client]); });
   people.filter(p => p.role === "client").forEach(p => { const d = ADM.cdata[p.id] || {};
     const step = !d.plan ? "hasn't finished the questions" : !(d.agreed && d.agreed.date) ? "hasn't signed the agreements" : !d.funded ? "hasn't funded the practice account" : null;
@@ -5552,7 +5552,8 @@ function renderNeeds(people, reqs, day) {
     const fail = ov.emails.filter(m => m.ok === false && Date.now() - new Date(m.sent_at) < 864e5); if (fail.length) rows.push(["warn", `${fail.length} email${fail.length === 1 ? "" : "s"} failed to send in the last 24 h`, null, "oversight:ovm"]);
     const no2 = (ov.access || []).filter(a => !a.two_step); if (no2.length) rows.push(["bad", `Staff without two-step sign-in: ${no2.map(a => a.email).join(", ")}`, null, "oversight:ova"]);
   }
-  const ex = exceptionsList().filter(x => x[0] !== "info" && !x[3]); if (ex.length) rows.push(["warn", `${ex.length} exception${ex.length === 1 ? "" : "s"} to look at`, null, "oversight:ove"]);
+  // safety holds already have their own rows above: don't count them again as exceptions (#363)
+  const ex = exceptionsList().filter(x => x[0] !== "info" && !x[3] && !/^Safety hold: /.test(x[2])); if (ex.length) rows.push(["warn", `${ex.length} exception${ex.length === 1 ? "" : "s"} to look at`, null, "oversight:ove"]);
   const order = {bad: 0, warn: 1, info: 2}, col = {bad: "var(--hot)", warn: "var(--amber)", info: "var(--cy)"};
   rows.sort((a, b) => order[a[0]] - order[b[0]]);
   $("#needs").innerHTML = `<h2>Needs you${rows.length ? ` <span class="tag wait">${rows.length}</span>` : ""}</h2>${rows.length
@@ -5696,6 +5697,9 @@ function allTrades() {
 /* days that had trades; clientOnly = only real clients' accounts (the example portfolio and test clients aren't anyone's money,
    so they never make a day "waiting for review") */
 function tradeDays(clientOnly) { return [...new Set(allTrades().filter(t => !clientOnly || (!t.test && !t.demo)).map(t => String(t.time).slice(0, 10)))].sort().reverse(); }
+function niceStamp(t) {   // "Dec 18, 7:22 AM" for a plan's timestamp; anything unreadable is shown as it is
+  const d = new Date(t); return isNaN(d) ? String(t) : d.toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+}
 function exceptionsList() {
   const out = [];   // [level, who, what]
   ADM.ports.forEach(p => { const s = p.snapshot || {}, pl = s.plan, nm = portName(p) + (p.id.startsWith("test_") ? " (test)" : ""); if (!pl) return;
