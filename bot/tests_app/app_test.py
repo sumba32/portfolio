@@ -611,6 +611,14 @@ async def main():
         st = await pg.evaluate("[0.19, 0.022, 0.34, 0.0014, 0.02].map(x => { const r = chartStep(x); return [r.s, r.d]; })")
         assert st == [[0.05, 0], [0.005, 1], [0.1, 0], [0.001, 1], [0.005, 1]], st
         txt = await pg.inner_text("main"); print("HOME:", txt[:900].replace("\n"," | "))
+        # a theme switch cut short (the window resized mid-circle) flips the theme without a page error (#364)
+        n_err, flips = len(errs), []
+        for i in range(12):
+            before = await pg.evaluate("document.documentElement.dataset.theme")
+            await pg.evaluate("document.querySelector('#appearance').click()"); await pg.set_viewport_size({"width": 700 if i % 2 == 0 else 390, "height": 844}); await pg.wait_for_timeout(700)
+            flips.append(before != await pg.evaluate("document.documentElement.dataset.theme"))
+        await pg.set_viewport_size({"width": 390, "height": 844}); await pg.wait_for_timeout(300)
+        assert all(flips) and len(errs) == n_err, f"theme flips {flips}, new page errors {errs[n_err:]}"
         await pg.screenshot(path=os.path.join(HERE, "home.png"), full_page=True)
         # A purchase check uses only typed cash. Try both screen sizes and themes.
         await pg.wait_for_selector("html:not([data-nav])", state="attached")

@@ -1816,6 +1816,7 @@ function toggleTheme(from) {
   let vt;
   try { vt = document.startViewTransition(flip); } catch (err) { delete root.dataset.vt; return flip(); }
   FX.theme = vt;   // a second tap starts a new circle; only the newest one tidies up when it's done
+  vt.ready.catch(() => {}); vt.updateCallbackDone.catch(() => {});   // cut short (e.g. the window resized): the theme still flips (#364)
   vt.finished.catch(() => {}).then(() => { if (FX.theme === vt) { FX.theme = null; delete root.dataset.vt; } });
 }
 $("#appearance").onclick = e => toggleTheme(e.currentTarget);
