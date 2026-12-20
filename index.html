@@ -889,10 +889,11 @@ dialog.stay.shut::backdrop{animation:fadeout .2s ease-in forwards}
   dialog.stay.shut{animation:sheetdown .2s ease-in forwards}
 }
 /* drop-downs: a chevron that turns, and the answer slides open (browsers that can animate to "auto") */
-#view details:not(.trade,.card,.faq details)>summary{list-style:none}
-#view details:not(.trade,.card,.faq details)>summary::-webkit-details-marker{display:none}
-#view details:not(.trade,.card,.faq details)>summary::before{content:"";display:inline-block;vertical-align:.18em;width:7px;height:7px;margin:0 13px 0 3px;border:solid var(--cy);border-width:0 2.5px 2.5px 0;transform:rotate(-45deg);transition:transform .35s var(--bounce)}
-#view details:not(.trade,.card,.faq details)[open]>summary::before{transform:rotate(45deg)}
+#view details:not(.trade,.card,.faq details)>summary,#view details.card.pdest>summary{list-style:none;cursor:pointer}
+#view details.card.pdest>summary{display:flex;align-items:center;min-height:44px}
+#view details:not(.trade,.card,.faq details)>summary::-webkit-details-marker,#view details.card.pdest>summary::-webkit-details-marker{display:none}
+#view details:not(.trade,.card,.faq details)>summary::before,#view details.card.pdest>summary::before{content:"";display:inline-block;vertical-align:.18em;width:7px;height:7px;margin:0 13px 0 3px;border:solid var(--cy);border-width:0 2.5px 2.5px 0;transform:rotate(-45deg);transition:transform .35s var(--bounce)}
+#view details:not(.trade,.card,.faq details)[open]>summary::before,#view details.card.pdest[open]>summary::before{transform:rotate(45deg)}
 .faq details[open] summary::after{animation:faqturn .4s var(--bounce)}
 @keyframes faqturn{from{transform:rotate(-180deg) scale(.6)}}
 @supports (interpolate-size:allow-keywords){@media(prefers-reduced-motion:no-preference){
@@ -3066,7 +3067,7 @@ function todayStory(d) {
     const b = t.filter(x => x.side === "buy"), sl = t.filter(x => x.side === "sell");
     text = `${when} your bot ${[sl.length ? `sold ${usd(sumD(sl))}` : "", b.length ? `bought ${usd(sumD(b))}` : ""].filter(Boolean).join(" and ")} in ${t.length} trade${t.length === 1 ? "" : "s"} to keep your account on plan. <a href="#activity">See why</a>.`;
   } else text = `${when} your bot checked your account. Every part is within ${band} points of your plan${far && Math.abs(far[1]) >= 0.5 ? ` (the furthest is ${esc(far[0])}, ${Math.abs(far[1]).toFixed(1)} points ${far[1] > 0 ? "over" : "under"})` : ""}, so no trades were needed.`;
-  const hb = LIVE && LIVE.heartbeat ? `<p class="botPulse"><i aria-hidden="true"></i>Bot last checked in ${esc(agoWords(LIVE.heartbeat))}. <a href="#status">Status</a></p>` : "";
+  const hb = LIVE && LIVE.heartbeat ? `<p class="botPulse"><i aria-hidden="true"></i>Last bot check: ${esc(agoWords(LIVE.heartbeat))}. <a href="#status">Status</a></p>` : "";
   return `<div class="card botCard"><h2 class="ico ico-bot">What your bot did</h2><p style="font-size:15px;margin:0">${text}</p>${hb}${pointsHelp(band)}</div>`;
 }
 // why each trade happened, from the reason the bot wrote down
@@ -4498,7 +4499,7 @@ function taxEstBox(pd, s) {
         <summary>${stale ? `Update your tax share for ${y}` : +e.pct ? `Your tax share: about ${Number(e.pct)}%. Work it out again` : "Not sure what to put for taxes? Work it out"}</summary>
         <div class="grid2">
           <div><label class="f" for="pes">Filing status</label><select id="pes">${opt("single", "Single", e.status || "single")}${opt("joint", "Married filing jointly", e.status)}${opt("head", "Head of household", e.status)}</select></div>
-          <div><label class="f" for="pest">Where you live</label><select id="pest">${opt("ca", "California", kind)}${opt("none", "No state income tax: AK, FL, NV, NH, SD, TN, TX, WA, WY", kind)}${opt("other", "Another state", kind)}</select></div>
+          <div><label class="f" for="pest">Where you live</label><select id="pest" aria-describedby="pesthint">${opt("ca", "California", kind)}${opt("none", "No state income tax", kind)}${opt("other", "Another state", kind)}</select><small class="dim" id="pesthint">No state income tax: Alaska, Florida, Nevada, New Hampshire, South Dakota, Tennessee, Texas, Washington and Wyoming.</small></div>
           <div><label class="f" for="pese">Profit from this work this year</label><input id="pese" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(e.se) || ""}" placeholder="For example 40000" aria-describedby="pesehint"><small class="dim" id="pesehint">Your best guess for the whole year, after costs like gas, tools or supplies.</small></div>
           <div><label class="f" for="petp">Tips in that profit</label><input id="petp" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(e.tips) || ""}" placeholder="0" aria-describedby="petphint"><small class="dim" id="petphint">Only tips a 1099 shows in its tips box, from a job on the <a href="https://www.irs.gov/forms-pubs/occupations-that-customarily-and-regularly-received-tips-on-or-before-dec-31-2024" target="_blank" rel="noopener noreferrer">IRS list of tipped jobs</a>. Through 2028, up to $25,000 of them is free of federal income tax (less above $150,000 of income, $300,000 joint, and not if married filing separately). Social Security, Medicare and California tax still apply.</small></div>
           <div><label class="f" for="pew">Pay from a regular job this year</label><input id="pew" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(e.w2) || ""}" placeholder="0" aria-describedby="pewhint"><small class="dim" id="pewhint">Before taxes, from a job that takes taxes out (a W-2). Filing jointly? Add your spouse's. Leave it empty if there's none.</small></div>
@@ -4941,7 +4942,7 @@ function payday() {
       <p style="margin:0">Saved so far: <b class="mono" style="font-size:20px">${usd(s.cush, 2)}</b>${+pd.cushGoal ? ` of your ${usd(+pd.cushGoal)} goal` : ""}</p>
       <div class="grid2"><div><label class="f" for="pdg">Cushion goal</label><input id="pdg" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(pd.cushGoal) || ""}" placeholder="For example 12000"></div>
         <div><label class="f" for="pds">Already saved before</label><input id="pds" type="number" inputmode="decimal" min="0" max="10000000" step="1" value="${Number(pd.cushStart) || ""}" placeholder="0"></div></div>
-      <p class="dim" style="font-size:14px">Start with 1 to 2 months of your essentials so a slow month is covered. For emergencies, a common goal is 3 to 6 months of your costs, nearer 6 when pay is uneven. Keep it in a savings account, not invested, so it's there in a slow month. Once it's full, the cushion share drops to 0%.${essentialsTotal(pd.ess) > 0 ? ` Two months of your essentials is <b>${esc(usd(2 * essentialsTotal(pd.ess)))}</b>.` : ""}</p>
+      <p class="dim" style="font-size:14px">Start with 1 to 2 months of your essentials so a slow month is covered. For emergencies, a common goal is 3 to 6 months of your costs, nearer 6 when pay is uneven. Keep it in a savings account, not invested, so it's there in a slow month. Once it's full, the cushion share drops to 0%, and it comes back if the cushion runs low.${essentialsTotal(pd.ess) > 0 ? ` Two months of your essentials is <b>${esc(usd(2 * essentialsTotal(pd.ess)))}</b>.` : ""}</p>
       <button class="btn alt" id="pdgs" type="button">Save cushion goal</button>
       <details class="pdest" id="pdess"><summary>${essentialsTotal(pd.ess) > 0 ? `Steady paycheck: ${esc(usd(essentialsTotal(pd.ess)))} a month for essentials. Change it` : "Set your monthly essentials for a steady paycheck"}</summary>
         <p class="dim" style="font-size:14px;margin:8px 0 4px">The must-pays each month. In a slow month we'll show how much to take from your cushion so they stay covered, like a steady paycheck.</p>
@@ -6394,7 +6395,7 @@ function status() {
   const mine = DB && USER && LIVE && LIVE.own ? LIVE : null, d = mine && mine.d;
   const ex = DEMO && DEMO.d && DEMO.d.system;
   $("#view").innerHTML = `<h1>Status</h1><p class="lede">Is the bot running? It checks in every 15 minutes on weekdays during market hours, and every few hours otherwise.</p>
-    ${mine ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2>${line(fresh(mine.heartbeat), fresh(mine.heartbeat) ? "Running normally" : "Running late", `Last checked in ${esc(agoWords(mine.heartbeat))}.${d && d.last_run ? ` Last daily check: ${esc(niceDate(d.last_run))}.` : ""} Next daily check: ${esc(nextAt(d))}.`)}
+    ${mine ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2>${line(fresh(mine.heartbeat), fresh(mine.heartbeat) ? "Running normally" : "Running late", `Last check: ${esc(agoWords(mine.heartbeat))}.${d && d.last_run ? ` Last daily check: ${esc(niceDate(d.last_run))}.` : ""} Next daily check: ${esc(nextAt(d))}.`)}
       <p class="note">If it's late, GitHub (where the bot runs) is usually just busy. Nothing is lost: a late check catches up on the next run.</p></div>`
       : DB && USER ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2><p class="dim">Your bot is made at the next run after you fund your practice account.</p></div>` : ""}
     <div class="card"><h2 class="ico ico-own">Example practice portfolio</h2>${DEMO ? line(!!(ex ? ex.alive : true), ex && ex.alive === false ? "Not checking in" : "Running", `Last updated ${esc(DEMO.updated || "recently")}.${ex && ex.next_check ? ` Next daily check: ${esc(nextAt(DEMO.d))}.` : ""}`) : `<p class="dim">Couldn't load right now. Try again in a minute.</p>`}</div>
