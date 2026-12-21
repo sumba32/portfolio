@@ -13,3 +13,11 @@ Closes #
 (SQL to run, secrets to add, settings to change, or "nothing")
 
 ## Risks or things to double-check
+
+## T3 handoff (omit for other work)
+
+- Operator and builder
+- Reviewer and reviewed commit SHA (identify any same-model fallback)
+- Findings, fixes and remaining checks
+- Needs owner-approved: yes/no
+- Keep this draft until a person checks the latest diff and decides to mark it ready.
