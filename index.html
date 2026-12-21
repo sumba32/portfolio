@@ -226,7 +226,7 @@ a{color:var(--cy)}
 footer.site{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);color:var(--faint);font-size:12.5px;line-height:1.6}
 footer.site nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:10px} footer.site a{color:var(--dim);text-decoration:none} footer.site a:hover{color:var(--cy)}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.opt:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
 
 :root{--bg:#070f1b;--panel:#101d2c;--panel2:#172738;--ink:#f1f6ff;--dim:#b4c6da;--faint:#9db3cb;--line:#263b50;--line2:#42607b;--cy:#54e4d0;--violet:#b3a4ff;--wash:#123e46;--soft:#0b1624;--head:"Segoe UI",system-ui,sans-serif;--shadow:0 12px 36px #02080e24}
 :root[data-theme=light]{color-scheme:light;--bg:#f2f6fb;--panel:#fff;--panel2:#eaf1f9;--ink:#10253f;--dim:#405875;--faint:#516782;--line:#d9e3ef;--line2:#9fb6cd;--cy:#006c77;--up:#006d48;--amber:#945000;--hot:#b32847;--violet:#684ac6;--wash:#d5f5f1;--soft:#f6f9fd;--shadow:0 10px 30px #163b690a}
@@ -284,7 +284,7 @@ nav.tabs a[aria-current=page]{background:var(--wash)}
 #ranges [aria-pressed=true]{color:var(--cy);background:var(--wash)}
 @media(max-width:820px){.intro,.balance{grid-template-columns:1fr;gap:22px}.intro{margin:24px 0}.balance .mixBox{border-top:1px solid var(--line);padding:18px 0 0}.mixList{max-width:410px}.intro h1{max-width:17ch}}
 @media(max-width:480px){.wrap{padding:12px 14px 28px}.top{gap:6px;margin-bottom:20px}.top .who{display:none}#appearance{margin-left:auto;padding:9px 12px}.intro .row .btn{flex:1;padding:0 8px;font-size:14px}.mixBox{gap:14px}.mixWheel b{font-size:12px}.mixList>div{font-size:13px}.brand{font-size:18px}.intro .lede{font-size:16px}.grid2{grid-template-columns:1fr}#ch{height:185px}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){:not(:where(#splash.play,#splash.play *)){transition:none!important;animation:none!important}:not(:where(#splash.play,#splash.play *))::before,:not(:where(#splash.play,#splash.play *))::after{animation:none!important;transition:none!important}}
 :root{--chartWash:#54e4d038}
 [data-theme=light]{--chartWash:#006c7726}
 .balance:not(:has(.mixBox)){grid-template-columns:1fr}
@@ -1960,20 +1960,41 @@ body::after{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);back
 #splash.fast:after,#splash.fast .ksDial:before{display:none}
 #view .coastHero .coastArt{filter:none;object-position:64% center}
 @media(min-width:901px){#view .coastHero .coastArt{mask-image:linear-gradient(90deg,transparent,#000 34%)}}
-@media(prefers-reduced-motion:reduce){#splash,#splash *,#splash:before,#splash:after,.ksDial:before{animation:none!important;transition:none!important}#splash:after,.ksDial:before{display:none}}
+#splash.waiting,#splash.waiting *,#splash.waiting:before,#splash.waiting:after,#splash.waiting .ksDial:before{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){
+  #splash:not(.play),#splash:not(.play) *,#splash:not(.play):before,#splash:not(.play):after,#splash:not(.play) .ksDial:before{animation:none!important;transition:none!important}
+  #splash:not(.play):after,#splash:not(.play) .ksDial:before{display:none}
+}
 </style></head>
 <body>
 <a class="skipContent" href="#view">Skip to main content</a>
-<div id="splash" role="status" aria-label="Loading Keelstrand">
+<div id="splash" class="waiting" role="status" aria-label="Loading Keelstrand">
 <div class="ksDial" aria-hidden="true"><svg viewBox="0 0 300 300"><g fill="none" stroke="#9dfad5"><g class="ticks"><circle cx="150" cy="150" r="142" stroke-width="4" pathLength="120" stroke-dasharray=".15 .85"/><circle cx="150" cy="150" r="138" stroke-width="11" pathLength="120" stroke-dasharray=".2 9.8"/></g><circle class="trace" cx="150" cy="150" r="126" pathLength="1"/><circle opacity=".24" cx="150" cy="150" r="112" stroke-dasharray="1 5"/></g><g transform="translate(87 85) scale(1.26)"><path class="fin f0" fill="#edf2e7" d="M34 0V74Q54 65 68 69Q38 70 4 99Q14 48 34 0Z"/><path class="fin f1" fill="#91e0b7" d="M34 57L94 6L55 64Z"/><path class="fin f2" fill="#91e0b7" d="M6 99Q47 71 72 72Q85 81 96 99Z"/></g></svg></div><strong>Keelstrand</strong></div>
 <script>
-window.ksStarted = performance.now();
-setTimeout(() => document.getElementById("splash")?.remove(), 7000);
-// Desktop openings always play the launch. Only repeated mobile visits use the short version.
-try {
-  if (!matchMedia("(min-width: 1000px), (min-width: 640px) and (hover: hover) and (pointer: fine)").matches &&
-      sessionStorage.getItem("ksIntro")) document.getElementById("splash").classList.add("fast");
-} catch {}
+// Wait for a visible frame so a background tab cannot spend the launch offscreen.
+window.ksLaunch = new Promise(resolve => {
+  const splash = document.getElementById("splash");
+  const desktop = matchMedia("(min-width: 1000px), (min-width: 640px) and (hover: hover) and (pointer: fine)").matches;
+  const play = desktop && new URLSearchParams(location.search).get("intro") === "play";
+  splash.classList.toggle("play", play);
+  try {
+    if (!desktop && sessionStorage.getItem("ksIntro")) splash.classList.add("fast");
+  } catch {}
+  const still = !play && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const delay = still ? (desktop ? 1250 : 0) : splash.classList.contains("fast") ? 320 : 2450;
+  function start() {
+    if (document.hidden) return;
+    document.removeEventListener("visibilitychange", start);
+    requestAnimationFrame(() => {
+      if (document.hidden) return document.addEventListener("visibilitychange", start);
+      splash.classList.remove("waiting");
+      setTimeout(() => splash.remove(), 7000);
+      resolve({started: performance.now(), delay, still});
+    });
+  }
+  if (document.hidden) document.addEventListener("visibilitychange", start);
+  else start();
+});
 </script>
 <div class="wrap">
   <header class="top"><a class="brand" href="#" style="text-decoration:none"><img src="keelstrand.svg" width="44" height="44" alt=""> Keelstrand</a>
@@ -7012,20 +7033,19 @@ window.addEventListener("hashchange", () => fxGo());
   await loadLive(); booting = false; route();
   pushSync();                                    // keeps this device's notification address current (does nothing unless switched on here)
   const sp = $("#splash");
-  if(sp){
-    const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const delay = still ? 0 : sp.classList.contains("fast") ? 320 : 2450;
+  if(sp) window.ksLaunch.then(({started, delay, still}) => {
+    if (!sp.isConnected) return;
     function closeIntro(){
       clearTimeout(timer);
       document.removeEventListener("keydown",closeIntro);
       sp.classList.add("done");
       setTimeout(()=>sp.remove(),still?0:400);
     }
-    const timer=setTimeout(closeIntro,Math.max(0,delay-(performance.now()-(window.ksStarted||0))));
+    const timer=setTimeout(closeIntro,Math.max(0,delay-(performance.now()-started)));
     document.addEventListener("keydown",closeIntro);
     sp.addEventListener("click",closeIntro,{once:true});
     try{sessionStorage.setItem("ksIntro","1")}catch{}
-  }
+  });
   if (DB) DB.auth.onAuthStateChange((ev, session) => {
     if (ending || sessionBlocked) return;
     if (ev === "SIGNED_OUT" && USER) { clearDevice(); return clearSession("#signin"); }
