@@ -82,6 +82,9 @@ p{margin:0 0 12px} .lede{color:var(--dim);font-size:15px;max-width:62ch}
 #pdStart{min-height:44px;white-space:normal;margin-top:8px}
 .pdbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin-top:12px}
 .pdbar i{display:block;height:100%}.pd-tax{background:var(--amber)}.pd-cush{background:var(--violet)}.pd-inv{background:var(--cy)}.pd-spend{background:var(--line2)}.pd-cost{background:var(--dim)}
+.chWay{grid-template-columns:1fr}@media(min-width:560px){.chWay{grid-template-columns:1fr 1fr}}
+.chBig{font:800 26px var(--display);margin:16px 0 4px}.chBig b{color:var(--cy)}
+#chJobs .pdrow{grid-template-columns:1fr;gap:8px}#chJobs .pdrow .row{gap:8px}
 .hpf{margin-top:12px}.hpf label.f{margin-top:0}.hpRow{display:flex;gap:8px;align-items:stretch;max-width:560px}.hpRow input{flex:1;min-width:0}.hpRow .btn{margin:0;white-space:nowrap}
 .hpAmts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .hpAmts button{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line2);background:transparent;color:var(--ink);font:700 15px var(--head);font-variant-numeric:tabular-nums;cursor:pointer;transition:border-color .15s,background .15s}
@@ -5074,6 +5077,74 @@ async function recordPay(r, o) {
   else if (added || !o.add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account ${nextInvest()}.` : "Saved.");
   return true;
 }
+/* "What should I charge?" (#273; the math is Ethan's Claude's, the look is Codex's next). One job, not a yearly income
+   goal: what do you want to keep from it, what will it cost, and does an app or card reader take a cut of the price?
+   It runs Payday Split's own math backwards (paySplit: work expenses come off first, then the tax share), so the price
+   split in Payday Split later gives back what you wanted to keep. Example from the issue: keep $300, $80 of supplies,
+   25% tax share: charge $480 ($80 supplies, $100 taxes, $300 yours). Works without an account; saving a job needs one.
+   Rules of thumb, not tax or pricing advice. Tips and sales tax are separate from the price. */
+let PAY_PREFILL = null;   // {amt, cost}: "Got paid" on a priced job opens Payday Split filled in
+function chargeSplit(price, cost, feePct, taxPct) {   // what a price turns into: {price, fee, got, cost, base, tax, keep}
+  const P = Math.round(Math.max(0, +price || 0) * 100) / 100, fee = Math.round(P * Math.min(90, Math.max(0, +feePct || 0))) / 100;
+  const got = Math.round((P - fee) * 100) / 100, c = Math.round(Math.max(0, +cost || 0) * 100) / 100, r = paySplit(got, c, Math.min(60, Math.max(0, +taxPct || 0)), 0, 0);
+  return {price: P, fee, got, cost: c, base: r.base, tax: Math.max(0, r.tax), keep: r.base >= 0 ? r.spend : r.base};
+}
+function chargePrice(keep, cost, feePct, taxPct) {   // the smallest price, to the cent, that leaves at least `keep`
+  const k = Math.max(0, +keep || 0), f = Math.min(90, Math.max(0, +feePct || 0)) / 100, t = Math.min(60, Math.max(0, +taxPct || 0)) / 100;
+  let c = Math.max(0, Math.ceil(((Math.max(0, +cost || 0)) + k / (1 - t)) / (1 - f) * 100 - 1e-6)), n = 0;
+  while (chargeSplit(c / 100, cost, feePct, taxPct).keep < k - 1e-9 && n++ < 200) c++;
+  while (c > 0 && chargeSplit((c - 1) / 100, cost, feePct, taxPct).keep >= k - 1e-9 && n++ < 400) c--;
+  return chargeSplit(c / 100, cost, feePct, taxPct);
+}
+function charge() {
+  const mine = DB ? !!USER : !!ME.profile, pd = mine ? payData() : {}, t0 = Number(payDefaults(pd, false).tax);
+  const box = (id, label, extra = "", hint = "") => `<div${extra}><label class="f" for="${id}">${label}</label><input id="${id}" type="number" inputmode="decimal" min="0" max="1000000" step="0.01"${hint ? ` aria-describedby="${id}h"` : ""}>${hint ? `<small class="dim" id="${id}h">${hint}</small>` : ""}</div>`;
+  $("#view").innerHTML = `<h1>What should I charge?</h1>
+    <p class="lede">Price one job from what you want to keep. Taxes and costs go on top, the way Payday Split takes them off when you're paid.</p>
+    <div class="card" id="chf">
+      <div class="opts c2 chWay" role="group" aria-label="Work it out from"><button class="opt" type="button" data-chway="keep" aria-pressed="true"><span><b>I know what I want to keep</b></span></button><button class="opt" type="button" data-chway="offer" aria-pressed="false"><span><b>They offered me a price</b></span></button></div>
+      <div class="grid2">
+        ${box("chKeep", "What do you want to keep? ($)", ` id="chKeepBox"`)}${box("chOffer", "The price they offered ($)", ` id="chOfferBox" hidden`)}
+        ${box("chCost", "Work expenses for the job ($)", "", "Supplies, gas, tools, parking.")}
+        ${box("chFee", "Fees taken out of the price (%)", "", "An app's or card reader's cut, if any.")}
+        ${box("chTax", "Taxes %", "", mine ? `Your Payday Split share. <a href="#payday">Work it out</a>` : "About 25% to 30% is common for self-employed work.")}
+        ${box("chHours", "Hours on the job (optional)")}
+      </div>
+      <div id="chOut" aria-live="polite"></div>
+    </div>
+    ${mine ? `<div class="card" id="chJobs"></div>` : `<div class="card"><p style="margin:0">Want to keep priced jobs and split the money when you're paid? <a href="#signup">Make a free account</a>.</p></div>`}
+    <p class="note">Rules of thumb, not tax or pricing advice. Tips and sales tax are separate from your price.</p>`;
+  $("#chTax").value = t0;
+  let way = "keep", last = null;
+  const v = id => Math.min(Math.max(0, +$(id).value || 0), 1e6), m2 = x => esc(usd(x, 2));
+  const show = () => {
+    const cost = v("#chCost"), fee = Math.min(v("#chFee"), 90), tax = Math.min(v("#chTax"), 60), hrs = v("#chHours");
+    const r = way === "keep" ? (v("#chKeep") > 0 ? chargePrice(v("#chKeep"), cost, fee, tax) : null) : (v("#chOffer") > 0 ? chargeSplit(v("#chOffer"), cost, fee, tax) : null);
+    last = r && r.keep >= 0 ? Object.assign({cost, fee, tax}, r) : null;
+    if (!r) { $("#chOut").innerHTML = ""; return; }
+    if (r.keep < 0) { $("#chOut").innerHTML = `<p class="msg warn">That price doesn't cover the work expenses${r.fee ? " and fees" : ""}.</p>`; return; }
+    const rows = [r.fee ? ["Fees taken out", r.fee] : null, ["Work expenses", r.cost], [`Taxes (${tax}% of what's left)`, r.tax], ["Yours (for your cushion, investing and spending)", r.keep]].filter(Boolean);
+    $("#chOut").innerHTML = `<p class="chBig">${way === "keep" ? `Charge <b>${m2(r.price)}</b>` : `You'd keep <b>${m2(r.keep)}</b>`}</p>
+      <dl class="pdReview">${rows.map(([k, x]) => `<div><dt>${k}</dt><dd>${m2(x)}</dd></div>`).join("")}</dl>
+      ${hrs > 0 ? `<p class="note" style="margin-top:8px">That's <b>${m2(r.keep / hrs)}</b> an hour for ${esc(String(hrs))} ${hrs === 1 ? "hour" : "hours"} of work.</p>` : ""}
+      ${mine ? `<div class="row" style="margin-top:12px"><input id="chName" type="text" maxlength="60" placeholder="Job name (optional)" aria-label="Job name" style="flex:1;min-width:0"><button class="btn alt" type="button" id="chSave">Save this job</button></div>` : ""}`;
+    if ($("#chSave")) $("#chSave").onclick = () => { if (!last) return; const p = payData(), name = $("#chName").value.trim().slice(0, 60);
+      p.jobs = [Object.assign({id: newId(), d: today(), price: last.price, got: last.got, cost: last.cost, fee: last.fee, tax: last.tax, keep: last.keep}, name ? {name} : {})].concat(p.jobs || []).slice(0, 30);
+      logChange(`What should I charge: saved ${name ? `"${name}"` : "a job"} at ${usd(last.price, 2)}`); toast("Saved. Tap Got paid when the money comes in."); jobs(); };
+  };
+  const jobs = () => { const el = $("#chJobs"); if (!el) return; const J = (payData().jobs || []);
+    el.innerHTML = `<h2 class="ico ico-pay">Priced jobs</h2>${J.length ? J.map((j, i) => `<div class="pdrow"><div><b>${esc(j.name || "Job")}</b> · charge ${m2(j.price)} · yours ${m2(j.keep)}<br><small class="dim">Saved ${esc(niceDate(j.d))}${+j.cost ? ` · work expenses ${m2(j.cost)}` : ""}${+j.fee ? ` · fees ${m2(j.fee)}` : ""}</small></div>
+      <div class="row"><button class="btn go" type="button" data-chpaid="${i}">Got paid</button><button class="pdrm" type="button" data-chrm="${i}">Remove</button></div></div>`).join("")
+      : `<p class="dim" style="margin:0">Save a priced job here. When you're paid, tap Got paid and Payday Split opens with the amount and work expenses filled in.</p>`}`;
+    el.querySelectorAll("[data-chpaid]").forEach(b => b.onclick = () => { const j = (payData().jobs || [])[+b.dataset.chpaid]; if (!j) return; PAY_PREFILL = {amt: +j.got, cost: +j.cost}; location.hash = "#payday"; });
+    el.querySelectorAll("[data-chrm]").forEach(b => b.onclick = () => { const p = payData(), j = (p.jobs || [])[+b.dataset.chrm]; if (!j) return;
+      p.jobs = p.jobs.filter(x => x !== j); logChange(`What should I charge: removed ${j.name ? `"${j.name}"` : "a job"}`); toast("Removed."); jobs(); }); };
+  document.querySelectorAll("[data-chway]").forEach(b => b.onclick = () => { way = b.dataset.chway;
+    document.querySelectorAll("[data-chway]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    $("#chKeepBox").hidden = way !== "keep"; $("#chOfferBox").hidden = way !== "offer"; show(); $(way === "keep" ? "#chKeep" : "#chOffer").focus(); });
+  $("#chf").addEventListener("input", e => { if (e.target.id !== "chName") show(); });
+  jobs();
+}
 function paydayCard() {
   if (CFG.mode === "demo") return "";
   const pd = (ME.settings || {}).payday || {}, q = ME.quiz || {}, s = paySums(pd);
@@ -5234,7 +5305,7 @@ function payday() {
   let yr = years.includes(today().slice(0, 4)) ? today().slice(0, 4) : years[0];
   const yearSel = years.length > 1 ? `<label class="f" for="pdyr">Year</label><select id="pdyr">${years.map(y => `<option${y === yr ? " selected" : ""}>${esc(y)}</option>`).join("")}</select>` : "";
   $("#view").innerHTML = `<h1>Split a payment</h1>
-    <p class="lede">Enter one payment to see what’s left after taxes, savings and investing. You can change the amounts before saving.</p>
+    <p class="lede">Enter one payment to see what’s left after taxes, savings and investing. You can change the amounts before saving. Pricing a job first? <a href="#charge">What should I charge?</a></p>
     ${q.debt === "yes" ? `<div class="msg warn">You said you carry credit card or other high-interest debt. Paying that off usually comes before investing: card interest tends to cost more than investing earns.</div>` : ""}
     <form id="pdf" class="card" novalidate>
       <h2 class="pdStage"><span>1</span>Your payment</h2>
@@ -5352,6 +5423,10 @@ function payday() {
     $("#pdest").open = false; $("#pdest > summary").textContent = `Your tax share: about ${x.r.pct}%. Work it out again`; };
   est();
   $("#pdf").onsubmit = e => { e.preventDefault(); return once('#pdf button[type="submit"]', savePay); };
+  if (PAY_PREFILL) {   // "Got paid" on a priced job (#273): the amount that arrived and its work expenses, ready to save
+    const x = PAY_PREFILL; PAY_PREFILL = null; $("#pda").value = Number(x.amt).toFixed(2); if (+x.cost && !$("#pdcostBox").hidden) $("#pdcost").value = Number(x.cost).toFixed(2);
+    calc(); $("#pda").scrollIntoView({block: "center", behavior: "instant"}); $('#pdf button[type="submit"]').focus({preventScroll: true});
+  }
   const savePay = async () => {
     const r = calc(), w = withheld();                     // read the form now: it can change while we wait
     if (!(r.amt >= 1)) { toastError("Enter how much you got paid."); return; }
@@ -5861,7 +5936,7 @@ function renderNeeds(people, reqs, day) {
   real.forEach(p => { const pl = p.snapshot && p.snapshot.plan;
     if (pl && pl.status === "pending approval") { const old = pl.made && Date.now() - new Date(pl.made) > 864e5;
       rows.push([old ? "warn" : "info", `${name(p.client)}: trades waiting for their OK since ${ago(pl.made)}${old ? " (nudge them?)" : ""}`, p.client]); }
-    if (pl && pl.status === "blocked") rows.push(["warn", `${name(p.client)} · Safety hold${pl.made ? " (" + pl.made + ")" : ""}: ${holdReason(pl)}`, p.client]);
+    if (pl && pl.status === "blocked") rows.push(["warn", `${name(p.client)} · Safety hold${pl.made ? ` (${niceStamp(pl.made)})` : ""}: ${holdReason(pl)}`, p.client]);
     if (!online(p)) rows.push(["warn", `${name(p.client)}: bot hasn't checked in since ${ago(p.heartbeat)}`, p.client]); });
   people.filter(p => p.role === "client").forEach(p => { const d = ADM.cdata[p.id] || {};
     const step = !d.plan ? "hasn't finished the questions" : !(d.agreed && d.agreed.date) ? "hasn't signed the agreements" : !d.funded ? "hasn't funded the practice account" : null;
@@ -5883,7 +5958,8 @@ function renderNeeds(people, reqs, day) {
     const fail = ov.emails.filter(m => m.ok === false && Date.now() - new Date(m.sent_at) < 864e5); if (fail.length) rows.push(["warn", `${fail.length} email${fail.length === 1 ? "" : "s"} failed to send in the last 24 h`, null, "oversight:ovm"]);
     const no2 = (ov.access || []).filter(a => !a.two_step); if (no2.length) rows.push(["bad", `Staff without two-step sign-in: ${no2.map(a => a.email).join(", ")}`, null, "oversight:ova"]);
   }
-  const ex = exceptionsList().filter(x => x[0] !== "info" && !x[3]); if (ex.length) rows.push(["warn", `${ex.length} exception${ex.length === 1 ? "" : "s"} to look at`, null, "oversight:ove"]);
+  // safety holds already have their own rows above: don't count them again as exceptions (#363)
+  const ex = exceptionsList().filter(x => x[0] !== "info" && !x[3] && !/^Safety hold: /.test(x[2])); if (ex.length) rows.push(["warn", `${ex.length} exception${ex.length === 1 ? "" : "s"} to look at`, null, "oversight:ove"]);
   const order = {bad: 0, warn: 1, info: 2}, col = {bad: "var(--hot)", warn: "var(--amber)", info: "var(--cy)"};
   rows.sort((a, b) => order[a[0]] - order[b[0]]);
   $("#needs").innerHTML = `<h2>Needs you${rows.length ? ` <span class="tag wait">${rows.length}</span>` : ""}</h2>${rows.length
@@ -6027,6 +6103,9 @@ function allTrades() {
 /* days that had trades; clientOnly = only real clients' accounts (the example portfolio and test clients aren't anyone's money,
    so they never make a day "waiting for review") */
 function tradeDays(clientOnly) { return [...new Set(allTrades().filter(t => !clientOnly || (!t.test && !t.demo)).map(t => String(t.time).slice(0, 10)))].sort().reverse(); }
+function niceStamp(t) {   // "Dec 18, 7:22 AM" for a plan's timestamp; anything unreadable is shown as it is
+  const d = new Date(t); return isNaN(d) ? String(t) : d.toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+}
 function exceptionsList() {
   const out = [];   // [level, who, what]
   ADM.ports.forEach(p => { const s = p.snapshot || {}, pl = s.plan, nm = portName(p) + (p.id.startsWith("test_") ? " (test)" : ""); if (!pl) return;
@@ -6808,6 +6887,7 @@ function showPage(page, arg) {
     case "resign": return resign(arg);
     case "rewards": return rewards(arg);
     case "payday": return payday(arg);
+    case "charge": return charge();
     case "about": return about(arg);
     default: return welcome();
   }
@@ -6828,22 +6908,22 @@ function route() {
   // Retired job-preview bookmarks return to Plan through the usual sign-in and setup checks.
   if (h === "earn" || h.startsWith("earn/")) h = "goals";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about", "payday", "crews"];
-  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk", "rewards", "crews"];
+  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about", "payday", "crews", "charge"];
+  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk", "rewards", "crews", "charge"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (USER && (name === "signin" || name === "signup")) r = st;
   if (USER && needsCode && name !== "newpass") r = "code";
   if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
-  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "crews" && r !== "talk" && r !== "rewards") r = st;     // clients finish onboarding first
+  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "crews" && r !== "talk" && r !== "rewards" && r !== "charge") r = st;     // clients finish onboarding first
   if (r === "admin" && !(USER && isAdmin())) { location.hash = "#home"; return; }
   if (r === "admin" && (staffLocked() || codeDue())) { location.hash = "#code"; return; }
   workspaceLink(r);
   $("#tabs").hidden = r === "admin" || !inApp.includes(r) || (DB && !USER);
   if ($("#tabs").hidden) $("#tabs").replaceChildren();
   else tabs(["billing","documents","settings","help","status","install","feedback","talk"].includes(r) ? "profile" :
-    ({recap:"goals",waitlist:"home",crews:"home",resign:"home",approve:"home",payday:"goals"}[r] || r));
+    ({recap:"goals",waitlist:"home",crews:"home",resign:"home",approve:"home",payday:"goals",charge:"goals"}[r] || r));
   $("#who").textContent = ME.profile && ME.profile.name ? `${["Good morning", "Good afternoon", "Good evening"][new Date().getHours() < 12 ? 0 : new Date().getHours() < 18 ? 1 : 2]}, ${ME.profile.name.split(" ")[0]}` : "";
   $("#demo").hidden = CFG.mode === "live" || r === "welcome";
   $("#coastNav").hidden = r !== "welcome";
@@ -6852,10 +6932,10 @@ function route() {
   $("#coastTry").href = DB ? "#quiz/0" : "#signup";
   const shown = Promise.resolve(showPage(r, arg)).then(() => {
     if (n !== PAGE_N) return;   // another page took over while this one loaded (#330)
-    if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "crews", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
+    if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "crews", "talk"].includes(r) || (r === "charge" && !USER) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
   // one list of page names: "status" was missing from a second copy, so its tab said "undefined · Ballastline" (#312)
-  const pageName = {welcome: "", reset: "Reset password", newpass: "New password", code: "Two-step sign-in", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
+  const pageName = {welcome: "", reset: "Reset password", newpass: "New password", code: "Two-step sign-in", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", charge: "What should I charge?", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
   document.title = r === "help" && arg === "safety" ? "Account safety · Ballastline" : (pageName ? pageName + " · " : "") + "Ballastline";
   window.scrollTo(0, 0);
   if (r === "settings" && arg === "notifications") {
@@ -6956,7 +7036,7 @@ addEventListener("pointerdown", e => {
 }, {passive: true});
 /* page changes: the new page washes in behind a wave edge, from the right going forward and from the left going back
    (browsers with view transitions; others just show the new page). The tab bar stays put while its highlight slides. */
-const FXORDER = {welcome: 0, signin: 1, reset: 1, newpass: 1, code: 1, signup: 2, quiz: 3, plan: 4, agree: 5, fund: 6, home: 10, approve: 10.5, resign: 10.5, waitlist: 10.5, goals: 11, recap: 11.5, learn: 12, activity: 13, rewards: 13.5, profile: 14, admin: 20};
+const FXORDER = {welcome: 0, signin: 1, reset: 1, newpass: 1, code: 1, signup: 2, quiz: 3, plan: 4, agree: 5, fund: 6, home: 10, approve: 10.5, resign: 10.5, waitlist: 10.5, goals: 11, charge: 11.2, recap: 11.5, learn: 12, activity: 13, rewards: 13.5, profile: 14, admin: 20};
 function fxRank(h) {
   const [n, a] = String(h || "").replace(/^#/, "").split("/"); let r = FXORDER[n || "home"]; if (r === undefined) r = 15;   // pages under Profile
   return a === undefined ? r : r + (n === "quiz" ? (+a || 0) / 100 : .4);
