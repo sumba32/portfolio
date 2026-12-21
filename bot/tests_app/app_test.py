@@ -1288,6 +1288,7 @@ async def main():
         main = await pg.inner_text("main")
         assert await pg.locator("#taxBreakdown:not([open])").count() == 1
         await pg.click("#taxBreakdown > summary")
+        await pg.wait_for_selector("#taxBreakdown[open] .costStat", state="visible", timeout=4000)
         assert await pg.is_visible("#taxBreakdown .costStat")
         main = await pg.inner_text("main")
         for want in ("Markets are down", "Yearly check-in", "What your bot did", "Taxes and costs", "Tax savings so far"):
