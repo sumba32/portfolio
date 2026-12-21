@@ -18,7 +18,7 @@ ALERTS = {
 }
 FIRST_TRADES = ("pushMilestones", "Your practice account is invested", "Your bot placed its first trades on your plan.", "#activity", "milestone")
 CHECKIN = ("pushMilestones", "Time for your yearly check-in", "Has anything changed? It takes a minute.", "#home", "milestone")
-TEST = (None, "Ballastline test", "Phone notifications are working.", "#home", "test")
+TEST = (None, "Keelstrand test", "Phone notifications are working.", "#home", "test")
 TAX = ("pushTax", "Estimated tax due {d}", "You set money aside for it with Payday Split. Tap to see your total.", "#payday", "tax")
 
 # IRS estimated tax periods (irs.gov "Estimated tax" FAQ, checked Dec 15, 2026): (from month, day), (to month, day),

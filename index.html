@@ -7,26 +7,26 @@
 <!-- Only this site and our database may load code or receive data; blocks injected scripts from sending data elsewhere -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://auuejxbdlpokmjyirtzc.supabase.co wss://auuejxbdlpokmjyirtzc.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Ballastline</title>
+<title>Keelstrand</title>
 <meta name="description" content="Automated long-term investing: an age-based plan, low-cost index funds, tax-aware rebalancing.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Ballastline">
-<meta property="og:title" content="Ballastline: long-term investing on autopilot">
+<meta property="og:site_name" content="Keelstrand">
+<meta property="og:title" content="Keelstrand: long-term investing on autopilot">
 <meta property="og:description" content="A plan that fits your age and comfort with risk, low-cost index funds, and a bot that keeps you on track. Test version: practice money only.">
 <meta property="og:url" content="https://sumba32.github.io/portfolio/">
-<meta property="og:image" content="https://sumba32.github.io/portfolio/view/icon.png">
+<meta property="og:image" content="https://sumba32.github.io/portfolio/ks-assets/ks-icon.png">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="The Ballastline icon">
+<meta property="og:image:alt" content="The Keelstrand icon">
 <meta name="twitter:card" content="summary">
 <link rel="manifest" href="app.webmanifest">
-<link rel="icon" href="sail.svg">
-<link rel="apple-touch-icon" href="view/apple-touch-icon.png?v=1">
+<link rel="icon" href="keelstrand.svg">
+<link rel="apple-touch-icon" href="ks-assets/ks-apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Ballastline">
-<meta name="theme-color" content="#05090E">
+<meta name="apple-mobile-web-app-title" content="Keelstrand">
+<meta name="theme-color" content="#0d211f">
 <script>
 // Never run inside another site's frame (stops "clickjacking": a hidden copy of the app under a fake page).
 // GitHub Pages can't send the header that normally does this, so the app checks for itself.
@@ -38,7 +38,7 @@ if (window.top !== window.self) { document.documentElement.style.display = "none
 })();
 </script>
 <style>
-:root{color-scheme:dark;--bg:#05090E;--panel:rgba(11,19,27,.92);--panel2:#0E1922;--line:rgba(70,220,210,.16);--line2:rgba(70,220,210,.34);
+:root{color-scheme:dark;--bg:#0d211f;--panel:rgba(11,19,27,.92);--panel2:#0E1922;--line:rgba(70,220,210,.16);--line2:rgba(70,220,210,.34);
   --ink:#E6F3F2;--dim:#93A9AC;--faint:#61777B;--cy:#3BE3D4;--up:#3DDC97;--amber:#F2B84B;--hot:#FF5C7A;--violet:#9A8CFF;
   --head:"Bahnschrift","DIN Alternate","Segoe UI",system-ui,sans-serif;--mono:"Cascadia Mono","Consolas","SFMono-Regular",ui-monospace,monospace}
 *{box-sizing:border-box;min-width:0}
@@ -491,7 +491,7 @@ nav.tabs a[aria-current=page]{color:var(--cy);background:var(--wash)}
   body:has(#tabs:not([hidden])){--rail:clamp(202px,18vw,246px);--edge:24px;padding-inline:calc(var(--rail) + var(--edge)) var(--edge)}
   body:has(#tabs:not([hidden])) .demo{margin-left:calc(-1 * var(--edge));z-index:10}
   nav.tabs{inset:0 auto 0 0;max-height:none;border:0;border-radius:0;padding:24px 14px 16px;gap:9px;background:var(--shore);box-shadow:inset -4px 0 #0001}
-  nav.tabs::before{content:"Ballastline";display:flex;align-items:center;background:url("view/icon-192.png?v=1") left center/44px no-repeat;min-height:44px;padding-left:54px;border-radius:11px;color:white;font:800 21px var(--head);letter-spacing:-.04em;margin-bottom:15px}
+  nav.tabs::before{content:"Keelstrand";display:flex;align-items:center;background:url("ks-assets/ks-icon-192.png") left center/44px no-repeat;min-height:44px;padding-left:54px;border-radius:11px;color:white;font:800 21px var(--head);letter-spacing:-.04em;margin-bottom:15px}
   nav.tabs::after{content:"";display:block;min-height:114px;margin:auto -14px -16px;background:var(--harbor) 75% bottom/cover no-repeat}
   nav.tabs a,nav.tabs a:hover{color:white;padding:8px 10px;gap:14px;min-height:56px}
   nav.tabs a:hover{background:#ffffff18}
@@ -1827,7 +1827,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
   body:has(#tabs:not([hidden])){--edge:clamp(26px,3.8vw,72px)}
   body:has(#tabs:not([hidden])) .top .who{color:var(--dim);font-weight:480;font-size:15px}
   #tabs.tabs{background:var(--panel);border-right:1px solid var(--line);box-shadow:none;padding:30px 19px;gap:5px}
-  #tabs.tabs::before{color:var(--ink);min-height:40px;background:url("sail.svg") left center/32px no-repeat;padding:0 0 0 40px;margin:0 0 36px 5px;font:720 clamp(20px,1.8vw,26px) var(--head);letter-spacing:-.05em}
+  #tabs.tabs::before{color:var(--ink);min-height:40px;background:url("keelstrand.svg") left center/32px no-repeat;padding:0 0 0 40px;margin:0 0 36px 5px;font:720 clamp(20px,1.8vw,26px) var(--head);letter-spacing:-.05em}
   [data-theme=dark] #tabs.tabs::before{background-image:url("sail-light.svg")}
   #tabs.tabs::after{content:none}
   #tabs.tabs a{color:var(--dim);font-size:16px;font-weight:540;min-height:52px;border-radius:9px;padding:8px 14px;gap:14px}
@@ -1842,7 +1842,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
   #view:has(>.accessForm)>.accessIntro{grid-area:1/1;margin-top:28px}
   #view:has(>.accessForm)>:not(.accessIntro,.accessForm,footer){grid-column:1}
   #view:has(>.accessForm)>.accessForm{grid-column:1;grid-row:auto;margin:20px 0 36px;padding:0;background:transparent;border:none}
-  #view:has(>.accessForm)::after{grid-area:1/2/5/3;align-self:stretch;aspect-ratio:auto;min-height:550px;margin:0;background:url("coast.svg") 82% center/cover no-repeat;border-radius:18px}
+  #view:has(>.accessForm)::after{grid-area:1/2/5/3;align-self:stretch;aspect-ratio:auto;min-height:550px;margin:0;background:url("keelstrand.webp") 82% center/cover no-repeat;border-radius:18px}
   #view:has(>.accessForm)>footer.site{grid-row:5}
 }
 @media(min-width:1000px) and (max-height:550px){
@@ -1869,7 +1869,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 .balance .mixList>div{padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}
 .balance .mixList>div:last-child{border:none}
 #view .nextAction:not(.awaiting){background:var(--wash);border:1px solid transparent;position:relative;isolation:isolate}
-#view .nextAction:not(.awaiting)::before{position:absolute;content:"";inset:0 0 0 auto;z-index:-1;width:37%;background:url("coast.svg") 80% 55%/cover no-repeat;mask-image:linear-gradient(90deg,transparent,#000 60%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 60%);pointer-events:none}
+#view .nextAction:not(.awaiting)::before{position:absolute;content:"";inset:0 0 0 auto;z-index:-1;width:37%;background:url("keelstrand.webp") 80% 55%/cover no-repeat;mask-image:linear-gradient(90deg,transparent,#000 60%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 60%);pointer-events:none}
 #view .nextAction:not(.awaiting):has(details[open])::before{display:none}
 #view .nextAction:not(.awaiting)>:is(p,h2){max-width:65%}
 #view .nextAction:not(.awaiting)>h2{font:normal 28px var(--serif);letter-spacing:-.03em}
@@ -1910,47 +1910,41 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
  #view .nextAction:not(.awaiting)>:is(p,h2),.nextAction:not(.awaiting) .practiceGuide:not([open]){max-width:100%;width:100%}
 }
 
-/* Nightfall. The beacon stays aligned with the lantern as the viewport changes. */
-#splash{isolation:isolate;overflow:hidden;z-index:100;pointer-events:none;background:radial-gradient(ellipse at 74% 64%,#19575b,transparent 53%),linear-gradient(#041318,#092c35 65%,#041f22);color:#f8f7eb;transition:opacity .34s ease}
-#splash::before{content:"";position:absolute;inset:0;opacity:.5;background:radial-gradient(circle at 9% 23%,#fff 0.7px,transparent 1.5px) 0 0/233px 217px,radial-gradient(circle at 66% 20%,#c5ebff 0.6px,transparent 1.5px) 0 0/357px 143px,radial-gradient(circle at 35% 84%,#c5ebff .6px,transparent 1.3px) 0 0/463px 337px;mask-image:linear-gradient(black,transparent 69%)}
-#splash .nightShore{position:absolute;right:0;width:max(100vw,95vh);height:max(70vw,66.5vh);top:66%;transform:translateY(-29.71%);pointer-events:none}
-#splash .nightShore::before{content:"";position:absolute;inset:0;background:url("coast.svg") center/100% 100% no-repeat;filter:grayscale(1) sepia(.8) hue-rotate(120deg) saturate(1.9) brightness(.46);mask-image:linear-gradient(transparent 12%,#000 49%);-webkit-mask-image:linear-gradient(transparent 12%,#000 49%)}
-#splash .nightShore::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#061b22,transparent 38%),linear-gradient(transparent 33%,#05232c44 44%,#021416 74%)}
-#splash .beacon{position:absolute;left:73.5%;top:29.71%;z-index:1;width:1px;height:1px}
-#splash .beacon::before{position:absolute;content:"";width:85vw;height:25vh;right:0;top:-12.5vh;clip-path:polygon(0 0,100% 49%,100% 51%,0 100%);transform-origin:right center;background:linear-gradient(90deg,transparent,#ffdfa02e 57%,#fff4bcaa);transform:rotate(6deg)}
-#splash .beacon i{display:block;width:12px;height:9px;border-radius:50%;transform:translate(-50%,-50%);background:#fff7d1;box-shadow:0 0 5px 2px #fffce2,0 0 19px 7px #ffcb6f,0 0 54px 17px #ffb9557d}
-#splash .glint{position:absolute;inset:0;background:linear-gradient(103deg,transparent 45%,#a7f2df55 49%,transparent 54%) 100% center/250% 100%;mask-image:linear-gradient(transparent 59%,#000 60%,transparent 69%)}
-#splash .in{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%);width:100%;gap:12px;padding:0 18px}
-#splash .in img{box-shadow:none;border-radius:0;filter:brightness(0) invert(1);width:clamp(48px,6vw,82px);height:auto}
-#splash .in b{font:650 clamp(44px,7vw,90px)/1.05 var(--head);letter-spacing:-.06em;color:inherit}
-@media(max-aspect-ratio:3/4){#splash .nightShore{right:-25vw}#splash .nightShore::after{background:linear-gradient(transparent 39%,#05232c66 56%,#041f22 80%)}}
-@media(max-height:440px){#splash .in{top:29%;gap:4px}#splash .in img{width:36px}#splash .in b{font-size:38px}}
-@media(prefers-reduced-motion:no-preference){
-  #splash .beacon::before{animation:lanternSweep 3s cubic-bezier(.2,.65,.32,1) infinite alternate}
-  #splash .in b{animation:logotypeIn .52s ease-out both}
-  #splash .in img{animation:sailIn .48s ease-out both}
-  #splash .glint{animation:tideGlow 2.8s linear infinite}
-  @keyframes logotypeIn{from{opacity:.1;letter-spacing:.015em;transform:translateY(7px)}}
-  @keyframes sailIn{from{opacity:0;transform:translate(-9px,8px) rotate(-10deg)}}
-  @keyframes lanternSweep{0%{transform:rotate(-11deg);opacity:.35}35%{transform:rotate(12deg);opacity:1}100%{transform:rotate(25deg);opacity:.4}}
-  @keyframes tideGlow{to{background-position:0 center}}
-}
-@media(prefers-reduced-motion:reduce){#splash{transition:none}}
-
-</style>
-</head>
+/* Keelstrand launch */
+#splash{isolation:isolate;overflow:hidden;z-index:100;color:#edf2e7}
+#splash{background:#061916;display:flex;flex-direction:column;justify-content:center;align-items:center;pointer-events:auto;transition:opacity .38s ease-in;gap:22px}
+#splash.done{opacity:0;pointer-events:none}
+#splash:before{content:"";position:absolute;inset:0;background:linear-gradient(#03201ef2,#03191275),url(keelstrand.webp) 62% center/cover;animation:ksLight 2.25s both;z-index:-1}
+#splash:after{content:"";position:absolute;inset:0;background:linear-gradient(103deg,transparent 43%,#afffe433 49%,#ebfff993 50%,transparent 51%);mix-blend-mode:screen;animation:ksBeam .95s 1.03s both;pointer-events:none}
+#splash strong{font:600 clamp(39px,5vw,72px)/1.15 Figtree,Arial,sans-serif;letter-spacing:-.052em;color:#f3fcf5;animation:ksWord .76s .65s both}
+.ksDial{width:min(64vw,39vh,345px);position:relative;filter:drop-shadow(0 0 19px #7bffcc52)}
+.ksDial svg{display:block;width:100%}
+.ksDial:before{content:"";position:absolute;inset:8%;border-radius:100%;background:conic-gradient(transparent 70%,#70ffd744 99%,#cfffee99);animation:ksSweep 2.18s cubic-bezier(.3,.03,.18,1) both}
+.ticks{transform-origin:center;animation:ksTurn 2.4s both}
+.trace{stroke-dasharray:1;animation:ksTrace 1.24s both}
+.fin{animation:ksRise .85s cubic-bezier(.15,.75,.25,1) both;transform-origin:center;transform-box:fill-box}
+.f1{animation-delay:.18s}.f2{animation-delay:.34s}
+@keyframes ksTurn{from{transform:rotate(-110deg);opacity:0}to{transform:rotate(25deg);opacity:.65}}
+@keyframes ksTrace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes ksSweep{from{transform:rotate(-120deg)}to{transform:rotate(360deg);opacity:0}}
+@keyframes ksLight{from{opacity:.08}to{opacity:.88}}
+@keyframes ksBeam{from{transform:translateX(-75%)}to{transform:translateX(75%)}}
+@keyframes ksRise{from{opacity:0;transform:translateY(22px) rotate(-16deg);clip-path:inset(100% 0 0)}to{opacity:1;clip-path:inset(0)}}
+@keyframes ksWord{from{opacity:0;transform:translateY(14px);letter-spacing:.05em}}
+#splash.fast *,#splash.fast:before,#splash.fast:after,#splash.fast .ksDial:before{animation:none}
+#splash.fast:after,#splash.fast .ksDial:before{display:none}
+#view .coastHero .coastArt{filter:none;object-position:64% center}
+@media(min-width:901px){#view .coastHero .coastArt{mask-image:linear-gradient(90deg,transparent,#000 34%)}}
+@media(prefers-reduced-motion:reduce){#splash,#splash *,#splash:before,#splash:after,.ksDial:before{animation:none!important;transition:none!important}#splash:after,.ksDial:before{display:none}}
+</style></head>
 <body>
 <a class="skipContent" href="#view">Skip to main content</a>
-<div id="splash" role="status" aria-label="Loading Ballastline">
-  <div class="nightShore" aria-hidden="true">
-    <div class="beacon"><i></i></div>
-    <div class="glint"></div>
-  </div>
-  <div class="in"><img src="sail.svg" width="68" height="68" alt="" fetchpriority="high"><b>Ballastline</b></div>
-</div>
+<div id="splash" role="status" aria-label="Loading Keelstrand">
+<div class="ksDial" aria-hidden="true"><svg viewBox="0 0 300 300"><g fill="none" stroke="#9dfad5"><g class="ticks"><circle cx="150" cy="150" r="142" stroke-width="4" pathLength="120" stroke-dasharray=".15 .85"/><circle cx="150" cy="150" r="138" stroke-width="11" pathLength="120" stroke-dasharray=".2 9.8"/></g><circle class="trace" cx="150" cy="150" r="126" pathLength="1"/><circle opacity=".24" cx="150" cy="150" r="112" stroke-dasharray="1 5"/></g><g transform="translate(87 85) scale(1.26)"><path class="fin f0" fill="#edf2e7" d="M34 0V74Q54 65 68 69Q38 70 4 99Q14 48 34 0Z"/><path class="fin f1" fill="#91e0b7" d="M34 57L94 6L55 64Z"/><path class="fin f2" fill="#91e0b7" d="M6 99Q47 71 72 72Q85 81 96 99Z"/></g></svg></div><strong>Keelstrand</strong></div>
+<script>window.ksStarted=performance.now();setTimeout(()=>document.getElementById("splash")?.remove(),7000);try{if(sessionStorage.getItem("ksIntro")) document.getElementById("splash").classList.add("fast")}catch{} </script>
 <div class="wrap">
-  <header class="top"><a class="brand" href="#" style="text-decoration:none"><img src="sail.svg" width="44" height="44" alt=""> Ballastline</a>
-    <nav id="coastNav" aria-label="Explore Ballastline" hidden>
+  <header class="top"><a class="brand" href="#" style="text-decoration:none"><img src="keelstrand.svg" width="44" height="44" alt=""> Keelstrand</a>
+    <nav id="coastNav" aria-label="Explore Keelstrand" hidden>
       <button type="button" data-jump="coastHow">How it works</button><button type="button" data-jump="costTitle">Pricing</button><a href="#learn">Learn</a><a href="#help">Help</a>
     </nav>
     <span id="demo" class="modeTag" hidden title="Simulated account. No real trades or transfers.">Test mode</span>
@@ -1969,7 +1963,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 const CFG = {
   mode: "test",                                  // "demo" = no logins (this browser only); "test" = real logins, practice money; "live" = real money
   supabase: {url: "https://auuejxbdlpokmjyirtzc.supabase.co", key: "sb_publishable_HZ7bVmBxKPvsEOSHhnADrA_LP5-cWU8"},  // public by design
-  firm: "Ballastline",
+  firm: "Keelstrand",
   support: "ballastline.app@gmail.com",          // your real support address
   callLink: "",                                  // optional: a booking page (https://...) for "Talk to a person"; empty = clients ask with a short form
   states: "Not yet registered in any state",     // where you're registered to advise
@@ -2012,7 +2006,7 @@ function updateAppearance() {
     $("#profileTheme").setAttribute("aria-label",light ? "Switch to dark mode" : "Switch to light mode");
   }
   $("#themeText").textContent = light ? "Dark mode" : "Light mode";
-  document.querySelector('meta[name="theme-color"]').content = light ? "#f2f6fb" : "#070f1b";
+  document.querySelector('meta[name="theme-color"]').content = light ? "#f8f8f3" : "#0d211f";
   if ($("#ch")) repaintChart?.();
 }
 /* dark/light: the new colors spread out in a circle from the button that was tapped (the top button or Profile's
@@ -2122,7 +2116,7 @@ const refCode = c => /^[A-F0-9]{8}$/.test(String(c || "").toUpperCase()) ? Strin
 const pendingRef = () => { try { return refCode(localStorage.getItem(REF_KEY)); } catch (e) { return ""; } };
 const dropRef = () => { try { localStorage.removeItem(REF_KEY); } catch (e) { /* nothing to drop */ } };
 const inviteNote = () => pendingRef() ? `<div class="card" id="refnote" style="border-color:var(--cy)"><p style="margin:0"><b>A friend invited you.</b> Sign up and finish setting up, and you each get <b>${rwMo(REWARDS.friend)}</b> once real accounts open.</p>
-  <p class="note" style="margin:6px 0 0">The person who invited you is a Ballastline tester, not someone we hire. We give them fee-free months when you finish setting up, so they have a reason to recommend us. <a href="legal/rewards.html" target="_blank" rel="noopener">How rewards work</a></p></div>` : "";
+  <p class="note" style="margin:6px 0 0">The person who invited you is a Keelstrand tester, not someone we hire. We give them fee-free months when you finish setting up, so they have a reason to recommend us. <a href="legal/rewards.html" target="_blank" rel="noopener">How rewards work</a></p></div>` : "";
 async function claimInvite() {
   if (!DB || !USER || VIEW_AS) return;
   const c = pendingRef() || refCode((USER.user_metadata || {}).ref);
@@ -2312,7 +2306,7 @@ async function sendOnce(table, row, what = "") {
 }
 const sendProblem = (r, fallback) => r.lost ? "Connection lost. Reconnect and try again: it won’t be sent twice." : problem(r.error, fallback);
 // passwords: at least 10 characters, not a common one, not your email or name
-const COMMON_PW = ["password", "1234567890", "qwertyuiop", "letmein", "iloveyou", "welcome", "ballastline", "abc123", "111111", "monkey", "dragon", "football", "baseball"];
+const COMMON_PW = ["password", "1234567890", "qwertyuiop", "letmein", "iloveyou", "welcome", "ballastline", "keelstrand", "abc123", "111111", "monkey", "dragon", "football", "baseball"];
 function weakPassword(pw, email, name) {
   const p = pw.toLowerCase(), local = String(email || "").split("@")[0].toLowerCase(), first = String(name || "").split(" ")[0].toLowerCase();
   if (pw.length < 10) return "Use at least 10 characters.";
@@ -2375,8 +2369,8 @@ function deviceSettings() {
   };
 }
 function unlockDevice() {
-  lockScreen("Unlock Ballastline");
-  $("#view").innerHTML = `<h1>Welcome back</h1><div class="card"><p>Use your passkey to open Ballastline. Your device may ask for Face ID, a fingerprint or a PIN.</p>
+  lockScreen("Unlock Keelstrand");
+  $("#view").innerHTML = `<h1>Welcome back</h1><div class="card"><p>Use your passkey to open Keelstrand. Your device may ask for Face ID, a fingerprint or a PIN.</p>
     <button class="btn go full" id="unlockDevice">Use passkey</button><p id="unlockError" role="alert"></p>
     <button class="btn alt full" id="otherLogin">Sign out and use another method</button></div>`;
   return new Promise(resolve => {
@@ -2478,7 +2472,7 @@ function checkIdle(active = false) {
   if (now - lastActivity >= IDLE_LIMIT) {
     const mode = deviceMode();
     if (mode === "passkey" && ROUTED === null) return;
-    if (mode === "passkey") { lockScreen("Unlock Ballastline"); location.reload(); return true; }
+    if (mode === "passkey") { lockScreen("Unlock Keelstrand"); location.reload(); return true; }
     endSession("local", true);
     return true;
   }
@@ -2689,14 +2683,14 @@ function welcome() {
           <a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a>
           <p class="note">${DB ? `Answer ${QUIZ.length} questions. No account needed.` : "Preview a plan on this device."} ${CFG.mode !== "live" ? "No real trades." : ""}</p>
         </div>
-        <img class="coastArt" src="coast.svg" alt="" width="1000" height="700" fetchpriority="high">
+        <img class="coastArt" src="keelstrand.webp" alt="" width="1000" height="700" fetchpriority="high">
       </div>
       <section class="coastSteps" aria-labelledby="coastHow">
         <h2 id="coastHow" tabindex="-1">How it works</h2>
         <ol>
           <li><h3>Tell us your goals</h3><p>Start with your retirement age, monthly savings and comfort with risk.</p></li>
           <li><h3>See your investments</h3><p>See a mix of stocks and bonds and why it fits your answers.</p></li>
-          <li><h3>Follow your plan</h3><p>Ballastline checks your portfolio and proposes trades when your mix needs adjusting.</p></li>
+          <li><h3>Follow your plan</h3><p>Keelstrand checks your portfolio and proposes trades when your mix needs adjusting.</p></li>
         </ol>
       </section>
       <div class="coastExample">
@@ -2710,7 +2704,7 @@ function welcome() {
       </aside></div>
     </section>
     <section class="whyUs" aria-labelledby="whyTitle">
-      <h2 id="whyTitle" class="stepsTitle">Why choose Ballastline?</h2>
+      <h2 id="whyTitle" class="stepsTitle">Why choose Keelstrand?</h2>
       <div class="benefits">
         <div class="benefit">
           <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
@@ -2738,7 +2732,7 @@ function welcome() {
             <rect width="40" height="40" rx="13" fill="#d8ccff"/>
             <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9h7m-7 4h4"/></g>
           </svg>
-          <div><h3>See why a trade happens</h3><p>When stocks or bonds move too far from your target, Ballastline can trade to bring them back in line. Each trade comes with an explanation.</p></div>
+          <div><h3>See why a trade happens</h3><p>When stocks or bonds move too far from your target, Keelstrand can trade to bring them back in line. Each trade comes with an explanation.</p></div>
         </div>
       </div>
     </section>
@@ -2816,7 +2810,7 @@ function welcome() {
       <details><summary>Can I review trades first?</summary><p>Yes. Choose “Ask me first” to review proposed changes before they happen.</p></details>
     </section>
     <section class="payTrust"><h2>Account safety</h2>
-      <p>Two-step sign-in is available. You can leave the test at any time. Ballastline is not a registered adviser.</p>
+      <p>Two-step sign-in is available. You can leave the test at any time. Keelstrand is not a registered adviser.</p>
       <a href="#help/safety">How we protect your account →</a>
       <a href="#crews">Own a shop? Explore the crew plan →</a></section>
     <section class="invitation"><h2>Try your own numbers</h2><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a> <a class="btn alt" href="#payday">Split a payment</a></section>`;
@@ -3069,7 +3063,7 @@ async function code() {
   const n = PAGE_N, {data: f} = await DB.auth.mfa.listFactors(); const verified = (f && f.totp || []).filter(x => x.status === "verified");
   if (n !== PAGE_N) return;   // moved on while it loaded (#330)
   if (verified.length) {
-    $("#view").innerHTML = `<h1>Enter your code</h1><p class="lede">${codeDue() ? "Admin needs a fresh code every 2 hours. " : staffLocked() ? "For safety, Admin asks for your code again after 30 minutes without activity. " : ""}Open your authenticator app and type the 6-digit code for Ballastline.</p>
+    $("#view").innerHTML = `<h1>Enter your code</h1><p class="lede">${codeDue() ? "Admin needs a fresh code every 2 hours. " : staffLocked() ? "For safety, Admin asks for your code again after 30 minutes without activity. " : ""}Open your authenticator app and type the 6-digit code for Keelstrand.</p>
       <form id="f" class="card"><input id="c" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6-digit code">
       <div style="margin-top:14px"><button class="btn go full" type="submit">Verify</button></div></form>`;
     $("#c").focus();
@@ -3078,7 +3072,7 @@ async function code() {
     return;
   }
   for (const x of (f && f.all || []).filter(x => x.status !== "verified")) await DB.auth.mfa.unenroll({factorId: x.id});
-  const {data, error} = await DB.auth.mfa.enroll({factorType: "totp", friendlyName: "Ballastline " + Date.now()});
+  const {data, error} = await DB.auth.mfa.enroll({factorType: "totp", friendlyName: "Keelstrand " + Date.now()});
   if (n !== PAGE_N) return;   // the unused code is removed the next time this page opens
   if (error) { $("#view").innerHTML = `<p class="msg bad">${esc(error.message)}</p>`; return; }
   $("#view").innerHTML = `<h1>Set up two-step sign-in</h1><p class="lede">Install an authenticator app (Google Authenticator, Microsoft Authenticator or 1Password), then scan this code with it.</p>
@@ -3208,7 +3202,7 @@ function planView() {
         : `<p>Your savings could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b>, short of your ${usd(q.target)} goal.${m.goalCheck.needStocks ? ` Reaching it by investing alone would take about ${m.goalCheck.needStocks}% stocks, more risk than your answers support, so we won't do that.` : ""}</p>
            <p class="dim" style="font-size:14px">What would close the gap: saving about <b class="pnum">${usd(m.goalCheck.monthlyNeeded)}</b> a month instead of ${payRange(q) ? `about ${usd(payRange(q).lo)} in a slow month` : usd(+q.monthly || 0)}, retiring a few years later, or a smaller goal. You can change your answers any time.</p>`}
       <p class="note">Rough estimate, after inflation, assuming stocks earn about 5% a year and bonds about 1.5% over long periods. Real results vary a lot, and you could lose money.</p></div>` : ""}
-    <div class="card"><h2 class="ico ico-bot">How Ballastline manages your portfolio</h2><ul class="checks">
+    <div class="card"><h2 class="ico ico-bot">How Keelstrand manages your portfolio</h2><ul class="checks">
       <li>Checks your investments each weekday and adjusts the mix when it gets too far from your target.</li><li>When selling, looks for shares that may cost less in taxes. Selling at a loss can sometimes offset taxable gains.</li>
       <li>Moves out of single stocks you already own gradually, spreading the tax over 3 years</li><li>Never sells more than a set amount in a day without asking you</li></ul></div>
     ${DB && !USER ? `<div class="msg">Your answers are saved on this device. Create a free account to keep your practice plan. No real money moves.</div>` : ""}
@@ -3691,7 +3685,7 @@ function practiceGuide() {
   const share = Number(mix?.stocks);
   const hasMix = Number.isFinite(share) && share >= 0 && share <= 100;
   return `<details class="practiceGuide">
-    <summary>How to use Ballastline</summary>
+    <summary>How to use Keelstrand</summary>
     <div>
       <div class="guideHead"><span aria-live="polite">Step 1 of 3</span><button type="button" data-guide="skip">Skip guide</button></div>
       <progress max="3" value="1" aria-label="Guide progress"></progress>
@@ -4015,7 +4009,7 @@ function matchGap() {
 }
 function matchVerdict(m) {
   if (!m || !m.offers) return "";
-  if (m.offers === "no") return `<p>No plan at work means no match to miss. Your Ballastline plan does this job.</p>`;
+  if (m.offers === "no") return `<p>No plan at work means no match to miss. Your Keelstrand plan does this job.</p>`;
   if (m.offers === "unsure") return `<p>Ask HR or check your benefits site: "Do we have a 401(k) or 403(b), and do you match what I put in?"</p>`;
   if (!m.matches) return "";
   if (m.matches === "no") return `<p>No match, so there's nothing left on the table.</p>`;
@@ -4207,7 +4201,7 @@ function settings() {
   $("#hh").onclick = () => toast("When it's live: invite a spouse or family member by email to view (not change) the account.");
   $("#exp").onclick = () => { const data = Object.assign({downloaded_at: new Date().toISOString(), email: USER ? USER.email : null, note: "Everything this app stores for you. For staff notes and records too, email ballastline.app@gmail.com."}, ME);
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], {type: "application/json"})), a = document.createElement("a");
-    a.href = url; a.download = `ballastline-my-data-${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); toast("Your data is downloading."); };
+    a.href = url; a.download = `keelstrand-my-data-${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); toast("Your data is downloading."); };
   if ($("#mfanew")) $("#mfanew").onclick = async () => {
     if (!confirmBox("Replace your two-step code? Your old code stops working, and you'll scan a new one now.")) return;
     const {data: f} = await DB.auth.mfa.listFactors();
@@ -4233,13 +4227,13 @@ const PUSH_KINDS = [   // [setting (on unless set to false), name, when]
   ["pushStatement", "Monthly statement ready", "Once a month, when your account record is in Documents."],
   ["pushMilestones", "Plan milestones", "When your account is first invested, and when your yearly check-in is due."],
   ["pushTax", "Tax payment reminders", "A week before an estimated tax payment is due, if you set money aside with Payday Split."],
-  ["pushNews", "Important news from Ballastline", "Rare updates that matter to your account, like a problem being fixed. Never ads."],
+  ["pushNews", "Important news from Keelstrand", "Rare updates that matter to your account, like a problem being fixed. Never ads."],
 ];
 const PUSH_FLAG = "bl_push";   // this device wants notifications for whoever is signed in here (cleared on sign-out)
 /* App icon version. When the logo changes: replace bot/portfolio_bot/icon.png, then raise ICON_V here AND the ?v= on the
    icon links (index.html head) and in app.webmanifest. Android picks up the new icon by itself within a day or two;
    iPhones never update a home-screen icon, so phones installed with an older icon get a "re-add the app" card. */
-const ICON_V = 1, ICON_KEY = "ballastline.iconv";
+const ICON_V = 2, ICON_KEY = "ballastline.iconv";
 function iconOld() {
   if (!PUSH.installed()) return false;
   let had; try { had = +localStorage.getItem(ICON_KEY) || 0; } catch (e) { return false; }
@@ -4249,8 +4243,8 @@ function iconOld() {
   return true;
 }
 function iconCard() {
-  return `<div class="card" id="iconcard"><h2>New app icon</h2><p style="font-size:15px">Ballastline has a new look, but iPhones keep the old icon until the app is added again. Your account is safe online.</p>
-    <ol style="font-size:14.5px;padding-left:20px;margin:0 0 12px"><li>Press and hold the Ballastline icon, tap <b>Remove App</b>, then <b>Delete from Home Screen</b>.</li>
+  return `<div class="card" id="iconcard"><h2>New app icon</h2><p style="font-size:15px">Ballastline is now Keelstrand. iPhones keep the old icon until the app is added again. Your account is safe online.</p>
+    <ol style="font-size:14.5px;padding-left:20px;margin:0 0 12px"><li>Press and hold the Keelstrand icon, tap <b>Remove App</b>, then <b>Delete from Home Screen</b>.</li>
     <li>Open <b>${esc(location.host + location.pathname)}</b> in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</li><li>Open it and sign in again.</li></ol>
     <div class="row"><a class="btn alt" href="#install">Show me how</a><button class="btn alt" id="iconok" type="button">Hide</button></div></div>`;
 }
@@ -4308,22 +4302,22 @@ async function pushForget(all) {
 function pushHtml() {
   const S = ME.settings || {}, devs = S.pushDevices || [], guide = `<a class="btn alt" href="#install" style="margin-top:4px">Show me how</a>`;
   if (!PUSH.can()) return PUSH.ios() && !PUSH.installed()
-    ? `<p class="dim" style="font-size:14px">On iPhone and iPad, notifications work once Ballastline is on your home screen (iOS 16.4 or newer). It takes about 20 seconds.</p>${guide}`
-    : `<p class="dim" style="font-size:14px">This browser can't show notifications. Add Ballastline to your home screen, or use a recent Chrome, Edge, Firefox or Safari.</p>${guide}`;
-  if (Notification.permission === "denied") return `<p class="dim" style="font-size:14px">Notifications are blocked for Ballastline on this device. To allow them, ${PUSH.ios()
-    ? "open your iPhone's Settings, tap Notifications, then Ballastline, and turn on Allow Notifications"
-    : PUSH.android() && PUSH.installed() ? "touch and hold the Ballastline icon, tap App info, then Notifications, and turn them on"
+    ? `<p class="dim" style="font-size:14px">On iPhone and iPad, notifications work once Keelstrand is on your home screen (iOS 16.4 or newer). It takes about 20 seconds.</p>${guide}`
+    : `<p class="dim" style="font-size:14px">This browser can't show notifications. Add Keelstrand to your home screen, or use a recent Chrome, Edge, Firefox or Safari.</p>${guide}`;
+  if (Notification.permission === "denied") return `<p class="dim" style="font-size:14px">Notifications are blocked for Keelstrand on this device. To allow them, ${PUSH.ios()
+    ? "open your iPhone's Settings, tap Notifications, then Keelstrand, and turn on Allow Notifications"
+    : PUSH.android() && PUSH.installed() ? "touch and hold the Keelstrand icon, tap App info, then Notifications, and turn them on"
     : "tap or click the icon at the left end of the address bar and turn on Notifications"}. Then come back here.</p>`;
   const on = PUSH.wanted() && Notification.permission === "granted";
   let h = `<label class="check"><input type="checkbox" id="pn" ${on ? "checked" : ""}> Send notifications to this ${esc(deviceName())}</label>`;
   if (on || devs.length) {
     h += PUSH_KINDS.map(([k, t, s]) => `<label class="check" style="margin-left:30px"><input type="checkbox" data-pk="${k}" ${S[k] !== false ? "checked" : ""}> <span>${t}<br><span class="dim" style="font-size:13px">${s}</span></span></label>`).join("");
     if (on) h += `<button class="btn alt" id="ptest" type="button" style="margin-top:4px">Send a test notification</button>`;
-    if (on && !PUSH.key()) h += `<p class="note">Almost ready: Ballastline is finishing the sending side. Your choices are saved, and notifications start on their own once it's done.</p>`;
+    if (on && !PUSH.key()) h += `<p class="note">Almost ready: Keelstrand is finishing the sending side. Your choices are saved, and notifications start on their own once it's done.</p>`;
     if (devs.length) h += `<p class="note">Sending to: ${devs.map(d => esc(d.device || "a device")).join(", ")}. Lost a phone? "Sign out everywhere" below also stops its notifications.</p>`;
   }
   h += `<p class="note">Only news about your savings and plan. Never "the market moved" or "trade now", and no dollar amounts on your lock screen.</p>`;
-  if (!PUSH.installed()) h += `<p class="note"><a href="#install">Add Ballastline to your home screen</a> so it opens like an app.</p>`;
+  if (!PUSH.installed()) h += `<p class="note"><a href="#install">Add Keelstrand to your home screen</a> so it opens like an app.</p>`;
   return h;
 }
 function wirePush() {
@@ -4333,11 +4327,11 @@ function wirePush() {
     e.target.disabled = true;
     if (e.target.checked) {
       const p = await Notification.requestPermission();
-      if (p !== "granted") { toast(p === "denied" ? "Allow notifications for Ballastline in your device settings, then try again." : "No problem. You can turn them on any time.", p === "denied"); redraw(); return; }
+      if (p !== "granted") { toast(p === "denied" ? "Allow notifications for Keelstrand in your device settings, then try again." : "No problem. You can turn them on any time.", p === "denied"); redraw(); return; }
       PUSH.want(true); logChange("Phone notifications on: " + deviceName());
       const ok = await pushSync();
       if (!ok && PUSH.key()) PUSH.want(false);
-      toast(ok ? "Notifications are on for this " + deviceName() + "." : PUSH.key() ? "Couldn't connect this device. Try again in a minute." : "Saved. Notifications start once Ballastline finishes setting them up.", !ok && !!PUSH.key());
+      toast(ok ? "Notifications are on for this " + deviceName() + "." : PUSH.key() ? "Couldn't connect this device. Try again in a minute." : "Saved. Notifications start once Keelstrand finishes setting them up.", !ok && !!PUSH.key());
     } else {
       PUSH.want(false);
       const sub = await pushSub();
@@ -4365,7 +4359,7 @@ function wirePush() {
         const {data: rows} = await DB.from("commands").select("status, result, requested_at").eq("portfolio_id", "_push_test").eq("requested_by", USER.id).order("requested_at", {ascending: false}).limit(1);
         const row = (rows || [])[0];
         if (row && row.requested_at < asked) continue;   // an older test, not this one
-        if (row && row.status !== "pending") { say((row.status === "done" ? "Done: " : "Didn't send: ") + (row.result || "") + (row.status === "done" ? ". If nothing showed up, check that notifications for Ballastline are allowed and Focus or Do Not Disturb is off." : "")); return; }
+        if (row && row.status !== "pending") { say((row.status === "done" ? "Done: " : "Didn't send: ") + (row.result || "") + (row.status === "done" ? ". If nothing showed up, check that notifications for Keelstrand are allowed and Focus or Do Not Disturb is off." : "")); return; }
         if (!$("#ptestres")) return;                    // they left the page
       }
       say("The bot hasn't picked it up yet. It runs at least every 15 minutes; check back here soon.");
@@ -4378,27 +4372,27 @@ function install() {
       <li>Open this page in <b>Safari</b>.</li>
       <li>Tap the <b>Share</b> button: a square with an arrow pointing up. On newer iPhones it can be inside the <b>•••</b> menu.</li>
       <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
-      <li>From now on, open Ballastline from its icon on your home screen.</li></ol>
+      <li>From now on, open Keelstrand from its icon on your home screen.</li></ol>
       <p class="note">Notifications need iOS 16.4 or newer. To check, open Settings, then General, then About.</p></div>`,
     and: `<div class="card"><h2 class="ico ico-phone">Android</h2><ol class="steps">
       <li>Open this page in <b>Chrome</b>.</li>
       <li>Tap the menu (<b>⋮</b>) at the top right.</li>
       <li>Tap <b>Add to Home screen</b> or <b>Install app</b>, then <b>Install</b>.</li>
-      <li>From now on, open Ballastline from its icon.</li></ol></div>`,
+      <li>From now on, open Keelstrand from its icon.</li></ol></div>`,
     pc: `<div class="card"><h2 class="ico ico-laptop">Computer</h2><ol class="steps">
       <li><b>Chrome or Edge:</b> click the install icon at the right end of the address bar. If you don't see it, open the browser's menu and look for <b>Install</b>.</li>
       <li><b>Safari on a Mac:</b> choose <b>File</b>, then <b>Add to Dock</b>.</li></ol></div>`};
   const order = PUSH.ios() ? ["ios", "and", "pc"] : PUSH.android() ? ["and", "ios", "pc"] : ["pc", "ios", "and"], done = PUSH.installed();
-  $("#view").innerHTML = `<h1>Add Ballastline to your home screen</h1>
+  $("#view").innerHTML = `<h1>Add Keelstrand to your home screen</h1>
     <p class="lede">It opens like an app, full screen, and can send you notifications. No app store needed, and it takes about 20 seconds.</p>
-    ${done ? `<div class="card"><h2 class="ico ico-check">You're all set</h2><p style="margin:0">Ballastline is on your home screen.</p></div>` : ""}
+    ${done ? `<div class="card"><h2 class="ico ico-check">You're all set</h2><p style="margin:0">Keelstrand is on your home screen.</p></div>` : ""}
     ${INSTALL_EVT && !done ? `<div class="card"><p>Your browser can add it for you.</p><button class="btn go" id="inst" type="button">Add to home screen</button></div>` : ""}
     ${done ? "" : order.map(k => cards[k]).join("")}
-    <div class="card"><h2 class="ico ico-bell">Then turn on notifications</h2><p>${done ? "" : "Open Ballastline from your home screen and sign in. "}Go to <b>Settings</b>, then <b>Notifications</b>. You'll only hear about your savings and plan, like trades waiting for your OK or a new monthly statement.</p>${USER ? `<a class="btn alt" href="#settings">Go to Settings</a>` : ""}</div>`;
+    <div class="card"><h2 class="ico ico-bell">Then turn on notifications</h2><p>${done ? "" : "Open Keelstrand from your home screen and sign in. "}Go to <b>Settings</b>, then <b>Notifications</b>. You'll only hear about your savings and plan, like trades waiting for your OK or a new monthly statement.</p>${USER ? `<a class="btn alt" href="#settings">Go to Settings</a>` : ""}</div>`;
   if ($("#inst")) $("#inst").onclick = async () => {
     const ev = INSTALL_EVT; INSTALL_EVT = null; ev.prompt();
     const c = await ev.userChoice.catch(() => null);
-    toast(c && c.outcome === "accepted" ? "Added. Open Ballastline from your home screen." : "No problem. The steps below work any time.");
+    toast(c && c.outcome === "accepted" ? "Added. Open Keelstrand from your home screen." : "No problem. The steps below work any time.");
     install(); };
 }
 /* ======================================================= tester program (issue #51)
@@ -4445,9 +4439,9 @@ function feedback() {
     if (q.type === "yes") return `<label class="check"><input type="checkbox" id="${id}" data-q="${k}"> ${lab}</label>`;
     return `<label class="f" for="${id}">${lab}</label><textarea id="${id}" data-q="${k}" rows="3" maxlength="1000" style="width:100%"></textarea>`;
   };
-  $("#view").innerHTML = `<h1>Feedback</h1><p class="lede">You're in the Ballastline test group. Tell us what works, what's confusing and what's missing. We read every message.</p>
+  $("#view").innerHTML = `<h1>Feedback</h1><p class="lede">You're in the Keelstrand test group. Tell us what works, what's confusing and what's missing. We read every message.</p>
     <div class="card"><form id="ff">${Q.map(field).join("")}
-      <p class="note">Only the Ballastline team sees this. Please don't include passwords or account numbers.</p>
+      <p class="note">Only the Keelstrand team sees this. Please don't include passwords or account numbers.</p>
       <button class="btn go" type="submit" style="margin-top:6px">Send feedback</button></form></div>
     <div class="card">${notes.length ? noteHtml(notes[0]) + (notes.length > 1 ? `<details><summary class="dim" style="cursor:pointer;font-size:14px">Earlier months</summary>${notes.slice(1).map(n => `<div style="margin-top:12px">${noteHtml(n)}</div>`).join("")}</details>` : "")
       : `<h2 class="ico ico-sparkle">What we changed because of you</h2><p class="dim" style="margin:0">Each month, we'll post here what we changed because of what testers told us.</p>`}</div>
@@ -4561,7 +4555,7 @@ async function rewards() {
   const box = $("#rwbox"); if (!box) return;
   if (error || !r) { box.innerHTML = `<p class="dim" style="margin:0">Rewards aren't switched on yet. Check back soon.</p>`; return; }
   const link = refCode(code) ? location.origin + location.pathname + "?ref=" + refCode(code) : "";
-  const msg = `I'm testing Ballastline, an investing app that uses practice money for now. Sign up with my link and finish setting up, and we each get ${rwMo(REWARDS.friend)} when real accounts open: ${link}`;
+  const msg = `I'm testing Keelstrand, an investing app that uses practice money for now. Sign up with my link and finish setting up, and we each get ${rwMo(REWARDS.friend)} when real accounts open: ${link}`;
   box.innerHTML = `<div class="grid2"><div class="k"><span>Fee-free months earned</span><b class="mono" style="font-size:28px">${+r.months || 0}</b></div>
       <div class="k"><span>Friends who joined</span><b class="mono" style="font-size:28px">${+r.joined || 0}</b><span>${+r.finished || 0} finished setting up</span></div></div>
     <ul class="steps" style="margin-top:10px">
@@ -4574,7 +4568,7 @@ async function rewards() {
       <button class="btn go" id="rwcopy" type="button">Copy</button>${navigator.share ? `<button class="btn alt" id="rwshare" type="button">Share</button>` : ""}</div>
     <p class="note">When you share it, keep it honest: say it's a test version with practice money, and don't promise returns. Your friend sees a note that you get fee-free months for inviting them.</p>` : ""}`;
   const c = $("#rwcopy"); if (c) c.onclick = async () => { try { await navigator.clipboard.writeText(msg); toast("Copied your invite message."); } catch (e) { $("#rwlink").select(); toast("Select the link and copy it."); } };
-  const sh = $("#rwshare"); if (sh) sh.onclick = async () => { try { await navigator.share({title: "Ballastline", text: msg}); } catch (e) { /* they closed the share sheet */ } };
+  const sh = $("#rwshare"); if (sh) sh.onclick = async () => { try { await navigator.share({title: "Keelstrand", text: msg}); } catch (e) { /* they closed the share sheet */ } };
 }
 /* ======================================================= goals and milestones (issue #50)
    Celebrate saving and sticking with the plan, never trading or short-term gains. Milestones are worked out from the
@@ -4633,7 +4627,7 @@ function milestonesCard(d) {
   const M = ME.milestones || {}, done = list.filter(x => x[3]), next = list.filter(x => !x[3]).slice(0, 3), y = recapYear();
   return `<div class="card"><h2 class="ico ico-flag">Milestones</h2><p class="dim" style="font-size:14px;margin-top:-4px">For saving and sticking with your plan.</p>
     <ul class="mslist">${done.map(([id, t]) => `<li class="done"><span aria-hidden="true">✓</span><b>${esc(t)}</b><small>${esc(niceDate((M[id] || {}).at))}</small></li>`).join("")}${next.map(([, t]) => `<li><span aria-hidden="true"></span>${esc(t)}<small>Next</small></li>`).join("")}</ul>
-    ${y && recapData(d, y) ? `<p class="note" style="margin-bottom:0"><a href="#recap/${y}">Your ${y} with Ballastline</a></p>` : ""}</div>`;
+    ${y && recapData(d, y) ? `<p class="note" style="margin-bottom:0"><a href="#recap/${y}">Your ${y} with Keelstrand</a></p>` : ""}</div>`;
 }
 // the recap shows from Dec 15 (this year) through January (last year)
 function recapYear() { const t = new Date(); return t.getMonth() === 11 && t.getDate() >= 15 ? t.getFullYear() : t.getMonth() === 0 ? t.getFullYear() - 1 : null; }
@@ -4648,14 +4642,14 @@ function recapData(d, y) {
 }
 function recapCard(d) {
   const y = recapYear(); if (!y || ME.recapSeen === y || CFG.mode === "demo" || !recapData(d, y)) return "";
-  return `<div class="card milestone"><p class="mseye">${y} recap</p><h2 style="margin:2px 0 6px">Your ${y} with Ballastline</h2><p style="margin:0;font-size:15px">What you saved, how your plan stayed on track, and the milestones you reached.</p>
+  return `<div class="card milestone"><p class="mseye">${y} recap</p><h2 style="margin:2px 0 6px">Your ${y} with Keelstrand</h2><p style="margin:0;font-size:15px">What you saved, how your plan stayed on track, and the milestones you reached.</p>
     <div class="row" style="margin-top:12px"><a class="btn go" href="#recap/${y}">See your year</a><button class="btn alt" id="rcno" type="button">Later</button></div></div>`;
 }
 function recap(arg) {
   const d = P(), y = +arg || recapYear() || new Date().getFullYear(), r = recapData(d, y);
-  if (!r) { $("#view").innerHTML = `<h1>Your year with Ballastline</h1><div class="card"><p style="margin:0">Your yearly recap shows up in mid-December, once your account has been open for a couple of months.</p></div>`; return; }
+  if (!r) { $("#view").innerHTML = `<h1>Your year with Keelstrand</h1><div class="card"><p style="margin:0">Your yearly recap shows up in mid-December, once your account has been open for a couple of months.</p></div>`; return; }
   const tile = (t, v, s) => `<div class="card" style="margin:0"><p class="dim" style="font-size:13px;margin:0">${t}</p><b style="display:block;font:700 26px/1.2 var(--head);margin:4px 0">${v}</b><p class="dim" style="font-size:13px;margin:0">${s}</p></div>`;
-  $("#view").innerHTML = `<p class="dim" style="margin:0;font-size:14px"><a href="#goals">Plan</a> · Yearly recap</p><h1>Your ${y} with Ballastline</h1>
+  $("#view").innerHTML = `<p class="dim" style="margin:0;font-size:14px"><a href="#goals">Plan</a> · Yearly recap</p><h1>Your ${y} with Keelstrand</h1>
     <p class="lede">The parts you control: saving, and sticking with your plan.</p>
     <div class="grid2">${tile("On your plan", `${r.months} month${r.months === 1 ? "" : "s"}`, `in ${y}`)}${tile("Money you've put in", usd(r.put), "so far")}
       ${tile("Kept on plan", `${r.kept} time${r.kept === 1 ? "" : "s"}`, "your bot invested new cash or rebalanced")}${r.harvested > 0 ? tile("Losses used to lower taxes", usd(r.harvested), "so far") : tile("Lessons read", String(r.lessons), `in ${y}`)}</div>
@@ -4672,7 +4666,7 @@ function waitlist() {
   let done = false; try { done = localStorage.getItem(WL_DONE) === "1"; } catch (e) {}
   const thanks = `<h2 class="ico ico-check">You're on the list</h2><p style="margin:0">We'll email you once when real accounts open. To be removed, email <a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a>.</p>`;
   $("#view").innerHTML = `<h1>Join the waitlist</h1>
-    <p class="lede">Ballastline currently simulates investing using real prices. Real accounts come later, after ${esc(CFG.firm)} is registered as an investment adviser and connected to a brokerage. There's no date yet.</p>
+    <p class="lede">Keelstrand currently simulates investing using real prices. Real accounts come later, after ${esc(CFG.firm)} is registered as an investment adviser and connected to a brokerage. There's no date yet.</p>
     <div class="card" id="wlbox">${done ? thanks : `<form id="wlf" novalidate>
       <label class="f" for="wle">Email</label><input id="wle" type="email" autocomplete="email" inputmode="email" maxlength="200" required>
       <label class="f" for="wln">First name <span class="dim" style="font-weight:400">(optional)</span></label><input id="wln" type="text" autocomplete="given-name" maxlength="80">
@@ -4723,7 +4717,7 @@ function crews() {
       <label class="f" for="crs">How many people work for you?</label><input id="crs" type="number" inputmode="numeric" min="1" max="500" step="1" placeholder="For example 4">
       <label class="f" for="crp">What do you do now?</label><select id="crp"><option value="none">Nothing yet</option><option value="calsavers">We signed up for CalSavers</option><option value="plan">We have another plan</option><option value="unsure" selected>Not sure</option></select>
       <div aria-hidden="true" style="position:absolute;left:-9999px"><label for="crc">Website</label><input id="crc" type="text" tabindex="-1" autocomplete="off"></div>
-      <label class="check"><input type="checkbox" id="crok"> Email me once if Ballastline builds this. Nothing else, and I can ask to be removed any time.</label>
+      <label class="check"><input type="checkbox" id="crok"> Email me once if Keelstrand builds this. Nothing else, and I can ask to be removed any time.</label>
       <button class="btn go" type="submit" style="margin-top:6px">Tell me if you build it</button>
       <p class="note">We only use this to see who's interested and to email you once. See the <a href="legal/privacy.html">privacy notice</a>.</p></form>`}</div>`;
   if (!$("#crewf")) return;
@@ -5575,7 +5569,7 @@ async function resign() {
 }
 function help(topic) {
   if (topic === "safety") {
-    document.title = "Account safety · Ballastline";
+    document.title = "Account safety · Keelstrand";
     $("#view").innerHTML = `<h1>How we keep your account safe</h1>
       <p class="dim">These protections also apply during testing.</p>
       <div class="card"><h2 class="ico ico-lock">Who can see your information?</h2>
@@ -5591,7 +5585,7 @@ function help(topic) {
   const QA = [
     ["What happens if the market falls?", "Your practice balance can fall too. In Plan, compare your current investments with your target mix. In Activity, open a trade to see what changed and why."],
     ["Can I withdraw money?", "In Plan, find Take money out to try a practice withdrawal. Your balance is simulated, so you can’t transfer it to a bank."],
-    ["Who holds my money?", "You keep your money. Ballastline uses practice balances and doesn’t open a brokerage account or take deposits."],
+    ["Who holds my money?", "You keep your money. Keelstrand uses practice balances and doesn’t open a brokerage account or take deposits."],
     ["Is this FDIC insured?", "No. Investments aren't bank deposits and can lose value."],
     ["What are percentage points?", "If your target is 60% stocks and you hold 70%, the difference is 10 percentage points. Plan shows how far your investments can move from their targets before a trade is considered."],
     ["How do you choose the funds?", "Low-cost index funds covering the whole US market, the rest of the world, and high-quality bonds. Fund fees are about 0.03% to 0.05% a year."],
@@ -5599,13 +5593,13 @@ function help(topic) {
   ];
   $("#view").innerHTML = `<h1>How can we help?</h1><section class="card messageCheck" aria-labelledby="verifyMessage">
       <h2 id="verifyMessage" class="ico ico-shield">Is this really us?</h2>
-      <p>If a message looks suspicious, leave its links and attachments alone. Open Ballastline yourself and choose <a href="#talk">Talk to a person</a>.</p>
+      <p>If a message looks suspicious, leave its links and attachments alone. Open Keelstrand yourself and choose <a href="#talk">Talk to a person</a>.</p>
       <p>Keep your password and sign-in codes private, even if someone says they work here. ${CFG.mode !== "live" ? "This practice app uses pretend money. Don’t send money, gift cards or crypto to fund it." : ""}</p>
       <p class="note">Our support address is <b>${esc(CFG.support)}</b>. A sender’s name or address can be faked.</p>
       <a href="https://reportfraud.ftc.gov/" target="_blank" rel="noopener">Report a scam to the FTC</a>
     </section><div class="card faq">${QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
     <div class="card helpContact"><h2 class="ico ico-chat">Contact</h2><a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a><div class="list"><a href="#talk">Talk to a person<span class="dim">15-minute call</span></a></div></div>
-    <div class="card helpLinks"><h2>Quick links</h2>${stage() === "home" ? practiceGuide() : ""}<div class="list"><a href="#learn">Browse short lessons<span class="dim">›</span></a><a href="#install">Add Ballastline to your home screen<span class="dim">›</span></a></div></div>
+    <div class="card helpLinks"><h2>Quick links</h2>${stage() === "home" ? practiceGuide() : ""}<div class="list"><a href="#learn">Browse short lessons<span class="dim">›</span></a><a href="#install">Add Keelstrand to your home screen<span class="dim">›</span></a></div></div>
     <div class="card helpLegal"><h2 class="ico ico-doc">Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p><div class="list"><a href="legal/" target="_blank" rel="noopener">Agreements and disclosures (drafts)<span class="dim">›</span></a></div></div>`;
 }
 function approve() {
@@ -6247,7 +6241,7 @@ async function exportRecords() {
     legal_holds: HD && !HD.error ? (HD.data || []).map(h => Object.assign({}, h, {client: personName(h.client) || h.client})) : "not turned on (bot/supabase_records.sql)",
     notes: NT && !NT.error ? (NT.data || []).filter(n => inR(n.at)).map(n => Object.assign({}, n, {client: personName(n.client) || n.client})) : "not turned on (bot/supabase_records.sql)"};
   const url = URL.createObjectURL(new Blob([JSON.stringify(rec, null, 1)], {type: "application/json"})), a = document.createElement("a");
-  a.href = url; a.download = `ballastline-records-${from}-to-${to}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  a.href = url; a.download = `keelstrand-records-${from}-to-${to}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   toast(`Downloaded: ${clients.length} clients, ${rec.trades.length} trades, ${rec.audit.length} audit entries.`);
 }
 function portOf(uid) { return ADM.ports.find(p => p.client === uid); }
@@ -6441,7 +6435,7 @@ function clientReport(f, snapshot, limited) {
   }).join("");
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-    <title>Ballastline client record · ${esc(p.id)}</title><style>
+    <title>Keelstrand client record · ${esc(p.id)}</title><style>
     *{box-sizing:border-box}body{max-width:56rem;margin:auto;padding:4%;font:16px/1.48 system-ui;color:#142e40;overflow-wrap:anywhere}
     header,footer{border-top:4px solid #136664;padding-top:12px;color:#145c5d;font-weight:700;letter-spacing:.08em;font-size:.78em}
     h1,h2{font:normal 2.45em/1.1 Georgia,serif;margin:.6em 0 .25em}h2{font-size:1.85em;margin-top:1.2em}
@@ -6458,7 +6452,7 @@ function clientReport(f, snapshot, limited) {
     @media print{body{font-size:10pt;padding:0;max-width:none}h2,h3,dt{break-after:avoid}nav{display:none}article,div,li{break-inside:avoid}
     article,div{display:table;width:100%;table-layout:fixed}dt,dd,time,section,article a{display:table-cell;vertical-align:top}
     dt,time{width:31%;padding-right:1em}dt{font-weight:bold}article a{width:4em}dl{break-inside:avoid;margin:.25em 0}footer{margin-top:.65em;padding-top:.45em}h3{margin:.65em 0 .25em}div{padding:.23em 0}#events,#sources{break-before:page}:target{outline:none}}</style>
-    <header>BALLASTLINE &nbsp; / &nbsp; CONFIDENTIAL · PRACTICE MONEY</header>
+    <header>KEELSTRAND &nbsp; / &nbsp; CONFIDENTIAL · PRACTICE MONEY</header>
     <h1>Client record</h1><nav><a href="#events">Recorded events</a><a href="#sources">Source details</a>Print to save a PDF · Store securely</nav>
     <h3>Account at export</h3><dl>${fields({name:p.name,email:p.email,client_ID:p.id,portfolio_ID:a?.portfolio,plan_status:a?.plan?.status,state:d?.profile?.state,prepared_by:f.made_by,exported_at:f.made_at})}</dl>
     <h2>Coverage</h2><aside>${warnings.length ? `<strong>${esc(warnings.join(". "))}.</strong><br>` : ""}
@@ -6934,9 +6928,9 @@ function route() {
     if (n !== PAGE_N) return;   // another page took over while this one loaded (#330)
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "crews", "talk"].includes(r) || (r === "charge" && !USER) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
-  // one list of page names: "status" was missing from a second copy, so its tab said "undefined · Ballastline" (#312)
+  // one list of page names: "status" was missing from a second copy, so its tab said "undefined · Keelstrand" (#312)
   const pageName = {welcome: "", reset: "Reset password", newpass: "New password", code: "Two-step sign-in", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", charge: "What should I charge?", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
-  document.title = r === "help" && arg === "safety" ? "Account safety · Ballastline" : (pageName ? pageName + " · " : "") + "Ballastline";
+  document.title = r === "help" && arg === "safety" ? "Account safety · Keelstrand" : (pageName ? pageName + " · " : "") + "Keelstrand";
   window.scrollTo(0, 0);
   if (r === "settings" && arg === "notifications") {
     $("#notificationPrefs").focus({preventScroll:true});
@@ -6959,8 +6953,21 @@ window.addEventListener("hashchange", () => fxGo());
   try { if (!DB || USER) ageCheck(); } catch (e) {}
   await loadLive(); booting = false; route();
   pushSync();                                    // keeps this device's notification address current (does nothing unless switched on here)
-  const sp = $("#splash"), wait = Math.max(0, 650 - performance.now());
-  if (sp) setTimeout(() => { sp.classList.add("done"); setTimeout(() => sp.remove(), 400); }, wait);
+  const sp = $("#splash");
+  if(sp){
+    const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const delay=still?0:sp.classList.contains("fast")?320:2180;
+    function closeIntro(){
+      clearTimeout(timer);
+      document.removeEventListener("keydown",closeIntro);
+      sp.classList.add("done");
+      setTimeout(()=>sp.remove(),still?0:400);
+    }
+    const timer=setTimeout(closeIntro,Math.max(0,delay-(performance.now()-(window.ksStarted||0))));
+    document.addEventListener("keydown",closeIntro);
+    sp.addEventListener("click",closeIntro,{once:true});
+    try{sessionStorage.setItem("ksIntro","1")}catch{}
+  }
   if (DB) DB.auth.onAuthStateChange((ev, session) => {
     if (ending || sessionBlocked) return;
     if (ev === "SIGNED_OUT" && USER) { clearDevice(); return clearSession("#signin"); }
