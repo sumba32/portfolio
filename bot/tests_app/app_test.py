@@ -903,12 +903,12 @@ async def main():
         # never twice (#245): a double tap saves one payment; a lost connection and a second try add one deposit; and two
         # real payments of the same size both count. Afterwards the extra ones are taken out again for the checks below.
         paid = "(() => { const S = window.__mockDB(), log = S.client_data.map(r => ((r.data.settings || {}).payday || {}).log).find(l => l && l.length); return {deposits: S.commands.filter(c => c.action === 'add_cash').length, splits: log.length, last: log[0]}; })()"
-        tap2 = "(slow) => { window.__slow = slow; const b = document.querySelector('#pdf button[type=submit]'); b.click(); b.click(); }"
+        tap2 = "(slow) => { window.__slow = slow; const b = document.querySelector('#pdf button[type=submit]'); b.click(); b.click(); return b.disabled; }"
         async def pay():
             await pg.fill("#pda", "1200"); await pg.fill("#pdt", "30"); await pg.fill("#pdc", "10"); await pg.fill("#pdi", "15")
         a = await pg.evaluate(paid)
-        await pay(); await pg.evaluate(tap2, 300)
-        assert await pg.is_disabled('#pdf button[type="submit"]'), "Save should be off while the payment is on its way"
+        await pay(); off = await pg.evaluate(tap2, 300)
+        assert off, "Save should be off while the payment is on its way (checked right after the taps: a save without a deposit is too fast to catch later)"
         await pg.wait_for_timeout(900); await pg.evaluate("window.__slow = 0"); c = await pg.evaluate(paid)
         assert (c["deposits"], c["splits"]) == (a["deposits"] + 1, a["splits"] + 1), f"a double tap should save one payment: {a} -> {c}"
         assert c["last"]["added"] and await pg.evaluate("id => window.__mockDB().commands.some(c => c.request_id === id)", c["last"]["id"]), "the payment and its deposit should share one ID number"
