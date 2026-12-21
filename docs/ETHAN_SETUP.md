@@ -6,9 +6,15 @@ About 5 minutes, one time. Then see the [team playbook](PLAYBOOK.md).
 
 Sam adds you on GitHub. Open the email from GitHub (or https://github.com/notifications) and click **Accept invitation**.
 
+## Using T3 Code
+
+After accepting the invite, open your own clone of `sumba32/portfolio` in T3. Enable Workflows in Labs. Use your own eligible accounts. In the team installer choose **2 (Ethan)**, Claude as builder and Gemini through Antigravity for review. The GitHub bot setup below is separate and optional for T3.
+
+Open **ballastline-team** and enter `review #123` using Sam's actual draft PR number. Send back the findings and commit ID. For a new task, enter the request directly and follow the [team handoff steps](PLAYBOOK.md#t3-code). Never share credentials or your installed workflow file.
+
 ## 2. Get Claude Code
 
-1. Download the Claude app from https://claude.ai/download and sign in with your $100 account.
+1. Download the Claude app from https://claude.ai/download and sign in with your own account.
    (Or use https://claude.ai/code in a browser.)
 2. Open the **Code** tab, connect GitHub, and allow **sumba32/portfolio** only.
 
