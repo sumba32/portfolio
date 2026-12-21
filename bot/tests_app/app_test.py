@@ -96,10 +96,11 @@ async def main():
                                 && items.every(el => el.scrollWidth <= el.clientWidth+1 &&
                                     el.getBoundingClientRect().right <= innerWidth+1);
                         }"""), ("welcome features", width)
-                        intro = await pg.inner_text(".intro")
+                        assert await pg.locator(".intro .sample").count() == 1
+                        intro = await pg.inner_text(".splitLab")
                         assert intro.index("Just got paid?") < intro.index("Payday Split")
                         assert all(word in intro for word in ["Set aside for taxes", "Save for slow months", "Yours to spend"])
-                        assert await pg.locator('.intro a[href="#payday"], .invitation a[href="#payday"]').all_text_contents() == ["Try it with your last payment"] * 2
+                        assert await pg.locator('.intro a[href="#payday"], .invitation a[href="#payday"]').all_text_contents() == ["Split a payment"] * 2
                         if width in (375,390,1440):
                             await pg.locator(".intro").screenshot(path=os.path.join(HERE, f"preview_{width}_{before}.png"))
                             await pg.locator(".whyUs").screenshot(path=os.path.join(HERE, f"welcome_{width}_{before}.png"))
@@ -133,7 +134,9 @@ async def main():
         assert await pg.evaluate("""() => problem({message: 'invalid login credentials'}).includes('reset')
             && problem({message:'failed to fetch'}).includes('Reconnect')
             && !problem({message:'raw backend message'}).includes('raw backend message')""")
-        assert "Investing for uneven paychecks" in await pg.text_content(".intro h1")
+        assert "Retirement investing, made simple" in await pg.text_content(".intro h1")
+        assert "Answer 17 questions" in await pg.inner_text(".intro")
+        assert await pg.locator('.intro .go[href="#quiz/0"]').count() == 1
         await pg.click('.invitation [href="#payday"]')
         assert await pg.evaluate("document.activeElement.id") == "tryPay"
         await pg.click('.intro [href="#payday"]')
@@ -354,7 +357,7 @@ async def main():
         assert [n.split(" <")[0] for n in names] == ["Lab: trend rule", "Test: Young saver", "Robot: Barber", "Robot: Retiree taking $2,000 a month", "Test: Not started"], names
         assert "+$5,000 (+1.3%)" in tr and "+$90 (+1.4%)" in tr, "profit = worth now minus the money put in, withdrawals included: " + tr[:900]
         assert "Too early to tell (day 3 of 60)" in tr and "+0.8%" in tr and "Starts after its first check" in tr and "no money in yet" in tr, tr[:1200]
-        assert "paused" in tr and "stuck: Prices disagree today" in tr, "stuck and paused bots should be flagged in the list"
+        assert "paused" in tr and "Safety hold: Prices disagree today" in tr, "show safety holds separately from late check-ins"
         assert not await pg.locator("#tres img").count() and not await pg.evaluate("window.__pwned3"), "bot names must be escaped"
         await pg.click('#tres [data-tfk="robots"]'); await pg.wait_for_timeout(150)
         tr = await pg.inner_text("#tres")
@@ -449,6 +452,7 @@ async def main():
             expected = "Bonds make up" if bonds > stocks else "Stocks make up" if stocks > bonds else "Your plan splits evenly"
             assert summary.startswith(expected), (stocks, bonds, summary)
         stocks, bonds = (int(v.split("%")[0]) for v in (await pg.inner_text(".planReveal h2")).split(", "))
+        assert await pg.inner_text("#adjv") == f"{stocks}%"
         check_mix_summary(stocks, bonds, await pg.inner_text(".mixSummary"))
         # --- uneven pay at sign-up (#262): answer with a share of each payment; the plan counts the slow month
         toasts = "[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"
@@ -698,7 +702,28 @@ async def main():
         # practice money through the bot, and the tax set aside shows for the next estimated tax date
         await pg.goto(B+"#payday"); await pg.wait_for_timeout(400)
         assert "Split a payment" in await pg.inner_text("main")
+        # Earn UI is a read-only sample. No real payment or subscription can start here.
+        await pg.click(".earnDoor")
+        await pg.wait_for_selector(".earnApp")
+        assert "Work in progress" in await pg.inner_text(".earnApp")
+        assert await pg.locator('#tabs a[href="#goals"][aria-current]').count() == 1
+        await pg.click('.eaNav a[href="#earn/compare"]')
+        await pg.wait_for_selector(".eaNumber:text-is('$210')")
+        await pg.click('.earnApp a[href="#earn/job"]')
+        await pg.wait_for_selector(".eaFields")
+        assert not await pg.locator(".earnApp input:not([readonly]), .earnApp button:enabled").count()
+        await pg.click('.eaNav a[href="#earn/plus"]')
+        await pg.wait_for_selector(".eaNumber:text-is('$4.99')")
+        assert await pg.is_disabled(".earnApp .eaOff")
+        await pg.goto(B+"#payday"); await pg.wait_for_selector("#pda")
         await pg.wait_for_selector("html:not([data-nav])", state="attached")
+        await pg.click("#payPlanner summary")
+        await pg.fill("#ppCash", "100"); await pg.fill("#plannerBill-rent", "150"); await pg.fill("#due-rent", "8")
+        assert "No bills selected" in await pg.inner_text("#ppResult")
+        await pg.select_option("#ppDelay", "14")
+        assert "$50.00 uncovered" in await pg.inner_text("#ppResult")
+        assert await pg.input_value("#pda") == ""
+        await pg.click("#payPlanner summary")
         await pg.click("#pdStart")
         await pg.wait_for_selector("#pde-rent:focus")
         assert await pg.evaluate("document.querySelector('#pdess').open && document.activeElement.id === 'pde-rent'")
@@ -1118,6 +1143,7 @@ async def main():
         assert "down on paper" in crash and "No action needed" in crash and "did in past drops" in crash and "back by" in crash, "the crash card should show their own dollars, their mix's history and 'no action needed': " + crash[:300]
         assert await pg.locator(".crashHist li").count() == 3, "three past drops"
         await pg.screenshot(path=os.path.join(HERE, "phone_home_busy.png"), full_page=True)
+        assert await pg.locator(".nextAction + .card .gmeter").count() == 1
         assert await pg.locator(".ring.sm").count() == 1, "the goal card should show a progress ring"
         assert await pg.locator(".gmeter").count() == 1, "the goal card should show the on-track meter"
         gtxt = await pg.inner_text(".gmeter >> xpath=ancestor::div[contains(@class,'card')][1]"); print("GOAL:", gtxt[:260].replace("\n"," | "))
@@ -1564,6 +1590,9 @@ async def main():
         assert "On legal hold" in await pg.inner_text("#clegal"), "placing a hold should show on the client"
         async with pg.expect_download() as dl: await pg.click("#cfile")
         cf = json.load(open(await (await dl.value).path()))
+        async with pg.expect_download() as report: await pg.click("#creport")
+        html = open(await (await report.value).path(), encoding="utf-8").read()
+        assert "jake@x.com" in html and "Recorded events" in html and "Hold placed" in html and "<script" not in html.lower()
         assert cf["person"]["email"] == "jake@x.com" and len(cf["signatures"]) >= 6 and cf["staff_notes"] and cf["legal_holds"], "the client file should hold everything about them"
         print("CLIENT FILE:", {k: (len(v) if isinstance(v, list) else type(v).__name__) for k, v in cf.items()})
         # account tools: sign-in info, lock with a reason, unlock; "see what they see" is read-only and saves nothing
