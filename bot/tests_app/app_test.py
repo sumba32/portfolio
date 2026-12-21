@@ -96,7 +96,8 @@ async def main():
                                 && items.every(el => el.scrollWidth <= el.clientWidth+1 &&
                                     el.getBoundingClientRect().right <= innerWidth+1);
                         }"""), ("welcome features", width)
-                        intro = await pg.inner_text(".intro")
+                        assert await pg.locator(".intro .sample").count() == 1
+                        intro = await pg.inner_text(".splitLab")
                         assert intro.index("Just got paid?") < intro.index("Payday Split")
                         assert all(word in intro for word in ["Set aside for taxes", "Save for slow months", "Yours to spend"])
                         assert await pg.locator('.intro a[href="#payday"], .invitation a[href="#payday"]').all_text_contents() == ["Split a payment"] * 2
@@ -133,7 +134,7 @@ async def main():
         assert await pg.evaluate("""() => problem({message: 'invalid login credentials'}).includes('reset')
             && problem({message:'failed to fetch'}).includes('Reconnect')
             && !problem({message:'raw backend message'}).includes('raw backend message')""")
-        assert "Plan for retirement on uneven pay" in await pg.text_content(".intro h1")
+        assert "Retirement investing, made simple" in await pg.text_content(".intro h1")
         assert "Answer 17 questions" in await pg.inner_text(".intro")
         assert await pg.locator('.intro .go[href="#quiz/0"]').count() == 1
         await pg.click('.invitation [href="#payday"]')
