@@ -448,9 +448,9 @@ def send_emails(cloud, mailer, alerts, meta, now):
         summary = month_summary(folder, last) if who else None
         if not summary:
             continue
-        page = X.monthly_statement(folder, last, "Ballastline practice account")
+        page = X.monthly_statement(folder, last, "Keelstrand practice account")
         subject, html_body, text = M.statement_email(label, summary, who["name"])
-        ok = mailer.send(who["email"], subject, html_body, text, [(f"Ballastline-statement-{last}.html", page or "", "html")])
+        ok = mailer.send(who["email"], subject, html_body, text, [(f"Keelstrand-statement-{last}.html", page or "", "html")])
         _log_email(cloud, mailer, prof.get("client_user"), who["email"], "statement", subject, ok)
         if ok:
             done[name] = last
