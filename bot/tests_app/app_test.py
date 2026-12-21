@@ -35,9 +35,11 @@ async def main():
             const initial = new DOMParser().parseFromString(html, 'text/html');
             const launch = initial.querySelector('#splash img');
             const brand = document.querySelector('.brand img');
-            return launch && launch.getAttribute('src') === brand.getAttribute('src') &&
+            return initial.querySelector("#splash .trace path") && initial.querySelector("#splash .orbit") &&
+                launch && launch.getAttribute('src') === brand.getAttribute('src') &&
                 brand.src === document.querySelector('link[rel="icon"]').href && brand.naturalWidth === 192;
         }""")
+        await pg.locator("#splash").wait_for(state="detached", timeout=5000)
         async def check_tabs():
             await pg.wait_for_selector('#tabs a')
             for width, height in ((320,568), (375,667), (390,844), (430,932), (844,390), (1024,640), (1440,900)):

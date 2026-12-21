@@ -1925,29 +1925,68 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 #splash .in b{font:650 clamp(44px,7vw,90px)/1.05 var(--head);letter-spacing:-.06em;color:inherit}
 @media(max-aspect-ratio:3/4){#splash .nightShore{right:-25vw}#splash .nightShore::after{background:linear-gradient(transparent 39%,#05232c66 56%,#041f22 80%)}}
 @media(max-height:440px){#splash .in{top:29%;gap:4px}#splash .in img{width:36px}#splash .in b{font-size:38px}}
+#splash .in{top:36%;gap:clamp(8px,1.9vh,20px)}
+#splash .instrument{position:relative;display:grid;place-items:center;width:clamp(84px,min(20vh,39vw),190px);aspect-ratio:1}
+#splash .instrument>*{grid-area:1/1}
+#splash .instrument img,#splash .trace{width:52%;height:auto}
+#splash .orbit{width:100%;color:#87ecd9;opacity:.4}
+#splash .trace{opacity:0}
+#splash .laser{opacity:0;height:2px;position:absolute;width:min(88vw,830px);background:linear-gradient(90deg,transparent,#6efcdf80 39%,#fff 50%,#6efcdf80 61%,transparent);filter:drop-shadow(0 0 6px #50ffdd)}
+#splash .laser:after{content:"";position:absolute;inset:-22px 0;background:radial-gradient(ellipse closest-side,#bffff782,transparent)}
+#splash .in b{line-height:1.16;padding:0 .08em}
+#splash.done{transform:scale(1.09);opacity:0}
+@media(max-height:440px){#splash .in{top:34%;gap:0}#splash .instrument{width:72px}}
 @media(prefers-reduced-motion:no-preference){
-  #splash .beacon::before{animation:lanternSweep 3s cubic-bezier(.2,.65,.32,1) infinite alternate}
-  #splash .in b{animation:logotypeIn .52s ease-out both}
-  #splash .in img{animation:sailIn .48s ease-out both}
-  #splash .glint{animation:tideGlow 2.8s linear infinite}
-  @keyframes logotypeIn{from{opacity:.1;letter-spacing:.015em;transform:translateY(7px)}}
-  @keyframes sailIn{from{opacity:0;transform:translate(-9px,8px) rotate(-10deg)}}
-  @keyframes lanternSweep{0%{transform:rotate(-11deg);opacity:.35}35%{transform:rotate(12deg);opacity:1}100%{transform:rotate(25deg);opacity:.4}}
-  @keyframes tideGlow{to{background-position:0 center}}
+ #splash{transition:opacity .38s ease,transform .45s cubic-bezier(.35,0,.6,1)}
+ #splash .nightShore{animation:shoreRise 1.7s cubic-bezier(.13,.75,.24,1) both;transform-origin:73.5% 29.71%}
+ #splash .beacon::before{animation:lanternSweep 1.95s cubic-bezier(.5,.12,.32,1) infinite alternate}
+ #splash .beacon i{animation:beaconCore 1.95s ease-in-out infinite alternate}
+ #splash .orbit{animation:compass 1.85s cubic-bezier(.12,.69,.22,1) both}
+ #splash .trace{animation:traceSail 1.22s ease-out both;stroke-dasharray:1 1;filter:drop-shadow(0 0 3px #64ffe1)}
+ #splash .instrument img{animation:fillSail .55s .57s both}
+ #splash .in b{animation:typeLock .81s .64s cubic-bezier(.2,.72,.2,1) both}
+ #splash .laser{animation:scanner 1.05s .21s ease-in-out both}
+ #splash .glint{animation:tideGlow 2.1s linear infinite}
+ @keyframes shoreRise{from{transform:translateY(-24%) scale(1.22);opacity:.25}}
+ @keyframes compass{0%{opacity:0;transform:rotate(-160deg) scale(1.75)}32%{opacity:.95}75%{opacity:.56}100%{opacity:.26;transform:rotate(90deg) scale(.94)}}
+ @keyframes traceSail{0%{stroke-dashoffset:1;opacity:0}10%{opacity:1}67%{stroke-dashoffset:0;opacity:1}100%{opacity:0;stroke-dashoffset:0}}
+ @keyframes scanner{0%{transform:translateY(-5vh) scaleX(0);opacity:0}46%{opacity:1;transform:translateY(0) scaleX(1)}100%{opacity:0;transform:translateY(7vh) scaleX(.28)}}
+ @keyframes fillSail{from{clip-path:inset(0 0 100%);opacity:0}60%{filter:brightness(0) invert(1) drop-shadow(0 0 14px #96ffea)}to{clip-path:inset(0);opacity:1}}
+ @keyframes typeLock{from{opacity:0;transform:translateY(15px) scale(.86);letter-spacing:.035em;filter:blur(7px)}to{opacity:1;filter:blur(0)}}
+ @keyframes lanternSweep{0%{transform:rotate(-12deg);opacity:.35}46%{opacity:1}100%{transform:rotate(39deg);opacity:.52}}
+ @keyframes beaconCore{0%,100%{transform:translate(-50%,-50%) scale(.7)}48%{transform:translate(-50%,-50%) scale(1.7)}}
+ @keyframes tideGlow{to{background-position:0 center}}
+ #splash.quick .in b,#splash.quick .instrument img{animation:none}
+ #splash.quick .laser,#splash.quick .trace{display:none}
+ #splash.quick .orbit,#splash.quick .nightShore{animation-duration:.55s}
 }
-@media(prefers-reduced-motion:reduce){#splash{transition:none}}
+@media(prefers-reduced-motion:reduce){#splash,#splash.done{transition:none;transform:none}}
 
 </style>
 </head>
 <body>
 <a class="skipContent" href="#view">Skip to main content</a>
 <div id="splash" role="status" aria-label="Loading Ballastline">
-  <div class="nightShore" aria-hidden="true">
-    <div class="beacon"><i></i></div>
-    <div class="glint"></div>
+  <div class="nightShore" aria-hidden="true"><div class="beacon"><i></i></div><div class="glint"></div></div>
+  <div class="in" aria-hidden="true">
+    <div class="instrument">
+      <svg viewBox="0 0 200 200" class="orbit" fill="none" stroke="currentColor">
+        <circle cx="100" cy="100" r="93" stroke-dasharray="1 5.087" stroke-width="5"/>
+        <circle cx="100" cy="100" r="83" opacity=".42"/>
+        <path d="M100 0v16M100 184v16M0 100h16M184 100h16"/>
+        <path d="M25 60A85 85 0 0 1 100 15M175 140A85 85 0 0 1 100 185" stroke-width="2"/>
+        <circle cx="100" cy="15" r="3" fill="#ffe1a0" stroke="none"/>
+      </svg>
+      <svg viewBox="0 0 40 40" class="trace" fill="none" stroke="#9effeb" stroke-width=".85" stroke-linejoin="round" stroke-linecap="round">
+        <path pathLength="1" d="M2 28L23 2V22Q16 21 2 28M26 9L39 28L26 23ZM3 33Q13 26 23 30T37 32M11 37Q16 34 23 36L29 38"/>
+      </svg>
+      <img src="sail.svg" width="68" height="68" alt="" fetchpriority="high">
+      <i class="laser"></i>
+    </div>
+    <b>Ballastline</b>
   </div>
-  <div class="in"><img src="sail.svg" width="68" height="68" alt="" fetchpriority="high"><b>Ballastline</b></div>
 </div>
+
 <div class="wrap">
   <header class="top"><a class="brand" href="#" style="text-decoration:none"><img src="sail.svg" width="44" height="44" alt=""> Ballastline</a>
     <nav id="coastNav" aria-label="Explore Ballastline" hidden>
@@ -1965,6 +2004,11 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 <script src="vendor/supabase-2.119.2.js"></script>
 <script>
 {
+// Start the clock with the scene, not the network request. Keep reloads short in this tab.
+const launchStart = performance.now();
+try {
+  if (sessionStorage.getItem("ballastline.launched")) document.getElementById("splash")?.classList.add("quick");
+} catch {}
 /* ======================================================= config: the parts you set when the business is real */
 const CFG = {
   mode: "test",                                  // "demo" = no logins (this browser only); "test" = real logins, practice money; "live" = real money
@@ -6960,8 +7004,23 @@ window.addEventListener("hashchange", () => fxGo());
   try { if (!DB || USER) ageCheck(); } catch (e) {}
   await loadLive(); booting = false; route();
   pushSync();                                    // keeps this device's notification address current (does nothing unless switched on here)
-  const sp = $("#splash"), wait = Math.max(0, 650 - performance.now());
-  if (sp) setTimeout(() => { sp.classList.add("done"); setTimeout(() => sp.remove(), 400); }, wait);
+  const sp = $("#splash");
+  if (sp) {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const duration = still ? 0 : sp.classList.contains("quick") ? 480 : 1980;
+    const finish = () => {
+      clearTimeout(timer);
+      window.removeEventListener("keydown", finish);
+      sp.classList.add("done");
+      sp.style.pointerEvents = "none";
+      setTimeout(() => sp.remove(), still ? 0 : 460);
+    };
+    const timer = setTimeout(finish, Math.max(0, duration - (performance.now() - launchStart)));
+    try { sessionStorage.setItem("ballastline.launched", "1"); } catch {}
+    sp.style.pointerEvents = "auto";
+    sp.addEventListener("click", finish, {once:true});
+    window.addEventListener("keydown", finish, {once:true});
+  }
   if (DB) DB.auth.onAuthStateChange((ev, session) => {
     if (ending || sessionBlocked) return;
     if (ev === "SIGNED_OUT" && USER) { clearDevice(); return clearSession("#signin"); }
