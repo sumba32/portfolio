@@ -1947,7 +1947,15 @@ body::after{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);back
 <a class="skipContent" href="#view">Skip to main content</a>
 <div id="splash" role="status" aria-label="Loading Keelstrand">
 <div class="ksDial" aria-hidden="true"><svg viewBox="0 0 300 300"><g fill="none" stroke="#9dfad5"><g class="ticks"><circle cx="150" cy="150" r="142" stroke-width="4" pathLength="120" stroke-dasharray=".15 .85"/><circle cx="150" cy="150" r="138" stroke-width="11" pathLength="120" stroke-dasharray=".2 9.8"/></g><circle class="trace" cx="150" cy="150" r="126" pathLength="1"/><circle opacity=".24" cx="150" cy="150" r="112" stroke-dasharray="1 5"/></g><g transform="translate(87 85) scale(1.26)"><path class="fin f0" fill="#edf2e7" d="M34 0V74Q54 65 68 69Q38 70 4 99Q14 48 34 0Z"/><path class="fin f1" fill="#91e0b7" d="M34 57L94 6L55 64Z"/><path class="fin f2" fill="#91e0b7" d="M6 99Q47 71 72 72Q85 81 96 99Z"/></g></svg></div><strong>Keelstrand</strong></div>
-<script>window.ksStarted=performance.now();setTimeout(()=>document.getElementById("splash")?.remove(),7000);try{if(sessionStorage.getItem("ksIntro")) document.getElementById("splash").classList.add("fast")}catch{} </script>
+<script>
+window.ksStarted = performance.now();
+setTimeout(() => document.getElementById("splash")?.remove(), 7000);
+// Desktop openings always play the launch. Only repeated mobile visits use the short version.
+try {
+  if (!matchMedia("(min-width: 1000px), (min-width: 640px) and (hover: hover) and (pointer: fine)").matches &&
+      sessionStorage.getItem("ksIntro")) document.getElementById("splash").classList.add("fast");
+} catch {}
+</script>
 <div class="wrap">
   <header class="top"><a class="brand" href="#" style="text-decoration:none"><img src="keelstrand.svg" width="44" height="44" alt=""> Keelstrand</a>
     <nav id="coastNav" aria-label="Explore Keelstrand" hidden>
@@ -6962,7 +6970,7 @@ window.addEventListener("hashchange", () => fxGo());
   const sp = $("#splash");
   if(sp){
     const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const delay=still?0:sp.classList.contains("fast")?320:2180;
+    const delay = still ? 0 : sp.classList.contains("fast") ? 320 : 2450;
     function closeIntro(){
       clearTimeout(timer);
       document.removeEventListener("keydown",closeIntro);
