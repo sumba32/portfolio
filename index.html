@@ -6054,7 +6054,8 @@ function clientReport(f, snapshot, limited) {
     @media screen and (max-width:600px){ul,article,div{display:block}dt{font-weight:bold}time{display:block}h1{font-size:2em}}
     @page{margin:17mm}
     @media print{body{font-size:10pt;padding:0;max-width:none}h2,h3,dt{break-after:avoid}nav{display:none}article,div,li{break-inside:avoid}
-    article,div{display:block}dt{font-weight:bold}article a{display:block;text-align:left}#events,#sources{break-before:page}:target{outline:none}}</style>
+    article,div{display:table;width:100%;table-layout:fixed}dt,dd,time,section,article a{display:table-cell;vertical-align:top}
+    dt,time{width:31%;padding-right:1em}dt{font-weight:bold}article a{width:4em}dl{break-inside:avoid;margin:.25em 0}footer{margin-top:.65em;padding-top:.45em}h3{margin:.65em 0 .25em}div{padding:.23em 0}#events,#sources{break-before:page}:target{outline:none}}</style>
     <header>BALLASTLINE &nbsp; / &nbsp; CONFIDENTIAL · PRACTICE MONEY</header>
     <h1>Client record</h1><nav><a href="#events">Recorded events</a><a href="#sources">Source details</a>Print to save a PDF · Store securely</nav>
     <h3>Account at export</h3><dl>${fields({name:p.name,email:p.email,client_ID:p.id,portfolio_ID:a?.portfolio,plan_status:a?.plan?.status,state:d?.profile?.state,prepared_by:f.made_by,exported_at:f.made_at})}</dl>
