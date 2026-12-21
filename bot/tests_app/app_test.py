@@ -50,6 +50,21 @@ async def main():
                     return img.naturalWidth + 'x' + img.naturalHeight === icon.sizes;
                 }))).every(Boolean);
         }""")
+        # Emulate the space iOS reserves above a full-screen app.
+        for width, height, inset in ((320,568,0),(390,844,59),(430,932,62),(844,390,0)):
+            await pg.set_viewport_size({"width": width, "height": height})
+            assert await pg.evaluate("""inset => {
+                const root = document.documentElement;
+                root.style.setProperty('--safe-top', inset + 'px');
+                try {
+                    const header = document.querySelector('.wrap > .top');
+                    const logo = header.querySelector('.brand img').getBoundingClientRect();
+                    return header.getBoundingClientRect().top >= inset &&
+                        logo.top >= inset && logo.height > 0 && logo.bottom <= innerHeight &&
+                        parseFloat(getComputedStyle(root).scrollPaddingTop) === inset;
+                } finally { root.style.removeProperty('--safe-top'); }
+            }""", inset), ("phone header", width, inset)
+        await pg.set_viewport_size({"width":390, "height":844})
         async def check_tabs():
             await pg.wait_for_selector('#tabs a')
             for width, height in ((320,568), (375,667), (390,844), (430,932), (844,390), (1024,640), (1440,900)):
