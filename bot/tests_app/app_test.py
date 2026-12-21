@@ -1607,6 +1607,8 @@ async def main():
         async with pg.expect_download() as report: await pg.click("#creport")
         html = open(await (await report.value).path(), encoding="utf-8").read()
         assert "jake@x.com" in html and "Recorded events" in html and "Hold placed" in html and "<script" not in html.lower()
+        assert "Coverage" in html and "Source details" in html and 'href="#R001"' in html and 'id="R001"' in html
+        assert (await report.value).suggested_filename.startswith("client-report-" + cf["person"]["id"] + "-")
         assert cf["person"]["email"] == "jake@x.com" and len(cf["signatures"]) >= 6 and cf["staff_notes"] and cf["legal_holds"], "the client file should hold everything about them"
         print("CLIENT FILE:", {k: (len(v) if isinstance(v, list) else type(v).__name__) for k, v in cf.items()})
         # account tools: sign-in info, lock with a reason, unlock; "see what they see" is read-only and saves nothing
