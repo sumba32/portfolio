@@ -462,6 +462,27 @@ async def main():
         stocks, bonds = (int(v.split("%")[0]) for v in (await pg.inner_text(".planReveal h2")).split(", "))
         assert await pg.inner_text("#adjv") == f"{stocks}%"
         check_mix_summary(stocks, bonds, await pg.inner_text(".mixSummary"))
+        # stock limits are hard limits (#367): the slider never goes past the most stock the answers allow, also when the
+        # timeline target equals the cap or rounds up to it. Sam's three cases, then a sweep of every answer that sets a
+        # cap, 14 points on the timeline and all five slider settings: zero breaches, negative moves unchanged.
+        cap = await pg.evaluate("""() => { const y = new Date().getFullYear(), base = {goal: "retire", amount: 0, monthly: 0, target: 0, lump: "never", share: "half",
+            pension: "half", emergency: "yes", income: "steady", drop: "buy", past: "held", swing: "max", debt: "no", experience: "some", account: "taxable"};
+          const at = (age, retire, o) => Object.assign({}, base, {born: y - age, retire}, o || {}), f = (q, a) => finalMix(q, a)[1].stocks;
+          const cases = {tie: f(at(65, 65, {emergency: "no"}), 10), tieUneven: f(at(65, 65, {income: "uneven"}), 10), lump: f(at(55, 65, {lump: "7to15"}), 10),
+            near5: f(at(49, 65, {drop: "hold"}), 5), near10: f(at(49, 65, {drop: "hold"}), 10), nearDown: f(at(49, 65, {drop: "hold"}), -5),
+            free: f(at(30, 65), 5), freeMax: f(at(30, 65), 10), down: f(at(30, 65), -10), floor: f(at(70, 65, {goal: "preserve", drop: "sell"}), -10)};
+          const opts = {goal: ["retire", "preserve"], lump: ["never", "7to15", "3to7", "lt3"], share: ["half", "most"], pension: ["most", "half", "little"],
+            emergency: ["yes", "no"], income: ["very", "uneven", "unsure"], drop: ["sell", "some", "hold", "buy"], past: ["none", "sold"], swing: ["safe", "balanced", "growth", "max"]};
+          const keys = Object.keys(opts), bad = []; let n = 0, raised = 0;
+          const walk = (i, o) => { if (i < keys.length) { for (const v of opts[keys[i]]) walk(i + 1, Object.assign({}, o, {[keys[i]]: v})); return; }
+            for (const to of [25, 20, 19, 16, 15, 12, 10, 7, 5, 3, 1, 0, -3, -10]) { const q = at(65 - to, 65, o), m = mixFor(q);
+              for (const a of [-10, -5, 0, 5, 10]) { const x = finalMix(q, a)[1]; n++;
+                const want = Math.max(20, Math.min(m.cap, m.stocks + a));
+                if (x.stocks > m.cap || x.stocks > 95 || x.stocks < 20 || x.stocks % 5 || x.stocks !== want || x["US stocks"] + x["World stocks"] + x.Bonds !== 100) bad.push(JSON.stringify([o, to, a, x.stocks, m.cap]));
+                if (a > 0 && x.stocks > m.stocks) raised++; } } };
+          walk(0, {}); return {cases, n, raised, bad: bad.slice(0, 5), nbad: bad.length}; }""")
+        assert cap["cases"] == {"tie": 60, "tieUneven": 60, "lump": 75, "near5": 85, "near10": 85, "nearDown": 80, "free": 95, "freeMax": 95, "down": 80, "floor": 20}, cap["cases"]
+        assert cap["nbad"] == 0 and cap["n"] > 600000 and cap["raised"] > 0, cap
         # --- uneven pay at sign-up (#262): answer with a share of each payment; the plan counts the slow month
         toasts = "[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"
         await pg.goto(B+"#quiz/4"); await pg.wait_for_timeout(300)
@@ -620,6 +641,20 @@ async def main():
         st = await pg.evaluate("[0.19, 0.022, 0.34, 0.0014, 0.02].map(x => { const r = chartStep(x); return [r.s, r.d]; })")
         assert st == [[0.05, 0], [0.005, 1], [0.1, 0], [0.001, 1], [0.005, 1]], st
         txt = await pg.inner_text("main"); print("HOME:", txt[:900].replace("\n"," | "))
+        # a plan saved above its limit (#367) is brought down to the limit the next time the client opens the app, with its
+        # own line in their history; the other answers and the slider setting stay as they were
+        jake = "window.__mockDB().client_data.find(r => r.user_id === window.__mockDB().users.find(u => u.email === 'jake@x.com').id)"
+        saved = await pg.evaluate(f"JSON.stringify({jake}.data)")
+        await pg.evaluate(f"""() => {{ const S = window.__mockDB(), r = {jake}, d = r.data, y = new Date().getFullYear();
+          d.quiz = Object.assign({{}}, d.quiz, {{born: y - 65, retire: 65, emergency: 'no', drop: 'buy', past: 'held', swing: 'max', lump: 'never', goal: 'retire', income: 'steady', share: 'half', pension: 'half'}});
+          d.planAdjust = 10; d.plan = Object.assign({{}}, d.plan, {{mix: {{stocks: 70, 'US stocks': 47, 'World stocks': 23, Bonds: 30}}}});
+          r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}""")
+        await pg.reload(); await pg.wait_for_timeout(1800)
+        d = await pg.evaluate(f"{jake}.data")
+        assert d["plan"]["mix"]["stocks"] == 60 and d["planAdjust"] == 10, d["plan"]
+        assert any("Plan lowered to 60% stocks (was 70%): your answers allow at most 60%" in h["what"] for h in d.get("history", [])), d.get("history", [])[:3]
+        await pg.evaluate(f"""(saved) => {{ const S = window.__mockDB(), r = {jake}; r.data = JSON.parse(saved); r.updated_at = new Date(Date.now() + 4000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}""", saved)
+        await pg.reload(); await pg.wait_for_timeout(1500)
         await pg.screenshot(path=os.path.join(HERE, "home.png"), full_page=True)
         # A purchase check uses only typed cash. Try both screen sizes and themes.
         await pg.wait_for_selector("html:not([data-nav])", state="attached")

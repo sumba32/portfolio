@@ -2398,9 +2398,11 @@ function mixFor(q) {
   const capLimit = Math.min(...caps.map(c => c[0]));
   let stocks = Math.min(need, capLimit);
   stocks = Math.round(Math.max(20, Math.min(95, stocks)) / 5) * 5;
-  const limiter = capLimit < need ? caps.slice().sort((a, b) => a[0] - b[0])[0][1] : null;
+  const tightest = caps.slice().sort((a, b) => a[0] - b[0])[0], limiter = capLimit < need ? tightest[1] : null;
   const world = Math.round(stocks * WORLD), us = stocks - world;
-  return {stocks, "US stocks": us, "World stocks": world, "Bonds": 100 - stocks, age, toRetire, need: Math.round(need), limiter, goalCheck: goalCheck(q, stocks, toRetire)};
+  // cap: the most stock this client's answers allow, a hard limit even when it equals the timeline target (#367)
+  return {stocks, "US stocks": us, "World stocks": world, "Bonds": 100 - stocks, age, toRetire, need: Math.round(need), limiter,
+    cap: Math.min(95, capLimit), capWhy: capLimit < 95 ? tightest[1] : null, goalCheck: goalCheck(q, stocks, toRetire)};
 }
 /* Does the plan reach their goal? Rough planning assumptions after inflation: stocks ~5%/yr, bonds ~1.5%/yr.
    If reaching the goal would take more stocks than they can afford or stomach, we never raise the risk:
@@ -2936,9 +2938,13 @@ function quiz(i) {
   if ($("#nf")) { $("#num").focus(); $("#nf").onsubmit = e => { e.preventDefault(); const n = +$("#num").value;
     if (!$("#num").value || n < Q.min || n > Q.max) { toastError(`Enter a number from ${Q.min} to ${Q.max}.`); return; } next(n); }; }
 }
+/* The client's slider (-10 to +10) moves the mix, but never above the most stock their answers allow (m.cap) and never
+   outside 20-95% (#367). Before, only a cap strictly below the timeline target blocked increases, so a tie (target 60,
+   cap 60) or a target rounded up to its cap (84 -> 85) let +5 or +10 go past the limit. Caps are multiples of 5, so the
+   result stays on the 5-point grid. */
 function finalMix(q, adjust) {
-  const m = mixFor(q), fin = Object.assign({}, m);
-  fin.stocks = Math.max(20, Math.min(95, m.stocks + adjust, adjust > 0 && m.limiter ? m.stocks : 95));
+  const m = mixFor(q), fin = Object.assign({}, m), a = Math.max(-10, Math.min(10, Math.round((+adjust || 0) / 5) * 5));
+  fin.stocks = Math.max(20, Math.min(m.cap, m.stocks + a));
   fin["World stocks"] = Math.round(fin.stocks * WORLD); fin["US stocks"] = fin.stocks - fin["World stocks"]; fin.Bonds = 100 - fin.stocks;
   return [m, fin];
 }
@@ -2946,10 +2952,10 @@ function finalMix(q, adjust) {
    today's age, and updated when it has moved 5 points or more (so it shifts every few years, not every day). */
 function ageCheck() {
   const q = ME.quiz || {}; if (!ME.plan || !ME.plan.mix || !ME.agreed || QUIZ.some(Q => q[Q.k] === undefined)) return;
-  const [, fin] = finalMix(q, ME.planAdjust || 0), old = ME.plan.mix;
-  if (Math.abs(fin.stocks - old.stocks) >= 5 || Math.abs((fin["World stocks"] || 0) - (old["World stocks"] || 0)) >= 3) {
+  const [m, fin] = finalMix(q, ME.planAdjust || 0), old = ME.plan.mix, over = +old.stocks > m.cap;   // saved above their limit (#367)
+  if (over || Math.abs(fin.stocks - old.stocks) >= 5 || Math.abs((fin["World stocks"] || 0) - (old["World stocks"] || 0)) >= 3) {
     ME.plan = {mix: fin, made: today(), auto: true};
-    logChange(`Plan updated for your age: ${fin.stocks}% stocks (was ${old.stocks}%)`);
+    logChange(over ? `Plan lowered to ${fin.stocks}% stocks (was ${old.stocks}%): your answers allow at most ${m.cap}%` : `Plan updated for your age: ${fin.stocks}% stocks (was ${old.stocks}%)`);
   }
 }
 function planView() {
@@ -2966,7 +2972,7 @@ function planView() {
       <h3>Why this mix</h3><p class="dim" style="font-size:14px">Your timeline alone points to about <b class="pnum">${m.need}%</b> stocks.${m.limiter ? ` We set it at <b class="pnum">${m.stocks}%</b> because ${esc(m.limiter)}. We always use the most careful of your timeline, what you can afford to lose, and what you're comfortable with.` : " Nothing in your answers called for less, so the plan follows your timeline."}${q.experience === "none" ? " New to investing? A drop of 20% or more happens every several years; the plan is built so you can sit through it." : ""}</p>
       <label class="f" for="adj">Stock share <b id="adjv" class="pnum">${fin.stocks}%</b></label>
       <input id="adj" aria-valuetext="${fin.stocks}% stocks, ${fin.Bonds}% bonds" type="range" min="-10" max="10" step="5" value="${adjust}" style="width:100%;accent-color:var(--cy)">
-      <p class="note">The rest goes to bonds. ${fin.stocks !== m.stocks + adjust ? "You’ve reached the limit for this plan." : "Move the slider to try a different mix."}</p>
+      <p class="note">The rest goes to bonds. ${fin.stocks !== m.stocks + adjust ? (fin.stocks === m.cap && m.capWhy ? `You’ve reached the most stock your answers allow (${m.cap}%) because ${esc(m.capWhy)}.` : "You’ve reached the limit for this plan.") : "Move the slider to try a different mix."}</p>
       ${p ? `<h3>How far a mix like this has fallen</h3><div class="grid2">
         <div class="k"><span>Worst drop since 2000</span><b class="neg">${pct(p.worst_crash, 0)}</b></div></div>
         <p class="note">Expect drops like this along the way. Closest ready-made mix: ${esc(p.name)}. Past results don't guarantee future ones.</p>` : ""}
