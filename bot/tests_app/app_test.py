@@ -130,7 +130,7 @@ async def main():
         await pg.wait_for_selector('main h1:has-text("How we keep your account safe")')
         assert "Authorized staff" in await pg.inner_text("main")
         await pg.goto(B + "#welcome"); await pg.wait_for_timeout(300)
-        why = await pg.inner_text(".whyUs"); assert "You can OK every trade" in why and "Payday Split" in why and "free" not in why.lower(), "the welcome page should show what's different, with no 'free' claims"
+        why = await pg.inner_text(".whyUs"); assert "Review trades before they happen" in why and "Payday Split" in why and "free" not in why.lower(), "the welcome page should show what's different, with no 'free' claims"
         assert await pg.evaluate("""() => problem({message: 'invalid login credentials'}).includes('reset')
             && problem({message:'failed to fetch'}).includes('Reconnect')
             && !problem({message:'raw backend message'}).includes('raw backend message')""")
@@ -702,20 +702,16 @@ async def main():
         # practice money through the bot, and the tax set aside shows for the next estimated tax date
         await pg.goto(B+"#payday"); await pg.wait_for_timeout(400)
         assert "Split a payment" in await pg.inner_text("main")
-        # Earn UI is a read-only sample. No real payment or subscription can start here.
-        await pg.click(".earnDoor")
-        await pg.wait_for_selector(".earnApp")
-        assert "Work in progress" in await pg.inner_text(".earnApp")
-        assert await pg.locator('#tabs a[href="#goals"][aria-current]').count() == 1
-        await pg.click('.eaNav a[href="#earn/compare"]')
-        await pg.wait_for_selector(".eaNumber:text-is('$210')")
-        await pg.click('.earnApp a[href="#earn/job"]')
-        await pg.wait_for_selector(".eaFields")
-        assert not await pg.locator(".earnApp input:not([readonly]), .earnApp button:enabled").count()
-        await pg.click('.eaNav a[href="#earn/plus"]')
-        await pg.wait_for_selector(".eaNumber:text-is('$4.99')")
-        assert await pg.is_disabled(".earnApp .eaOff")
-        await pg.goto(B+"#payday"); await pg.wait_for_selector("#pda")
+        # Retired side-job links go through normal Plan routing, even for a saved subpage.
+        assert not await pg.locator('.earnDoor, a[href^="#earn"]').count()
+        for bookmark in ("#earn", "#earn/wash", "#earn/plus"):
+            await pg.goto(B+bookmark)
+            await pg.wait_for_selector('#tabs a[href="#goals"][aria-current]')
+            await pg.wait_for_selector('#wamt')
+            assert not await pg.locator('.earnApp, a[href^="#earn"]').count()
+            assert "Express wash" not in await pg.inner_text("main")
+            await pg.goto(B+"#payday")
+            await pg.wait_for_selector("#pda")
         await pg.wait_for_selector("html:not([data-nav])", state="attached")
         await pg.click("#payPlanner summary")
         await pg.fill("#ppCash", "100"); await pg.fill("#plannerBill-rent", "150"); await pg.fill("#due-rent", "8")
@@ -1064,7 +1060,7 @@ async def main():
                           " r.data.settings.payday.ess = ess; r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }", ess)
         await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
-        assert "Got paid? Split it" in await pg.inner_text("main"), "Home should show the Payday Split card once it's been used"
+        assert "Plan your next payment" in await pg.inner_text("main"), "Home should show the Payday Split card once it's been used"
         # "Got paid?" on Home (#265 step 1): after a first split, Home splits the next payment like the last one at the usual
         # percentages, with the last amounts one tap away, and saves it the way the Payday Split page does: a double tap is
         # one split and one deposit, sharing an ID number. A lean month skips investing this time, like the page.
@@ -1143,6 +1139,14 @@ async def main():
         assert "down on paper" in crash and "No action needed" in crash and "did in past drops" in crash and "back by" in crash, "the crash card should show their own dollars, their mix's history and 'no action needed': " + crash[:300]
         assert await pg.locator(".crashHist li").count() == 3, "three past drops"
         await pg.screenshot(path=os.path.join(HERE, "phone_home_busy.png"), full_page=True)
+        guide = pg.locator(".nextAction .practiceGuide")
+        assert await guide.count() == 1 and not await guide.locator("ol").is_visible()
+        await guide.locator("summary").focus()
+        await pg.keyboard.press("Enter")
+        assert await guide.locator("ol").is_visible()
+        assert await guide.locator("a").evaluate_all("links => links.map(a => a.hash)") == ["#goals", "#settings", "#activity"]
+        assert await guide.evaluate("g => g.scrollWidth <= g.clientWidth + 1")
+        await guide.locator("summary").click()
         assert await pg.locator(".nextAction + .card .gmeter").count() == 1
         assert await pg.locator(".ring.sm").count() == 1, "the goal card should show a progress ring"
         assert await pg.locator(".gmeter").count() == 1, "the goal card should show the on-track meter"
