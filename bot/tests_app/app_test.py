@@ -33,11 +33,61 @@ async def main():
         assert await pg.evaluate("""async () => {
             const html = await (await fetch(location.pathname)).text();
             const initial = new DOMParser().parseFromString(html, 'text/html');
-            const launch = initial.querySelector('#splash img');
+            const launch = initial.querySelector('#splash .ksDial svg');
+            const logo = new DOMParser().parseFromString(await (await fetch('keelstrand.svg')).text(), 'image/svg+xml');
+            const paths = nodes => JSON.stringify(Array.from(nodes, el => [el.getAttribute('d'), el.getAttribute('fill')]));
             const brand = document.querySelector('.brand img');
-            return launch && launch.getAttribute('src') === brand.getAttribute('src') &&
+            return launch && launch.querySelectorAll('.fin').length === 3 && paths(launch.querySelectorAll('.fin')) === paths(logo.querySelectorAll('path')) && initial.querySelector('#splash strong').textContent === 'Keelstrand' &&
                 brand.src === document.querySelector('link[rel="icon"]').href && brand.naturalWidth === 192;
         }""")
+        await pg.wait_for_selector('#splash', state='detached', timeout=5000)
+        assert await pg.evaluate("""async () => {
+            const m = await (await fetch('app.webmanifest')).json();
+            return m.name === 'Keelstrand' && m.short_name === 'Keelstrand' &&
+                document.querySelector('meta[name="apple-mobile-web-app-title"]').content === m.name &&
+                (await Promise.all([...m.icons, {src: document.querySelector('link[rel="apple-touch-icon"]').href, sizes:'180x180'}].map(async icon => {
+                    const img = new Image(); img.src = icon.src; await img.decode();
+                    return img.naturalWidth + 'x' + img.naturalHeight === icon.sizes;
+                }))).every(Boolean);
+        }""")
+        # Emulate the space iOS reserves above a full-screen app.
+        for width, height, inset in ((320,568,0),(390,844,59),(430,932,62),(844,390,0)):
+            await pg.set_viewport_size({"width": width, "height": height})
+            assert await pg.evaluate("""inset => {
+                const root = document.documentElement;
+                root.style.setProperty('--safe-top', inset + 'px');
+                try {
+                    const header = document.querySelector('.wrap > .top');
+                    const logo = header.querySelector('.brand img').getBoundingClientRect();
+                    return header.getBoundingClientRect().top >= inset &&
+                        logo.top >= inset && logo.height > 0 && logo.bottom <= innerHeight &&
+                        parseFloat(getComputedStyle(root).scrollPaddingTop) === inset;
+                } finally { root.style.removeProperty('--safe-top'); }
+            }""", inset), ("phone header", width, inset)
+        await pg.set_viewport_size({"width":390, "height":844})
+        # A desktop reload in an existing session must still display the full launch.
+        await pg.set_viewport_size({"width":1440, "height":900})
+        await pg.evaluate("sessionStorage.setItem('ksIntro','1')")
+        await pg.reload(wait_until="domcontentloaded")
+        await pg.wait_for_timeout(800)
+        assert await pg.evaluate("""() => {
+            const el = document.querySelector('#splash');
+            return el && !el.matches('.fast,.done') && getComputedStyle(el).opacity === '1' &&
+                getComputedStyle(el, '::after').animationName === 'ksBeam' &&
+                getComputedStyle(el.querySelector('.fin')).animationName === 'ksRise';
+        }"""), "desktop launch disappeared early on repeat visits"
+        await pg.wait_for_selector('#splash', state='detached', timeout=7000)
+        await pg.set_viewport_size({"width":390,"height":844})
+        assert await pg.evaluate("""() => {
+            const t = {"US stocks":60, "World stocks":20, Bonds:20};
+            const h = [{class:"US stocks",value:400},{class:"US stocks",value:120},{class:"Bonds",value:230},{class:"World stocks",value:200}];
+            const parse = p => new DOMParser().parseFromString(homeMix(t,p), "text/html");
+            const rows = [...parse({holdings:h,cash:50}).querySelectorAll("tbody tr")];
+            return rows.length === 4 && rows[0].cells[1].textContent === "52%" &&
+              rows[0].cells[2].textContent === "60%" && rows[3].cells[1].textContent === "5%" &&
+              rows[3].cells[2].textContent === "—" && !parse({holdings:h}).querySelector("table") &&
+              !parse({holdings:[{class:"unknown",value:1}],cash:0}).querySelector("table");
+        }"""), "Current allocation includes cash, groups funds and requires complete data"
         async def check_tabs():
             await pg.wait_for_selector('#tabs a')
             for width, height in ((320,568), (375,667), (390,844), (430,932), (844,390), (1024,640), (1440,900)):
@@ -85,7 +135,7 @@ async def main():
                             el.getBoundingClientRect().right <= innerWidth + 1);
                     }""", selector), (selector, width)
                     if selector == ".intro":
-                        assert "Why choose Ballastline?" in await pg.inner_text(".whyUs")
+                        assert "Why choose Keelstrand?" in await pg.inner_text(".whyUs")
                         assert "How is this different from other investing apps?" in await pg.inner_text(".welcomeQuestions")
                         assert await pg.evaluate("""() => {
                             if (![...document.querySelectorAll('.saveLab,.tour,.labAges')].every(el =>
@@ -443,10 +493,10 @@ async def main():
         await pg.goto(B+"#welcome"); await pg.wait_for_timeout(800)
         await pg.goto(B+"#status"); await pg.wait_for_timeout(500)
         assert "Example practice portfolio" in await pg.inner_text("main"), "status page should work signed out"
-        assert await pg.title() == "Status · Ballastline", "the Status tab title: " + await pg.title()
+        assert await pg.title() == "Status · Keelstrand", "the Status tab title: " + await pg.title()
         for page in ("welcome", "help", "learn", "waitlist", "crews", "signin", "signup", "quiz/0"):
             await pg.goto(B+"#"+page); await pg.wait_for_timeout(250)
-            assert "undefined" not in await pg.title() and (await pg.title()).endswith("Ballastline"), (page, await pg.title())
+            assert "undefined" not in await pg.title() and (await pg.title()).endswith("Keelstrand"), (page, await pg.title())
         # --- plan preview: answer the questions and see the plan with no account
         await pg.goto(B+"#welcome")
         await pg.click('.intro [href="#quiz/0"]')
@@ -1216,7 +1266,7 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.goto(B+"#install"); await pg.wait_for_timeout(400)
         t = await pg.inner_text("main")
-        assert "Add Ballastline to your home screen" in t and "Add to Home Screen" in t and "Install app" in t, "the guide should have iPhone and Android steps"
+        assert "Add Keelstrand to your home screen" in t and "Add to Home Screen" in t and "Install app" in t, "the guide should have iPhone and Android steps"
         await pg.screenshot(path=os.path.join(HERE, "phone_install.png"), full_page=True)
         await pg.goto(B+"#documents"); await pg.wait_for_timeout(500)
         # every agreement in Documents opens its draft page, and every page loads
@@ -1235,6 +1285,11 @@ async def main():
             const r = S.client_data.find(x => x.user_id === port.client); r.data.plan.made = '2025-11-01';
             localStorage.MOCKDB = JSON.stringify(S); }""")
         await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1500)
+        main = await pg.inner_text("main")
+        assert await pg.locator("#taxBreakdown:not([open])").count() == 1
+        await pg.click("#taxBreakdown > summary")
+        await pg.wait_for_selector("#taxBreakdown[open] .costStat", state="visible", timeout=4000)
+        assert await pg.is_visible("#taxBreakdown .costStat")
         main = await pg.inner_text("main")
         for want in ("Markets are down", "Yearly check-in", "What your bot did", "Taxes and costs", "Tax savings so far"):
             assert want in main, f"Home should show '{want}'"
@@ -1270,7 +1325,7 @@ async def main():
         await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.goto(B+"#recap/2026"); await pg.wait_for_timeout(500)
         rc = await pg.inner_text("main"); print("RECAP:", rc[:300].replace("\n"," | "))
-        assert "Your 2026 with Ballastline" in rc and "Kept on plan" in rc and "Milestones you reached" in rc, "the yearly recap should show"
+        assert "Your 2026 with Keelstrand" in rc and "Kept on plan" in rc and "Milestones you reached" in rc, "the yearly recap should show"
         assert "%" not in rc.split("Milestones you reached")[0], "the recap shouldn't show returns"
         await pg.screenshot(path=os.path.join(HERE, "phone_recap.png"), full_page=True)
         await pg.goto(B+"#home"); await pg.wait_for_timeout(800)
@@ -1451,9 +1506,9 @@ async def main():
         lp = await ctx.new_page(); await lp.goto(B.split("#")[0] + "legal/brochure.html"); await lp.screenshot(path=os.path.join(HERE, "phone_legal.png"), full_page=False); await lp.close()
         # --- tester program (#51): welcome card, feedback form (an empty one is refused), saved to their own data
         await pg.goto(B+"#home"); await pg.wait_for_timeout(600)
-        assert "Welcome to the Ballastline test group" in await pg.inner_text("main"), "testers should see the welcome card"
+        assert "Welcome to the Keelstrand test group" in await pg.inner_text("main"), "testers should see the welcome card"
         await pg.click("#bw"); await pg.wait_for_timeout(500)
-        assert "Welcome to the Ballastline test group" not in await pg.inner_text("main"), "'Got it' should hide the welcome card"
+        assert "Welcome to the Keelstrand test group" not in await pg.inner_text("main"), "'Got it' should hide the welcome card"
         await pg.goto(B+"#feedback"); await pg.wait_for_timeout(500)
         await pg.click("#ff button[type=submit]"); await pg.wait_for_timeout(300)
         assert await pg.evaluate("window.__mockDB().client_data.every(r => !(r.data && r.data.beta && r.data.beta.feedback))"), "empty feedback shouldn't be saved"
@@ -1795,6 +1850,15 @@ async def main():
         await at("today"); needs = await pg.inner_text("#needs")
         assert "waiting for their OK" in needs, "a client waiting on approval should show under Needs you"; print("NEEDS:", needs[:300].replace("\n"," | "))
         assert "Needs you" in needs
+        # a Safety hold is one row with a readable time, and isn't counted again as an "exception" (#363)
+        setplan = """(st) => { const S = window.__mockDB(), port = S.portfolios.find(x => x.id === 'client_x'); port.snapshot.plan.status = st;
+          port.snapshot.plan.blocked = st === 'blocked' ? ['Buys would need more cash than the account has (no borrowing allowed).'] : []; localStorage.MOCKDB = JSON.stringify(S); }"""
+        await pg.evaluate(setplan, "blocked"); await pg.reload(); await pg.wait_for_timeout(1500)
+        await at("today"); needs = await pg.inner_text("#needs")
+        others = await pg.evaluate("exceptionsList().filter(x => x[0] !== 'info' && !x[3] && !/^Safety hold: /.test(x[2])).length")
+        assert needs.count("Safety hold") == 1 and "Safety hold (Jan 1, 7:16" in needs and "2026-01-01T07:16" not in needs, needs[:500]
+        assert (f"{others} exception" in needs) if others else ("exception" not in needs), f"the hold shouldn't also count as an exception: {needs[:500]}"
+        await pg.evaluate(setplan, "pending approval"); await pg.reload(); await pg.wait_for_timeout(1500); await at("today")
         await pg.locator("#needs").screenshot(path=os.path.join(HERE, "admin_needs.png"))
         if await pg.locator("#needs [data-go]").count():
             await pg.locator("#needs [data-go]").first.click(); await pg.wait_for_timeout(300)
