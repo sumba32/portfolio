@@ -130,12 +130,14 @@ async def main():
         await pg.wait_for_selector('main h1:has-text("How we keep your account safe")')
         assert "Authorized staff" in await pg.inner_text("main")
         await pg.goto(B + "#welcome"); await pg.wait_for_timeout(300)
-        why = await pg.inner_text(".whyUs"); assert "You can OK every trade" in why and "Payday Split" in why and "free" not in why.lower(), "the welcome page should show what's different, with no 'free' claims"
+        why = await pg.inner_text(".whyUs"); assert "Review trades before they happen" in why and "Payday Split" in why and "free" not in why.lower(), "the welcome page should show what's different, with no 'free' claims"
         assert await pg.evaluate("""() => problem({message: 'invalid login credentials'}).includes('reset')
             && problem({message:'failed to fetch'}).includes('Reconnect')
             && !problem({message:'raw backend message'}).includes('raw backend message')""")
-        assert "Retirement investing, made simple" in await pg.text_content(".intro h1")
+        assert "Your retirement, in plain sight." in await pg.text_content(".intro h1")
         assert "Answer 17 questions" in await pg.inner_text(".intro")
+        assert await pg.locator(".coastSteps li").count() == 3
+        await pg.wait_for_function("() => document.querySelector('.coastArt')?.naturalWidth > 0")
         assert await pg.locator('.intro .go[href="#quiz/0"]').count() == 1
         await pg.click('.invitation [href="#payday"]')
         assert await pg.evaluate("document.activeElement.id") == "tryPay"
@@ -745,20 +747,16 @@ async def main():
         # practice money through the bot, and the tax set aside shows for the next estimated tax date
         await pg.goto(B+"#payday"); await pg.wait_for_timeout(400)
         assert "Split a payment" in await pg.inner_text("main")
-        # Earn UI is a read-only sample. No real payment or subscription can start here.
-        await pg.click(".earnDoor")
-        await pg.wait_for_selector(".earnApp")
-        assert "Work in progress" in await pg.inner_text(".earnApp")
-        assert await pg.locator('#tabs a[href="#goals"][aria-current]').count() == 1
-        await pg.click('.eaNav a[href="#earn/compare"]')
-        await pg.wait_for_selector(".eaNumber:text-is('$210')")
-        await pg.click('.earnApp a[href="#earn/job"]')
-        await pg.wait_for_selector(".eaFields")
-        assert not await pg.locator(".earnApp input:not([readonly]), .earnApp button:enabled").count()
-        await pg.click('.eaNav a[href="#earn/plus"]')
-        await pg.wait_for_selector(".eaNumber:text-is('$4.99')")
-        assert await pg.is_disabled(".earnApp .eaOff")
-        await pg.goto(B+"#payday"); await pg.wait_for_selector("#pda")
+        # Retired side-job links go through normal Plan routing, even for a saved subpage.
+        assert not await pg.locator('.earnDoor, a[href^="#earn"]').count()
+        for bookmark in ("#earn", "#earn/wash", "#earn/plus"):
+            await pg.goto(B+bookmark)
+            await pg.wait_for_selector('#tabs a[href="#goals"][aria-current]')
+            await pg.wait_for_selector('#wamt')
+            assert not await pg.locator('.earnApp, a[href^="#earn"]').count()
+            assert "Express wash" not in await pg.inner_text("main")
+            await pg.goto(B+"#payday")
+            await pg.wait_for_selector("#pda")
         await pg.wait_for_selector("html:not([data-nav])", state="attached")
         await pg.click("#payPlanner summary")
         await pg.fill("#ppCash", "100"); await pg.fill("#plannerBill-rent", "150"); await pg.fill("#due-rent", "8")
@@ -1107,7 +1105,7 @@ async def main():
                           " r.data.settings.payday.ess = ess; r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }", ess)
         await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
-        assert "Got paid? Split it" in await pg.inner_text("main"), "Home should show the Payday Split card once it's been used"
+        assert "Plan your next payment" in await pg.inner_text("main"), "Home should show the Payday Split card once it's been used"
         # "Got paid?" on Home (#265 step 1): after a first split, Home splits the next payment like the last one at the usual
         # percentages, with the last amounts one tap away, and saves it the way the Payday Split page does: a double tap is
         # one split and one deposit, sharing an ID number. A lean month skips investing this time, like the page.
@@ -1186,6 +1184,23 @@ async def main():
         assert "down on paper" in crash and "No action needed" in crash and "did in past drops" in crash and "back by" in crash, "the crash card should show their own dollars, their mix's history and 'no action needed': " + crash[:300]
         assert await pg.locator(".crashHist li").count() == 3, "three past drops"
         await pg.screenshot(path=os.path.join(HERE, "phone_home_busy.png"), full_page=True)
+        guide = pg.locator(".nextAction .practiceGuide")
+        assert await guide.count() == 1 and not await guide.locator("ol").is_visible()
+        await guide.locator("summary").press("Enter")
+        await guide.locator("ol").wait_for(state="visible")
+        assert await guide.evaluate("g => g.open")
+        assert await guide.locator("a").evaluate_all("links => links.map(a => a.hash)") == ["#goals", "#settings", "#activity"]
+        assert await guide.evaluate("g => g.scrollWidth <= g.clientWidth + 1")
+        for action, heading in [("next", "You decide who trades"), ("back", "Where does my money go?"),
+                                ("next", "You decide who trades"), ("next", "What changed my balance?")]:
+            await guide.locator(f"[data-guide={action}]").click()
+            assert await guide.locator("li:visible h3").inner_text() == heading
+        await guide.locator("[data-guide=next]").click()
+        assert not await guide.evaluate("g => g.open")
+        await guide.locator("summary").press("Enter")
+        assert await guide.locator("li:visible h3").inner_text() == "Where does my money go?"
+        await guide.locator("summary").click()
+        await guide.locator("ol").wait_for(state="hidden")
         assert await pg.locator(".nextAction + .card .gmeter").count() == 1
         assert await pg.locator(".ring.sm").count() == 1, "the goal card should show a progress ring"
         assert await pg.locator(".gmeter").count() == 1, "the goal card should show the on-track meter"
@@ -1390,6 +1405,20 @@ async def main():
         await pg.goto(B+"#goals"); await pg.wait_for_timeout(500)
         ms = await pg.inner_text("main"); assert "Milestones" in ms and "You started" in ms and "Next" in ms, "Plan should list milestones, done and next"
         await pg.screenshot(path=os.path.join(HERE, "phone_milestones.png"), full_page=True)
+        # Income illustration only. It must leave paycheck inputs unchanged.
+        demo = pg.locator(".incomeDemo")
+        assert not await demo.locator("#incShare").is_visible()
+        pay_before = (await pg.is_checked("#pon"), await pg.input_value("#pamt"))
+        await demo.locator("summary").click()
+        for pct in (0, 50, 100):
+            await demo.locator(f'[data-reinvest="{pct}"]').click()
+            assert await pg.input_value("#incShare") == str(pct)
+            assert await pg.inner_text("#incBack") == f"${1.2 * pct:.2f}"
+        await pg.press("#incShare", "ArrowLeft")
+        assert await pg.inner_text("#incCash") == "$1.20"
+        assert not await demo.locator('button[aria-pressed="true"]').count()
+        assert pay_before == (await pg.is_checked("#pon"), await pg.input_value("#pamt"))
+        await demo.locator("summary").click()
         # --- flexible retirement paycheck: guidance on the amount, saved with the flexible choice
         assert await pg.locator(".historyMix .lowPoint").count() == 3
         assert await pg.evaluate("!document.querySelector('.whatIf') || (document.querySelector('.whatIf').compareDocumentPosition(document.querySelector('.historyMix')) & 4)")
