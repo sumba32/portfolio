@@ -77,6 +77,18 @@ async def main():
                 getComputedStyle(el.querySelector('.fin')).animationName === 'ksRise';
         }"""), "desktop launch disappeared early on repeat visits"
         await pg.wait_for_selector('#splash', state='detached', timeout=7000)
+        await pg.emulate_media(reduced_motion="reduce")
+        for query, animation in (("", "none"), ("?intro=play", "ksRise")):
+            await pg.goto(B + query, wait_until="domcontentloaded")
+            await pg.wait_for_timeout(500)
+            assert await pg.evaluate("""expected => {
+                const el = document.querySelector('#splash');
+                return el && !el.matches('.waiting,.done') &&
+                    getComputedStyle(el.querySelector('.fin')).animationName === expected;
+            }""", animation), ("desktop launch", query)
+            await pg.wait_for_selector('#splash', state='detached', timeout=7000)
+        await pg.emulate_media(reduced_motion="no-preference")
+        await pg.evaluate("history.replaceState(null, '', location.pathname + location.hash)")
         await pg.set_viewport_size({"width":390,"height":844})
         assert await pg.evaluate("""() => {
             const t = {"US stocks":60, "World stocks":20, Bonds:20};
