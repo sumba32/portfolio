@@ -1824,7 +1824,7 @@ function toast(message, urgent = false) {
 // demo: kept in this browser. test/live: kept in the database, each person sees only their own (enforced by the database).
 // a save sent while the app is being hidden or closed is marked keepalive, so the browser can finish it after the page is gone (#268)
 const keepFetch = (u, o) => fetch(u, document.hidden && o && typeof o.body === "string" && o.body.length < 30000 ? Object.assign({}, o, {keepalive: true}) : o);
-const DB = CFG.mode !== "demo" && window.supabase && CFG.supabase.url ? window.supabase.createClient(CFG.supabase.url, CFG.supabase.key, {auth: {flowType: "implicit", persistSession: true, detectSessionInUrl: true}, global: {fetch: keepFetch}}) : null;
+const DB = CFG.mode !== "demo" && window.supabase && CFG.supabase.url ? window.supabase.createClient(CFG.supabase.url, CFG.supabase.key, {auth: {experimental: {passkey:true}, flowType: "implicit", persistSession: true, detectSessionInUrl: true}, global: {fetch: keepFetch}}) : null;
 const KEY = "pc_client_v1";
 let ME = DB ? {} : load(), USER = null, ROLE = "client", AAL = "aal1", APPSET = {}, VIEW_AS = null;
 const RUNNER = () => APPSET.runner === "cloud" ? "cloud" : "pc";
@@ -2060,12 +2060,82 @@ function weakPassword(pw, email, name) {
   return "";
 }
 // Share only the activity time across tabs. A page refresh is not activity.
-// Idle rules (Ethan, Dec 15, 2026; docs/SECURITY_CHECKLIST.md): everyone is signed out after 2 idle hours. Staff stay
+// Idle rules (Ethan, Dec 15, 2026; docs/SECURITY_CHECKLIST.md): 2 idle hours by default. Personal client devices can stay signed in. Staff codes expire after 2 hours. Staff stay
 // signed in like clients, but after 30 idle minutes Admin asks for the 2-step code again before it opens (staff were
 // being signed out every 30 minutes, e.g. while waiting for an update). The lock is kept on this device, so a refresh
 // doesn't skip it. It is enforced by the app; the database still accepts the staff session until it signs out.
 const IDLE_KEY = "ballastline.activity.v1", STAFF_KEY = "ballastline.staffcheck.v1", IDLE_LIMIT = 120 * 60000, STAFF_IDLE = 30 * 60000;
-let STAFF_LOCK = false;
+let STAFF_LOCK = false, staffProof = null;
+const DEVICE_KEY = "ballastline.personal.v1", PROOF_KEY = "ballastline.staffcode.v1";
+function deviceMode() {
+  if (!USER || ROLE !== "client" || VIEW_AS) return "";
+  try {
+    const pref = JSON.parse(localStorage.getItem(DEVICE_KEY));
+    return pref?.uid === USER.id && pref.mode === "passkey" ? pref.mode : "";
+  } catch { return ""; }
+}
+function clearDevice() {
+  staffProof = null;
+  try { localStorage.removeItem(DEVICE_KEY); localStorage.removeItem(PROOF_KEY); } catch {}
+}
+function noteCode() {
+  if (!USER || !isAdmin()) return;
+  staffProof = {uid:USER.id, at:Date.now()};
+  try { localStorage.setItem(PROOF_KEY, JSON.stringify(staffProof)); } catch {}
+}
+function codeDue() {
+  if (!USER || !isAdmin() || AAL !== "aal2") return false;
+  let proof = staffProof;
+  try { proof = JSON.parse(localStorage.getItem(PROOF_KEY)) || proof; } catch {}
+  const elapsed = Date.now() - proof?.at;
+  return proof?.uid !== USER.id || !Number.isFinite(elapsed) || elapsed < 0 || elapsed >= IDLE_LIMIT;
+}
+function deviceSettings() {
+  const keep = $("#keepDevice"), enroll = $("#enrollDevice");
+  if (!keep && !enroll) return;
+  const uid = USER.id;
+  function set(mode) {
+    if (USER?.id !== uid || !(keep || enroll).isConnected || ending || sessionBlocked) return;
+    try {
+      if (mode) localStorage.setItem(DEVICE_KEY, JSON.stringify({uid, mode}));
+      else localStorage.removeItem(DEVICE_KEY);
+      recordActivity(); settings(); toast("Device preference saved.");
+    } catch { toastError("This browser could not save a device preference."); }
+  }
+  if (keep) keep.onclick = () => set("");
+  if (enroll) enroll.onclick = async () => {
+    enroll.disabled = true;
+    try {
+      const {data,error} = await DB.auth.registerPasskey();
+      if (error || !data) throw new Error();
+      set("passkey");
+    } catch { toastError("Passkey setup didn’t finish. Your sign-in settings haven’t changed."); }
+    finally { enroll.disabled = false; }
+  };
+}
+function unlockDevice() {
+  lockScreen("Unlock Ballastline");
+  $("#view").innerHTML = `<h1>Welcome back</h1><div class="card"><p>Use your passkey to open Ballastline. Your device may ask for Face ID, a fingerprint or a PIN.</p>
+    <button class="btn go full" id="unlockDevice">Use passkey</button><p id="unlockError" role="alert"></p>
+    <button class="btn alt full" id="otherLogin">Sign out and use another method</button></div>`;
+  return new Promise(resolve => {
+    const unlock = $("#unlockDevice"), other = $("#otherLogin");
+    other.onclick = () => endSession("local");
+    unlock.onclick = async () => {
+      unlock.disabled = other.disabled = true;
+      try {
+        const {data,error} = await DB.auth.signInWithPasskey();
+        if (error || !data?.session?.user) throw new Error();
+        if (data.session.user.id !== USER.id) { clearDevice(); location.reload(); return; }
+        sessionBlocked = false;
+        recordActivity(); resolve();
+      } catch {
+        unlock.disabled = other.disabled = false;
+        $("#unlockError").textContent = "Passkey unavailable or canceled. Try again or sign out to use your password.";
+      }
+    };
+  });
+}
 function staffLocked() {
   if (!USER || !isAdmin()) return false;
   if (STAFF_LOCK) return true;
@@ -2127,6 +2197,7 @@ async function endSession(scope, idle = false) {
     if (!idle) await pushForget(scope === "global");
     const {error} = await DB.auth.signOut({scope});
     if (error) throw error;
+    clearDevice();
     try { localStorage.removeItem(IDLE_KEY); localStorage.removeItem(STAFF_KEY); } catch {}
     if (idle) try { sessionStorage.setItem("ballastline.signedout", "idle"); } catch {}
     clearSession(scope === "global" || idle ? "#signin" : "#welcome");
@@ -2144,10 +2215,13 @@ function checkIdle(active = false) {
   if (active && now - lastActivity < 1000) return;
   lastActivity = Math.max(lastActivity, sharedTime());
   if (now - lastActivity >= IDLE_LIMIT) {
+    const mode = deviceMode();
+    if (mode === "passkey" && ROUTED === null) return;
+    if (mode === "passkey") { lockScreen("Unlock Ballastline"); location.reload(); return true; }
     endSession("local", true);
     return true;
   }
-  if (isAdmin() && now - lastActivity >= STAFF_IDLE) lockStaff();
+  if (isAdmin() && (codeDue() || now - lastActivity >= STAFF_IDLE)) lockStaff();
   if (active) recordActivity();
 }
 ["pointerdown","keydown","touchstart","wheel"].forEach(ev => addEventListener(ev, e => {
@@ -2176,6 +2250,7 @@ async function loadSession(fresh = false) {
     ME = cd && cd.data ? cd.data : {}; synced(cd);
     ME.profile = Object.assign({name: (prof && prof.full_name) || (USER.user_metadata || {}).full_name || "", email: USER.email, state: (USER.user_metadata || {}).state || ""}, ME.profile || {});
     needsCode = aal.data.nextLevel === "aal2" && AAL !== "aal2";
+    if (fresh) clearDevice();
     lastActivity = fresh ? 0 : sharedTime();
     if (!lastActivity) recordActivity();
     if (checkIdle()) return;
@@ -2713,12 +2788,12 @@ async function code() {
   const n = PAGE_N, {data: f} = await DB.auth.mfa.listFactors(); const verified = (f && f.totp || []).filter(x => x.status === "verified");
   if (n !== PAGE_N) return;   // moved on while it loaded (#330)
   if (verified.length) {
-    $("#view").innerHTML = `<h1>Enter your code</h1><p class="lede">${staffLocked() ? "For safety, Admin asks for your code again after 30 minutes without activity. " : ""}Open your authenticator app and type the 6-digit code for Ballastline.</p>
+    $("#view").innerHTML = `<h1>Enter your code</h1><p class="lede">${codeDue() ? "Admin needs a fresh code every 2 hours. " : staffLocked() ? "For safety, Admin asks for your code again after 30 minutes without activity. " : ""}Open your authenticator app and type the 6-digit code for Ballastline.</p>
       <form id="f" class="card"><input id="c" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6-digit code">
       <div style="margin-top:14px"><button class="btn go full" type="submit">Verify</button></div></form>`;
     $("#c").focus();
     $("#f").onsubmit = async e => { e.preventDefault(); const {error} = await DB.auth.mfa.challengeAndVerify({factorId: verified[0].id, code: $("#c").value.trim()});
-      if (error) { toastError("That code didn't work. Try the newest one."); return; } if (USER) { setStaffLock(false); recordActivity(); } await loadSession(); toast("Verified."); location.hash = isAdmin() ? "#admin" : "#home"; };
+      if (error) { toastError("That code didn't work. Try the newest one."); return; } if (USER) { noteCode(); setStaffLock(false); recordActivity(); } await loadSession(); toast("Verified."); location.hash = isAdmin() ? "#admin" : "#home"; };
     return;
   }
   for (const x of (f && f.all || []).filter(x => x.status !== "verified")) await DB.auth.mfa.unenroll({factorId: x.id});
@@ -2734,7 +2809,7 @@ async function code() {
   const qr = data.totp.qr_code || "";
   $("#qr").src = qr.startsWith("data:image/svg+xml;utf-8,") ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(qr.slice(25)) : qr;
   $("#f").onsubmit = async e => { e.preventDefault(); const r = await DB.auth.mfa.challengeAndVerify({factorId: data.id, code: $("#c").value.trim()});
-    if (r.error) { toastError("That code didn't work. Try the newest one."); return; } await loadSession(); logChange("Turned on two-step sign-in"); toast("Two-step sign-in is on."); location.hash = isAdmin() ? "#admin" : "#settings"; };
+    if (r.error) { toastError("That code didn't work. Try the newest one."); return; } noteCode(); setStaffLock(false); await loadSession(); logChange("Turned on two-step sign-in"); toast("Two-step sign-in is on."); location.hash = isAdmin() ? "#admin" : "#settings"; };
 }
 /* #262: "How much do you plan to add each month?" can be answered two ways. People paid by the job, in tips or by the
    season answer with a share of each payment: q.pay = {kind: "share", low, high, share} (pay in a slow month and a good
@@ -3745,6 +3820,11 @@ function settings() {
       <label class="check"><input type="checkbox" id="we" ${S.weeklyEmail === true ? "checked" : ""}> Also email the weekly summary (it's always here in the app)</label>
       ${DB ? `<h3>Phone notifications</h3><div id="pushbox">${pushHtml()}</div>` : ""}
       <p class="note">Monthly statements are always emailed: they're your account record.</p></div>
+    ${DB && ROLE === "client" && USER && !VIEW_AS ? `<div class="card" id="personalDevice"><h2>This device</h2>
+      <p class="note">Keep me signed in on this personal device with a passkey. Sign out to forget this preference. Without setup, sign-out follows two idle hours.</p>
+      ${deviceMode() === "passkey" ? '<button class="btn alt" type="button" id="keepDevice">Turn off passkey lock</button><p>Passkey lock on. Reopening the app or leaving it idle for two hours requires your passkey. This does not delete the passkey.</p>' :
+        window.PublicKeyCredential && DB.auth.registerPasskey ? '<button type="button" class="btn alt" id="enrollDevice">Set up passkey lock</button><p class="note">Keeps you signed in and asks for your passkey when you reopen the app. Your device chooses Face ID, fingerprint or PIN. Requires passkey support on your account.</p>' : '<p class="note">Passkeys are unavailable in this browser.</p>'}
+      </div>` : ""}
     <div class="card"><h2 class="ico ico-lock">Account</h2><div class="list">
       <a href="#billing">Billing and invoices<span class="dim">${esc(CFG.fees.model === "flat" ? usd(CFG.fees.flat_monthly) + "/mo" : CFG.fees.annual_pct + "%/yr")}</span></a>
       <a href="#quiz/0">Retake the risk questions<span class="dim">›</span></a>
@@ -3776,6 +3856,7 @@ function settings() {
     const {data: f} = await DB.auth.mfa.listFactors();
     for (const x of (f && f.all || [])) { const {error} = await DB.auth.mfa.unenroll({factorId: x.id}); if (error) { toastError(problem(error)); return; } }
     logChange("Replaced two-step code"); await DB.auth.refreshSession(); await loadSession(); location.hash = "#code"; };
+  deviceSettings();
   if ($("#out1")) $("#out1").onclick = signOutHere;
   if ($("#outall")) $("#outall").onclick = async () => { if (!confirmBox("Sign out on every phone and computer, including this one?")) return;
     await endSession("global"); };
@@ -6364,6 +6445,7 @@ function showPage(page, arg) {
   }
 }
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (DB && USER && !isAdmin() && !(ME.profile || {}).state) return "about"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
+let booting = true;
 let ROUTED = null;                                   // the hash the page on screen was drawn for (page-change animation)
 /* #330: route() numbers every page change. Pages that load first (Learn, signing again, the 2-step code page) note the
    number when they start and draw nothing if it changed while they waited, so a slow load can't land on top of the page
@@ -6372,6 +6454,7 @@ let PAGE_N = 0;
 function route() {
 
   if (sessionBlocked || ending) return;
+  if (booting) return;
   ROUTED = location.hash; const n = ++PAGE_N;
   let h = location.hash.slice(1); if (/error_description|[&?]?error=/.test(h) && oauthError(h)) h = "signup"; if (/access_token|error_description|type=/.test(h)) h = "";
   // Retired job-preview bookmarks return to Plan through the usual sign-in and setup checks.
@@ -6387,7 +6470,7 @@ function route() {
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
   else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "crews" && r !== "talk" && r !== "rewards") r = st;     // clients finish onboarding first
   if (r === "admin" && !(USER && isAdmin())) { location.hash = "#home"; return; }
-  if (r === "admin" && staffLocked()) { location.hash = "#code"; return; }
+  if (r === "admin" && (staffLocked() || codeDue())) { location.hash = "#code"; return; }
   workspaceLink(r);
   $("#tabs").hidden = r === "admin" || !inApp.includes(r) || (DB && !USER);
   if ($("#tabs").hidden) $("#tabs").replaceChildren();
@@ -6414,16 +6497,22 @@ $(".skipContent").onclick = e => { e.preventDefault(); $("#view").focus({prevent
 window.addEventListener("hashchange", () => fxGo());
 (async () => {
   if (!DB && CFG.mode !== "demo") return lockScreen("Sign-in couldn’t load. Reconnect and try again.");
-  try { await loadSession(); } catch { return; }
+  try {
+    await loadSession();
+    if (deviceMode() === "passkey" && !ending) {
+      await unlockDevice();
+      await loadSession();
+    }
+  } catch { return; }
   if (sessionBlocked || ending) return;
   try { if (!DB || USER) ageCheck(); } catch (e) {}
-  await loadLive(); route();
+  await loadLive(); booting = false; route();
   pushSync();                                    // keeps this device's notification address current (does nothing unless switched on here)
   const sp = $("#splash"), wait = Math.max(0, 650 - performance.now());
-  setTimeout(() => { sp.classList.add("done"); setTimeout(() => sp.remove(), 400); }, wait);
+  if (sp) setTimeout(() => { sp.classList.add("done"); setTimeout(() => sp.remove(), 400); }, wait);
   if (DB) DB.auth.onAuthStateChange((ev, session) => {
     if (ending || sessionBlocked) return;
-    if (ev === "SIGNED_OUT" && USER) return clearSession("#signin");
+    if (ev === "SIGNED_OUT" && USER) { clearDevice(); return clearSession("#signin"); }
     if (ev === "SIGNED_IN" && USER && session?.user && USER.id !== session.user.id) return clearSession("#home");
     if (ev === "PASSWORD_RECOVERY") { location.hash = "#newpass"; }
     if (ev === "SIGNED_IN" && !USER && !SIGNING) setTimeout(() => { if (!USER && !SIGNING && !ending) afterSignIn(); }, 0);
