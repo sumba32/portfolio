@@ -12,11 +12,11 @@ import ssl
 from email.message import EmailMessage
 from email.utils import formataddr, make_msgid, formatdate
 
-BRAND = "Ballastline"
+BRAND = "Keelstrand"
 APP_URL = "https://sumba32.github.io/portfolio/"
 FOOT = ("Practice account: pretend money with real prices. Nothing real is bought or sold. "
-        "Ballastline is not yet registered as an investment adviser. "
-        "Unsure about this email? Open Ballastline yourself and look for ‘Is this really us?’ in Help.")
+        "Keelstrand is not yet registered as an investment adviser. "
+        "Unsure about this email? Open Keelstrand yourself and look for ‘Is this really us?’ in Help.")
 
 
 class Mailer:
@@ -100,7 +100,7 @@ def lines_html(text):
 ALERT_EMAILS = {   # alert title -> (setting, subject, intro, button); the weekly email is opt-in (setting weeklyEmail)
     "Plan ready": ("tradeAlerts", "Trades are waiting for your OK", "Your bot made a plan and is waiting for you to approve it.", "Review the trades"),
     "Traded": ("tradeAlerts", "Your bot made trades", "Your bot just placed these trades in your practice account:", "See your account"),
-    "Weekly summary": ("weeklyEmail", "Your weekly summary", "Here's how your practice account did this week:", "Open Ballastline"),
+    "Weekly summary": ("weeklyEmail", "Your weekly summary", "Here's how your practice account did this week:", "Open Keelstrand"),
 }
 
 
@@ -136,4 +136,4 @@ def statement_email(month_label, summary, name=""):
              f"{summary.get('trades', 0)} trade(s) this month. The full statement, with every trade, is attached: open it to view, print or save as PDF.")
     text = (f"{hi}\n\nYour practice account for {month_label}:\n" + "\n".join(f"{a}: {money(b)}" for a, b in cells)
             + f"\n{summary.get('trades', 0)} trade(s). Full statement attached.\n\n{FOOT}")
-    return subject, wrap(subject, inner, ("Open Ballastline", APP_URL + "#documents")), text
+    return subject, wrap(subject, inner, ("Open Keelstrand", APP_URL + "#documents")), text
