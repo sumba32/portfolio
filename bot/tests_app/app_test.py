@@ -423,6 +423,14 @@ async def main():
         assert "#code" in pg.url and await pg.locator(".admin").count() == 0, "an idle Admin screen should close and ask for the code"
         await pg.fill("#c", "123456"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(1200)
         assert "#admin" in pg.url, "the code should open Admin again"
+        # Even a recently active Admin needs a fresh code after two hours.
+        await pg.evaluate("""() => { const k = 'ballastline.staffcode.v1', proof = JSON.parse(localStorage.getItem(k));
+          proof.at = Date.now() - 121*60000; localStorage.setItem(k,JSON.stringify(proof));
+          document.dispatchEvent(new Event('visibilitychange')); }""")
+        await pg.wait_for_selector("#c")
+        assert "every 2 hours" in await pg.inner_text("main")
+        await pg.fill("#c", "123456"); await pg.click("#f button[type=submit]")
+        await pg.wait_for_selector(".admin")
         # 2+ idle hours: signed out, and the sign-in page says why
         await pg.evaluate(idle, 121)
         await pg.reload(wait_until="commit")
@@ -1496,8 +1504,21 @@ async def main():
         fr = await pg.inner_text("main"); print("FRIEND REWARDS:", fr.replace("\n", " | ")[:200])
         assert ("Jake's invite: 6" if OLD_RW else "Jake's invite: 1") in fr, "the friend should get their months once set up"
         await pg.goto(B+"#settings")
+        # Simulate server-confirmed enrollment and a canceled then successful passkey.
+        await pg.evaluate("""() => {const c = window.supabase.createClient(); c.auth.registerPasskey = async () => ({data:{id:'device'}}); }""")
+        await pg.goto(B+"#profile"); await pg.wait_for_selector("#profileOut")
+        await pg.goto(B+"#settings")
+        await pg.click("#enrollDevice")
+        await pg.wait_for_selector("#keepDevice")
+        await pg.evaluate(idle, 121); await pg.reload()
+        await pg.click("#unlockDevice")
+        await pg.wait_for_selector("#unlockError:not(:empty)")
+        await pg.evaluate("""() => {const c = window.supabase.createClient(); c.auth.signInWithPasskey = () => c.auth.getSession(); }""")
+        await pg.click("#unlockDevice")
+        await pg.wait_for_selector("#keepDevice")
         await pg.click("#outall")
         await pg.wait_for_url("**/#signin")
+        assert await pg.evaluate("!localStorage.getItem('ballastline.personal.v1')")
         await pg.wait_for_selector("#pw")
         assert await pg.evaluate("window.__mockDB().lastScope === 'global' && !window.__mockDB().session")
         # --- someone who arrives through Google: no state yet, so the app asks before anything else
