@@ -2603,9 +2603,11 @@ function mixFor(q) {
   const capLimit = Math.min(...caps.map(c => c[0]));
   let stocks = Math.min(need, capLimit);
   stocks = Math.round(Math.max(20, Math.min(95, stocks)) / 5) * 5;
-  const limiter = capLimit < need ? caps.slice().sort((a, b) => a[0] - b[0])[0][1] : null;
+  const tightest = caps.slice().sort((a, b) => a[0] - b[0])[0], limiter = capLimit < need ? tightest[1] : null;
   const world = Math.round(stocks * WORLD), us = stocks - world;
-  return {stocks, "US stocks": us, "World stocks": world, "Bonds": 100 - stocks, age, toRetire, need: Math.round(need), limiter, goalCheck: goalCheck(q, stocks, toRetire)};
+  // cap: the most stock this client's answers allow, a hard limit even when it equals the timeline target (#367)
+  return {stocks, "US stocks": us, "World stocks": world, "Bonds": 100 - stocks, age, toRetire, need: Math.round(need), limiter,
+    cap: Math.min(95, capLimit), capWhy: capLimit < 95 ? tightest[1] : null, goalCheck: goalCheck(q, stocks, toRetire)};
 }
 /* Does the plan reach their goal? Rough planning assumptions after inflation: stocks ~5%/yr, bonds ~1.5%/yr.
    If reaching the goal would take more stocks than they can afford or stomach, we never raise the risk:
@@ -3159,9 +3161,13 @@ function quiz(i) {
   if ($("#nf")) { $("#num").focus(); $("#nf").onsubmit = e => { e.preventDefault(); const n = +$("#num").value;
     if (!$("#num").value || n < Q.min || n > Q.max) { toastError(`Enter a number from ${Q.min} to ${Q.max}.`); return; } next(n); }; }
 }
+/* The client's slider (-10 to +10) moves the mix, but never above the most stock their answers allow (m.cap) and never
+   outside 20-95% (#367). Before, only a cap strictly below the timeline target blocked increases, so a tie (target 60,
+   cap 60) or a target rounded up to its cap (84 -> 85) let +5 or +10 go past the limit. Caps are multiples of 5, so the
+   result stays on the 5-point grid. */
 function finalMix(q, adjust) {
-  const m = mixFor(q), fin = Object.assign({}, m);
-  fin.stocks = Math.max(20, Math.min(95, m.stocks + adjust, adjust > 0 && m.limiter ? m.stocks : 95));
+  const m = mixFor(q), fin = Object.assign({}, m), a = Math.max(-10, Math.min(10, Math.round((+adjust || 0) / 5) * 5));
+  fin.stocks = Math.max(20, Math.min(m.cap, m.stocks + a));
   fin["World stocks"] = Math.round(fin.stocks * WORLD); fin["US stocks"] = fin.stocks - fin["World stocks"]; fin.Bonds = 100 - fin.stocks;
   return [m, fin];
 }
@@ -3169,10 +3175,10 @@ function finalMix(q, adjust) {
    today's age, and updated when it has moved 5 points or more (so it shifts every few years, not every day). */
 function ageCheck() {
   const q = ME.quiz || {}; if (!ME.plan || !ME.plan.mix || !ME.agreed || QUIZ.some(Q => q[Q.k] === undefined)) return;
-  const [, fin] = finalMix(q, ME.planAdjust || 0), old = ME.plan.mix;
-  if (Math.abs(fin.stocks - old.stocks) >= 5 || Math.abs((fin["World stocks"] || 0) - (old["World stocks"] || 0)) >= 3) {
+  const [m, fin] = finalMix(q, ME.planAdjust || 0), old = ME.plan.mix, over = +old.stocks > m.cap;   // saved above their limit (#367)
+  if (over || Math.abs(fin.stocks - old.stocks) >= 5 || Math.abs((fin["World stocks"] || 0) - (old["World stocks"] || 0)) >= 3) {
     ME.plan = {mix: fin, made: today(), auto: true};
-    logChange(`Plan updated for your age: ${fin.stocks}% stocks (was ${old.stocks}%)`);
+    logChange(over ? `Plan lowered to ${fin.stocks}% stocks (was ${old.stocks}%): your answers allow at most ${m.cap}%` : `Plan updated for your age: ${fin.stocks}% stocks (was ${old.stocks}%)`);
   }
 }
 function planView() {
@@ -3189,7 +3195,7 @@ function planView() {
       <h3>Why this mix</h3><p class="dim" style="font-size:14px">Your timeline alone points to about <b class="pnum">${m.need}%</b> stocks.${m.limiter ? ` We set it at <b class="pnum">${m.stocks}%</b> because ${esc(m.limiter)}. We always use the most careful of your timeline, what you can afford to lose, and what you're comfortable with.` : " Nothing in your answers called for less, so the plan follows your timeline."}${q.experience === "none" ? " These percentages show where each dollar goes. They don’t predict how much you’ll earn." : ""}</p>
       <label class="f" for="adj">Stock share <b id="adjv" class="pnum">${fin.stocks}%</b></label>
       <input id="adj" aria-valuetext="${fin.stocks}% stocks, ${fin.Bonds}% bonds" type="range" min="-10" max="10" step="5" value="${adjust}" style="width:100%;accent-color:var(--cy)">
-      <p class="note">The rest goes to bonds. ${fin.stocks !== m.stocks + adjust ? "You’ve reached the limit for this plan." : "Move the slider to try a different mix."}</p>
+      <p class="note">The rest goes to bonds. ${fin.stocks !== m.stocks + adjust ? (fin.stocks === m.cap && m.capWhy ? `You’ve reached the most stock your answers allow (${m.cap}%) because ${esc(m.capWhy)}.` : "You’ve reached the limit for this plan.") : "Move the slider to try a different mix."}</p>
       ${p ? `<h3>How far a mix like this has fallen</h3><div class="grid2">
         <div class="k"><span>Worst drop since 2000</span><b class="neg">${pct(p.worst_crash, 0)}</b></div></div>
         <p class="note">Expect drops like this along the way. Closest ready-made mix: ${esc(p.name)}. Past results don't guarantee future ones.</p>` : ""}
@@ -4847,7 +4853,8 @@ function paySums(pd, onISO) {
      California doesn't conform (FTB "Summary of Federal Income Tax Changes", PL 119-21 section 70201; its 2026 bills
      SB 984 and AB 1550 died), so California tax is the same with or without tips.
    The share is the extra tax this work adds, divided by its profit (a regular job's own tax is covered by its
-   withholding). Left out: credits (like the child tax credit and California's exemption credits), the $400 minimum
+   withholding). Left out: other credits (like California's exemption credits and the larger refund some families with
+   three or more children can get from Social Security tax paid), the $400 minimum
    QBI deduction, itemized deductions, other income and local taxes. Joint filers: the Social Security part isn't
    reduced by job pay (it may be the spouse's), which can only make the estimate higher. Years after the newest
    tables use the newest ones; update them each November (IRS) and October (FTB Tax News). */
@@ -4855,11 +4862,11 @@ const TAX_YEARS = {
   2026: {fed: {single: [[12400, .10], [50400, .12], [105700, .22], [201775, .24], [256225, .32], [640600, .35], [Infinity, .37]],
                joint: [[24800, .10], [100800, .12], [211400, .22], [403550, .24], [512450, .32], [768700, .35], [Infinity, .37]],
                head: [[17700, .10], [67450, .12], [105700, .22], [201750, .24], [256200, .32], [640600, .35], [Infinity, .37]]},
-         std: {single: 16100, joint: 32200, head: 24150}, qbi: {single: 201750, joint: 403500, head: 201750}, ssBase: 184500},
+         std: {single: 16100, joint: 32200, head: 24150}, qbi: {single: 201750, joint: 403500, head: 201750}, ssBase: 184500, ctc: 2200, actc: 1700},
   2027: {fed: {single: [[12800, .10], [52025, .12], [109125, .22], [208325, .24], [264550, .32], [661375, .35], [Infinity, .37]],
                joint: [[25600, .10], [104050, .12], [218250, .22], [416650, .24], [529100, .32], [793650, .35], [Infinity, .37]],
                head: [[18250, .10], [69650, .12], [109100, .22], [208300, .24], [264550, .32], [661350, .35], [Infinity, .37]]},
-         std: {single: 16600, joint: 33200, head: 24925}, qbi: {single: 208300, joint: 416600, head: 208300}, ssBase: 192300}};
+         std: {single: 16600, joint: 33200, head: 24925}, qbi: {single: 208300, joint: 416600, head: 208300}, ssBase: 192300, ctc: 2300, actc: 1800}};
 const CA_TAX = {year: 2026, std: {single: 5900, joint: 11800, head: 11800},
   sched: {single: [[11456, .01], [27157, .02], [42861, .04], [59498, .06], [75197, .08], [384109, .093], [460927, .103], [768213, .113], [Infinity, .123]],
           joint: [[22912, .01], [54314, .02], [85722, .04], [118996, .06], [150394, .08], [768218, .093], [921854, .103], [1536426, .113], [Infinity, .123]],
@@ -4870,7 +4877,7 @@ const NO_INCOME_TAX = /^\s*(ak|alaska|fl|fla\.?|florida|nv|nev\.?|nevada|nh|new 
 function stateKind(st) { return isCA(st) ? "ca" : NO_INCOME_TAX.test(String(st || "")) ? "none" : "other"; }
 // {status: single|joint|head, state: ca|none|other, se: yearly profit, w2: yearly job pay, tips: qualified tips in that
 // profit, year} -> % of profit
-function taxShare({status = "single", state = "other", se = 0, w2 = 0, tips = 0, year = +today().slice(0, 4)} = {}) {
+function taxShare({status = "single", state = "other", se = 0, w2 = 0, tips = 0, kids = 0, statePct = 0, year = +today().slice(0, 4)} = {}) {
   const ys = Object.keys(TAX_YEARS).map(Number), yr = ys.includes(+year) ? +year : +year > Math.max(...ys) ? Math.max(...ys) : Math.min(...ys);
   const T = TAX_YEARS[yr], st = ["single", "joint", "head"].includes(status) ? status : "single";
   se = Math.max(0, Math.min(+se || 0, 1e8)); w2 = Math.max(0, Math.min(+w2 || 0, 1e8));
@@ -4886,7 +4893,17 @@ function taxShare({status = "single", state = "other", se = 0, w2 = 0, tips = 0,
     return bracketTax(T.fed[st], Math.max(0, before - Math.min(0.2 * Math.max(0, qbiBase) * (1 - cut), 0.2 * before)));
   };
   const ca = income => { const ti = Math.max(0, income - CA_TAX.std[st]); return bracketTax(CA_TAX.sched[st], ti) + 0.01 * Math.max(0, ti - 1e6); };
-  const parts = {se: seTax + addMed, fed: fed(w2 + se, half, se - half - tipsDed, tipsDed) - fed(w2, 0, 0), state: state === "ca" ? ca(w2 + se - half) - ca(w2) : 0};
+  // child tax credit (#286 part 2, 2026 Schedule 8812): $2,200 a child under 17 ($2,300 in 2027), less $50 for each $1,000
+  // (or part) of MAGI over $200,000 ($400,000 joint); it only offsets income tax, and what's left can come back as the
+  // refundable part: no more than $1,700 a child ($1,800 in 2027) or 15% of earned income over $2,500. Earned income
+  // is job pay plus profit minus the half of SE tax. Negative = money back.
+  const n = Math.max(0, Math.min(Math.floor(+kids || 0), 20));
+  const net = (tax, magiX, earned) => {
+    if (!n) return tax;
+    const credit = Math.max(0, n * T.ctc - 50 * Math.ceil(Math.max(0, magiX - (st === "joint" ? 400000 : 200000)) / 1000)), used = Math.min(credit, tax);
+    return tax - used - Math.min(credit - used, n * T.actc, 0.15 * Math.max(0, earned - 2500));
+  };
+  const parts = {se: seTax + addMed, fed: net(fed(w2 + se, half, se - half - tipsDed, tipsDed), magi, w2 + se - half) - net(fed(w2, 0, 0), w2, w2), state: state === "ca" ? ca(w2 + se - half) - ca(w2) : state === "other" ? se * Math.min(15, Math.max(0, +statePct || 0)) / 100 : 0};   // another state: the share they type in, on all of the profit (#286)
   const pct = x => se > 0 ? x / se * 100 : 0, dollars = parts.se + parts.fed + parts.state;
   return {year: yr, caYear: CA_TAX.year, se: pct(parts.se), fed: pct(parts.fed), state: pct(parts.state), total: pct(dollars), dollars, tipsDed,
     pct: Math.min(60, Math.max(0, Math.round(pct(dollars))))};
@@ -4899,9 +4916,11 @@ function taxEstBox(pd, s) {
         <div class="grid2">
           <div><label class="f" for="pes">Filing status</label><select id="pes">${opt("single", "Single", e.status || "single")}${opt("joint", "Married filing jointly", e.status)}${opt("head", "Head of household", e.status)}</select></div>
           <div><label class="f" for="pest">Where you live</label><select id="pest" aria-describedby="pesthint">${opt("ca", "California", kind)}${opt("none", "No state income tax", kind)}${opt("other", "Another state", kind)}</select><small class="dim" id="pesthint">No state income tax: Alaska, Florida, Nevada, New Hampshire, South Dakota, Tennessee, Texas, Washington and Wyoming.</small></div>
+          <div id="pespBox"${kind === "other" ? "" : " hidden"}><label class="f" for="pesp">Your state's income tax (% of profit, optional)</label><input id="pesp" type="number" inputmode="decimal" min="0" max="15" step="0.1" value="${Number(e.statePct) || ""}" placeholder="0" aria-describedby="pesph"><small class="dim" id="pesph">Not built in for your state yet. If you know your state's share, it's added to yours. <a href="https://www.irs.gov/businesses/small-businesses-self-employed/state-government-websites" target="_blank" rel="noopener noreferrer">Find your state's tax website</a> (an IRS list).</small></div>
           <div><label class="f" for="pese">Profit from this work this year</label><input id="pese" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(e.se) || ""}" placeholder="For example 40000" aria-describedby="pesehint"><small class="dim" id="pesehint">Your best guess for the whole year, after costs like gas, tools or supplies.</small></div>
           <div><label class="f" for="petp">Tips in that profit</label><input id="petp" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(e.tips) || ""}" placeholder="0" aria-describedby="petphint"><small class="dim" id="petphint">Only tips a 1099 shows in its tips box, from a job on the <a href="https://www.irs.gov/forms-pubs/occupations-that-customarily-and-regularly-received-tips-on-or-before-dec-31-2024" target="_blank" rel="noopener noreferrer">IRS list of tipped jobs</a>. Through 2028, up to $25,000 of them is free of federal income tax (less above $150,000 of income, $300,000 joint, and not if married filing separately). Social Security, Medicare and California tax still apply.</small></div>
           <div><label class="f" for="pew">Pay from a regular job this year</label><input id="pew" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(e.w2) || ""}" placeholder="0" aria-describedby="pewhint"><small class="dim" id="pewhint">Before taxes, from a job that takes taxes out (a W-2). Filing jointly? Add your spouse's. Leave it empty if there's none.</small></div>
+          <div><label class="f" for="pekids">Children under 17</label><input id="pekids" type="number" inputmode="numeric" min="0" max="20" step="1" value="${Number(e.kids) || ""}" placeholder="0" aria-describedby="pekidshint"><small class="dim" id="pekidshint">Under 17 at the end of the year and living with you more than half of it, each with a Social Security number (you need one too). Each can lower federal tax by up to $2,200 ($2,300 in 2027).</small></div>
         </div>
         <div id="peout" aria-live="polite"></div>
         <button class="btn alt" type="button" id="peuse" disabled>Use this estimate</button>
@@ -5100,7 +5119,7 @@ function payNow(pd, s, kind) {   // {year, i, kind, fed, st, how}: what's set as
     const caPct = [0.3, 0.4, 0, 0.3][i] ?? 0.25, sf = pd.safe || {}, e = pd.est || {};
     let F = 0, C = 0;
     if (+sf.y === year && (+sf.fed > 0 || +sf.ca > 0)) { const h = safeHarbor(sf, i); F = h.fed; C = h.ca; how = "safe"; }
-    else if (e.state === "ca") { const r = taxShare({status: e.status, state: "ca", se: +e.se || 0, w2: +e.w2 || 0, tips: +e.tips || 0, year: +e.y || year}); F = (r.se + r.fed) / 4; C = r.state * caPct; how = "est"; }
+    else if (e.state === "ca") { const r = taxShare({status: e.status, state: "ca", se: +e.se || 0, w2: +e.w2 || 0, tips: +e.tips || 0, kids: +e.kids || 0, year: +e.y || year}); F = (r.se + r.fed) / 4; C = r.state * caPct; how = "est"; }
     if (F + C > 0) st = Math.round(A * C / (F + C) * 100) / 100;
   }
   return {year, i, kind, fed: Math.round((A - st) * 100) / 100, st, how};
@@ -5310,24 +5329,25 @@ function payday() {
   ["#pda", "#pdt", "#pdc", "#pdi", "#pdcost"].forEach(id => $(id).oninput = calc);
   document.querySelectorAll('[name="pdw"]').forEach(r => r.onchange = () => { $("#pdt").value = payDefaults(pd, withheld()).tax; $("#pdest").hidden = withheld(); $("#pdcostBox").hidden = withheld(); calc(); });
   const est = () => {
-    const se = Math.min(num("#pese"), 1e7), w2 = Math.min(num("#pew"), 1e7), tips = Math.min(num("#petp"), se), kind = $("#pest").value;
+    const se = Math.min(num("#pese"), 1e7), w2 = Math.min(num("#pew"), 1e7), tips = Math.min(num("#petp"), se), kids = Math.min(Math.floor(num("#pekids")), 20), kind = $("#pest").value;
+    const statePct = kind === "other" ? Math.min(num("#pesp"), 15) : 0; $("#pespBox").hidden = kind !== "other";
     $("#peuse").disabled = !(se > 0);
     if (!(se > 0)) { $("#peout").innerHTML = ""; return null; }
-    const r = taxShare({status: $("#pes").value, state: kind, se, w2, tips}), y = +today().slice(0, 4), p1 = x => `${(Math.round(x * 10) / 10).toFixed(1)}%`;
+    const r = taxShare({status: $("#pes").value, state: kind, se, w2, tips, kids, statePct}), y = +today().slice(0, 4), p1 = x => `${(Math.round(x * 10) / 10).toFixed(1)}%`;
     $("#peout").innerHTML = `<div class="peRes"><p class="peBig">About <b>${esc(String(r.pct))}%</b> of each payment</p>
       <ul class="peParts"><li><span>Self-employment tax (Social Security and Medicare)</span><b>${esc(p1(r.se))}</b></li>
-        <li><span>Federal income tax${r.tipsDed >= 1 ? `, after ${esc(usd(r.tipsDed))} of tips came off` : ""}</span><b>${esc(p1(r.fed))}</b></li>
-        <li><span>${kind === "ca" ? "California income tax" : "State income tax"}</span><b>${kind === "ca" ? esc(p1(r.state)) : kind === "none" ? "None" : "Not included"}</b></li></ul>
-      <p class="peNote">That's about ${esc(usd(r.dollars))} for the year on ${esc(usd(se))} of profit. It uses the IRS's ${esc(String(r.year))} tax tables${r.year < y ? " (the newest out)" : ""}${kind === "ca" ? ` and California's ${esc(String(r.caYear))} tables${r.caYear < y ? " (the newest out)" : ""}` : ""} with the standard deduction, and leaves out credits like the child tax credit, so your real number may differ.${kind === "other" ? " Your state's income tax isn't included: your state's tax agency or a tax preparer can tell you how much to add." : ""}</p></div>`;
-    return {r, se, w2, tips, kind};
+        <li><span>Federal income tax${r.tipsDed >= 1 ? `, after ${esc(usd(r.tipsDed))} of tips came off` : ""}${kids ? `${r.tipsDed >= 1 ? " and" : ","} after the child tax credit` : ""}</span><b>${esc(p1(r.fed))}</b></li>
+        <li><span>${kind === "ca" ? "California income tax" : "State income tax"}</span><b>${kind === "ca" || statePct > 0 ? esc(p1(r.state)) : kind === "none" ? "None" : "Not included"}</b></li></ul>
+      <p class="peNote">That's about ${esc(usd(r.dollars))} for the year on ${esc(usd(se))} of profit. It uses the IRS's ${esc(String(r.year))} tax tables${r.year < y ? " (the newest out)" : ""}${kind === "ca" ? ` and California's ${esc(String(r.caYear))} tables${r.caYear < y ? " (the newest out)" : ""}` : ""} with the standard deduction, and leaves out other credits and deductions, so your real number may differ.${kind === "other" ? statePct > 0 ? ` Your state's part is the ${esc(String(statePct))}% you entered, on all of your profit.` : " Your state's income tax isn't included yet: if you know your state's share, add it above. Your state's tax agency or a tax preparer can tell you." : ""}</p></div>`;
+    return {r, se, w2, tips, kids, statePct, kind};
   };
-  ["#pes", "#pest", "#pese", "#pew", "#petp"].forEach(id => $(id).addEventListener($(id).tagName === "SELECT" ? "change" : "input", est));
-  ["#pese", "#pew", "#petp"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (!$("#peuse").disabled) $("#peuse").click(); } }));   // Enter uses the estimate, it doesn't save a split
+  ["#pes", "#pest", "#pese", "#pew", "#petp", "#pekids", "#pesp"].forEach(id => $(id).addEventListener($(id).tagName === "SELECT" ? "change" : "input", est));
+  ["#pese", "#pew", "#petp", "#pekids", "#pesp"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (!$("#peuse").disabled) $("#peuse").click(); } }));   // Enter uses the estimate, it doesn't save a split
   $("#peuse").onclick = () => { const x = est(); if (!x) return;
     $("#pdt").value = x.r.pct; calc();
-    pd.est = Object.assign({status: $("#pes").value, state: x.kind, se: x.se, w2: x.w2, y: +today().slice(0, 4), pct: x.r.pct, d: today()}, x.tips ? {tips: x.tips} : {});
+    pd.est = Object.assign({status: $("#pes").value, state: x.kind, se: x.se, w2: x.w2, y: +today().slice(0, 4), pct: x.r.pct, d: today()}, x.tips ? {tips: x.tips} : {}, x.kids ? {kids: x.kids} : {}, x.statePct ? {statePct: x.statePct} : {});
     pd.pct = Object.assign({}, pd.pct, {tax: x.r.pct});
-    logChange(`Payday Split: taxes set to ${x.r.pct}% from an estimate (${usd(x.se)} profit this year${x.tips ? `, ${usd(x.tips)} of it tips` : ""}${x.w2 ? `, ${usd(x.w2)} job pay` : ""})`);
+    logChange(`Payday Split: taxes set to ${x.r.pct}% from an estimate (${usd(x.se)} profit this year${x.tips ? `, ${usd(x.tips)} of it tips` : ""}${x.kids ? `, ${x.kids} ${x.kids === 1 ? "child" : "children"}` : ""}${x.w2 ? `, ${usd(x.w2)} job pay` : ""})`);
     toast(`Taxes set to ${x.r.pct}% of each payment.`);
     $("#pdest").open = false; $("#pdest > summary").textContent = `Your tax share: about ${x.r.pct}%. Work it out again`; };
   est();
