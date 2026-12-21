@@ -78,6 +78,16 @@ async def main():
         }"""), "desktop launch disappeared early on repeat visits"
         await pg.wait_for_selector('#splash', state='detached', timeout=7000)
         await pg.set_viewport_size({"width":390,"height":844})
+        assert await pg.evaluate("""() => {
+            const t = {"US stocks":60, "World stocks":20, Bonds:20};
+            const h = [{class:"US stocks",value:400},{class:"US stocks",value:120},{class:"Bonds",value:230},{class:"World stocks",value:200}];
+            const parse = p => new DOMParser().parseFromString(homeMix(t,p), "text/html");
+            const rows = [...parse({holdings:h,cash:50}).querySelectorAll("tbody tr")];
+            return rows.length === 4 && rows[0].cells[1].textContent === "52%" &&
+              rows[0].cells[2].textContent === "60%" && rows[3].cells[1].textContent === "5%" &&
+              rows[3].cells[2].textContent === "—" && !parse({holdings:h}).querySelector("table") &&
+              !parse({holdings:[{class:"unknown",value:1}],cash:0}).querySelector("table");
+        }"""), "Current allocation includes cash, groups funds and requires complete data"
         async def check_tabs():
             await pg.wait_for_selector('#tabs a')
             for width, height in ((320,568), (375,667), (390,844), (430,932), (844,390), (1024,640), (1440,900)):
@@ -1275,6 +1285,11 @@ async def main():
             const r = S.client_data.find(x => x.user_id === port.client); r.data.plan.made = '2025-11-01';
             localStorage.MOCKDB = JSON.stringify(S); }""")
         await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1500)
+        main = await pg.inner_text("main")
+        assert await pg.locator("#taxBreakdown:not([open])").count() == 1
+        await pg.click("#taxBreakdown > summary")
+        await pg.wait_for_selector("#taxBreakdown[open] .costStat", state="visible", timeout=4000)
+        assert await pg.is_visible("#taxBreakdown .costStat")
         main = await pg.inner_text("main")
         for want in ("Markets are down", "Yearly check-in", "What your bot did", "Taxes and costs", "Tax savings so far"):
             assert want in main, f"Home should show '{want}'"
