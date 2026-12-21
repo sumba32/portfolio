@@ -1910,6 +1910,12 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
  #view .nextAction:not(.awaiting)>:is(p,h2),.nextAction:not(.awaiting) .practiceGuide:not([open]){max-width:100%;width:100%}
 }
 
+/* The installed app extends behind the status bar. Reserve the inset once,
+   outside the page-specific header and hero padding. */
+:root{--safe-top:env(safe-area-inset-top,0px);scroll-padding-top:var(--safe-top)}
+body{padding-top:var(--safe-top)}
+body::after{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);background:#0d211f;pointer-events:none;z-index:99}
+#splash{padding-block:var(--safe-top) env(safe-area-inset-bottom,0px)}
 /* Keelstrand launch */
 #splash{isolation:isolate;overflow:hidden;z-index:100;color:#edf2e7}
 #splash{background:#061916;display:flex;flex-direction:column;justify-content:center;align-items:center;pointer-events:auto;transition:opacity .38s ease-in;gap:22px}
