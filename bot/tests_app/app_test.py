@@ -273,6 +273,11 @@ async def main():
         await pg.goto(B+"#signin"); await pg.wait_for_selector("[data-oauth=google]")
         assert await pg.locator("[data-oauth]").count() == 1, "only Google is switched on, so only Google should show"
         assert "Sign in with Google" in await pg.inner_text("#oauthbox")
+        await pg.wait_for_selector("#splash", state="detached")
+        assert not await pg.locator("#em, #pw").count(), "no autofill fields before choosing email"
+        await pg.click("#useEmail")
+        assert await pg.evaluate("document.activeElement.id === 'em'")
+        assert await pg.get_attribute("#pw", "autocomplete") == "current-password"
         await check_access("signin")
         await pg.click("[data-oauth=google]"); await pg.wait_for_timeout(200)
         assert await pg.evaluate("window.__mockDB().lastOAuth.provider") == "google"
@@ -499,6 +504,9 @@ async def main():
         await pg.evaluate(idle, 121)
         await pg.reload(wait_until="commit")
         await pg.wait_for_url("**/#signin")
+        await pg.wait_for_selector("#useEmail")
+        assert not await pg.locator("#pw").count()
+        await pg.click("#useEmail")
         await pg.wait_for_selector("#pw")
         assert await pg.evaluate("window.__mockDB().lastScope === 'local' && !window.__mockDB().session")
         assert "2 hours without activity" in await pg.inner_text("main"), "the sign-in page should say why you were signed out"
@@ -1717,6 +1725,9 @@ async def main():
         await pg.click("#outall")
         await pg.wait_for_url("**/#signin")
         assert await pg.evaluate("!localStorage.getItem('ballastline.personal.v1')")
+        await pg.wait_for_selector("#useEmail")
+        assert not await pg.locator("#pw").count()
+        await pg.click("#useEmail")
         await pg.wait_for_selector("#pw")
         assert await pg.evaluate("window.__mockDB().lastScope === 'global' && !window.__mockDB().session")
         # --- someone who arrives through Google: no state yet, so the app asks before anything else
@@ -1756,7 +1767,7 @@ async def main():
         await pg.evaluate("""() => { const S = window.__mockDB(), j = S.profiles.find(p => p.email === 'jake@x.com'), r = S.client_data.find(x => x.user_id === j.id);
             const bad = '"><img src=x onerror="window.__pwned=1">'; r.data.plan.mix.stocks = bad; r.data.plan.mix['US stocks'] = bad; localStorage.MOCKDB = JSON.stringify(S); }""")
         # --- owner again: client detail, practice cash
-        await pg.goto(B+"#signin"); await pg.wait_for_timeout(400); await pg.fill("#em","owner@example.com"); await pg.fill("#pw","correcthorse1"); await pg.click("#go"); await pg.wait_for_timeout(900)
+        await pg.goto(B+"#signin"); await pg.click("#useEmail"); await pg.fill("#em","owner@example.com"); await pg.fill("#pw","correcthorse1"); await pg.click("#go"); await pg.wait_for_timeout(900)
         print("owner after sign-in at:", pg.url.split("#")[-1])
         if "code" in pg.url: await pg.fill("#c","123456"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(1000)
         await pg.goto(B+"#admin/clients"); await pg.wait_for_timeout(1300); await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
