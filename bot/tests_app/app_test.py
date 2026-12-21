@@ -130,12 +130,14 @@ async def main():
         await pg.wait_for_selector('main h1:has-text("How we keep your account safe")')
         assert "Authorized staff" in await pg.inner_text("main")
         await pg.goto(B + "#welcome"); await pg.wait_for_timeout(300)
-        why = await pg.inner_text(".whyUs"); assert "You can OK every trade" in why and "Payday Split" in why and "free" not in why.lower(), "the welcome page should show what's different, with no 'free' claims"
+        why = await pg.inner_text(".whyUs"); assert "Review trades before they happen" in why and "Payday Split" in why and "free" not in why.lower(), "the welcome page should show what's different, with no 'free' claims"
         assert await pg.evaluate("""() => problem({message: 'invalid login credentials'}).includes('reset')
             && problem({message:'failed to fetch'}).includes('Reconnect')
             && !problem({message:'raw backend message'}).includes('raw backend message')""")
-        assert "Retirement investing, made simple" in await pg.text_content(".intro h1")
+        assert "Your retirement, in plain sight." in await pg.text_content(".intro h1")
         assert "Answer 17 questions" in await pg.inner_text(".intro")
+        assert await pg.locator(".coastSteps li").count() == 3
+        await pg.wait_for_function("() => document.querySelector('.coastArt')?.naturalWidth > 0")
         assert await pg.locator('.intro .go[href="#quiz/0"]').count() == 1
         await pg.click('.invitation [href="#payday"]')
         assert await pg.evaluate("document.activeElement.id") == "tryPay"
@@ -462,6 +464,27 @@ async def main():
         stocks, bonds = (int(v.split("%")[0]) for v in (await pg.inner_text(".planReveal h2")).split(", "))
         assert await pg.inner_text("#adjv") == f"{stocks}%"
         check_mix_summary(stocks, bonds, await pg.inner_text(".mixSummary"))
+        # stock limits are hard limits (#367): the slider never goes past the most stock the answers allow, also when the
+        # timeline target equals the cap or rounds up to it. Sam's three cases, then a sweep of every answer that sets a
+        # cap, 14 points on the timeline and all five slider settings: zero breaches, negative moves unchanged.
+        cap = await pg.evaluate("""() => { const y = new Date().getFullYear(), base = {goal: "retire", amount: 0, monthly: 0, target: 0, lump: "never", share: "half",
+            pension: "half", emergency: "yes", income: "steady", drop: "buy", past: "held", swing: "max", debt: "no", experience: "some", account: "taxable"};
+          const at = (age, retire, o) => Object.assign({}, base, {born: y - age, retire}, o || {}), f = (q, a) => finalMix(q, a)[1].stocks;
+          const cases = {tie: f(at(65, 65, {emergency: "no"}), 10), tieUneven: f(at(65, 65, {income: "uneven"}), 10), lump: f(at(55, 65, {lump: "7to15"}), 10),
+            near5: f(at(49, 65, {drop: "hold"}), 5), near10: f(at(49, 65, {drop: "hold"}), 10), nearDown: f(at(49, 65, {drop: "hold"}), -5),
+            free: f(at(30, 65), 5), freeMax: f(at(30, 65), 10), down: f(at(30, 65), -10), floor: f(at(70, 65, {goal: "preserve", drop: "sell"}), -10)};
+          const opts = {goal: ["retire", "preserve"], lump: ["never", "7to15", "3to7", "lt3"], share: ["half", "most"], pension: ["most", "half", "little"],
+            emergency: ["yes", "no"], income: ["very", "uneven", "unsure"], drop: ["sell", "some", "hold", "buy"], past: ["none", "sold"], swing: ["safe", "balanced", "growth", "max"]};
+          const keys = Object.keys(opts), bad = []; let n = 0, raised = 0;
+          const walk = (i, o) => { if (i < keys.length) { for (const v of opts[keys[i]]) walk(i + 1, Object.assign({}, o, {[keys[i]]: v})); return; }
+            for (const to of [25, 20, 19, 16, 15, 12, 10, 7, 5, 3, 1, 0, -3, -10]) { const q = at(65 - to, 65, o), m = mixFor(q);
+              for (const a of [-10, -5, 0, 5, 10]) { const x = finalMix(q, a)[1]; n++;
+                const want = Math.max(20, Math.min(m.cap, m.stocks + a));
+                if (x.stocks > m.cap || x.stocks > 95 || x.stocks < 20 || x.stocks % 5 || x.stocks !== want || x["US stocks"] + x["World stocks"] + x.Bonds !== 100) bad.push(JSON.stringify([o, to, a, x.stocks, m.cap]));
+                if (a > 0 && x.stocks > m.stocks) raised++; } } };
+          walk(0, {}); return {cases, n, raised, bad: bad.slice(0, 5), nbad: bad.length}; }""")
+        assert cap["cases"] == {"tie": 60, "tieUneven": 60, "lump": 75, "near5": 85, "near10": 85, "nearDown": 80, "free": 95, "freeMax": 95, "down": 80, "floor": 20}, cap["cases"]
+        assert cap["nbad"] == 0 and cap["n"] > 600000 and cap["raised"] > 0, cap
         # --- uneven pay at sign-up (#262): answer with a share of each payment; the plan counts the slow month
         toasts = "[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"
         await pg.goto(B+"#quiz/4"); await pg.wait_for_timeout(300)
@@ -620,6 +643,20 @@ async def main():
         st = await pg.evaluate("[0.19, 0.022, 0.34, 0.0014, 0.02].map(x => { const r = chartStep(x); return [r.s, r.d]; })")
         assert st == [[0.05, 0], [0.005, 1], [0.1, 0], [0.001, 1], [0.005, 1]], st
         txt = await pg.inner_text("main"); print("HOME:", txt[:900].replace("\n"," | "))
+        # a plan saved above its limit (#367) is brought down to the limit the next time the client opens the app, with its
+        # own line in their history; the other answers and the slider setting stay as they were
+        jake = "window.__mockDB().client_data.find(r => r.user_id === window.__mockDB().users.find(u => u.email === 'jake@x.com').id)"
+        saved = await pg.evaluate(f"JSON.stringify({jake}.data)")
+        await pg.evaluate(f"""() => {{ const S = window.__mockDB(), r = {jake}, d = r.data, y = new Date().getFullYear();
+          d.quiz = Object.assign({{}}, d.quiz, {{born: y - 65, retire: 65, emergency: 'no', drop: 'buy', past: 'held', swing: 'max', lump: 'never', goal: 'retire', income: 'steady', share: 'half', pension: 'half'}});
+          d.planAdjust = 10; d.plan = Object.assign({{}}, d.plan, {{mix: {{stocks: 70, 'US stocks': 47, 'World stocks': 23, Bonds: 30}}}});
+          r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}""")
+        await pg.reload(); await pg.wait_for_timeout(1800)
+        d = await pg.evaluate(f"{jake}.data")
+        assert d["plan"]["mix"]["stocks"] == 60 and d["planAdjust"] == 10, d["plan"]
+        assert any("Plan lowered to 60% stocks (was 70%): your answers allow at most 60%" in h["what"] for h in d.get("history", [])), d.get("history", [])[:3]
+        await pg.evaluate(f"""(saved) => {{ const S = window.__mockDB(), r = {jake}; r.data = JSON.parse(saved); r.updated_at = new Date(Date.now() + 4000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}""", saved)
+        await pg.reload(); await pg.wait_for_timeout(1500)
         # a theme switch cut short (the window resized mid-circle) flips the theme without a page error (#364)
         n_err, flips = len(errs), []
         for i in range(12):
@@ -718,20 +755,16 @@ async def main():
         # practice money through the bot, and the tax set aside shows for the next estimated tax date
         await pg.goto(B+"#payday"); await pg.wait_for_timeout(400)
         assert "Split a payment" in await pg.inner_text("main")
-        # Earn UI is a read-only sample. No real payment or subscription can start here.
-        await pg.click(".earnDoor")
-        await pg.wait_for_selector(".earnApp")
-        assert "Work in progress" in await pg.inner_text(".earnApp")
-        assert await pg.locator('#tabs a[href="#goals"][aria-current]').count() == 1
-        await pg.click('.eaNav a[href="#earn/compare"]')
-        await pg.wait_for_selector(".eaNumber:text-is('$210')")
-        await pg.click('.earnApp a[href="#earn/job"]')
-        await pg.wait_for_selector(".eaFields")
-        assert not await pg.locator(".earnApp input:not([readonly]), .earnApp button:enabled").count()
-        await pg.click('.eaNav a[href="#earn/plus"]')
-        await pg.wait_for_selector(".eaNumber:text-is('$4.99')")
-        assert await pg.is_disabled(".earnApp .eaOff")
-        await pg.goto(B+"#payday"); await pg.wait_for_selector("#pda")
+        # Retired side-job links go through normal Plan routing, even for a saved subpage.
+        assert not await pg.locator('.earnDoor, a[href^="#earn"]').count()
+        for bookmark in ("#earn", "#earn/wash", "#earn/plus"):
+            await pg.goto(B+bookmark)
+            await pg.wait_for_selector('#tabs a[href="#goals"][aria-current]')
+            await pg.wait_for_selector('#wamt')
+            assert not await pg.locator('.earnApp, a[href^="#earn"]').count()
+            assert "Express wash" not in await pg.inner_text("main")
+            await pg.goto(B+"#payday")
+            await pg.wait_for_selector("#pda")
         await pg.wait_for_selector("html:not([data-nav])", state="attached")
         await pg.click("#payPlanner summary")
         await pg.fill("#ppCash", "100"); await pg.fill("#plannerBill-rent", "150"); await pg.fill("#due-rent", "8")
@@ -791,6 +824,24 @@ async def main():
             [["joint", 50000, 260000, 25000, 2026], 11717.33, 24400.00],
             [["single", 5000, 0, 8000, 2026], 706.48, 4646.76],
             [["single", 300000, 0, 25000, 2026], 85615.51, 11600.00]])
+        assert bad == [], bad
+        # child tax credit (#286 part 2): 10 made-up families against a separate calculation from the 2026 Schedule 8812 lines
+        # (credit, $50 per $1,000 phase-out, only against income tax, refundable part up to $1,700 or 15% of earned income
+        # over $2,500; 2027: $2,300 and $1,800). [[status, profit, job pay, tips, year, children], yearly tax this work adds]
+        bad = await pg.evaluate("""(cases) => { const bad = [];
+          for (const [[status, se, w2, tips, year, kids], dollars] of cases) { const r = taxShare({status, state: "none", se, w2, tips, kids, year});
+            if (Math.abs(r.dollars - dollars) > 0.02) bad.push(`${status} ${se}/${w2} tips ${tips} ${year} kids ${kids}: ${r.dollars}`); }
+          return bad; }""", [
+            [["head", 40000, 0, 0, 2026, 2], 2293.75],
+            [["head", 40000, 0, 0, 2026, 0], 6693.75],
+            [["joint", 20000, 60000, 0, 2026, 2], 4610.27],
+            [["joint", 15000, 0, 0, 2026, 3], 403.39],
+            [["single", 210000, 0, 0, 2026, 1], 53392.71],
+            [["joint", 80000, 360000, 0, 2027, 2], 27993.41],
+            [["head", 60000, 30000, 10000, 2027, 1], 12607.30],
+            [["joint", 120000, 0, 25000, 2026, 4], 12874.40],
+            [["single", 3000, 0, 0, 2026, 1], 380.68],
+            [["head", 25000, 20000, 0, 2026, 2], 3284.09]])
         assert bad == [], bad
         # no-penalty target (#230 step 2): a quarter of last year's federal tax (110% over $150,000 AGI) minus withholding,
         # California 30/40/0/30 (IRS Pub 505, FTB 540-ES, checked Dec 16, 2026)
@@ -964,8 +1015,22 @@ async def main():
         t = await pg.inner_text("#peout")
         assert "About 15%" in t and "after $15,000 of tips came off" in t, "tips should lower the federal part (#286): " + t
         await pg.fill("#petp", ""); await pg.wait_for_timeout(100)
+        await pg.fill("#pekids", "2"); await pg.wait_for_timeout(100)
+        t = await pg.inner_text("#peout")
+        assert "after the child tax credit" in t, "children should show in the federal part (#286): " + t
+        await pg.fill("#pekids", ""); await pg.wait_for_timeout(100)
         await pg.select_option("#pest", "other"); await pg.wait_for_timeout(100)
         assert "Not included" in await pg.inner_text("#peout") and "isn't included" in await pg.inner_text("#peout"), "another state's tax should say it's not included"
+        # another state (#286): until it's built in, people can add their state's share, on all of the profit
+        assert await pg.is_visible("#pespBox")
+        await pg.fill("#pesp", "5"); await pg.wait_for_timeout(100)
+        t = await pg.inner_text("#peout")
+        assert "5.0%" in t and "the 5% you entered" in t and "Not included" not in t, t
+        assert await pg.evaluate("Math.abs(taxShare({status: 'single', state: 'other', se: 40000, statePct: 5, year: 2026}).dollars - taxShare({status: 'single', state: 'other', se: 40000, year: 2026}).dollars - 2000) < 0.01"), "5% of $40,000 is $2,000"
+        await pg.fill("#pesp", ""); await pg.wait_for_timeout(100)
+        await pg.select_option("#pest", "none"); await pg.wait_for_timeout(100)
+        assert await pg.is_hidden("#pespBox"), "only for another state"
+        await pg.select_option("#pest", "other"); await pg.wait_for_timeout(100)
         await pg.press("#pese", "Enter"); await pg.wait_for_timeout(600)
         assert await pg.input_value("#pdt") == str(want["pct"]), "using the estimate (Enter works too) should set Taxes %"
         assert await pg.evaluate("window.__mockDB().client_data.some(r => (((r.data.settings || {}).payday || {}).log || []).length === 1)"), "Enter in the estimate shouldn't save another split"
@@ -1080,7 +1145,34 @@ async def main():
                           " r.data.settings.payday.ess = ess; r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }", ess)
         await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
-        assert "Got paid? Split it" in await pg.inner_text("main"), "Home should show the Payday Split card once it's been used"
+        assert "Plan your next payment" in await pg.inner_text("main"), "Home should show the Payday Split card once it's been used"
+        # "What should I charge?" (#273): Payday Split's math backwards. The issue's example both ways round (keep $300, $80 of
+        # supplies, 25%: charge $480), no costs, 0% and 60% tax (at 60%, $829.99 already leaves $300.00 once the tax rounds
+        # to the cent), a 10% app fee, a price that doesn't cover costs, and every price is the smallest one, to the cent,
+        # that leaves what you wanted
+        ch = await pg.evaluate("""() => { const P = (k, c, f, t) => chargePrice(k, c, f, t), S = (p, c, f, t) => chargeSplit(p, c, f, t), bad = [];
+          for (const [k, c, f, t] of [[300, 80, 0, 25], [300, 0, 0, 25], [300, 80, 0, 0], [300, 80, 0, 60], [300, 80, 10, 25], [123.45, 17.3, 3, 27], [0.5, 0, 0, 30]]) {
+            const r = P(k, c, f, t), less = S(r.price - 0.01, c, f, t);
+            if (r.keep < k - 1e-9 || less.keep >= k - 1e-9) bad.push(`${k}/${c}/${f}/${t}: ${r.price} keeps ${r.keep}, a cent less keeps ${less.keep}`); }
+          return {bad, ex: P(300, 80, 0, 25), back: S(480, 80, 0, 25), zero: P(300, 0, 0, 25).price, t0: P(300, 80, 0, 0).price, t60: P(300, 80, 0, 60), fee: P(300, 80, 10, 25), short: S(50, 80, 0, 25).keep}; }""")
+        assert ch["bad"] == [], ch["bad"]
+        assert (ch["ex"]["price"], ch["ex"]["tax"], ch["ex"]["keep"]) == (480, 100, 300) and (ch["back"]["tax"], ch["back"]["keep"]) == (100, 300), ch
+        assert (ch["zero"], ch["t0"], ch["t60"]["price"], ch["t60"]["tax"]) == (400, 380, 829.99, 449.99) and (ch["fee"]["price"], ch["fee"]["fee"], ch["fee"]["keep"]) == (533.33, 53.33, 300) and ch["short"] < 0, ch
+        await pg.goto(B+"#charge"); await pg.wait_for_timeout(600)
+        await pg.fill("#chKeep", "300"); await pg.fill("#chCost", "80"); await pg.fill("#chTax", "25"); await pg.fill("#chHours", "4"); await pg.wait_for_timeout(150)
+        t = await pg.inner_text("#chOut")
+        assert "Charge $480.00" in t and "$100.00" in t and "$300.00" in t and "$75.00" in t, t
+        await pg.click("[data-chway='offer']"); await pg.fill("#chOffer", "50"); await pg.wait_for_timeout(150)
+        assert "doesn't cover the work expenses" in await pg.inner_text("#chOut")
+        await pg.fill("#chOffer", "480"); await pg.wait_for_timeout(150)
+        assert "You'd keep $300.00" in await pg.inner_text("#chOut")
+        await pg.fill("#chName", "Garage <b>cleanout</b>"); await pg.click("#chSave"); await pg.wait_for_timeout(500)
+        job = await pg.evaluate(f"{rec}.data.settings.payday.jobs[0]")
+        assert (job["name"], job["price"], job["got"], job["cost"], job["keep"]) == ("Garage <b>cleanout</b>", 480, 480, 80, 300), job
+        assert "Garage <b>cleanout</b>" in await pg.inner_text("#chJobs"), "a job name is shown as typed, never as page code"
+        await pg.click("[data-chpaid='0']"); await pg.wait_for_timeout(900)
+        assert (await pg.input_value("#pda"), await pg.input_value("#pdcost")) == ("480.00", "80.00"), "Got paid should open Payday Split filled in"
+        assert await pg.evaluate("document.activeElement.matches('#pdf button[type=submit]')"), "Save is next"
         # "Got paid?" on Home (#265 step 1): after a first split, Home splits the next payment like the last one at the usual
         # percentages, with the last amounts one tap away, and saves it the way the Payday Split page does: a double tap is
         # one split and one deposit, sharing an ID number. A lean month skips investing this time, like the page.
@@ -1159,6 +1251,23 @@ async def main():
         assert "down on paper" in crash and "No action needed" in crash and "did in past drops" in crash and "back by" in crash, "the crash card should show their own dollars, their mix's history and 'no action needed': " + crash[:300]
         assert await pg.locator(".crashHist li").count() == 3, "three past drops"
         await pg.screenshot(path=os.path.join(HERE, "phone_home_busy.png"), full_page=True)
+        guide = pg.locator(".nextAction .practiceGuide")
+        assert await guide.count() == 1 and not await guide.locator("ol").is_visible()
+        await guide.locator("summary").press("Enter")
+        await guide.locator("ol").wait_for(state="visible")
+        assert await guide.evaluate("g => g.open")
+        assert await guide.locator("a").evaluate_all("links => links.map(a => a.hash)") == ["#goals", "#settings", "#activity"]
+        assert await guide.evaluate("g => g.scrollWidth <= g.clientWidth + 1")
+        for action, heading in [("next", "You decide who trades"), ("back", "Where does my money go?"),
+                                ("next", "You decide who trades"), ("next", "What changed my balance?")]:
+            await guide.locator(f"[data-guide={action}]").click()
+            assert await guide.locator("li:visible h3").inner_text() == heading
+        await guide.locator("[data-guide=next]").click()
+        assert not await guide.evaluate("g => g.open")
+        await guide.locator("summary").press("Enter")
+        assert await guide.locator("li:visible h3").inner_text() == "Where does my money go?"
+        await guide.locator("summary").click()
+        await guide.locator("ol").wait_for(state="hidden")
         assert await pg.locator(".nextAction + .card .gmeter").count() == 1
         assert await pg.locator(".ring.sm").count() == 1, "the goal card should show a progress ring"
         assert await pg.locator(".gmeter").count() == 1, "the goal card should show the on-track meter"
@@ -1189,6 +1298,14 @@ async def main():
         await ip.reload(); await ip.wait_for_timeout(1200)
         assert "New app icon" not in await ip.inner_text("main"), "after Hide it stays hidden"
         await ictx.close()
+        # signed out, "What should I charge?" works too, without saving (#273)
+        octx = await b.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+        op = await octx.new_page(); op.on("pageerror", lambda e: errs.append(str(e)))
+        await op.route("**/vendor/supabase-2.119.2.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
+        await op.goto(B+"#charge"); await op.wait_for_timeout(900)
+        await op.fill("#chKeep", "300"); await op.fill("#chCost", "80"); await op.fill("#chTax", "25"); await op.wait_for_timeout(150)
+        assert "Charge $480.00" in await op.inner_text("#chOut") and await op.locator("#chSave").count() == 0 and "Make a free account" in await op.inner_text("main")
+        await octx.close()
         assert "Yearly check-in" not in await pg.inner_text("main"), "check-in card should go away after 'Nothing changed'"
         await pg.goto(B+"#activity"); await pg.wait_for_timeout(500); await pg.click("details.trade summary"); await pg.wait_for_timeout(200)
         assert "lower your taxes" in await pg.inner_text("main"), "tapping a trade should explain why"
@@ -1363,6 +1480,20 @@ async def main():
         await pg.goto(B+"#goals"); await pg.wait_for_timeout(500)
         ms = await pg.inner_text("main"); assert "Milestones" in ms and "You started" in ms and "Next" in ms, "Plan should list milestones, done and next"
         await pg.screenshot(path=os.path.join(HERE, "phone_milestones.png"), full_page=True)
+        # Income illustration only. It must leave paycheck inputs unchanged.
+        demo = pg.locator(".incomeDemo")
+        assert not await demo.locator("#incShare").is_visible()
+        pay_before = (await pg.is_checked("#pon"), await pg.input_value("#pamt"))
+        await demo.locator("summary").click()
+        for pct in (0, 50, 100):
+            await demo.locator(f'[data-reinvest="{pct}"]').click()
+            assert await pg.input_value("#incShare") == str(pct)
+            assert await pg.inner_text("#incBack") == f"${1.2 * pct:.2f}"
+        await pg.press("#incShare", "ArrowLeft")
+        assert await pg.inner_text("#incCash") == "$1.20"
+        assert not await demo.locator('button[aria-pressed="true"]').count()
+        assert pay_before == (await pg.is_checked("#pon"), await pg.input_value("#pamt"))
+        await demo.locator("summary").click()
         # --- flexible retirement paycheck: guidance on the amount, saved with the flexible choice
         assert await pg.locator(".historyMix .lowPoint").count() == 3
         assert await pg.evaluate("!document.querySelector('.whatIf') || (document.querySelector('.whatIf').compareDocumentPosition(document.querySelector('.historyMix')) & 4)")
@@ -1672,6 +1803,15 @@ async def main():
         await at("today"); needs = await pg.inner_text("#needs")
         assert "waiting for their OK" in needs, "a client waiting on approval should show under Needs you"; print("NEEDS:", needs[:300].replace("\n"," | "))
         assert "Needs you" in needs
+        # a Safety hold is one row with a readable time, and isn't counted again as an "exception" (#363)
+        setplan = """(st) => { const S = window.__mockDB(), port = S.portfolios.find(x => x.id === 'client_x'); port.snapshot.plan.status = st;
+          port.snapshot.plan.blocked = st === 'blocked' ? ['Buys would need more cash than the account has (no borrowing allowed).'] : []; localStorage.MOCKDB = JSON.stringify(S); }"""
+        await pg.evaluate(setplan, "blocked"); await pg.reload(); await pg.wait_for_timeout(1500)
+        await at("today"); needs = await pg.inner_text("#needs")
+        others = await pg.evaluate("exceptionsList().filter(x => x[0] !== 'info' && !x[3] && !/^Safety hold: /.test(x[2])).length")
+        assert needs.count("Safety hold") == 1 and "Safety hold (Jan 1, 7:16" in needs and "2026-01-01T07:16" not in needs, needs[:500]
+        assert (f"{others} exception" in needs) if others else ("exception" not in needs), f"the hold shouldn't also count as an exception: {needs[:500]}"
+        await pg.evaluate(setplan, "pending approval"); await pg.reload(); await pg.wait_for_timeout(1500); await at("today")
         await pg.locator("#needs").screenshot(path=os.path.join(HERE, "admin_needs.png"))
         if await pg.locator("#needs [data-go]").count():
             await pg.locator("#needs [data-go]").first.click(); await pg.wait_for_timeout(300)
