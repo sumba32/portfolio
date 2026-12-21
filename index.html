@@ -1916,6 +1916,25 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 body{padding-top:var(--safe-top)}
 body::after{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);background:#0d211f;pointer-events:none;z-index:99}
 #splash{padding-block:var(--safe-top) env(safe-area-inset-bottom,0px)}
+
+/* Funded accounts: compare the current snapshot to the plan in one place. */
+#view .balance .mixCompare{display:flex;flex-direction:column;justify-content:center;gap:14px}
+#view .mixCompare .chartBar{margin:0;gap:8px;flex-wrap:wrap}
+.mixTrack{display:flex;gap:2px;height:10px;border-radius:8px;overflow:hidden}
+.mixTrack i{background:var(--part);flex:var(--weight) 1 0}
+#view .mixReadout{width:100%;border-collapse:collapse;table-layout:fixed;color:var(--ink);font:550 14px/1.35 var(--head);font-variant-numeric:tabular-nums}
+#view .mixReadout :is(th,td){background:none;text-align:right;padding:9px 0 9px 4px;border:0;border-bottom:1px solid var(--line);white-space:normal}
+#view .mixReadout tr>:first-child{text-align:left;padding-left:0;width:48%;font-weight:500;overflow-wrap:anywhere}
+#view .mixReadout thead th{color:var(--dim);font-size:13px;padding-top:0}
+#view .mixReadout tbody tr:last-child>*{border:none;padding-bottom:0}
+#view .mixReadout td:nth-child(2){font-weight:720}
+#view .mixReadout td:last-child{color:var(--dim)}
+.mixReadout i{background:var(--part);display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+#view>.homeDetail{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 16px;margin-block:12px}
+#view>.homeDetail>summary{cursor:pointer;padding:15px 0;color:var(--ink);font:650 16px/1.4 var(--head)}
+#view>.homeDetail[open]{padding-bottom:16px}
+#view>.homeDetail>summary::marker{color:var(--cy)}
+@media(max-width:480px){#view .balance .mixCompare{gap:10px}#view .mixReadout :is(th,td){font-size:13px;padding-block:7px}}
 /* Keelstrand launch */
 #splash{isolation:isolate;overflow:hidden;z-index:100;color:#edf2e7}
 #splash{background:#061916;display:flex;flex-direction:column;justify-content:center;align-items:center;pointer-events:auto;transition:opacity .38s ease-in;gap:22px}
@@ -1997,6 +2016,30 @@ const usd = (x, d = 0) => (x < 0 ? "−$" : "$") + Math.abs(+x || 0).toLocaleStr
 const pct = (x, d = 1) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(d) + "%";
 const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
 const COLORS = {"US stocks":"#167764","World stocks":"#73b9a5","Bonds":"#e6b65d"};
+// Only use a complete holdings snapshot. Missing data is not a zero balance.
+function homeMix(target, plan) {
+  const fallback = targetMix(target);
+  if (!fallback) return "";
+  const targetOnly = () => `<div class="allocation"><div class="chartBar"><h2>Target mix</h2><a href="#goals">Details →</a></div>${fallback}</div>`;
+  const keys = Object.keys(COLORS);
+  if (!Array.isArray(plan?.holdings) || plan.cash == null || !Number.isFinite(+plan.cash) || +plan.cash < 0) return targetOnly();
+  const sums = Object.fromEntries(keys.map(k => [k,0]));
+  for (const h of plan.holdings) {
+    if (!h || !keys.includes(h.class) || h.value == null || !Number.isFinite(+h.value) || +h.value < 0) return targetOnly();
+    sums[h.class] += +h.value;
+  }
+  const total = Object.values(sums).reduce((sum,v) => sum+v,+plan.cash);
+  if (!(total > 0) || !Number.isFinite(total)) return targetOnly();
+  if (+plan.cash > 0) { keys.push("Cash"); sums.Cash = +plan.cash; }
+  const color = k => COLORS[k] || "var(--dim)";
+  const fmt = n => n > 0 && n < 0.05 ? "&lt;0.1%" : +n.toFixed(1) + "%";
+  return `<section class="allocation mixCompare" aria-labelledby="mixTitle">
+    <div class="chartBar"><h2 id="mixTitle">Portfolio mix</h2><a href="#goals">Plan →</a></div>
+    <div class="mixTrack" aria-hidden="true">${keys.filter(k => sums[k] > 0).map(k => `<i style="--part:${color(k)};--weight:${sums[k]/total}"></i>`).join("")}</div>
+    <table class="mixReadout" aria-label="Current and target portfolio weights"><thead><tr><th scope="col">Asset</th><th scope="col">Now</th><th scope="col">Target</th></tr></thead>
+    <tbody>${keys.map(k => `<tr><th scope="row"><i aria-hidden="true" style="--part:${color(k)}"></i>${k === "World stocks" ? "Intl. stocks" : k}</th><td>${fmt(sums[k]/total*100)}</td><td>${k === "Cash" ? "—" : fmt(+target[k])}</td></tr>`).join("")}</tbody></table>
+  </section>`;
+}
 function targetMix(m) {
   const rows = Object.keys(COLORS);
   if (!m || !rows.every(k => Number.isFinite(+m[k]) && +m[k] >= 0)) return "";
@@ -3391,7 +3434,7 @@ function todayStory(d) {
     text = `${when} your bot ${[sl.length ? `sold ${usd(sumD(sl))}` : "", b.length ? `bought ${usd(sumD(b))}` : ""].filter(Boolean).join(" and ")} in ${t.length} trade${t.length === 1 ? "" : "s"} to keep your account on plan. <a href="#activity">See why</a>.`;
   } else text = `${when} your bot checked your account. Every part is within ${band} points of your plan${far && Math.abs(far[1]) >= 0.5 ? ` (the furthest is ${esc(far[0])}, ${Math.abs(far[1]).toFixed(1)} points ${far[1] > 0 ? "over" : "under"})` : ""}, so no trades were needed.`;
   const hb = LIVE && LIVE.heartbeat ? `<p class="botPulse"><i aria-hidden="true"></i>Last bot check: ${esc(agoWords(LIVE.heartbeat))}. <a href="#status">Status</a></p>` : "";
-  return `<div class="card botCard"><h2 class="ico ico-bot">What your bot did</h2><p style="font-size:15px;margin:0">${text}</p>${hb}${pointsHelp(band)}</div>`;
+  return `<details class="homeDetail botCard"${p.status === "blocked" ? " open" : ""}><summary>What your bot did</summary><p style="font-size:15px;margin:0">${text}</p>${hb}${pointsHelp(band)}</details>`;
 }
 // why each trade happened, from the reason the bot wrote down
 function whyTrade(x, band) {
@@ -3465,13 +3508,13 @@ function moneyCard(d) {
   const est = d.billing && d.billing.estimate, value = +p.equity || 0, days = est ? +est.days || 0 : 0;
   const fundYear = Object.entries(d.targets || {}).reduce((a, [c, t]) => a + value * t / 100 * (FUND_COST[c] || 0.04) / 100, 0);
   const tile = (label, big, small) => `<div class="k costStat"><span>${label}</span><b>${big}</b><small class="dim" style="font-size:12.5px;display:block;line-height:1.35">${small}</small></div>`;
-  return `<div class="card"><h2 class="ico ico-tax">Taxes and costs</h2><div class="grid2">
+  return `<details class="homeDetail" id="taxBreakdown"><summary>Taxes and costs</summary><div class="grid2">
     ${taxable ? tile("Tax savings so far (estimate)", h > 0 ? `${usd(h * 0.15)} to ${usd(h * 0.24)}` : "$0", h > 0 ? `Estimated from ${usd(h)} in losses on investments sold. Actual savings depend on your tax situation.` : "No investment losses have been recorded for tax savings yet.")
       + tile("Tax from the bot's sales", usd(made, 2), "Estimated, for the whole time. The bot sells the least-taxed shares first.")
       : tile("Taxes", "$0", "Trades inside an IRA aren't taxed, so there's nothing to harvest.")}
     ${est ? tile("Our fee this quarter", usd(+est.fee || 0, 2), CFG.mode === "live" ? "So far. See Billing." : "So far. Test version: not charged.") : ""}
     ${tile("Fund costs" + (est ? " this quarter" : " per year"), usd(est ? fundYear * days / 365 : fundYear, 2), "About 0.03% to 0.05% a year, taken inside the funds' prices.")}
-  </div></div>`;
+  </div></details>`;
 }
 // crash mode: when the market or the account is 10%+ below its high since the account started
 function crashInfo(d) {
@@ -3759,7 +3802,7 @@ function home() {
           <p class="dim">For comparison, the S&amp;P 500 index returned ${pct(a.spy-1)} over the same period</p>` : "<p>Your results show after the first check.</p>"}
         ${showChart ? performanceCard(d) : ""}
       </div>
-      ${((mix) => mix ? `<div class="allocation"><div class="chartBar"><h2>Target mix</h2><a href="#goals">Details →</a></div>${mix}</div>` : "")(targetMix(d?.targets || (CFG.mode !== "demo" && ME.plan?.mix)))}
+      ${homeMix(d?.targets || (CFG.mode !== "demo" && ME.plan?.mix), p)}
     </section>
     ${notice()}
     ${d ? `<div class="card nextAction${waiting ? " awaiting" : ""}" style="margin-top:12px;${waiting ? "border-color:var(--amber)" : ""}"><h2>${waiting ? "Trades to review" : "What’s next"}</h2>
@@ -3767,10 +3810,10 @@ function home() {
       ${waiting ? `<a class="btn go" href="#approve" style="margin-top:12px">Review trades</a>` : ""}
       ${practiceGuide()}</div>` : ""}
     ${goalCard(d?.plan?.equity ?? ME.funded?.amount ?? ME.quiz?.amount ?? 0)}
+    <div id="docupd"></div>
+    ${ownCard(d)}
     ${purchaseButton()}
     ${newIcon ? iconCard() : ""}
-    ${ownCard(d)}
-    <div id="docupd"></div>
     ${CFG.mode !== "demo" ? milestoneCard(trackMilestones(d)) + recapCard(d) : ""}
     ${betaCards()}
     ${crash ? crashCard(crash, value) : ""}
@@ -3779,11 +3822,11 @@ function home() {
     ${CFG.mode !== "demo" && saveMoreDue() ? saveMoreCard() : ""}
     ${matchCardHome()}
     ${paydayCard()}
-    ${S.paused ? `<div class="msg warn">Paused. Nothing trades until you resume it in Settings.</div>` : ""}
+    ${S.paused && (!d || CFG.mode === "demo") ? `<div class="msg warn">Paused. Nothing trades until you resume it in Settings.</div>` : ""}
     ${p && CFG.mode !== "demo" ? todayStory(d) : ""}
     ${ME.plan && CFG.mode === "demo" ? `<div class="card"><h2>Your plan</h2>${stripHtml(ME.plan.mix)}<p class="note">${pctNum(ME.plan.mix.stocks)}% stocks, ${pctNum(ME.plan.mix.Bonds)}% bonds. The example portfolio may have a different mix.</p></div>` : ""}
     ${moneyCard(d)}
-    ${DB ? `<div class="card"><h2 class="ico ico-bell">Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${tradeList(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
+    ${DB && !ALERTS.length ? `<a class="btn alt" href="#activity">View activity</a>` : DB ? `<div class="card"><h2 class="ico ico-bell">Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${tradeList(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
   $(".purchaseLaunch").onclick = purchaseCheck;
   if (showChart) chart(g);
   if ($("#iconok")) $("#iconok").onclick = () => { try { localStorage.setItem(ICON_KEY, String(ICON_V)); } catch (e) {} $("#iconcard").remove(); };
