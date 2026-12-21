@@ -11,6 +11,24 @@ from portfolio_bot import cloud_sync as CS  # noqa: E402
 from portfolio_bot import cloud_run as CR  # noqa: E402
 
 
+class HistoricalCashWarning(unittest.TestCase):
+    def test_only_empty_practice_plans_from_before_the_fix(self):
+        from portfolio_bot.portfolio_dashboard import display_plan
+        warning = "Buys would need more cash than the account has (no borrowing allowed)."
+        plan = dict(status="blocked", orders=[], mode="sim", cash=9.99, date="2026-12-18", blocked=[warning])
+        view = display_plan(plan)
+        self.assertEqual(view["status"], "nothing to do")
+        self.assertEqual(view["blocked"], [])
+        self.assertEqual(view["previous_check"]["blocked"], [warning])
+        self.assertEqual(plan["status"], "blocked")
+        self.assertEqual(plan["blocked"], [warning])
+        for change in [dict(orders=[{"side":"buy"}]), dict(orders=None), dict(blocked=[warning, "other"]),
+                       dict(cash=-0.01), dict(cash=None), dict(cash=float("nan")), dict(mode="live"),
+                       dict(status="pending approval"), dict(date="2026-12-19"), dict(date="unknown")]:
+            original = dict(plan, **change)
+            self.assertIs(display_plan(original), original)
+
+
 class SafePaths(unittest.TestCase):
     def test_only_bot_files(self):
         ok = ["logs/portfolio/dad_practice/state.json", "logs/portfolio/market_history.csv",

@@ -96,7 +96,8 @@ async def main():
                                 && items.every(el => el.scrollWidth <= el.clientWidth+1 &&
                                     el.getBoundingClientRect().right <= innerWidth+1);
                         }"""), ("welcome features", width)
-                        intro = await pg.inner_text(".intro")
+                        assert await pg.locator(".intro .sample").count() == 1
+                        intro = await pg.inner_text(".splitLab")
                         assert intro.index("Just got paid?") < intro.index("Payday Split")
                         assert all(word in intro for word in ["Set aside for taxes", "Save for slow months", "Yours to spend"])
                         assert await pg.locator('.intro a[href="#payday"], .invitation a[href="#payday"]').all_text_contents() == ["Split a payment"] * 2
@@ -133,7 +134,7 @@ async def main():
         assert await pg.evaluate("""() => problem({message: 'invalid login credentials'}).includes('reset')
             && problem({message:'failed to fetch'}).includes('Reconnect')
             && !problem({message:'raw backend message'}).includes('raw backend message')""")
-        assert "Plan for retirement on uneven pay" in await pg.text_content(".intro h1")
+        assert "Retirement investing, made simple" in await pg.text_content(".intro h1")
         assert "Answer 17 questions" in await pg.inner_text(".intro")
         assert await pg.locator('.intro .go[href="#quiz/0"]').count() == 1
         await pg.click('.invitation [href="#payday"]')
@@ -422,6 +423,14 @@ async def main():
         assert "#code" in pg.url and await pg.locator(".admin").count() == 0, "an idle Admin screen should close and ask for the code"
         await pg.fill("#c", "123456"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(1200)
         assert "#admin" in pg.url, "the code should open Admin again"
+        # Even a recently active Admin needs a fresh code after two hours.
+        await pg.evaluate("""() => { const k = 'ballastline.staffcode.v1', proof = JSON.parse(localStorage.getItem(k));
+          proof.at = Date.now() - 121*60000; localStorage.setItem(k,JSON.stringify(proof));
+          document.dispatchEvent(new Event('visibilitychange')); }""")
+        await pg.wait_for_selector("#c")
+        assert "every 2 hours" in await pg.inner_text("main")
+        await pg.fill("#c", "123456"); await pg.click("#f button[type=submit]")
+        await pg.wait_for_selector(".admin")
         # 2+ idle hours: signed out, and the sign-in page says why
         await pg.evaluate(idle, 121)
         await pg.reload(wait_until="commit")
@@ -902,12 +911,12 @@ async def main():
         # never twice (#245): a double tap saves one payment; a lost connection and a second try add one deposit; and two
         # real payments of the same size both count. Afterwards the extra ones are taken out again for the checks below.
         paid = "(() => { const S = window.__mockDB(), log = S.client_data.map(r => ((r.data.settings || {}).payday || {}).log).find(l => l && l.length); return {deposits: S.commands.filter(c => c.action === 'add_cash').length, splits: log.length, last: log[0]}; })()"
-        tap2 = "(slow) => { window.__slow = slow; const b = document.querySelector('#pdf button[type=submit]'); b.click(); b.click(); }"
+        tap2 = "(slow) => { window.__slow = slow; const b = document.querySelector('#pdf button[type=submit]'); b.click(); b.click(); return b.disabled; }"
         async def pay():
             await pg.fill("#pda", "1200"); await pg.fill("#pdt", "30"); await pg.fill("#pdc", "10"); await pg.fill("#pdi", "15")
         a = await pg.evaluate(paid)
-        await pay(); await pg.evaluate(tap2, 300)
-        assert await pg.is_disabled('#pdf button[type="submit"]'), "Save should be off while the payment is on its way"
+        await pay(); off = await pg.evaluate(tap2, 300)
+        assert off, "Save should be off while the payment is on its way (checked right after the taps: a save without a deposit is too fast to catch later)"
         await pg.wait_for_timeout(900); await pg.evaluate("window.__slow = 0"); c = await pg.evaluate(paid)
         assert (c["deposits"], c["splits"]) == (a["deposits"] + 1, a["splits"] + 1), f"a double tap should save one payment: {a} -> {c}"
         assert c["last"]["added"] and await pg.evaluate("id => window.__mockDB().commands.some(c => c.request_id === id)", c["last"]["id"]), "the payment and its deposit should share one ID number"
@@ -1495,8 +1504,21 @@ async def main():
         fr = await pg.inner_text("main"); print("FRIEND REWARDS:", fr.replace("\n", " | ")[:200])
         assert ("Jake's invite: 6" if OLD_RW else "Jake's invite: 1") in fr, "the friend should get their months once set up"
         await pg.goto(B+"#settings")
+        # Simulate server-confirmed enrollment and a canceled then successful passkey.
+        await pg.evaluate("""() => {const c = window.supabase.createClient(); c.auth.registerPasskey = async () => ({data:{id:'device'}}); }""")
+        await pg.goto(B+"#profile"); await pg.wait_for_selector("#profileOut")
+        await pg.goto(B+"#settings")
+        await pg.click("#enrollDevice")
+        await pg.wait_for_selector("#keepDevice")
+        await pg.evaluate(idle, 121); await pg.reload()
+        await pg.click("#unlockDevice")
+        await pg.wait_for_selector("#unlockError:not(:empty)")
+        await pg.evaluate("""() => {const c = window.supabase.createClient(); c.auth.signInWithPasskey = () => c.auth.getSession(); }""")
+        await pg.click("#unlockDevice")
+        await pg.wait_for_selector("#keepDevice")
         await pg.click("#outall")
         await pg.wait_for_url("**/#signin")
+        assert await pg.evaluate("!localStorage.getItem('ballastline.personal.v1')")
         await pg.wait_for_selector("#pw")
         assert await pg.evaluate("window.__mockDB().lastScope === 'global' && !window.__mockDB().session")
         # --- someone who arrives through Google: no state yet, so the app asks before anything else
@@ -1592,6 +1614,8 @@ async def main():
         async with pg.expect_download() as report: await pg.click("#creport")
         html = open(await (await report.value).path(), encoding="utf-8").read()
         assert "jake@x.com" in html and "Recorded events" in html and "Hold placed" in html and "<script" not in html.lower()
+        assert "Coverage" in html and "Source details" in html and 'href="#R001"' in html and 'id="R001"' in html
+        assert (await report.value).suggested_filename.startswith("client-report-" + cf["person"]["id"] + "-")
         assert cf["person"]["email"] == "jake@x.com" and len(cf["signatures"]) >= 6 and cf["staff_notes"] and cf["legal_holds"], "the client file should hold everything about them"
         print("CLIENT FILE:", {k: (len(v) if isinstance(v, list) else type(v).__name__) for k, v in cf.items()})
         # account tools: sign-in info, lock with a reason, unlock; "see what they see" is read-only and saves nothing
