@@ -65,6 +65,19 @@ async def main():
                 } finally { root.style.removeProperty('--safe-top'); }
             }""", inset), ("phone header", width, inset)
         await pg.set_viewport_size({"width":390, "height":844})
+        # A desktop reload in an existing session must still display the full launch.
+        await pg.set_viewport_size({"width":1440, "height":900})
+        await pg.evaluate("sessionStorage.setItem('ksIntro','1')")
+        await pg.reload(wait_until="domcontentloaded")
+        await pg.wait_for_timeout(800)
+        assert await pg.evaluate("""() => {
+            const el = document.querySelector('#splash');
+            return el && !el.matches('.fast,.done') && getComputedStyle(el).opacity === '1' &&
+                getComputedStyle(el, '::after').animationName === 'ksBeam' &&
+                getComputedStyle(el.querySelector('.fin')).animationName === 'ksRise';
+        }"""), "desktop launch disappeared early on repeat visits"
+        await pg.wait_for_selector('#splash', state='detached', timeout=7000)
+        await pg.set_viewport_size({"width":390,"height":844})
         async def check_tabs():
             await pg.wait_for_selector('#tabs a')
             for width, height in ((320,568), (375,667), (390,844), (430,932), (844,390), (1024,640), (1440,900)):
