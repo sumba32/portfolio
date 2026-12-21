@@ -5802,7 +5802,7 @@ function renderOversight() {
   set("ova", A === null ? "needs setup" : `${A.length} staff${A.some(a => !a.two_step) ? ", some without two-step" : ""}`, A === null ? ovNeedsSql() : `<table><thead><tr><th>Who</th><th>Role</th><th>Two-step</th><th>Last sign-in</th></tr></thead><tbody>${A.map(a => `<tr><td style="font-size:13.5px;overflow-wrap:anywhere">${esc(a.email)}</td><td>${esc(a.role)}</td><td>${a.two_step ? '<span class="pos">on</span>' : '<b class="neg">off</b>'}</td><td class="dim" style="font-size:13px">${esc(ago(a.last_sign_in))}</td></tr>`).join("")}</tbody></table>
     <p class="note">Check this monthly. Remove anyone who no longer needs staff access (Tools tab, Team). Everyone on staff must use two-step sign-in.</p>`);
   // records export
-  if (!$("#xgo")) set("ovx", "download", `<p class="dim" style="font-size:14px">Everything a regulator could ask for, for a date range: clients and their signed agreements (with the signature log), plans, changes, trades, invoices, requests, complaints, reviews, staff notes, legal holds, emails and the audit log. For one person's complete file, open them in Clients and use <b>Download their complete file</b>. Keep these files somewhere safe: they have personal information.</p>
+  if (!$("#xgo")) set("ovx", "download", `<p class="dim" style="font-size:14px">The date range export includes clients and their signed agreements (with the signature log), plans, changes, trades, invoices, requests, complaints, reviews, staff notes, legal holds, emails and the audit log. For one client, open Clients, select their name and use <b>Print-ready client record</b> or <b>Download data (JSON)</b>. Keep these files somewhere safe: they have personal information.</p>
     <p class="dim" style="font-size:14px" id="xholds"></p>
     <div class="grid2"><div><label class="f" for="xfrom">From</label><input id="xfrom" type="date" value="${new Date().getFullYear()}-01-01"></div><div><label class="f" for="xto">To</label><input id="xto" type="date" value="${today()}"></div></div>
     <button class="btn go" id="xgo" style="${sm};margin-top:10px">Download records</button>`);
@@ -5978,9 +5978,9 @@ async function clientLegal(uid) {
     <div tabindex="0" style="overflow-x:auto"><table><thead><tr><th>Document</th><th>Signed</th><th>Version and check</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${A.signature ? `<p class="dim" style="font-size:13px">Typed name: ${esc(A.signature)}${A.log ? ` · signature log ${esc(A.log)}` : ""}</p>` : ""}
     ${setup ? `<p class="msg warn" style="font-size:13px">Run <b>bot/supabase_records.sql</b> in Supabase to turn on the signature log and legal holds. Until then, signatures shown come from the client's own saved data.</p>` : ""}
-    <div class="row" style="margin-top:8px"><button class="btn alt" id="cfile" style="${sm}">Download their complete file</button>
-      <button class="btn alt" id="creport" style="${sm}">Printable report</button>
-      <p class="note">Includes private staff notes. Open the downloaded report offline and choose Print to save a PDF.</p>
+    <div class="row" style="margin-top:8px"><button class="btn alt" id="cfile" style="${sm}">Download data (JSON)</button>
+      <button class="btn alt" id="creport" style="${sm}">Print-ready client record</button>
+      <p class="note">Both files include private staff notes. Open the record offline and choose Print to save a PDF. Review coverage before sharing. The JSON can also include audit entries that mention the email in their details.</p>
       ${setup ? "" : hold ? `<button class="btn alt" id="hrel" style="${sm}">Release legal hold</button>` : `<button class="btn warn" id="hput" style="${sm}">Put on legal hold</button>`}</div>
     <p class="note">Put a client on hold as soon as a lawsuit, complaint to a regulator, or investigation seems likely, even before anything is filed. Courts expect records to be kept from that moment.</p>`;
   $("#cfile").onclick = () => clientFile(uid);
@@ -5991,17 +5991,19 @@ async function clientLegal(uid) {
     if (!confirmBox("Release the legal hold? Their data can then be deleted if they asked.")) return;
     const {error} = await DB.from("legal_holds").update({release_note: why.slice(0, 1000)}).eq("id", hold.id); toast(error ? problem(error) : "Hold released.", !!error); await oversightData(); clientLegal(uid); };
 }
-/* Everything we hold on one client, in one file: for a lawsuit, a regulator, or their own request for a copy. */
+// One selected client's returned rows. References are local to this export.
 function clientReport(f, snapshot, limited) {
-  const events = [], warnings = [], counts = [];
+  const events = [], warnings = [], counts = [], records = [];
   function source(label, rows, key, title) {
+    counts.push([label, Array.isArray(rows) ? rows.length : "Unavailable"]);
     if (!Array.isArray(rows)) { warnings.push(label + " unavailable"); return; }
-    counts.push(label + " (" + rows.length + ")");
-    rows.forEach((r,i) => {
-      const at = r[key] || r.date || r.month || "";
-      events.push({at, label, i, title:title(r), r});
-      if (label === "Legal holds" && r.released_at) events.push({at:r.released_at,label,i,title:"Hold released",r});
-      if (label === "Complaints" && r.closed_on) events.push({at:r.closed_on,label,i,title:"Complaint closed",r});
+    if (label === "Changes" && rows.length >= 200) warnings.push("Change history reached its 200-entry limit");
+    rows.forEach(r => {
+      const ref = "R" + String(records.length + 1).padStart(3,"0");
+      records.push({ref,label,r});
+      events.push({at:r[key] || r.date || r.month || "",label,ref,title:title(r)});
+      if (label === "Legal holds" && r.released_at) events.push({at:r.released_at,label,ref,title:"Hold released"});
+      if (label === "Complaints" && r.closed_on) events.push({at:r.closed_on,label,ref,title:"Complaint closed"});
     });
   }
   const a = f.account, d = f.their_data, p = f.person;
@@ -6010,35 +6012,66 @@ function clientReport(f, snapshot, limited) {
   if (limited) warnings.push("One or more queries may have reached a row limit");
   source("Profile", [p], "joined", () => "Account created");
   source("Changes", d && d.history, "at", r => r.what);
-  source("Trades", snapshot && snapshot.trades, "time", r => [r.side,r.shares,r.symbol,"at",r.price].join(" "));
-  source("Paychecks", snapshot && snapshot.paychecks, "date", r => "Practice paycheck " + usd(+r.amount || 0,2));
+  source("Trades", snapshot && snapshot.trades, "time", r => [r.side,r.shares,r.symbol,r.price != null ? "at " + r.price : ""].join(" "));
+  source("Paychecks", snapshot && snapshot.paychecks, "date", r => r.amount != null && r.amount !== "" && Number.isFinite(+r.amount) ? "Practice paycheck " + usd(+r.amount,2) : "Practice paycheck");
   source("Signatures", f.signatures, "signed_at", r => "Signed " + r.doc + " · " + r.version);
   source("Staff notes", f.staff_notes, "at", r => r.note);
   source("Legal holds", f.legal_holds, "placed_at", r => "Hold placed · " + r.reason);
-  source("Complaints", f.complaints, "received_on", r => r.summary);
+  source("Complaints", f.complaints, "received_on", r => "Complaint received · " + (r.summary || "No summary"));
   source("Email log", f.emails_sent, "sent_at", r => (r.ok ? "Sent · " : "Delivery unconfirmed · ") + r.subject);
-  source("Requests", f.requests, "created_at", r => r.kind);
+  source("Requests", f.requests, "created_at", r => "Requested · " + r.kind);
   source("Alerts", f.updates_shown, "created_at", r => r.title);
-  source("Commands", f.commands, "requested_at", r => "Requested · " + r.action);
+  source("Commands", a ? f.commands : null, "requested_at", r => "Requested · " + r.action);
   source("Audit", f.audit, "at", r => r.action);
-  const stamp = e => Date.parse(e.at) || 0;
-  events.sort((x,y) => stamp(y) - stamp(x));
+  // Never infer a timezone for local timestamps or a time for a date-only entry.
+  const instant = at => /T.*(Z|[+-]\d\d:?\d\d)$/i.test(at) ? Date.parse(at) : NaN;
+  const dated = [], other = [];
+  events.forEach(e => {
+    e.time = instant(e.at);
+    (Number.isFinite(e.time) ? dated : other).push(e);
+  });
+  dated.sort((a,b) => a.time - b.time);
   const fields = row => Object.entries(row).filter(([,v]) => v != null && v !== "").map(([k,v]) =>
-    `<div><b>${esc(k.replaceAll("_"," "))}</b> · ${esc(typeof v === "object" ? JSON.stringify(v) : String(v))}</div>`).join("");
+    `<div><dt>${esc(k.replaceAll("_"," "))}</dt><dd>${esc(typeof v === "object" ? JSON.stringify(v) : String(v))}</dd></div>`).join("");
+  const timeline = list => list.map(e => {
+    const when = Number.isFinite(e.time) ? new Date(e.time).toISOString().replace("T"," ").replace("Z"," UTC") : e.at || "Date unavailable";
+    return `<article><time>${esc(when)}</time><section><b>${esc(e.label)}</b><br>${esc(e.title || "See source")}</section><a href="#${e.ref}">${e.ref}</a></article>`;
+  }).join("");
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-    <title>Ballastline client record</title><style>
-    body{max-width:48rem;margin:auto;padding:5%;font:16px/1.5 system-ui;color:#162f38;overflow-wrap:anywhere}
-    h1,h2,h3{line-height:1.2;margin:.6em 0}small{color:#21635e}article{padding:1em 0;border-top:1px solid #aabbbd;break-inside:avoid}
-    aside{padding:1em;background:#eff5f5;border-left:4px solid #206b68}strong{color:#913810}div{white-space:pre-wrap;font-size:.9em}
-    @media print{body{font-size:10pt;padding:0}h2,h3{break-after:avoid}nav{display:none}}</style>
-    <small>BALLASTLINE &nbsp; / &nbsp; CONFIDENTIAL · PRACTICE MONEY</small><h1>${esc(p.name || p.email || p.id)}</h1>
-    <p>Prepared by ${esc(f.made_by)} · ${esc(f.made_at)}</p><nav>Use Print to save as PDF. Store securely. This includes internal notes.</nav>
-    <h2>Coverage</h2><aside>${warnings.length ? `<strong>${esc(warnings.join(". "))}.</strong>` : ""} ${esc(counts.join(" · "))}
-    <p>Only returned records are shown. Query limits and snapshot history can omit older activity. Audit entries require an exact account, portfolio or email target.</p></aside>
-    <h2>Current details</h2>${fields(p)}${fields({portfolio:a?.portfolio,plan_status:a?.plan?.status,state:d?.profile?.state})}
-    <h2>Recorded events</h2><p>Newest first. Dates are shown as recorded. Status and detail fields reflect the export date. A request alone does not prove completion.</p>
-    ${events.map(e => `<article><small>${esc(e.at || "Date unavailable")} · ${esc(e.label)} #${e.i+1}</small><h3>${esc(e.title || e.label)}</h3>${fields(e.r)}</article>`).join("")}</html>`;
+    <title>Ballastline client record · ${esc(p.id)}</title><style>
+    *{box-sizing:border-box}body{max-width:56rem;margin:auto;padding:4%;font:16px/1.48 system-ui;color:#142e40;overflow-wrap:anywhere}
+    header,footer{border-top:4px solid #136664;padding-top:12px;color:#145c5d;font-weight:700;letter-spacing:.08em;font-size:.78em}
+    h1,h2{font:normal 2.45em/1.1 Georgia,serif;margin:.6em 0 .25em}h2{font-size:1.85em;margin-top:1.2em}
+    h3{font-size:1em;margin:1em 0 .45em}a,b{color:#12615d}nav{display:flex;gap:1em;flex-wrap:wrap;font-size:.88em}
+    aside{padding:.85em 1em;background:#eff6f5;border-left:4px solid #136664}strong{color:#89360c}
+    dl{margin:.5em 0}div,article{display:grid;grid-template-columns:30% 1fr;gap:.6em;padding:.3em 0;border-top:1px solid #cfdbdf}
+    dt,small,time{color:#405967}dt:first-letter{text-transform:uppercase}dd{margin:0}dd,section{white-space:pre-wrap;min-width:0;unicode-bidi:plaintext}
+    article{grid-template-columns:30% 1fr 4em;padding:.75em 0}article a{text-align:right}time{font-variant-numeric:tabular-nums}
+    dl,article,aside,p{font-size:.9em}ul{display:grid;grid-template-columns:1fr 1fr;column-gap:2em;padding:0;list-style:none;font-size:.88em}
+    li{display:flex;justify-content:space-between;padding:.25em 0;border-bottom:1px solid #cfdbdf}footer{margin-top:2em}
+    :target{outline:2px solid #136664;outline-offset:4px}
+    @media screen and (max-width:600px){ul,article,div{display:block}dt{font-weight:bold}time{display:block}h1{font-size:2em}}
+    @page{margin:17mm}
+    @media print{body{font-size:10pt;padding:0;max-width:none}h2,h3,dt{break-after:avoid}nav{display:none}article,div,li{break-inside:avoid}
+    article,div{display:table;width:100%;table-layout:fixed}dt,dd,time,section,article a{display:table-cell;vertical-align:top}
+    dt,time{width:31%;padding-right:1em}dt{font-weight:bold}article a{width:4em}dl{break-inside:avoid;margin:.25em 0}footer{margin-top:.65em;padding-top:.45em}h3{margin:.65em 0 .25em}div{padding:.23em 0}#events,#sources{break-before:page}:target{outline:none}}</style>
+    <header>BALLASTLINE &nbsp; / &nbsp; CONFIDENTIAL · PRACTICE MONEY</header>
+    <h1>Client record</h1><nav><a href="#events">Recorded events</a><a href="#sources">Source details</a>Print to save a PDF · Store securely</nav>
+    <h3>Account at export</h3><dl>${fields({name:p.name,email:p.email,client_ID:p.id,portfolio_ID:a?.portfolio,plan_status:a?.plan?.status,state:d?.profile?.state,prepared_by:f.made_by,exported_at:f.made_at})}</dl>
+    <h2>Coverage</h2><aside>${warnings.length ? `<strong>${esc(warnings.join(". "))}.</strong><br>` : ""}
+    This report includes only the records returned for this client. Change history keeps up to 200 entries. Query limits and portfolio snapshots can omit earlier activity.
+    Audit entries require an exact client ID, portfolio ID or email target.</aside>
+    <p>Counts refer to source rows. Zero means no rows returned. Unavailable means the source could not be checked.</p>
+    <ul>${counts.map(([label,n]) => `<li>${esc(label)} <b>${esc(n)}</b></li>`).join("")}</ul>
+    <h2 id="events">Recorded events</h2><small>Client ${esc(p.id)} · Practice money</small>
+    <p>Timed entries appear earliest first in UTC. A request alone does not establish completion. Notes and complaints reflect what someone reported. Status fields reflect the export date.</p>
+    ${timeline(dated) || "<p>No entries with an exact time.</p>"}
+    ${other.length ? "<h3>Dates or times without a clear sequence</h3><p>Shown as recorded, outside the timed sequence.</p>" + timeline(other) : ""}
+    <h2 id="sources">Source details</h2><small>Client ${esc(p.id)} · Practice money</small>
+    <p>Each R number identifies one row in this report. Related events can share a row. Dates appear as supplied. Empty fields are omitted.</p>
+    ${records.map(({ref,label,r}) => `<h3 id="${ref}">${ref} &nbsp; / &nbsp; ${esc(label)}</h3><dl>${fields(r)}</dl>`).join("")}
+    <footer>CONFIDENTIAL · ${esc(p.id)} · ${esc(f.made_at)}</footer></html>`;
 }
 async function clientFile(uid, printable = false) {
   const staff = USER?.id, allowed = () => staff && USER?.id === staff && isAdmin() && AAL === "aal2" && !staffLocked() && !sessionBlocked && !ending && ADM.client === uid && !!$("#cfile");
@@ -6054,23 +6087,24 @@ async function clientFile(uid, printable = false) {
   if (!allowed() || checkIdle() || !allowed()) return;
   const pick = r => r && !r.error ? r.data || [] : "not available (" + ((r && r.error && r.error.message) || "not set up") + ")";
   const s = pt && pt.snapshot || {};
-  const file = {made_at: new Date().toISOString(), made_by: USER.email, note: "Test version: practice money only. Everything Ballastline holds about this client.",
+  const file = {made_at: new Date().toISOString(), made_by: USER.email, note: "Test version: practice money only. Returned records only. History and query limits apply. Audit details can also match by email mention.",
     person: {id: uid, email: p.email, name: p.full_name, role: p.role, joined: p.created_at}, their_data: ADM.cdata[uid] || null,
     account: pt ? {portfolio: pt.id, start: s.start || null, deposits: s.deposits ?? null, plan: s.plan || null, trades: s.trades || [], paychecks: s.paychecks || [], billing: s.billing || null} : null,
     signatures: pick(SG), staff_notes: pick(NT), legal_holds: pick(HD), complaints: pick(CP), emails_sent: pick(EM), requests: pick(RQ), updates_shown: pick(AL), commands: pick(CM),
     audit: AU.error ? "not available" : (AU.data || []).filter(a => a.target === uid || (pt && a.target === pt.id) || (!printable && em && String(a.detail || "").toLowerCase().includes(em)) || (em && String(a.target || "").toLowerCase() === em))};
+  const suffix = (uid + "-" + file.made_at).replace(/[^a-z0-9-]/gi, "-");
   if (printable) {
     const limited = [SG, NT, HD, CP, EM, RQ, AL, CM, AU].some(r => r.data?.length >= 1000);
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([clientReport(file, pt?.snapshot, limited)], {type:"text/html;charset=utf-8"}));
-    link.download = "client-report-" + today() + ".html";
+    link.download = "client-report-" + suffix + ".html";
     document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 10000);
     toast("Report downloaded. Keep this private file secure.");
     return;
   }
   const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 1)], {type: "application/json"})), a = document.createElement("a");
-  a.href = url; a.download = `client-file-${(p.email || uid).replace(/[^a-z0-9]+/gi, "-")}-${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
-  toast("Their complete file is downloading. It has personal information: keep it somewhere safe.");
+  a.href = url; a.download = `client-file-${suffix}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast("Client data is downloading. Keep this private file secure.");
 }
 /* Account and sign-in for one person (bot/supabase_records.sql part 4): what support consoles at real firms have.
    Every action needs a written reason and goes in the audit log; the database decides who may do what. */
