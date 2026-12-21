@@ -8,6 +8,7 @@ After each check (and every 30 minutes) it uploads the portfolio's numbers for t
 
 Needs: site.json -> "supabase_url", and the SECRET key saved with set_supabase_key.bat
 (Windows variable PORTFOLIO_SUPABASE_SECRET). The secret key never goes in the app or on GitHub."""
+import math
 import hashlib
 import json
 import os
@@ -453,6 +454,45 @@ def _clean_mix(mix):
     return {"US stocks": us, "World stocks": world, "Bonds": bonds}
 
 
+def stock_cap(quiz, year=None):
+    """The most stock (in %) a client's answers allow: the same caps as index.html mixFor(), kept in step by
+    test_stock_cap.py, which runs the app's own function. The bot checks this itself (#367): a saved plan is the
+    client's own data, so the app alone can't be the only guard. Unknown or missing answers use mixFor's defaults."""
+    q = quiz if isinstance(quiz, dict) else {}
+    year = year or date.today().year
+    try:
+        to_retire = float(q.get("retire")) - (year - float(q.get("born")))
+    except (TypeError, ValueError):
+        to_retire = None
+    caps = [{"lt3": 30, "3to7": 50, "7to15": 75}.get(q.get("lump"), 100)]
+    if q.get("emergency") == "no":
+        caps.append(60)
+    if q.get("income") in ("unsure", "uneven"):
+        caps.append(60)
+    if q.get("goal") == "preserve":
+        caps.append(40)
+    if to_retire is not None and q.get("share") == "most" and to_retire <= 10 and q.get("pension") != "most":
+        caps.append(70)
+    if to_retire is not None and q.get("pension") == "little" and to_retire <= 5:
+        caps.append(70)
+    tol_drop = {"sell": 30, "some": 55, "hold": 85, "buy": 95}.get(q.get("drop"), 85)
+    tol_swing = {"safe": 30, "balanced": 60, "growth": 85, "max": 95}.get(q.get("swing"), 85)
+    tol_past = 55 if q.get("past") == "sold" else 95
+    caps.append(min(tol_drop, tol_swing, tol_past))
+    return max(20, min(95, min(caps)))
+
+
+def capped_mix(mix, cap):
+    """A clean mix with its stocks brought down to `cap` (and into 20-95%), split US / world like the app
+    (world = 33% of stocks, rounded half up). Returns the same mix when it's already within the limits."""
+    stocks = mix["US stocks"] + mix["World stocks"]
+    want = max(20, min(95, cap, stocks))
+    if want == stocks:
+        return mix
+    world = int(math.floor(want * 0.33 + 0.5))
+    return {"US stocks": want - world, "World stocks": world, "Bonds": 100 - want}
+
+
 def client_profile_from(user_id, data, existing=None):
     """Build or update a client's practice profile from what they entered in the app. Everything from the app
     is checked: only a valid mix, a bounded amount, and known choices are accepted."""
@@ -462,6 +502,7 @@ def client_profile_from(user_id, data, existing=None):
     funded = data.get("funded") or {}
     if not mix or not funded:
         return None
+    mix = capped_mix(mix, stock_cap(data.get("quiz")))         # a hard limit, checked here too (#367)
     s = data.get("settings") or {}
     quiz = data.get("quiz") or {}
     if existing:
