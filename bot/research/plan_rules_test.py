@@ -23,8 +23,11 @@ def vanguard():   # 90% to age 40, 50% at 65, 30% at 72 and after
     post = 50 - 20 * np.minimum(1, (age - 65) / 7)
     return np.where(age < 65, pre, post)
 
-C = {"NEW app plan (90 -> 50 at 65 -> 60 by 75)": glide(25, 50, 60, 10),
-     "OLD app plan (90 -> 60 at 65 -> 80 by 75)": glide(20, 60, 80, 10),
+# The app's path today is index.html mixFor(): 90% until 20 years out, 60% at 65, rising to 80% by 75. These labels
+# were swapped before (#371): "NEW" named the 90 -> 50 -> 60 alternative, so the summary below ranked a plan the app
+# doesn't use.
+C = {"CURRENT app plan (90 -> 60 at 65 -> 80 by 75)": glide(20, 60, 80, 10),
+     "Alternative (90 -> 50 at 65 -> 60 by 75)": glide(25, 50, 60, 10),
      "Vanguard target-date (90 -> 50 -> 30 at 72)": vanguard(),
      "Always 60/40": np.full(T, 60.0), "Always 80/20": np.full(T, 80.0), "Always 90/10": np.full(T, 90.0)}
 for hold, atr, top, yrs in itertools.product([20, 25, 30], [40, 50, 60, 70], [50, 60, 70, 80], [10, 15]):
@@ -70,9 +73,9 @@ print(named.to_string(index=False, float_format=f))
 g = df.sort_values("safe_spend_avg", ascending=False)
 print("\nTop 12 of all", len(df), "paths tested (by safe spending):")
 print(g.head(12).to_string(index=False, float_format=f))
-new = df[df.plan.str.startswith("NEW")].iloc[0]
+new = df[df.plan.str.startswith("CURRENT")].iloc[0]
 rank = (df.safe_spend_avg > new.safe_spend_avg).sum() + 1
 best = g.iloc[0]
-print(f"\nNEW plan ranks {rank} of {len(df)}; it gets {new.safe_spend_avg / best.safe_spend_avg:.1%} of the best path's safe spending,"
+print(f"\nCURRENT app plan ranks {rank} of {len(df)}; it gets {new.safe_spend_avg / best.safe_spend_avg:.1%} of the best path's safe spending,"
       f" with a typical worst pre-retirement drop of {new.worst_drop_5y_before:.0f}% vs {best.worst_drop_5y_before:.0f}% for the best.")
 df.to_csv("plan_rules_results.csv", index=False)
