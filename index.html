@@ -20,7 +20,7 @@
 <meta property="og:image:alt" content="The Ballastline icon">
 <meta name="twitter:card" content="summary">
 <link rel="manifest" href="app.webmanifest">
-<link rel="icon" href="view/icon-192.png?v=1">
+<link rel="icon" href="sail.svg">
 <link rel="apple-touch-icon" href="view/apple-touch-icon.png?v=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1713,17 +1713,249 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 .intro .sample .mixList>div{gap:5px;flex-wrap:wrap}
 .tour .splitLab{min-width:0}
 @media(max-width:420px){.intro .sample .mixWheel{width:30%}.intro .sample .mixBox{gap:10px}}
+
+/* Coastal client interface. Keep staff tables and the sliding dock controls intact. */
+:root[data-theme]{--serif:Georgia,"Times New Roman",serif;--head:Figtree,system-ui,sans-serif;--display:var(--head);--shadow:none;--bg:#0d211f;--ink:#edf2e7;--panel:#152e2b;--panel2:#193936;--soft:#122c28;--line:#2e4b46;--line2:#598279;--wash:#204840;--dim:#abc2ba;--faint:#a0b8b0;--cy:#91e0b7;--action:#98dfbb;--on-action:#09332b;--up:#88deb1;--track:#35524d;--chartWash:#73bd9e35;--hero:var(--bg)}
+:root[data-theme=light]{--bg:#f8f8f3;--ink:#113735;--panel:#fff;--panel2:#eff4f0;--soft:#f1f5ef;--line:#dce3dd;--line2:#87a49c;--wash:#e6f0e8;--dim:#526864;--faint:#536e68;--cy:#0b6956;--action:#125b4b;--on-action:#fff;--up:#11644d;--track:#d7e4dc;--chartWash:#40967026;--hero:#f9f7ef}
+:root[data-theme] body{background:var(--bg)}
+:root[data-theme] body:has(.coastHero){background:var(--hero)}
+.top [hidden],.practiceGuide [hidden]{display:none!important}
+.wrap .top{min-height:52px;margin:0 0 22px;gap:14px}
+.top a,.top button{font-family:var(--head);text-decoration:none}
+.top .brand{font-size:26px;letter-spacing:-1.2px;font-weight:720;gap:9px;color:var(--ink)}
+.top .brand img{height:36px;width:36px;border-radius:0}
+[data-theme=dark] .brand img{filter:brightness(0) invert(.95)}
+.top .who:empty{display:none}
+.top .who{font-size:15px;overflow-wrap:anywhere}
+#appearance{border:1px solid transparent;min-width:44px;width:44px;height:44px;min-height:44px;background:transparent;box-shadow:none;padding:0;justify-content:center;margin:0 0 0 auto}
+#appearance:hover{background:var(--wash)}
+#appearance svg{width:21px;height:21px;stroke:var(--ink)}
+#themeText{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#demo.modeTag{background:var(--wash);color:var(--cy);font-size:13px;line-height:1.5;font-weight:660;padding:6px 12px;border-radius:32px;white-space:nowrap}
+.modeTag:before{content:"";display:inline-block;border-radius:50%;width:7px;height:7px;background:currentColor;margin-right:7px;vertical-align:2px}
+#coastNav{display:flex;align-items:center;justify-content:center;gap:clamp(16px,2.3vw,42px);margin:auto}
+#coastNav button,#coastNav a,#coastSign{font:550 16px var(--head);border:none;background:none;padding:0;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;min-height:44px}
+#coastNav :is(button,a):hover,#coastSign:hover{text-decoration:underline;text-underline-offset:5px}
+#coastSign{margin-left:auto}
+#coastSign:not([hidden])+#appearance{margin:0}
+#coastTry{padding:0 21px}
+.wrap:not(:has(.admin)) :is(.btn,.opt,.sample>a,.oauthBtn){box-shadow:none;border-radius:10px;font-weight:630}
+.wrap:not(:has(.admin)) .btn.go{background:var(--action);color:var(--on-action);border-color:transparent}
+.wrap:not(:has(.admin)) .btn.alt{background:transparent;color:var(--cy);border:1px solid var(--line2)}
+#view:not(:has(.admin)) :is(h2,h3){letter-spacing:-.025em;font-weight:650}
+#view:not(:has(.admin)) h2.ico::before{display:none}
+#view:not(:has(.admin)) :is(.card,.sample,.opt,.k){box-shadow:none}
+#view:not(:has(.admin)) .card{border-radius:16px}
+#view:not(:has(.admin))>h1,#view .accessIntro h1,#view .profilePage>h1{font:400 clamp(34px,4vw,46px)/1.09 var(--serif);letter-spacing:-.037em;margin:0 0 22px}
+#view:not(:has(.admin)) :is(h1,h2)::after{content:none}
+#view .identity>b,#view .mixWheel,#view .mixWheel b{animation:none}
+#view .mixWheel{box-shadow:none}
+#view .mixWheel b{font:500 12px/1.3 var(--head);color:var(--dim)}
+#view .mixWheel b span{font-size:clamp(15px,2vw,25px);color:var(--ink);font-weight:650;letter-spacing:-.04em}
+#view .mixList i{border-radius:50%}
+#view .mixList>div{overflow-wrap:anywhere}
+#view .mixList b{flex:none}
+#view .coastSteps h2,#view .coastExample h2,#view .stepsTitle,#view .invitation h2{font:400 clamp(32px,3.1vw,48px)/1.1 var(--serif);letter-spacing:-.035em;margin:0 0 22px;text-align:left}
+.wrap:has(.coastHero){--pad:max(6.4vw,(100vw - 1350px)/2);padding:0 var(--pad) 30px;max-width:none}
+.wrap:has(.coastHero) .top{margin:0;min-height:88px;border-bottom:1px solid var(--line)}
+#view:has(>.intro)>.intro{display:block;overflow:visible;margin:0}
+#view>.intro>.coastHero:first-child{position:relative;top:auto;display:flex;align-items:center;min-height:clamp(530px,42vw,710px);padding:40px 0;background:none;border:0;box-shadow:none;overflow:visible;border-radius:0}
+#view>.intro>.coastHero::after{content:none}
+.coastCopy{width:47%;position:relative;z-index:1}
+#view .coastHero h1{font:400 clamp(55px,5.75vw,92px)/.99 var(--serif);letter-spacing:-.045em;color:var(--ink);margin:24px 0;max-width:none}
+.coastHero h1 em{color:var(--cy);font-weight:400}
+#view .coastHero .lede{font:400 clamp(17px,1.4vw,21px)/1.5 var(--head);color:var(--dim);max-width:min(96%,475px);margin:0 0 28px}
+#view .coastHero .go{padding:0 24px;font-size:18px;min-height:56px}
+#view .coastHero .note{font-size:14px;color:var(--dim);margin-top:13px}
+.coastLabel{font:720 12px var(--head);color:var(--cy);letter-spacing:.16em;text-transform:uppercase}
+.coastLabel::before{content:"";display:inline-block;background:currentColor;width:29px;height:2px;margin-right:12px;vertical-align:middle}
+.coastArt{position:absolute;right:calc(-1 * var(--pad));top:0;height:100%;width:62vw;max-width:none;object-fit:cover;object-position:55% 48%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 34%);mask-image:linear-gradient(90deg,transparent,#000 34%);pointer-events:none}
+[data-theme=dark] .coastArt{filter:brightness(.72) saturate(.95);mask-image:linear-gradient(90deg,transparent 1%,#000 36%)}
+.coastSteps{background:var(--panel);box-shadow:0 0 0 100vmax var(--panel);clip-path:inset(0 -100vmax);padding:42px 0}
+.coastSteps ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));counter-reset:steps}
+.coastSteps li{counter-increment:steps;padding:0 2.4vw;border-left:1px solid var(--line)}
+.coastSteps li:first-child{border:0;padding-left:0}
+.coastSteps li:last-child{padding-right:0}
+.coastSteps h3{font-size:clamp(18px,1.45vw,23px);margin:0}
+.coastSteps h3::before{content:counter(steps,decimal-leading-zero);font:italic 22px var(--serif);color:var(--cy);margin-right:14px}
+.coastSteps p,.coastExample p{margin:8px 0 0;color:var(--dim);line-height:1.5}
+.coastExample{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5vw;padding:50px 0 22px}
+.coastExample .btn{margin-top:18px}
+#view .coastExample .sample{border-radius:16px;background:var(--panel);margin:0}
+#view .invitation{background:var(--wash);color:var(--ink);border-radius:16px}
+#view .invitation h2{color:var(--ink);margin:0}
+#view #coastHow,#view #costTitle{scroll-margin-top:24px}
+@media(max-width:999px){
+  #coastNav,#coastTry{display:none}
+  .wrap:has(.coastHero){--pad:max(5.5vw,env(safe-area-inset-left),env(safe-area-inset-right))}
+  .wrap:has(.coastHero) .top{min-height:68px}
+  #view>.intro>.coastHero:first-child{min-height:460px}
+  #view .coastHero h1{font-size:5.85vw}
+  .coastSteps ol{gap:0}
+  .coastSteps h3::before{display:block;margin:0 0 6px}
+}
+@media(max-width:740px){
+  .wrap .top{gap:8px;margin-bottom:14px}
+  .top .brand{font-size:22px;gap:6px}
+  .top .brand img{width:29px;height:30px}
+  .top .who{display:none}
+  #demo.modeTag{font-size:12px;line-height:1.4;padding:5px 9px;margin-left:auto}
+  #demo:not([hidden])~#appearance{margin-left:0}
+  #view>.intro>.coastHero:first-child{padding:40px 0 0;min-height:0;display:block}
+  .coastCopy{width:100%;max-width:485px}
+  #view .coastHero h1{font-size:clamp(39px,13vw,65px);margin:19px 0}
+  #view .coastHero .lede{font-size:17px;margin-bottom:22px;max-width:100%}
+  #view .coastHero .go{width:100%;min-height:51px;font-size:17px}
+  #view .coastHero .note{text-align:center;font-size:13px}
+  .coastArt,[data-theme=dark] .coastArt{display:block;position:static;width:calc(100% + var(--pad) * 2);margin:5px calc(-1 * var(--pad)) 0;height:clamp(250px,78vw,430px);object-position:85% 50%;-webkit-mask-image:linear-gradient(transparent,#000 24%);mask-image:linear-gradient(transparent,#000 24%)}
+  .coastSteps,.coastExample{padding:30px 0}
+  .coastSteps ol,.coastExample{grid-template-columns:1fr}
+  .coastSteps li,.coastSteps li:first-child{padding:16px 0;border:0;border-top:1px solid var(--line)}
+  .coastSteps h3::before{display:inline;margin:0 12px 0 0}
+}
+@media(max-width:390px){.top .brand{font-size:19px}.top .brand img{width:25px;height:27px}#coastSign{font-size:14px}}
+
+#view:has(>.intro)>.intro{margin-inline:calc(-1 * var(--pad));padding-inline:var(--pad);overflow:clip}
+#view .coastHero{--sea:transparent}
+#view .coastHero .coastArt{max-width:none}
+#view .coastSteps{background:var(--panel);margin-inline:calc(-1 * var(--pad));padding-inline:var(--pad);clip-path:none;box-shadow:none}
+#view .coastSteps ol{font-size:16px}
+@media(min-width:1000px){
+  body:has(#tabs:not([hidden])){--edge:clamp(26px,3.8vw,72px)}
+  body:has(#tabs:not([hidden])) .top .who{color:var(--dim);font-weight:480;font-size:15px}
+  #tabs.tabs{background:var(--panel);border-right:1px solid var(--line);box-shadow:none;padding:30px 19px;gap:5px}
+  #tabs.tabs::before{color:var(--ink);min-height:40px;background:url("sail.svg") left center/32px no-repeat;padding:0 0 0 40px;margin:0 0 36px 5px;font:720 clamp(20px,1.8vw,26px) var(--head);letter-spacing:-.05em}
+  [data-theme=dark] #tabs.tabs::before{background-image:url("sail-light.svg")}
+  #tabs.tabs::after{content:none}
+  #tabs.tabs a{color:var(--dim);font-size:16px;font-weight:540;min-height:52px;border-radius:9px;padding:8px 14px;gap:14px}
+  #tabs.tabs a:hover,#tabs.tabs a[aria-current=page]{color:var(--cy);background:var(--wash);box-shadow:none}
+  #tabs.tabs a svg,#tabs.tabs a[aria-current=page] svg{background:none;box-shadow:none;color:currentColor;padding:0;height:22px;width:22px;border-radius:0}
+  #view:has(>.balance){gap:20px;grid-template-columns:minmax(0,1.8fr) minmax(280px,1fr)}
+  #view:has(>.balance)>.nextAction:has(+.card .gmeter){grid-column:1}
+  #view:has(>.balance)>.nextAction+.card:has(.gmeter){grid-column:2}
+  #view:has(>.balance)>#docupd:empty{display:none}
+  .wrap:has(.accessForm){max-width:1280px}
+  #view:has(>.accessForm){grid-template-columns:minmax(365px,430px) minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto;column-gap:clamp(50px,7vw,124px)}
+  #view:has(>.accessForm)>.accessIntro{grid-area:1/1;margin-top:28px}
+  #view:has(>.accessForm)>:not(.accessIntro,.accessForm,footer){grid-column:1}
+  #view:has(>.accessForm)>.accessForm{grid-column:1;grid-row:auto;margin:20px 0 36px;padding:0;background:transparent;border:none}
+  #view:has(>.accessForm)::after{grid-area:1/2/5/3;align-self:stretch;aspect-ratio:auto;min-height:550px;margin:0;background:url("coast.svg") 82% center/cover no-repeat;border-radius:18px}
+  #view:has(>.accessForm)>footer.site{grid-row:5}
+}
+@media(min-width:1000px) and (max-height:550px){
+  #tabs.tabs{padding-block:6px;overflow-y:auto}
+  #tabs.tabs::before{margin-bottom:4px}
+  #tabs.tabs a{min-height:44px}
+}
+#view>.balance{border:none;display:grid;padding:0;box-shadow:none;background:transparent;overflow:visible;border-radius:0;grid-template-columns:minmax(0,1.8fr) minmax(280px,1fr);gap:20px;align-items:stretch}
+#view>.balance:not(:has(.allocation)){grid-template-columns:1fr}
+#view .balance::after{content:none}
+.balance .valuePanel,.balance .allocation{background:var(--panel);padding:clamp(18px,2vw,30px);border:1px solid var(--line);border-radius:17px}
+#view .balance .valuePanel>h2{font:500 16px var(--head);color:var(--dim);margin:0;letter-spacing:0}
+#view .balance .amt{font:600 clamp(25px,11cqi,52px)/1.14 var(--head);font-variant-numeric:tabular-nums;letter-spacing:-.045em;margin:7px 0 3px;overflow-wrap:anywhere}
+#view .balance .amt+p>b{padding:0;background:transparent;font:620 16px var(--head)}
+#view .balance p{font-size:14px;line-height:1.4}
+#view .balance .performance{background:none;border:none;padding:18px 0 0;margin:16px 0 0;border-top:1px solid var(--line);border-radius:0}
+.balance .chartBar{justify-content:space-between;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+#view .balance .chartBar h2{margin:0;font-size:19px}
+.balance .chartBar a{font-size:15px}
+#view .balance .mixBox{display:flex;flex-direction:column;justify-content:center;gap:18px;padding:0;border:none;margin:26px 0 0}
+#view .balance .mixWheel{width:clamp(144px,13vw,192px);max-width:88%;aspect-ratio:1}
+#view .balance .mixWheel b span{font-size:28px}
+.balance .mixList{width:100%;gap:0}
+.balance .mixList>div{padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}
+.balance .mixList>div:last-child{border:none}
+#view .nextAction:not(.awaiting){background:var(--wash);border:1px solid transparent;position:relative;isolation:isolate}
+#view .nextAction:not(.awaiting)::before{position:absolute;content:"";inset:0 0 0 auto;z-index:-1;width:37%;background:url("coast.svg") 80% 55%/cover no-repeat;mask-image:linear-gradient(90deg,transparent,#000 60%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 60%);pointer-events:none}
+#view .nextAction:not(.awaiting):has(details[open])::before{display:none}
+#view .nextAction:not(.awaiting)>:is(p,h2){max-width:65%}
+#view .nextAction:not(.awaiting)>h2{font:normal 28px var(--serif);letter-spacing:-.03em}
+.nextAction:not(.awaiting) .practiceGuide:not([open]){width:67%}
+#view .practiceGuide li:not([hidden]){display:block;border:none;padding:0}
+#view .practiceGuide li::before{content:none}
+#view .practiceGuide h3{font:normal 27px var(--serif);letter-spacing:-.03em;margin:14px 0 8px}
+#view .practiceGuide p{margin:6px 0 12px}
+.guideHead,.guideAmounts{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.guideHead button:not(.btn){color:var(--cy);background:none;font:650 15px var(--head);min-height:44px;cursor:pointer;padding:0;border:0}
+.guideHead .btn{flex:1;white-space:normal;overflow-wrap:anywhere}
+.practiceGuide progress,.guideBar{accent-color:var(--cy);width:100%;height:6px;border:0;border-radius:12px;overflow:hidden}
+.guideBar{height:14px;margin:14px 0 8px;background:#e6b65d}
+.guideBar i{display:block;background:#167764;height:100%}
+#view .practiceGuide .guideAmounts{color:var(--ink);font-variant-numeric:tabular-nums}
+#view .accessIntro .kicker{display:none}
+#view .accessIntro h1{margin-bottom:10px}
+#view .accessForm input,#view .accessForm .btn,#view .accessForm .oauthBtn{border-radius:9px;box-shadow:none}
+#view .accessForm input{background:var(--panel)}
+@media(max-width:999px){
+ #view>.balance{grid-template-columns:1fr;gap:14px}
+ #view .balance .allocation{padding:18px}
+ #view .balance .mixBox{flex-direction:row;gap:16px;margin-top:12px}
+ #view .balance .mixWheel{width:29%;max-width:130px}
+ #view .balance .mixWheel b span{font-size:clamp(14px,4vw,22px)}
+ #view .balance .mixList>div{padding:6px 0;gap:5px;font-size:14px}
+ #view .balance .performance .chartBar{align-items:flex-start}
+ #view .balance .performance .chartBar>*{max-width:100%}
+ #view .balance .performance #ranges{flex-wrap:wrap;display:flex}
+ #view .balance .performance #ranges button{min-width:36px;padding-inline:5px}
+}
+@media(max-width:360px){
+ #view .balance .mixBox{gap:8px}
+ #view .balance .mixList>div{font-size:13px}
+ #view .balance .mixWheel b{font-size:10px}
+ #view .balance .valuePanel,#view .balance .allocation{padding:14px}
+ #view .nextAction:not(.awaiting)::before{display:none}
+ #view .nextAction:not(.awaiting)>:is(p,h2),.nextAction:not(.awaiting) .practiceGuide:not([open]){max-width:100%;width:100%}
+}
+
+/* Nightfall. The beacon stays aligned with the lantern as the viewport changes. */
+#splash{isolation:isolate;overflow:hidden;z-index:100;pointer-events:none;background:radial-gradient(ellipse at 74% 64%,#19575b,transparent 53%),linear-gradient(#041318,#092c35 65%,#041f22);color:#f8f7eb;transition:opacity .34s ease}
+#splash::before{content:"";position:absolute;inset:0;opacity:.5;background:radial-gradient(circle at 9% 23%,#fff 0.7px,transparent 1.5px) 0 0/233px 217px,radial-gradient(circle at 66% 20%,#c5ebff 0.6px,transparent 1.5px) 0 0/357px 143px,radial-gradient(circle at 35% 84%,#c5ebff .6px,transparent 1.3px) 0 0/463px 337px;mask-image:linear-gradient(black,transparent 69%)}
+#splash .nightShore{position:absolute;right:0;width:max(100vw,95vh);height:max(70vw,66.5vh);top:66%;transform:translateY(-29.71%);pointer-events:none}
+#splash .nightShore::before{content:"";position:absolute;inset:0;background:url("coast.svg") center/100% 100% no-repeat;filter:grayscale(1) sepia(.8) hue-rotate(120deg) saturate(1.9) brightness(.46);mask-image:linear-gradient(transparent 12%,#000 49%);-webkit-mask-image:linear-gradient(transparent 12%,#000 49%)}
+#splash .nightShore::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#061b22,transparent 38%),linear-gradient(transparent 33%,#05232c44 44%,#021416 74%)}
+#splash .beacon{position:absolute;left:73.5%;top:29.71%;z-index:1;width:1px;height:1px}
+#splash .beacon::before{position:absolute;content:"";width:85vw;height:25vh;right:0;top:-12.5vh;clip-path:polygon(0 0,100% 49%,100% 51%,0 100%);transform-origin:right center;background:linear-gradient(90deg,transparent,#ffdfa02e 57%,#fff4bcaa);transform:rotate(6deg)}
+#splash .beacon i{display:block;width:12px;height:9px;border-radius:50%;transform:translate(-50%,-50%);background:#fff7d1;box-shadow:0 0 5px 2px #fffce2,0 0 19px 7px #ffcb6f,0 0 54px 17px #ffb9557d}
+#splash .glint{position:absolute;inset:0;background:linear-gradient(103deg,transparent 45%,#a7f2df55 49%,transparent 54%) 100% center/250% 100%;mask-image:linear-gradient(transparent 59%,#000 60%,transparent 69%)}
+#splash .in{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%);width:100%;gap:12px;padding:0 18px}
+#splash .in img{box-shadow:none;border-radius:0;filter:brightness(0) invert(1);width:clamp(48px,6vw,82px);height:auto}
+#splash .in b{font:650 clamp(44px,7vw,90px)/1.05 var(--head);letter-spacing:-.06em;color:inherit}
+@media(max-aspect-ratio:3/4){#splash .nightShore{right:-25vw}#splash .nightShore::after{background:linear-gradient(transparent 39%,#05232c66 56%,#041f22 80%)}}
+@media(max-height:440px){#splash .in{top:29%;gap:4px}#splash .in img{width:36px}#splash .in b{font-size:38px}}
+@media(prefers-reduced-motion:no-preference){
+  #splash .beacon::before{animation:lanternSweep 3s cubic-bezier(.2,.65,.32,1) infinite alternate}
+  #splash .in b{animation:logotypeIn .52s ease-out both}
+  #splash .in img{animation:sailIn .48s ease-out both}
+  #splash .glint{animation:tideGlow 2.8s linear infinite}
+  @keyframes logotypeIn{from{opacity:.1;letter-spacing:.015em;transform:translateY(7px)}}
+  @keyframes sailIn{from{opacity:0;transform:translate(-9px,8px) rotate(-10deg)}}
+  @keyframes lanternSweep{0%{transform:rotate(-11deg);opacity:.35}35%{transform:rotate(12deg);opacity:1}100%{transform:rotate(25deg);opacity:.4}}
+  @keyframes tideGlow{to{background-position:0 center}}
+}
+@media(prefers-reduced-motion:reduce){#splash{transition:none}}
+
 </style>
 </head>
 <body>
 <a class="skipContent" href="#view">Skip to main content</a>
-<div id="splash" role="status" aria-label="Loading"><div class="in"><img src="view/icon-192.png?v=1" width="88" height="88" fetchpriority="high" alt=""><b>Ballastline</b><span>Steady, automated long-term investing</span><div class="bar"><i></i></div></div></div>
-<div class="demo" id="demo" role="region" aria-label="Test version notice">Demo: practice money only. Nothing here opens a real account or moves real money.</div>
+<div id="splash" role="status" aria-label="Loading Ballastline">
+  <div class="nightShore" aria-hidden="true">
+    <div class="beacon"><i></i></div>
+    <div class="glint"></div>
+  </div>
+  <div class="in"><img src="sail.svg" width="68" height="68" alt="" fetchpriority="high"><b>Ballastline</b></div>
+</div>
 <div class="wrap">
-  <header class="top"><a class="brand" href="#" style="text-decoration:none"><img src="view/icon-192.png?v=1" width="44" height="44" alt=""> Ballastline</a><span class="who" id="who"></span><button type="button" class="viewbtn" id="appearance">
+  <header class="top"><a class="brand" href="#" style="text-decoration:none"><img src="sail.svg" width="44" height="44" alt=""> Ballastline</a>
+    <nav id="coastNav" aria-label="Explore Ballastline" hidden>
+      <button type="button" data-jump="coastHow">How it works</button><button type="button" data-jump="costTitle">Pricing</button><a href="#learn">Learn</a><a href="#help">Help</a>
+    </nav>
+    <span id="demo" class="modeTag" hidden title="Simulated account. No real trades or transfers.">Test mode</span>
+    <span class="who" id="who"></span>
+    <a href="#signin" id="coastSign" hidden>Sign in</a><button type="button" class="viewbtn" id="appearance">
       <svg class="day" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
       <svg class="night" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg>
-      <span id="themeText"></span></button></header>
+      <span id="themeText"></span></button><a class="btn go" id="coastTry" href="#quiz/0" hidden>Try a plan →</a></header>
   <main id="view" tabindex="-1"><p class="dim">Loading…</p></main>
 </div>
 <nav class="tabs" id="tabs" aria-label="Main" hidden></nav>
@@ -1753,7 +1985,7 @@ const csvCell = v => { v = String(v ?? ""); if (/^[=+\-@\t\r]/.test(v) && !/^[+-
 const usd = (x, d = 0) => (x < 0 ? "−$" : "$") + Math.abs(+x || 0).toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d});
 const pct = (x, d = 1) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(d) + "%";
 const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
-const COLORS = {"US stocks":"var(--cy)","World stocks":"var(--violet)","Bonds":"var(--amber)"};
+const COLORS = {"US stocks":"#167764","World stocks":"#73b9a5","Bonds":"#e6b65d"};
 function targetMix(m) {
   const rows = Object.keys(COLORS);
   if (!m || !rows.every(k => Number.isFinite(+m[k]) && +m[k] >= 0)) return "";
@@ -1766,8 +1998,8 @@ function targetMix(m) {
     return COLORS[k] + " " + start + "deg " + angle + "deg";
   });
   return `<div class="mixBox" role="group" aria-label="Target investment mix">
-    <div class="mixWheel" aria-hidden="true" style="background:conic-gradient(${stops.join(",")})"><b>Target<br>mix</b></div>
-    <div class="mixList">${rows.map(k=>`<div><i style="--dot:${COLORS[k]}"></i>${k}<b>${+Number(m[k]).toFixed(1)}%</b></div>`).join("")}</div></div>`;
+    <div class="mixWheel" aria-hidden="true" style="background:conic-gradient(${stops.join(",")})"><b><span>${+Number(+m["US stocks"] + +m["World stocks"]).toFixed(1)}%</span>Stocks</b></div>
+    <div class="mixList">${rows.map(k=>`<div><i style="--dot:${COLORS[k]}"></i>${k === "World stocks" ? "International stocks" : k}<b>${+Number(m[k]).toFixed(1)}%</b></div>`).join("")}</div></div>`;
 }
 let repaintChart;
 function updateAppearance() {
@@ -2413,7 +2645,7 @@ const QUIZ = [
   {k: "born", q: "What year were you born?", type: "number", min: 1930, max: new Date().getFullYear() - 18},
   {k: "retire", q: "At what age do you plan to retire?", type: "number", min: 40, max: 85, hint: "Already retired? Put the age you retired."},
   {k: "goal", q: "What is this money for?", opts: [["retire", "Retirement", "Income later in life"], ["growth", "Long-term growth", "Build wealth, no set date"], ["preserve", "Keeping what I have", "Small, steady growth"]]},
-  {k: "amount", q: "What starting balance should we use for your plan?", type: "number", min: 0, max: 1e8, hint: "Enter $0 if you’re starting from scratch. You can choose a practice balance later."},
+  {k: "amount", q: "What starting balance should we use for your plan?", type: "number", min: 0, max: 1e8, hint: "Enter $0 if you’re starting from scratch. You can choose a starting balance later."},
   {k: "monthly", q: "How much do you plan to add each month?", type: "pay", min: 0, max: 1e6, hint: "0 is fine."},   // or a share of each payment (quizPayForm, #262)
   {k: "target", q: "What would you like this to grow to by the time you retire?", type: "number", min: 0, max: 1e9, hint: "In today's dollars. Not sure? Enter 0 and we'll skip this check."},
   {k: "lump", q: "Will you need a large part of this money at once (a house, tuition, a big purchase)?", opts: [["never", "No", "Only regular income later, or nothing planned"], ["7to15", "Yes, in 7 to 15 years"], ["3to7", "Yes, in 3 to 7 years"], ["lt3", "Yes, within 3 years"]]},
@@ -2443,20 +2675,34 @@ function welcome() {
   const f = CFG.fees, P = DEMO && DEMO.d, LIVE = DEMO;
   $("#view").innerHTML = `
     <section class="intro">
-      <div>
-        <div class="practiceTag">Practice money, real prices</div>
-        <h1>Retirement investing, <span>made simple</span></h1>
-        <p class="lede">Choose when you want to retire and how much you can save. Ballastline suggests a mix of stocks and bonds, then checks it each weekday and proposes trades when it needs adjusting.</p>
-        ${DB ? inviteNote() : ""}<div class="row"><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a><a class="btn alt" href="#payday">Split a payment</a></div>
-        ${DB ? `<p class="note">Answer ${QUIZ.length} questions to see your plan. No account needed. <a href="#signin">Sign in</a></p>` : ""}
+      <div class="coastHero">
+        <div class="coastCopy">
+          <div class="coastLabel">Retirement investing</div>
+          <h1>Your retirement,<br> <em>in plain sight.</em></h1>
+          <p class="lede">See how much to set aside, what you’d own, and how your investments could change as you get closer to retirement.</p>
+          ${DB ? inviteNote() : ""}
+          <a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a>
+          <p class="note">${DB ? `Answer ${QUIZ.length} questions. No account needed.` : "Preview a plan on this device."} ${CFG.mode !== "live" ? "No real trades." : ""}</p>
+        </div>
+        <img class="coastArt" src="coast.svg" alt="" width="1000" height="700" fetchpriority="high">
       </div>
+      <section class="coastSteps" aria-labelledby="coastHow">
+        <h2 id="coastHow" tabindex="-1">How it works</h2>
+        <ol>
+          <li><h3>Tell us your goals</h3><p>Start with your retirement age, monthly savings and comfort with risk.</p></li>
+          <li><h3>See your investments</h3><p>See a mix of stocks and bonds and why it fits your answers.</p></li>
+          <li><h3>Follow your plan</h3><p>Ballastline checks your portfolio and proposes trades when your mix needs adjusting.</p></li>
+        </ol>
+      </section>
+      <div class="coastExample">
+        <div><h2>What could you invest this month?</h2><p>Try a paycheck or a one-time payment. See what you could set aside and what’s left to spend.</p><a class="btn alt" href="#payday">Split a payment</a></div>
       <aside class="sample">
         <div class="kicker">Example portfolio</div>
         ${P?.plan ? `<p class="dim">See how a plan divides money between stocks and bonds.</p>
         ${targetMix(P.targets)}
         <a href="view/">View portfolio details</a><p class="note">Updated ${esc(LIVE.updated)}</p>` :
-        `<h2>Explore an example plan</h2><p class="dim">See how the practice money is split between stocks and bonds.</p>${targetMix({"US stocks":40,"World stocks":20,"Bonds":40})}<a href="view/">View portfolio details</a>`}
-      </aside>
+        `<h2>Explore an example plan</h2><p class="dim">See how the portfolio is split between stocks and bonds.</p>${targetMix({"US stocks":40,"World stocks":20,"Bonds":40})}<a href="view/">View portfolio details</a>`}
+      </aside></div>
     </section>
     <section class="whyUs" aria-labelledby="whyTitle">
       <h2 id="whyTitle" class="stepsTitle">Why choose Ballastline?</h2>
@@ -2552,10 +2798,10 @@ function welcome() {
         <label class="labRange" for="saveGood">Good month <b id="saveGoodText"></b></label>
         <input id="saveGood" type="range" min="0" max="3000" step="25" value="300">
         <p class="labNote">Assumes six slow months and six good months each year until retirement. This counts only what you put in. It leaves out market changes, fees, taxes and inflation.</p>
-        <a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a>
+        <a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a>
       </section>
     </div>
-    <div class="card"><h2>Example costs</h2><p>Practice money only. No real fees are collected here.</p>${feeText(f)}<p class="note">The index funds also charge about 0.03% to 0.05% a year.</p></div>
+    <div class="card"><h2 id="costTitle" tabindex="-1">Example costs</h2><p>No fees are collected during testing.</p>${feeText(f)}<p class="note">The index funds also charge about 0.03% to 0.05% a year.</p></div>
     <div class="card"><h2>Good to know</h2>
       <p class="dim" style="font-size:14px">Investing involves risk, including losing money. Past results don't guarantee future ones. This practice version opens no brokerage account and moves no real money. Your practice plan is for trying the app, not personal investment advice: don't use it to make decisions about real money. ${esc(CFG.states)}.</p></div>
     <section class="faq card welcomeQuestions"><h2>Common questions</h2>
@@ -2564,11 +2810,15 @@ function welcome() {
       <details><summary>Will I be investing real money?</summary><p>No. The test version uses practice money. No real account is opened and no money moves.</p></details>
       <details><summary>Can I review trades first?</summary><p>Yes. Choose “Ask me first” to review proposed changes before they happen.</p></details>
     </section>
-    <section class="payTrust"><h2>Test version · Practice money only</h2>
+    <section class="payTrust"><h2>Account safety</h2>
       <p>Two-step sign-in is available. You can leave the test at any time. Ballastline is not a registered adviser.</p>
       <a href="#help/safety">How we protect your account →</a>
       <a href="#crews">Own a shop? Explore the crew plan →</a></section>
-    <section class="invitation"><h2>Try your own numbers</h2><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a> <a class="btn alt" href="#payday">Split a payment</a></section>`;
+    <section class="invitation"><h2>Try your own numbers</h2><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a> <a class="btn alt" href="#payday">Split a payment</a></section>`;
+  $("#coastNav").onclick = e => {
+    const section = document.getElementById(e.target.dataset.jump);
+    if (section) { section.focus({preventScroll:true}); section.scrollIntoView({block:"start"}); }
+  };
   welcomePreview();
 }
 
@@ -2749,7 +2999,7 @@ function about() {
 function signup() {
   const pr = ME.profile || {};
   const pv = DB && !USER ? readPreview() : {};
-  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Get started</div><h1>Create your account</h1><p class="lede">${pv.plan ? `Your plan (<b>${pctNum(pv.plan.mix.stocks)}% stocks, ${pctNum(pv.plan.mix.Bonds)}% bonds</b>) is saved on this device. Create your account to keep it.` : "Save your retirement plan and try it with practice money."}</p>${DB ? inviteNote() : ""}</header>
+  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Get started</div><h1>Create your account</h1><p class="lede">${pv.plan ? `Your plan (<b>${pctNum(pv.plan.mix.stocks)}% stocks, ${pctNum(pv.plan.mix.Bonds)}% bonds</b>) is saved on this device. Create your account to keep it.` : "Save your retirement plan and track it over time."}</p>${DB ? inviteNote() : ""}</header>
     <form id="f" class="card accessForm" novalidate><div id="oauthbox"></div>
       <label class="f" for="nm">Full legal name</label><input id="nm" type="text" autocomplete="name" required value="${esc(pr.name || "")}">
       <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required value="${esc(pr.email || "")}">
@@ -2777,7 +3027,7 @@ function signin() {
   if (!DB) { if (ME.profile) location.hash = "#home"; else $("#view").innerHTML = `<h1>Sign in</h1><p class="lede">In the demo there are no passwords: your account lives in this browser.</p><a class="btn go" href="#signup">Create account</a>`; return; }
   if (USER) { location.hash = "#home"; return; }
   let why = ""; try { why = sessionStorage.getItem("ballastline.signedout") || ""; sessionStorage.removeItem("ballastline.signedout"); } catch {}
-  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Welcome back</div><h1>Sign in</h1><p class="lede">Use the same sign-in method you used to create your account.</p></header>${why === "idle" ? `<p class="msg warn" id="idlenote" role="status">You were signed out after 2 hours without activity, to keep your account safe. Sign in to continue.</p>` : ""}<form id="f" class="card accessForm" novalidate><div id="oauthbox"></div>
+  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Your portfolio</div><h1>Sign in</h1><p class="lede">Use the same sign-in method you used to create your account.</p></header>${why === "idle" ? `<p class="msg warn" id="idlenote" role="status">You were signed out after 2 hours without activity, to keep your account safe. Sign in to continue.</p>` : ""}<form id="f" class="card accessForm" novalidate><div id="oauthbox"></div>
       <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required>
       <label class="f" for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
       <div style="margin-top:14px"><button class="btn go full" type="submit" id="go">Sign in</button></div>
@@ -2949,7 +3199,7 @@ function planView() {
         : `<p>Your savings could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b>, short of your ${usd(q.target)} goal.${m.goalCheck.needStocks ? ` Reaching it by investing alone would take about ${m.goalCheck.needStocks}% stocks, more risk than your answers support, so we won't do that.` : ""}</p>
            <p class="dim" style="font-size:14px">What would close the gap: saving about <b class="pnum">${usd(m.goalCheck.monthlyNeeded)}</b> a month instead of ${payRange(q) ? `about ${usd(payRange(q).lo)} in a slow month` : usd(+q.monthly || 0)}, retiring a few years later, or a smaller goal. You can change your answers any time.</p>`}
       <p class="note">Rough estimate, after inflation, assuming stocks earn about 5% a year and bonds about 1.5% over long periods. Real results vary a lot, and you could lose money.</p></div>` : ""}
-    <div class="card"><h2 class="ico ico-bot">How Ballastline manages your practice portfolio</h2><ul class="checks">
+    <div class="card"><h2 class="ico ico-bot">How Ballastline manages your portfolio</h2><ul class="checks">
       <li>Checks your investments each weekday and adjusts the mix when it gets too far from your target.</li><li>When selling, looks for shares that may cost less in taxes. Selling at a loss can sometimes offset taxable gains.</li>
       <li>Moves out of single stocks you already own gradually, spreading the tax over 3 years</li><li>Never sells more than a set amount in a day without asking you</li></ul></div>
     ${DB && !USER ? `<div class="msg">Your answers are saved on this device. Create a free account to keep your practice plan. No real money moves.</div>` : ""}
@@ -2998,7 +3248,7 @@ async function docPrints() {
 }
 function fund() {
   $("#view").innerHTML = `<ol class="journey" aria-label="Plan setup"><li class="past"><span aria-hidden="true">✓</span>Questions</li><li class="past"><span aria-hidden="true">✓</span>Plan</li><li class="past"><span aria-hidden="true">✓</span>Agreements</li><li aria-current="step"><span aria-hidden="true">4</span>Balance</li><li><span aria-hidden="true">5</span>First check</li></ol>
-    <h1>${CFG.mode === "live" ? "Fund your account" : "Choose a practice balance"}</h1><p class="lede">${CFG.mode === "live" ? "Your account is opened in your name at an independent brokerage. We can trade and rebalance it; we can never withdraw money to ourselves." : "Choose a starting amount of at least $100 in practice money, or use the example below. Your bank stays disconnected and no real account is opened."}</p>
+    <h1>${CFG.mode === "live" ? "Fund your account" : "Choose a starting balance"}</h1><p class="lede">${CFG.mode === "live" ? "Your account is opened in your name at an independent brokerage. We can trade and rebalance it; we can never withdraw money to ourselves." : "Enter at least $100 or use the example below. Your bank stays disconnected and no real account is opened."}</p>
     <div class="opts">
       <button class="opt" type="button" data-m="transfer"><span><b>${CFG.mode === "live" ? "Move an existing account" : "Use an existing account balance"}</b><small>Enter the balance and tell us if you own individual stocks.</small></span></button>
       <button class="opt" type="button" data-m="bank"><span><b>${CFG.mode === "live" ? "Deposit from your bank" : "Simulate a deposit"}</b><small>Choose a one-time amount or repeat it monthly.</small></span></button>
@@ -3008,14 +3258,14 @@ function fund() {
     document.querySelectorAll("[data-m]").forEach(x => x.setAttribute("aria-pressed", x === b));
     const m = b.dataset.m;
     const qa = +(ME.quiz || {}).amount >= 100 ? +(ME.quiz || {}).amount : 10000;
-    $("#fx").innerHTML = m === "demo" ? `<div class="card"><p>Your practice account starts with <b>${usd(qa)}</b> of practice money${+(ME.quiz || {}).amount >= 100 ? ", the amount from your answers" : ""}.</p><button class="btn go full" id="done">Use this practice balance</button></div>`
+    $("#fx").innerHTML = m === "demo" ? `<div class="card"><p>Your starting balance is <b>${usd(qa)}</b>${+(ME.quiz || {}).amount >= 100 ? ", the amount from your answers" : ""}.</p><button class="btn go full" id="done">Use this balance</button></div>`
       : `<div class="card"><label class="f" for="amt">${m === "transfer" ? "About how much is in that account?" : "Amount"}</label><input id="amt" type="number" inputmode="decimal" min="0" value="${esc((ME.quiz || {}).amount || "")}">
          ${m === "transfer" ? `<label class="f" for="frm">From which firm?</label><input id="frm" type="text"><label class="check"><input type="checkbox" id="ss"> It holds individual stocks</label>` : `<label class="check"><input type="checkbox" id="mo"> Repeat every month</label>`}
          <p class="note">${CFG.mode === "live" ? "This connects your bank securely and starts the transfer at the brokerage." : "Practice only: nothing connects to your bank or another firm, and no money moves."}</p>
          <button class="btn go full" id="done" style="margin-top:12px">Continue</button></div>`;
     $("#done").onclick = () => {
       const typed = $("#amt") ? +String($("#amt").value).replace(/[$,\s]/g, "") || 0 : qa;
-      if ($("#amt") && typed < 100) { toastError("Enter at least $100 of practice money."); $("#amt").focus(); return; }
+      if ($("#amt") && typed < 100) { toastError("Enter a starting balance of at least $100."); $("#amt").focus(); return; }
       ME.funded = {method: m, amount: Math.min(typed, 1e7), from: $("#frm") ? $("#frm").value : "", singles: $("#ss") ? $("#ss").checked : false, monthly: $("#mo") ? $("#mo").checked : false, date: today()};
       ME.settings = ME.settings || {control: "approve", paused: false, weekly: true, tradeAlerts: true, taxCap: 0, keep: [], paycheck: {on: false, amount: 0, start: ""}};
       logChange(`Funding: ${m}${ME.funded.amount ? " " + usd(ME.funded.amount) : ""}`); save(); location.hash = "#home"; };
@@ -3036,14 +3286,14 @@ function settingUp() {
   $("#view").innerHTML = `<p class="dim" style="margin:0">Hi ${esc(((ME.profile || {}).name || "").split(" ")[0])}</p>
     <ol class="journey" aria-label="Plan setup"><li class="past"><span aria-hidden="true">✓</span>Questions</li><li class="past"><span aria-hidden="true">✓</span>Plan</li><li class="past"><span aria-hidden="true">✓</span>Agreements</li><li class="past"><span aria-hidden="true">✓</span>Balance</li><li aria-current="step"><span aria-hidden="true">5</span>First check</li></ol>
     <h1>Your account is being set up</h1>${notice()}${betaCards()}
-    <div class="card"><h2>${usd(Math.min(amt, 1e7))} practice money</h2>${mix.stocks ? stripHtml(mix) : ""}
+    <div class="card"><h2>${usd(Math.min(amt, 1e7))} starting balance</h2>${mix.stocks ? stripHtml(mix) : ""}
       <ol class="setupSteps">
-        <li class="done"><b>Your plan and practice money</b><span>Ready.</span></li>
+        <li class="done"><b>Your plan and starting balance</b><span>Ready.</span></li>
         <li class="now"><b>Preparing your portfolio</b><span>It appears here ${RUNNER() !== "cloud" ? "within about 5 minutes" : APPSET.wake === true ? "within a minute or two" : "within about 15 minutes (a few hours on weekends)"}. This page updates by itself.</span></li>
         <li><b>First portfolio review</b><span>At the next weekday morning check (7:15 AM Pacific).${((ME.settings || {}).control || "approve") === "approve" ? " With <b>Ask me first</b>, any proposed trades will appear here for review." : ""}</span></li>
       </ol>
-      <p class="note">Practice money with real prices. Nothing real is bought or sold.</p>${practiceGuide()}</div>
-    <div class="card"><h2 class="ico ico-sparkle">While you wait</h2><div class="list"><a href="#goals">Your plan<span class="dim">›</span></a><a href="#learn">Learn the basics<span class="dim">short lessons</span></a><a href="#settings">Settings<span class="dim">›</span></a>${isTester() ? `<a href="#feedback">Send feedback<span class="dim">test group</span></a>` : ""}<a href="view/">See the example practice portfolio<span class="dim">›</span></a></div></div>`;
+      <p class="note">Prices are real. Trades are simulated.</p>${practiceGuide()}</div>
+    <div class="card"><h2 class="ico ico-sparkle">While you wait</h2><div class="list"><a href="#goals">Your plan<span class="dim">›</span></a><a href="#learn">Learn the basics<span class="dim">short lessons</span></a><a href="#settings">Settings<span class="dim">›</span></a>${isTester() ? `<a href="#feedback">Send feedback<span class="dim">test group</span></a>` : ""}<a href="view/">See the example portfolio<span class="dim">›</span></a></div></div>`;
   wireBeta(settingUp);
 }
 function notice() {
@@ -3287,7 +3537,7 @@ function saveMoreCard() {
   return `<div class="card saveMore" id="smdue"><div class="kicker">Save a little more</div><h2>Time for this year's raise?</h2>
     <p style="font-size:15px">You chose to add ${usd(s.step)} more each month, once a year. That takes you from ${usd(now)} to <b>${usd(to)}</b> a month.</p>
     <div class="row"><button class="btn go" id="smup" type="button">Raise to ${usd(to)}</button><button class="btn alt" id="smskip" type="button">Not this year</button></div>
-    <p class="note" style="margin-bottom:0">${CFG.mode === "live" ? "" : "Practice money: this changes your plan's monthly amount, and no money moves. "}<a href="#goals">Change or turn off</a></p></div>`;
+    <p class="note" style="margin-bottom:0">${CFG.mode === "live" ? "" : "This updates your plan without moving money. "}<a href="#goals">Change or turn off</a></p></div>`;
 }
 function saveMoreAct(raise) {
   const s = ME.settings.saveMore, q = ME.quiz = ME.quiz || {}, from = +q.monthly || 0;
@@ -3308,7 +3558,7 @@ function saveMoreSetup() {
     <p class="f" id="smlab">Once a year, add this much more a month</p><div class="scale smsteps" role="group" aria-labelledby="smlab">${SM_STEPS.map(v => `<button type="button" data-step="${v}" aria-pressed="${v === step}">+${usd(v)}</button>`).join("")}</div>
     <div id="smout" aria-live="polite"></div>
     <div class="row" style="margin-top:14px"><button class="btn go" id="smsave" type="button">${s.on ? "Save changes" : "Turn on"}</button>${s.on ? `<button class="btn alt" id="smoff" type="button">Turn off</button>` : ""}</div>
-    <p class="note">Why it works: deciding now, for later, is easier than deciding each time. In the "Save More Tomorrow" study (Thaler and Benartzi, 2004), people who chose raises ahead of time went from saving 3.5% of their pay to 13.6% in 40 months. Estimates are in today's dollars at your plan's mix; real results vary a lot.${CFG.mode === "live" ? "" : " Practice money: nothing moves."}</p></div>`;
+    <p class="note">Why it works: deciding now, for later, is easier than deciding each time. In the "Save More Tomorrow" study (Thaler and Benartzi, 2004), people who chose raises ahead of time went from saving 3.5% of their pay to 13.6% in 40 months. Estimates are in today's dollars at your plan's mix; real results vary a lot.${CFG.mode === "live" ? "" : " No transfer is scheduled."}</p></div>`;
 }
 function saveMoreWire() {
   if (!$("#smcard")) return;
@@ -3425,20 +3675,55 @@ function purchaseCheck() {
   dlg.querySelector("h2").focus();
 }
 // Inline guidance stays available without a modal, saved flags or a forced tour.
+
 function practiceGuide() {
   if (CFG.mode === "live") return "";
+  const mix = ME.plan?.mix;
+  const share = Number(mix?.stocks);
+  const hasMix = Number.isFinite(share) && share >= 0 && share <= 100;
   return `<details class="practiceGuide">
-    <summary>How to use your practice account</summary>
+    <summary>How to use Ballastline</summary>
     <div>
-      <p>Prices are real. Your balance and trades are simulated. Nothing moves in or out of your bank.</p>
+      <div class="guideHead"><span aria-live="polite">Step 1 of 3</span><button type="button" data-guide="skip">Skip guide</button></div>
+      <progress max="3" value="1" aria-label="Guide progress"></progress>
       <ol>
-        <li><div><a href="#goals">Check your plan</a><p>Find the mix of stocks and bonds based on your answers. After your first trades, compare it with what you hold.</p></div></li>
-        <li><div><a href="#settings">Choose who approves trades</a><p>With “Ask me first” on, you can review proposed trades on Home before they happen.</p></div></li>
-        <li><div><a href="#activity">See what changed</a><p>Open a trade to see why it happened. If there’s no trade yet, check Home for the next portfolio review.</p></div></li>
+        <li>
+          <h3 tabindex="-1">Where does my money go?</h3>
+          ${hasMix ? `<p>Here’s how $100 would be divided at the target in your plan.</p>
+            <div class="guideBar" aria-hidden="true"><i style="width:${share}%"></i></div>
+            <p class="guideAmounts"><b>Stocks &nbsp;${usd(share,2)}</b><b>Bonds &nbsp;${usd(100-share,2)}</b></p>` : ""}
+          <p>Stocks are shares in companies. Bonds are loans to companies or governments. <a href="#goals">Check your plan</a> to see your target mix.</p>
+        </li>
+        <li hidden>
+          <h3 tabindex="-1">You decide who trades</h3>
+          <p>With “Ask me first” on, proposed trades wait for your review. Open Home to see what would change and why. You can approve the trades or skip them.</p>
+          <p><a href="#settings">Choose who approves trades</a></p>
+        </li>
+        <li hidden>
+          <h3 tabindex="-1">What changed my balance?</h3>
+          <p>If you start with $100 and it grows to $103.20 without another deposit, your investments gained $3.20. They can also lose value.</p>
+          <p><a href="#activity">See what changed</a> to review deposits, trades and updates. You can reopen this guide from Help.</p>
+        </li>
       </ol>
+      <div class="guideHead"><button type="button" data-guide="back" hidden>Back</button><button type="button" class="btn go" data-guide="next">Next · Reviewing trades</button></div>
     </div>
   </details>`;
 }
+$("#view").addEventListener("click", e => {
+  const control = e.target.closest("button[data-guide]");
+  if (!control) return;
+  const guide = control.closest(".practiceGuide"), steps = Array.from(guide.querySelectorAll("li"));
+  const index = steps.findIndex(step => !step.hidden) + (control.dataset.guide === "back" ? -1 : 1);
+  const done = control.dataset.guide === "skip" || index >= steps.length;
+  const page = done ? 0 : Math.max(0,index);
+  steps.forEach((step,i) => step.hidden = i !== page);
+  guide.querySelector("progress").value = page + 1;
+  guide.querySelector("[aria-live]").textContent = "Step " + (page + 1) + " of 3";
+  guide.querySelector("[data-guide=back]").hidden = !page;
+  guide.querySelector("[data-guide=next]").textContent = ["Next · Reviewing trades","Next · Reading your balance","Finish guide"][page];
+  if (done) { guide.open = false; guide.querySelector("summary").focus(); }
+  else steps[page].querySelector("h3").focus();
+});
 function home() {
   if (DB && (!LIVE || !LIVE.d)) return settingUp();
   const d = P(), p = d && d.plan, g = d ? d.growth || [] : [], a = g.length ? g[g.length - 1] : null, S = ME.settings || {};
@@ -3446,18 +3731,20 @@ function home() {
   const waiting = p && p.status === "pending approval" && CFG.mode !== "demo" && !decidedNow(p), unseen = ALERTS.filter(x => !x.seen).length;
   const showChart = g.length >= 2, crash = crashInfo(d), checkup = checkupWhy(), newIcon = iconOld();
   $("#view").innerHTML = `
+    <h1 class="portfolioHeading">${CFG.mode === "demo" ? "Example portfolio" : "My portfolio"}</h1>
     <section class="balance">
-      <div>
-        <h1>${CFG.mode === "demo" ? "Example practice portfolio" : CFG.mode === "live" ? "Portfolio value" : "Practice portfolio value"}</h1>
+      <div class="valuePanel">
+        <h2>Portfolio value</h2>
         <div class="amt" id="amt">${usd(p ? value : (d && d.last ? +d.last.equity : 0) || ((ME.funded || {}).amount || 0),2)}</div>
         ${!p ? "<p>Your starting balance is ready. Results will appear after the first check.</p>" : a ? `
           <p>${d.last?.deposits != null ? `<b class="${gain >= 0 ? "pos" : "neg"}">${gain >= 0 ? "+" : ""}${usd(gain,2)}</b> · ` : ""}${pct(a.bot-1)} since you started</p>
           <p class="dim">For comparison, the S&amp;P 500 index returned ${pct(a.spy-1)} over the same period</p>` : "<p>Your results show after the first check.</p>"}
+        ${showChart ? performanceCard(d) : ""}
       </div>
-      ${targetMix(d?.targets || (CFG.mode !== "demo" && ME.plan?.mix))}
+      ${((mix) => mix ? `<div class="allocation"><div class="chartBar"><h2>Target mix</h2><a href="#goals">Details →</a></div>${mix}</div>` : "")(targetMix(d?.targets || (CFG.mode !== "demo" && ME.plan?.mix)))}
     </section>
     ${notice()}
-    ${d ? `<div class="card nextAction" style="margin-top:12px;${waiting ? "border-color:var(--amber)" : ""}"><h2>${waiting ? "Trades to review" : "What’s next"}</h2>
+    ${d ? `<div class="card nextAction${waiting ? " awaiting" : ""}" style="margin-top:12px;${waiting ? "border-color:var(--amber)" : ""}"><h2>${waiting ? "Trades to review" : "What’s next"}</h2>
       <p style="font-size:15px;margin:0">${CFG.mode === "demo" ? (p ? esc(p.status) : "") : nextStep(d)}</p>
       ${waiting ? `<a class="btn go" href="#approve" style="margin-top:12px">Review trades</a>` : ""}
       ${practiceGuide()}</div>` : ""}
@@ -3477,7 +3764,6 @@ function home() {
     ${S.paused ? `<div class="msg warn">Paused. Nothing trades until you resume it in Settings.</div>` : ""}
     ${p && CFG.mode !== "demo" ? todayStory(d) : ""}
     ${ME.plan && CFG.mode === "demo" ? `<div class="card"><h2>Your plan</h2>${stripHtml(ME.plan.mix)}<p class="note">${pctNum(ME.plan.mix.stocks)}% stocks, ${pctNum(ME.plan.mix.Bonds)}% bonds. The example portfolio may have a different mix.</p></div>` : ""}
-    ${showChart ? performanceCard(d) : ""}
     ${moneyCard(d)}
     ${DB ? `<div class="card"><h2 class="ico ico-bell">Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${tradeList(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
   $(".purchaseLaunch").onclick = purchaseCheck;
@@ -3622,7 +3908,7 @@ function wireIncomeDemo() {
 function goals() {
   const d = P(), L = d && d.insights && d.insights.last, S = ME.settings || {}, pc = S.paycheck || {};
   const succ = L ? Math.round(L.success * 100) : null, mix = (ME.plan || {}).mix;
-  $("#view").innerHTML = `<h1>Your plan</h1>
+  $("#view").innerHTML = `<h1>Retirement plan</h1>
     ${goalCard(d?.plan?.equity ?? ME.funded?.amount ?? ME.quiz?.amount ?? 0, true)}
     ${whatIfCard()}
     ${mix ? `<div class="card"><h2 class="ico ico-mix">${pctNum(mix.stocks)}% stocks, ${pctNum(mix.Bonds)}% bonds</h2>${stripHtml(mix)}<p class="note">Your target mix, based on your answers on ${esc(niceDate(ME.plan.made))}. <a href="#quiz/0">Retake the questions</a> if your life changes.</p></div>` : ""}
@@ -3638,7 +3924,7 @@ function goals() {
     <div class="card"><h2 class="ico ico-hourglass">Will the money last?</h2>${L ? `<div class="row" style="gap:18px"><div class="ring" style="--p:${succ};--rc:${succ >= 85 ? "var(--cy)" : succ >= 70 ? "var(--amber)" : "var(--hot)"}"><div><b>${succ}%</b><span>lasted</span></div></div>
       <p class="dim" style="flex:1;min-width:200px;font-size:15px">The circle shows how often your money lasted if you took out ${usd(L.spend || 0)} a month for ${L.years} years. This estimate uses US market history since 1871. In the middle scenario, you had <b>${usd(L.p50[L.p50.length - 1])}</b> left. ${L.safe_spend ? `Up to <b>${usd(L.safe_spend)}/month</b> lasted in 9 out of 10 scenarios tested.` : ""}</p></div>` : `<p class="dim">Shows after the first check.</p>`}</div>
     ${mix ? downturns(mix.stocks) : ""}
-    <div class="card"><h2 class="ico ico-pay">Retirement paycheck</h2><p class="dim" style="font-size:14px">Try a monthly withdrawal from your practice portfolio. No money goes to your bank in practice mode.</p>
+    <div class="card"><h2 class="ico ico-pay">Retirement paycheck</h2><p class="dim" style="font-size:14px">Try a monthly withdrawal. This example doesn’t send money to your bank.</p>
       <label class="check"><input type="checkbox" id="pon" ${pc.on ? "checked" : ""}> Turn on the paycheck</label>
       <div class="grid2"><div><label class="f" for="pamt">Monthly amount</label><input id="pamt" type="number" inputmode="decimal" min="0" value="${esc(pc.amount || "")}"></div>
       <div><label class="f" for="pst">Starting month</label><input id="pst" type="text" placeholder="2040-07" value="${esc(pc.start || "")}"></div></div>
@@ -3666,9 +3952,9 @@ function goals() {
       <p>No shares are sold here. Some months may pay nothing. Reinvesting buys more shares. Keeping cash leaves less invested for retirement.</p>
       <p class="incNote">Nothing is saved or paid out. Your plan stays the same.</p>
     </details>
-    <div class="card"><h2 class="ico ico-out">Take money out</h2><p class="dim" style="font-size:14px">${CFG.mode === "live" ? "Enter the amount you want to request." : "Try a withdrawal from your practice portfolio. No money will be sent to your bank."}</p>
+    <div class="card"><h2 class="ico ico-out">Take money out</h2><p class="dim" style="font-size:14px">${CFG.mode === "live" ? "Enter the amount you want to request." : "See how a withdrawal would affect your balance. No money will be sent to your bank."}</p>
       <label class="f" for="wamt">Amount</label><input id="wamt" type="number" inputmode="decimal" min="0">
-      <button class="btn alt" id="wgo" style="margin-top:12px">${CFG.mode === "live" ? "Request withdrawal" : "Request practice withdrawal"}</button>
+      <button class="btn alt" id="wgo" style="margin-top:12px">${CFG.mode === "live" ? "Request withdrawal" : "Simulate withdrawal"}</button>
       ${(ME.requests || []).length ? `<h3>Requests</h3><table><tbody>${ME.requests.map(r => `<tr><td class="dim">${esc(r.date)}</td><td class="r">${usd(r.amount)}</td><td><span class="tag wait">${esc(r.status)}</span></td></tr>`).join("")}</tbody></table>` : ""}</div>`;
   whatIfWire(); saveMoreWire(); matchWire(); payRealWire(); wireIncomeDemo();
   const acctValue = (d && d.plan && +d.plan.equity) || +((ME.funded || {}).amount || 0);
@@ -3678,7 +3964,7 @@ function goals() {
     range.innerHTML = `<strong>${sample === a ? "Your monthly example" : "Example with $1,000 a month"}</strong>
       <div>${[["80% floor",80],["Down 10%",90],["Start",100],["Up 10%",110]].map(([label,n]) =>
         `<div class="payStep"><span>${label}</span><i aria-hidden="true" style="--w:${100*n/110}%"></i><b>${(sample*(n/100)).toLocaleString("en-US",{style:"currency",currency:"USD",minimumFractionDigits:0,maximumFractionDigits:2})}</b></div>`).join("")}</div>
-      <p class="note">Each year the current amount can change by 10%. The floor is based on your starting amount. The highest example isn’t a cap. Practice money only.</p>`;
+      <p class="note">Each year the current amount can change by 10%. The floor is based on your starting amount. The highest example isn’t a cap.</p>`;
     $("#prate").textContent = !a || !acctValue ? "" : `That's ${r.toFixed(1)}% of your account a year. ${r > 5.5 ? "That's high: research suggests starting around 4% (or 4.5% with a flexible paycheck) so the money lasts 30 years." : r > 4.6 && !$("#pflex").checked ? "A fixed paycheck this size may not last 30 years; a flexible one, or about 4%, is safer." : "That's in the range research considers sustainable for a 30-year retirement."}`; };
   $("#pamt").oninput = rateNote; $("#pflex").onchange = rateNote; rateNote();
   $("#psave").onclick = () => { const s = ME.settings = ME.settings || {}, wasOn = !!(s.paycheck && s.paycheck.on); const ym = /^(\d{4})-(\d{2})$/.exec($("#pst").value.trim());   // only a real "YYYY-MM" is kept, rebuilt from numbers
@@ -3690,7 +3976,7 @@ function goals() {
     if (DB) { const r = await sendOnce("requests", {kind: "withdraw", amount: a}); if (r.error) { toastError(sendProblem(r)); return; } }
     (ME.requests = ME.requests || []).unshift({date: today(), amount: a, status: DB ? "sent to us" : "demo only"});
     if (acctValue > 0 && a >= acctValue * 0.1) ME.checkupHint = {why: `You asked to take out ${usd(a)}.`, at: new Date().toISOString()};
-    logChange(`Requested withdrawal of ${usd(a)}`); if ($("#wgo")) goals(); toast(DB ? "Request sent. Practice money: nothing is actually paid out." : "Requested (demo only)."); }), "#goals"); };
+    logChange(`Requested withdrawal of ${usd(a)}`); if ($("#wgo")) goals(); toast(DB ? "Withdrawal simulated. No funds will be sent." : "Requested (demo only)."); }), "#goals"); };
 }
 // "Right now" on the Plan page: each group's share today, with a tick at the plan and how far off it is
 function driftRows(d) {
@@ -4362,8 +4648,8 @@ function recap(arg) {
   const tile = (t, v, s) => `<div class="card" style="margin:0"><p class="dim" style="font-size:13px;margin:0">${t}</p><b style="display:block;font:700 26px/1.2 var(--head);margin:4px 0">${v}</b><p class="dim" style="font-size:13px;margin:0">${s}</p></div>`;
   $("#view").innerHTML = `<p class="dim" style="margin:0;font-size:14px"><a href="#goals">Plan</a> · Yearly recap</p><h1>Your ${y} with Ballastline</h1>
     <p class="lede">The parts you control: saving, and sticking with your plan.</p>
-    <div class="grid2">${tile("On your plan", `${r.months} month${r.months === 1 ? "" : "s"}`, `in ${y}`)}${tile("Money you've put in", usd(r.put), "so far, in practice money")}
-      ${tile("Kept on plan", `${r.kept} time${r.kept === 1 ? "" : "s"}`, "your bot invested new cash or rebalanced")}${r.harvested > 0 ? tile("Losses used to lower taxes", usd(r.harvested), "so far, in practice money") : tile("Lessons read", String(r.lessons), `in ${y}`)}</div>
+    <div class="grid2">${tile("On your plan", `${r.months} month${r.months === 1 ? "" : "s"}`, `in ${y}`)}${tile("Money you've put in", usd(r.put), "so far")}
+      ${tile("Kept on plan", `${r.kept} time${r.kept === 1 ? "" : "s"}`, "your bot invested new cash or rebalanced")}${r.harvested > 0 ? tile("Losses used to lower taxes", usd(r.harvested), "so far") : tile("Lessons read", String(r.lessons), `in ${y}`)}</div>
     <div class="card" style="margin-top:14px"><h2 class="ico ico-flag">Milestones you reached</h2>${r.ms.length ? `<ul class="mslist">${r.ms.map(t => `<li class="done"><span aria-hidden="true">✓</span><b>${esc(t)}</b></li>`).join("")}</ul>` : `<p class="dim" style="margin:0">None this year. They're for saving and sticking with your plan.</p>`}</div>
     <div class="card"><h2 class="ico ico-cal">Next year</h2><p style="margin:0">${r.checkin ? "You did your yearly check-in." : "Do your yearly check-in when Home asks, so your plan keeps fitting your life."} Keep adding money when you can, and let your plan do its job.</p></div>
     <p class="note">This recap leaves out gains and losses on purpose: they change with the market, and what you control is saving and sticking with your plan. Your monthly statements in Documents have the numbers.</p>`;
@@ -4377,7 +4663,7 @@ function waitlist() {
   let done = false; try { done = localStorage.getItem(WL_DONE) === "1"; } catch (e) {}
   const thanks = `<h2 class="ico ico-check">You're on the list</h2><p style="margin:0">We'll email you once when real accounts open. To be removed, email <a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a>.</p>`;
   $("#view").innerHTML = `<h1>Join the waitlist</h1>
-    <p class="lede">Ballastline is a test version today: practice money with real prices. Real accounts come later, after ${esc(CFG.firm)} is registered as an investment adviser and connected to a brokerage. There's no date yet.</p>
+    <p class="lede">Ballastline currently simulates investing using real prices. Real accounts come later, after ${esc(CFG.firm)} is registered as an investment adviser and connected to a brokerage. There's no date yet.</p>
     <div class="card" id="wlbox">${done ? thanks : `<form id="wlf" novalidate>
       <label class="f" for="wle">Email</label><input id="wle" type="email" autocomplete="email" inputmode="email" maxlength="200" required>
       <label class="f" for="wln">First name <span class="dim" style="font-weight:400">(optional)</span></label><input id="wln" type="text" autocomplete="given-name" maxlength="80">
@@ -4759,13 +5045,13 @@ async function recordPay(r, o) {
   if (o.add) { const sent = await sendOnce("commands", {portfolio_id: LIVE.id, action: "add_cash", value: r.inv.toFixed(2)}, `pay ${r.amt}`);
     if (sent.lost) { toastError("Connection lost. Reconnect and tap Save this split again: it won’t be saved twice."); return false; }
     id = sent.id; added = !sent.error;
-    if (sent.error) toastError(/too many/i.test(sent.error.message) ? sent.error.message : problem(sent.error, "We couldn't add the practice money. Your split is still saved.")); }
+    if (sent.error) toastError(/too many/i.test(sent.error.message) ? sent.error.message : problem(sent.error, "We couldn't update your balance. Your split is still saved.")); }
   const entry = Object.assign({id, d: today(), amt: r.amt, w: o.w, tax: r.tax, cush: r.cush, inv: r.inv, spend: r.spend, added}, r.cost ? {cost: r.cost} : {}, o.out ? {out: o.out} : {}, o.lean ? {lean: true} : {});
   if (PAY_SOURCES.some(([v]) => v === o.src)) { entry.src = o.src; pd.lastSrc = o.src; }
   pd.log.unshift(entry); pd.log = pd.log.slice(0, 400); PAY_RM = null;
   pd.pct = {tax: o.w ? (pd.pct || {}).tax ?? 30 : r.t, cush: o.cush ?? r.c, inv: o.inv};   // a lean month's 0% isn't the new default, nor a full cushion's (#329)
   logChange(`Payday Split: ${usd(r.amt, 2)} paid → ${r.cost ? `work expenses ${usd(r.cost, 2)}, ` : ""}taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${added ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}${o.out ? `, took ${usd(o.out, 2)} from the cushion` : ""}`);
-  if (await saveNow(true)) toastError(`${added ? "Your practice money was added, but this split" : "This split"} isn’t saved yet: we couldn’t reach the server. Keep the app open and we’ll try again.`);   // #268: "Saved" only once the database has it
+  if (await saveNow(true)) toastError(`${added ? "Your balance was updated, but this split" : "This split"} isn’t saved yet: we couldn’t reach the server. Keep the app open and we’ll try again.`);   // #268: "Saved" only once the database has it
   else if (added || !o.add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account ${nextInvest()}.` : "Saved.");
   return true;
 }
@@ -4957,7 +5243,7 @@ function payday() {
       ${practice ? '<p class="note">Saving records this payment in your plan. No money moves in your bank account.</p>' : ''}
       ${canAdd ? `<label class="check" style="margin-top:10px"><input type="checkbox" id="pdadd" checked> Add the investing part to my practice account</label>` : ""}
       <button class="btn go" type="submit" style="margin-top:12px">Save this split</button>
-      <p class="note">Rules of thumb, not tax advice. People who are self-employed often set aside 25–30% for taxes: that covers the 15.3% self-employment tax (Social Security and Medicare) plus income tax, which depends on your income and state. A tax preparer can give you your real number.${practice ? " Practice money: nothing leaves your bank." : ""}</p>
+      <p class="note">Rules of thumb, not tax advice. People who are self-employed often set aside 25–30% for taxes: that covers the 15.3% self-employment tax (Social Security and Medicare) plus income tax, which depends on your income and state. A tax preparer can give you your real number.${practice ? " Your bank balance won’t change." : ""}</p>
     </form>
     ${purchaseButton()}
     <details class="card pdest" id="payPlanner"><summary>Payday Planner · What if pay is late?</summary></details>
@@ -5196,7 +5482,7 @@ function help(topic) {
   if (topic === "safety") {
     document.title = "Account safety · Ballastline";
     $("#view").innerHTML = `<h1>How we keep your account safe</h1>
-      <p class="dim">These protections apply while you’re using practice money, too.</p>
+      <p class="dim">These protections also apply during testing.</p>
       <div class="card"><h2 class="ico ico-lock">Who can see your information?</h2>
         <p>The database checks which account you’re signed in to. Other clients can’t read your records. Authorized staff can access records to support you. Staff access requires a second sign-in step.</p>
         <h3>When you sign in</h3><p>A two-step code adds a check after your password. Keep these codes private, even if someone says they work here.</p>
@@ -6461,7 +6747,7 @@ function status() {
 }
 function siteFooter() {
   return `<footer class="site"><nav aria-label="Footer">
-    <div class="footLinks"><h2>Explore</h2><a href="#welcome">How it works</a><a href="view/">Practice portfolio</a><a href="#learn">Learn</a></div>
+    <div class="footLinks"><h2>Explore</h2><a href="#welcome">How it works</a><a href="view/">Example portfolio</a><a href="#learn">Learn</a></div>
     <div class="footLinks"><h2>Get involved</h2><a href="#waitlist">Join the waitlist</a><a href="#crews">For your crew</a></div>
     <div class="footLinks"><h2>Support</h2><a href="#help">Help</a><a href="#help/safety">Account safety</a><a href="#status">System status</a></div>
     <div class="footLinks"><h2>Legal</h2><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a></div>
@@ -6539,8 +6825,11 @@ function route() {
   else tabs(["billing","documents","settings","help","status","install","feedback","talk"].includes(r) ? "profile" :
     ({recap:"goals",waitlist:"home",crews:"home",resign:"home",approve:"home",payday:"goals"}[r] || r));
   $("#who").textContent = ME.profile && ME.profile.name ? `${["Good morning", "Good afternoon", "Good evening"][new Date().getHours() < 12 ? 0 : new Date().getHours() < 18 ? 1 : 2]}, ${ME.profile.name.split(" ")[0]}` : "";
-  $("#demo").textContent = CFG.mode === "live" ? "" : CFG.mode === "test" ? "Test version: practice money only. Nothing here opens a real account or moves real money." : "Demo: practice money only. Nothing here opens a real account or moves real money.";
-  $("#demo").hidden = CFG.mode === "live";
+  $("#demo").hidden = CFG.mode === "live" || r === "welcome";
+  $("#coastNav").hidden = r !== "welcome";
+  $("#coastSign").hidden = r !== "welcome" || !DB || !!USER;
+  $("#coastTry").hidden = r !== "welcome" || !!USER;
+  $("#coastTry").href = DB ? "#quiz/0" : "#signup";
   const shown = Promise.resolve(showPage(r, arg)).then(() => {
     if (n !== PAGE_N) return;   // another page took over while this one loaded (#330)
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "crews", "talk"].includes(r) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
