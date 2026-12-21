@@ -134,8 +134,10 @@ async def main():
         assert await pg.evaluate("""() => problem({message: 'invalid login credentials'}).includes('reset')
             && problem({message:'failed to fetch'}).includes('Reconnect')
             && !problem({message:'raw backend message'}).includes('raw backend message')""")
-        assert "Retirement investing, made simple" in await pg.text_content(".intro h1")
+        assert "Your retirement, in plain sight." in await pg.text_content(".intro h1")
         assert "Answer 17 questions" in await pg.inner_text(".intro")
+        assert await pg.locator(".coastSteps li").count() == 3
+        await pg.wait_for_function("() => document.querySelector('.coastArt')?.naturalWidth > 0")
         assert await pg.locator('.intro .go[href="#quiz/0"]').count() == 1
         await pg.click('.invitation [href="#payday"]')
         assert await pg.evaluate("document.activeElement.id") == "tryPay"
@@ -1154,6 +1156,14 @@ async def main():
         assert await guide.evaluate("g => g.open")
         assert await guide.locator("a").evaluate_all("links => links.map(a => a.hash)") == ["#goals", "#settings", "#activity"]
         assert await guide.evaluate("g => g.scrollWidth <= g.clientWidth + 1")
+        for action, heading in [("next", "You decide who trades"), ("back", "Where does my money go?"),
+                                ("next", "You decide who trades"), ("next", "What changed my balance?")]:
+            await guide.locator(f"[data-guide={action}]").click()
+            assert await guide.locator("li:visible h3").inner_text() == heading
+        await guide.locator("[data-guide=next]").click()
+        assert not await guide.evaluate("g => g.open")
+        await guide.locator("summary").press("Enter")
+        assert await guide.locator("li:visible h3").inner_text() == "Where does my money go?"
         await guide.locator("summary").click()
         await guide.locator("ol").wait_for(state="hidden")
         assert await pg.locator(".nextAction + .card .gmeter").count() == 1
