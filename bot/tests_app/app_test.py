@@ -727,6 +727,22 @@ async def main():
         assert any("Plan lowered to 60% stocks (was 70%): your answers allow at most 60%" in h["what"] for h in d.get("history", [])), d.get("history", [])[:3]
         await pg.evaluate(f"""(saved) => {{ const S = window.__mockDB(), r = {jake}; r.data = JSON.parse(saved); r.updated_at = new Date(Date.now() + 4000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}""", saved)
         await pg.reload(); await pg.wait_for_timeout(1500)
+        # a theme switch cut short flips the theme without a page error (#364): first stopped on purpose, which shows a missing
+        # catch every time, then by the window resizing mid-circle, the way a turned phone does it
+        n_err, flips = len(errs), []
+        for cut in ("skip", 700, 390, 700, 390):
+            before = await pg.evaluate("document.documentElement.dataset.theme")
+            ran = await pg.evaluate("""cut => { let vt; const real = document.startViewTransition;
+                document.startViewTransition = f => vt = real.call(document, f);   // to get hold of the circle
+                try { document.querySelector('#appearance').click(); } finally { delete document.startViewTransition; }
+                if (vt && cut === 'skip') vt.skipTransition(); return !!vt; }""", cut)
+            assert ran, "the theme circle should have started, or this checks nothing"
+            if cut != "skip": await pg.set_viewport_size({"width": cut, "height": 844})
+            await pg.wait_for_timeout(200); await theme_settled()
+            flips.append(before != await pg.evaluate("document.documentElement.dataset.theme"))
+        assert all(flips) and len(errs) == n_err, f"theme flips {flips}, new page errors {errs[n_err:]}"
+        # five flips leave the other theme on: one more puts it back for the checks below
+        await pg.click("#appearance"); await theme_settled()
         await pg.screenshot(path=os.path.join(HERE, "home.png"), full_page=True)
         # A purchase check uses only typed cash. Try both screen sizes and themes.
         await pg.wait_for_selector("html:not([data-nav])", state="attached")
