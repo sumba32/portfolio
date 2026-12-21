@@ -120,6 +120,12 @@ Three AIs can work at the same time: **Sam's Claude Code**, **Ethan's Claude Cod
 share a branch, so one can't break another's work in progress. Everything meets only in a pull request, where the
 automatic checks and a review happen before anything reaches `main`.
 
+### T3 Code runs
+
+In `ballastline-team`, the operator is the person at the keyboard. Use the assigned builder's prefix and label even if the operator has a different default below. A reviewer never claims the issue. For `review #123`, inspect only the specified PR and report findings privately with the head SHA. Never turn a review into an edit or a GitHub approval.
+
+Get confirmation for the issue claim, recheck for overlapping work, then let one builder edit. Before publishing, ask the operator and use a draft only. Record the reviewed SHA, tests and any same-model fallback in the PR. If the head changes, review the new diff before relying on previous findings. Only a person marks a T3 draft ready. Follow the [T3 handoff steps](docs/PLAYBOOK.md#t3-code).
+
 **Who am I talking to?** If the person says they're Ethan (or "the partner"), you are Ethan's Claude Code: use
 `claude-partner/<task>` branches and the `claude-partner` label, and his own projects are the open issues titled
 "Ethan's project: …" (suggest the most important one and wait for his OK). If it's Sam, you are Sam's Claude Code
