@@ -889,10 +889,11 @@ dialog.stay.shut::backdrop{animation:fadeout .2s ease-in forwards}
   dialog.stay.shut{animation:sheetdown .2s ease-in forwards}
 }
 /* drop-downs: a chevron that turns, and the answer slides open (browsers that can animate to "auto") */
-#view details:not(.trade,.card,.faq details)>summary{list-style:none}
-#view details:not(.trade,.card,.faq details)>summary::-webkit-details-marker{display:none}
-#view details:not(.trade,.card,.faq details)>summary::before{content:"";display:inline-block;vertical-align:.18em;width:7px;height:7px;margin:0 13px 0 3px;border:solid var(--cy);border-width:0 2.5px 2.5px 0;transform:rotate(-45deg);transition:transform .35s var(--bounce)}
-#view details:not(.trade,.card,.faq details)[open]>summary::before{transform:rotate(45deg)}
+#view details:not(.trade,.card,.faq details)>summary,#view details.card.pdest>summary{list-style:none;cursor:pointer}
+#view details.card.pdest>summary{display:flex;align-items:center;min-height:44px}
+#view details:not(.trade,.card,.faq details)>summary::-webkit-details-marker,#view details.card.pdest>summary::-webkit-details-marker{display:none}
+#view details:not(.trade,.card,.faq details)>summary::before,#view details.card.pdest>summary::before{content:"";display:inline-block;vertical-align:.18em;width:7px;height:7px;margin:0 13px 0 3px;border:solid var(--cy);border-width:0 2.5px 2.5px 0;transform:rotate(-45deg);transition:transform .35s var(--bounce)}
+#view details:not(.trade,.card,.faq details)[open]>summary::before,#view details.card.pdest[open]>summary::before{transform:rotate(45deg)}
 .faq details[open] summary::after{animation:faqturn .4s var(--bounce)}
 @keyframes faqturn{from{transform:rotate(-180deg) scale(.6)}}
 @supports (interpolate-size:allow-keywords){@media(prefers-reduced-motion:no-preference){
@@ -1732,6 +1733,13 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 .earnApp .eaItem:hover{color:var(--cy)}
 .earnApp .eaNav a:focus-visible,.earnApp a:focus-visible,.earnDoor:focus-visible{outline:3px solid var(--cy);outline-offset:3px}
 
+/* Keep the portfolio example and payment form readable on small screens. */
+.intro .sample{min-width:0;max-width:100%;width:100%;border:1px solid var(--line);outline:none;border-radius:22px;padding:clamp(16px,3vw,30px);align-self:center}
+.intro .sample::before,.intro .sample::after{display:none}
+.intro .sample .mixList{min-width:0}
+.intro .sample .mixList>div{gap:5px;flex-wrap:wrap}
+.tour .splitLab{min-width:0}
+@media(max-width:420px){.intro .sample .mixWheel{width:30%}.intro .sample .mixBox{gap:10px}}
 </style>
 </head>
 <body>
@@ -1870,7 +1878,7 @@ function toast(message, urgent = false) {
 // demo: kept in this browser. test/live: kept in the database, each person sees only their own (enforced by the database).
 // a save sent while the app is being hidden or closed is marked keepalive, so the browser can finish it after the page is gone (#268)
 const keepFetch = (u, o) => fetch(u, document.hidden && o && typeof o.body === "string" && o.body.length < 30000 ? Object.assign({}, o, {keepalive: true}) : o);
-const DB = CFG.mode !== "demo" && window.supabase && CFG.supabase.url ? window.supabase.createClient(CFG.supabase.url, CFG.supabase.key, {auth: {flowType: "implicit", persistSession: true, detectSessionInUrl: true}, global: {fetch: keepFetch}}) : null;
+const DB = CFG.mode !== "demo" && window.supabase && CFG.supabase.url ? window.supabase.createClient(CFG.supabase.url, CFG.supabase.key, {auth: {experimental: {passkey:true}, flowType: "implicit", persistSession: true, detectSessionInUrl: true}, global: {fetch: keepFetch}}) : null;
 const KEY = "pc_client_v1";
 let ME = DB ? {} : load(), USER = null, ROLE = "client", AAL = "aal1", APPSET = {}, VIEW_AS = null;
 const RUNNER = () => APPSET.runner === "cloud" ? "cloud" : "pc";
@@ -2106,12 +2114,82 @@ function weakPassword(pw, email, name) {
   return "";
 }
 // Share only the activity time across tabs. A page refresh is not activity.
-// Idle rules (Ethan, Dec 15, 2026; docs/SECURITY_CHECKLIST.md): everyone is signed out after 2 idle hours. Staff stay
+// Idle rules (Ethan, Dec 15, 2026; docs/SECURITY_CHECKLIST.md): 2 idle hours by default. Personal client devices can stay signed in. Staff codes expire after 2 hours. Staff stay
 // signed in like clients, but after 30 idle minutes Admin asks for the 2-step code again before it opens (staff were
 // being signed out every 30 minutes, e.g. while waiting for an update). The lock is kept on this device, so a refresh
 // doesn't skip it. It is enforced by the app; the database still accepts the staff session until it signs out.
 const IDLE_KEY = "ballastline.activity.v1", STAFF_KEY = "ballastline.staffcheck.v1", IDLE_LIMIT = 120 * 60000, STAFF_IDLE = 30 * 60000;
-let STAFF_LOCK = false;
+let STAFF_LOCK = false, staffProof = null;
+const DEVICE_KEY = "ballastline.personal.v1", PROOF_KEY = "ballastline.staffcode.v1";
+function deviceMode() {
+  if (!USER || ROLE !== "client" || VIEW_AS) return "";
+  try {
+    const pref = JSON.parse(localStorage.getItem(DEVICE_KEY));
+    return pref?.uid === USER.id && pref.mode === "passkey" ? pref.mode : "";
+  } catch { return ""; }
+}
+function clearDevice() {
+  staffProof = null;
+  try { localStorage.removeItem(DEVICE_KEY); localStorage.removeItem(PROOF_KEY); } catch {}
+}
+function noteCode() {
+  if (!USER || !isAdmin()) return;
+  staffProof = {uid:USER.id, at:Date.now()};
+  try { localStorage.setItem(PROOF_KEY, JSON.stringify(staffProof)); } catch {}
+}
+function codeDue() {
+  if (!USER || !isAdmin() || AAL !== "aal2") return false;
+  let proof = staffProof;
+  try { proof = JSON.parse(localStorage.getItem(PROOF_KEY)) || proof; } catch {}
+  const elapsed = Date.now() - proof?.at;
+  return proof?.uid !== USER.id || !Number.isFinite(elapsed) || elapsed < 0 || elapsed >= IDLE_LIMIT;
+}
+function deviceSettings() {
+  const keep = $("#keepDevice"), enroll = $("#enrollDevice");
+  if (!keep && !enroll) return;
+  const uid = USER.id;
+  function set(mode) {
+    if (USER?.id !== uid || !(keep || enroll).isConnected || ending || sessionBlocked) return;
+    try {
+      if (mode) localStorage.setItem(DEVICE_KEY, JSON.stringify({uid, mode}));
+      else localStorage.removeItem(DEVICE_KEY);
+      recordActivity(); settings(); toast("Device preference saved.");
+    } catch { toastError("This browser could not save a device preference."); }
+  }
+  if (keep) keep.onclick = () => set("");
+  if (enroll) enroll.onclick = async () => {
+    enroll.disabled = true;
+    try {
+      const {data,error} = await DB.auth.registerPasskey();
+      if (error || !data) throw new Error();
+      set("passkey");
+    } catch { toastError("Passkey setup didn’t finish. Your sign-in settings haven’t changed."); }
+    finally { enroll.disabled = false; }
+  };
+}
+function unlockDevice() {
+  lockScreen("Unlock Ballastline");
+  $("#view").innerHTML = `<h1>Welcome back</h1><div class="card"><p>Use your passkey to open Ballastline. Your device may ask for Face ID, a fingerprint or a PIN.</p>
+    <button class="btn go full" id="unlockDevice">Use passkey</button><p id="unlockError" role="alert"></p>
+    <button class="btn alt full" id="otherLogin">Sign out and use another method</button></div>`;
+  return new Promise(resolve => {
+    const unlock = $("#unlockDevice"), other = $("#otherLogin");
+    other.onclick = () => endSession("local");
+    unlock.onclick = async () => {
+      unlock.disabled = other.disabled = true;
+      try {
+        const {data,error} = await DB.auth.signInWithPasskey();
+        if (error || !data?.session?.user) throw new Error();
+        if (data.session.user.id !== USER.id) { clearDevice(); location.reload(); return; }
+        sessionBlocked = false;
+        recordActivity(); resolve();
+      } catch {
+        unlock.disabled = other.disabled = false;
+        $("#unlockError").textContent = "Passkey unavailable or canceled. Try again or sign out to use your password.";
+      }
+    };
+  });
+}
 function staffLocked() {
   if (!USER || !isAdmin()) return false;
   if (STAFF_LOCK) return true;
@@ -2173,6 +2251,7 @@ async function endSession(scope, idle = false) {
     if (!idle) await pushForget(scope === "global");
     const {error} = await DB.auth.signOut({scope});
     if (error) throw error;
+    clearDevice();
     try { localStorage.removeItem(IDLE_KEY); localStorage.removeItem(STAFF_KEY); } catch {}
     if (idle) try { sessionStorage.setItem("ballastline.signedout", "idle"); } catch {}
     clearSession(scope === "global" || idle ? "#signin" : "#welcome");
@@ -2190,10 +2269,13 @@ function checkIdle(active = false) {
   if (active && now - lastActivity < 1000) return;
   lastActivity = Math.max(lastActivity, sharedTime());
   if (now - lastActivity >= IDLE_LIMIT) {
+    const mode = deviceMode();
+    if (mode === "passkey" && ROUTED === null) return;
+    if (mode === "passkey") { lockScreen("Unlock Ballastline"); location.reload(); return true; }
     endSession("local", true);
     return true;
   }
-  if (isAdmin() && now - lastActivity >= STAFF_IDLE) lockStaff();
+  if (isAdmin() && (codeDue() || now - lastActivity >= STAFF_IDLE)) lockStaff();
   if (active) recordActivity();
 }
 ["pointerdown","keydown","touchstart","wheel"].forEach(ev => addEventListener(ev, e => {
@@ -2222,6 +2304,7 @@ async function loadSession(fresh = false) {
     ME = cd && cd.data ? cd.data : {}; synced(cd);
     ME.profile = Object.assign({name: (prof && prof.full_name) || (USER.user_metadata || {}).full_name || "", email: USER.email, state: (USER.user_metadata || {}).state || ""}, ME.profile || {});
     needsCode = aal.data.nextLevel === "aal2" && AAL !== "aal2";
+    if (fresh) clearDevice();
     lastActivity = fresh ? 0 : sharedTime();
     if (!lastActivity) recordActivity();
     if (checkIdle()) return;
@@ -2369,9 +2452,9 @@ const QUIZ = [
   {k: "debt", q: "Do you have credit card or other high-interest debt you carry month to month?", opts: [["no", "No"], ["yes", "Yes"]]},
   {k: "income", q: "How steady is your income?", opts: [["very", "Very steady"], ["steady", "Mostly steady"], ["uneven", "It goes up and down", "But it keeps coming in"], ["unsure", "Uncertain or none"]]},
   // how you handle risk (tolerance)
-  {k: "drop", q: "Your account falls 30% in a bad year (it has happened: 2008, 2020). What do you do?", opts: [["sell", "Sell everything", "I couldn't stand losing more"], ["some", "Sell some"], ["hold", "Hold and wait"], ["buy", "Buy more", "Stocks are on sale"]]},
+  {k: "drop", q: "Imagine your account drops 30%, from $10,000 to $7,000. What would you do?", opts: [["sell", "Sell everything", "I couldn't stand losing more"], ["some", "Sell some"], ["hold", "Hold and wait"], ["buy", "Buy more", "Stocks are on sale"]]},
   {k: "past", q: "When markets dropped in 2020 or 2022, what did you actually do?", hint: "What people did before predicts what they'll do next time better than what they expect to do.", opts: [["none", "I wasn't investing then"], ["sold", "I sold some or all"], ["held", "I held on"], ["bought", "I bought more"]]},
-  {k: "swing", q: "Which would you rather have?", opts: [["safe", "Small, steady gains", "Rarely down more than 10%"], ["balanced", "Some ups and downs", "For better growth"], ["growth", "Bigger swings", "For more growth over time"], ["max", "The most growth", "Even if it sometimes falls by half"]]},
+  {k: "swing", q: "Which would you rather have?", opts: [["safe", "Smaller ups and downs", "I accept less potential growth to reduce risk"], ["balanced", "Some ups and downs", "For better growth"], ["growth", "Bigger swings", "For more growth over time"], ["max", "The most potential growth", "I could accept a drop of half the account value"]]},
   {k: "experience", q: "How much investing experience do you have?", hint: "This only changes how much we explain, not your plan.", opts: [["none", "None"], ["some", "Some"], ["lots", "A lot"]]},
   {k: "account", q: "What kind of account is this?", opts: [["taxable", "Regular (taxable)", "A normal brokerage account"], ["traditional", "Traditional IRA or 401(k) rollover"], ["roth", "Roth IRA"]]},
 ];
@@ -2390,15 +2473,60 @@ function welcome() {
     <section class="intro">
       <div>
         <div class="practiceTag">Practice money, real prices</div>
-        <h1>Plan for retirement on <span>uneven pay</span></h1>
-        <p class="lede">Plan to save a fixed amount each month or a percentage of each payment. See a mix of stocks and bonds based on your answers.</p>
+        <h1>Retirement investing, <span>made simple</span></h1>
+        <p class="lede">Tell us when you want to retire and how much risk you’re comfortable with. Ballastline builds a practice portfolio and automatically checks whether your investments still match your plan.</p>
         ${DB ? inviteNote() : ""}<div class="row"><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my practice plan</a><a class="btn alt" href="#payday">Split a payment</a></div>
         ${DB ? `<p class="note">Answer ${QUIZ.length} questions to see your plan. No account needed. <a href="#signin">Sign in</a></p>` : ""}
+      </div>
+      <aside class="sample">
+        <div class="kicker">Example portfolio</div>
+        ${P?.plan ? `<p class="dim">See how a plan divides money between stocks and bonds.</p>
+        ${targetMix(P.targets)}
+        <a href="view/">View portfolio details</a><p class="note">Updated ${esc(LIVE.updated)}</p>` :
+        `<h2>Explore an example plan</h2><p class="dim">See how the practice money is split between stocks and bonds.</p>${targetMix({"US stocks":40,"World stocks":20,"Bonds":40})}<a href="view/">View portfolio details</a>`}
+      </aside>
+    </section>
+    <section class="whyUs" aria-labelledby="whyTitle">
+      <h2 id="whyTitle" class="stepsTitle">Why choose Ballastline?</h2>
+      <div class="benefits">
+        <div class="benefit">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="13" fill="#a9dff5"/>
+            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5l5 6 4-3 4 5"/><circle cx="16" cy="15" r="6" fill="#a9dff5"/><path d="M14.5 13v4m3-4v4"/></g>
+          </svg>
+          <div><h3>A plan that adjusts with age</h3><p>As retirement approaches, your plan gradually shifts toward bonds. Your answers can limit how much goes into stocks.</p><div class="miniProof">No minimum to start</div></div>
+        </div>
+        <div class="benefit">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="13" fill="#ffda81"/>
+            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v6M5 20v-6a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v6M12 9v11M2 17l3 3 3-3m8 0 3 3 3-3"/></g>
+          </svg>
+          <div><h3>Save on your schedule</h3><p>Plan a fixed monthly amount or a share of each payment. Payday Split shows what you’d have left to spend.</p></div>
+        </div>
+        <div class="benefit">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="13" fill="#a4ebc7"/>
+            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 7h14v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 7V4h8v3M9 13l2 2 5-5"/></g>
+          </svg>
+          <div><h3>You can OK every trade</h3><p>Turn on “Ask me first” and each proposed trade waits for your approval.</p><div class="miniProof" aria-hidden="true">Ask me first <b>✓ On</b></div></div>
+        </div>
+        <div class="benefit">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="13" fill="#d8ccff"/>
+            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9h7m-7 4h4"/></g>
+          </svg>
+          <div><h3>See why a trade happens</h3><p>When stocks or bonds move too far from your target, Ballastline can trade to bring them back in line. Each trade comes with an explanation.</p></div>
+        </div>
+      </div>
+    </section>
+    <section class="tour">
+      <div><div class="kicker">Payday Split</div><h2>How much could you set aside?</h2>
+      <p>Try a paycheck, tips or a payment from a job. You can change the percentages to fit your budget.</p>
       </div>
       <section class="saveLab splitLab" aria-labelledby="splitTitle">
         <h2 id="splitTitle">Just got paid? Try a split.</h2>
         <p class="splitIntro">Enter one payment to see what’s left to spend after setting aside money for taxes, slow months and retirement. No money moves.</p>
-        <div class="splitTop"><strong>This is Payday Split, free to try.</strong><button type="button" id="resetSplit">Reset</button></div>
+        <div class="splitTop"><strong>Payday Split · Nothing is saved.</strong><button type="button" id="resetSplit">Reset</button></div>
         <div class="payChoice" role="group" aria-label="Payment type">
           <button type="button" id="grossPay" aria-pressed="true">Before tax</button>
           <button type="button" id="netPay" aria-pressed="false">Take-home pay</button>
@@ -2426,53 +2554,8 @@ function welcome() {
         <div class="splitBar" aria-hidden="true"></div>
         <div id="splitResult" aria-live="polite" aria-atomic="true"></div>
         <p class="labNote" id="splitHint"></p>
-        <p class="labNote">Rules of thumb, not tax advice. Nothing is saved.</p>
+        <p class="labNote">These estimates are for planning only.</p>
       </section>
-    </section>
-    <section class="whyUs" aria-labelledby="whyTitle">
-      <h2 id="whyTitle" class="stepsTitle">Why choose Ballastline?</h2>
-      <div class="benefits">
-        <div class="benefit">
-          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="13" fill="#a9dff5"/>
-            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5l5 6 4-3 4 5"/><circle cx="16" cy="15" r="6" fill="#a9dff5"/><path d="M14.5 13v4m3-4v4"/></g>
-          </svg>
-          <div><h3>Made for uneven pay</h3><p>Try one payment at a time, whether it’s a small tip or a big job.</p><div class="miniProof">No minimum to start</div></div>
-        </div>
-        <div class="benefit">
-          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="13" fill="#ffda81"/>
-            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v6M5 20v-6a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v6M12 9v11M2 17l3 3 3-3m8 0 3 3 3-3"/></g>
-          </svg>
-          <div><h3>Ready for taxes and slow months</h3><p>Payday Split shows what to set aside, invest and spend. See estimated tax dates for self-employed workers.</p></div>
-        </div>
-        <div class="benefit">
-          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="13" fill="#a4ebc7"/>
-            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 7h14v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 7V4h8v3M9 13l2 2 5-5"/></g>
-          </svg>
-          <div><h3>You can OK every trade</h3><p>Turn on “Ask me first” and each proposed trade waits for your approval.</p><div class="miniProof" aria-hidden="true">Ask me first <b>✓ On</b></div></div>
-        </div>
-        <div class="benefit">
-          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="13" fill="#d8ccff"/>
-            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9h7m-7 4h4"/></g>
-          </svg>
-          <div><h3>Know why</h3><p>Each trade comes with a short explanation. After a market drop of 10% or more, you can review past downturns before selling.</p></div>
-        </div>
-      </div>
-    </section>
-    <section class="tour">
-      <div><div class="kicker">Inside Ballastline</div><h2>See a plan in action</h2>
-      <p>Explore a practice portfolio at real market prices. See what it holds and how the mix changes over time.</p>
-      </div>
-      <aside class="sample">
-        <div class="kicker">Practice portfolio</div>
-        ${P?.plan ? `<p class="dim">Practice money at real market prices</p>
-        ${targetMix(P.targets)}
-        <a href="view/">View portfolio details</a><p class="note">Updated ${esc(LIVE.updated)}</p>` :
-        `<h2>Explore an example plan</h2><p class="dim">An illustrative mix of stocks and bonds, using practice money.</p>${targetMix({"US stocks":40,"World stocks":20,"Bonds":40})}<a href="view/">View portfolio details</a>`}
-      </aside>
     </section>
     <div class="card"><div class="kicker">How it works</div><h2 class="stepsTitle">From questions to a plan</h2>
       <div class="grid2" style="margin-top:10px">
@@ -2504,7 +2587,7 @@ function welcome() {
     <div class="card"><h2>Good to know</h2>
       <p class="dim" style="font-size:14px">Investing involves risk, including losing money. Past results don't guarantee future ones. This practice version opens no brokerage account and moves no real money. Your practice plan is for trying the app, not personal investment advice: don't use it to make decisions about real money. ${esc(CFG.states)}.</p></div>
     <section class="faq card welcomeQuestions"><h2>Common questions</h2>
-      <details><summary>How is this different from other investing apps?</summary><p>Instead of starting with a steady monthly deposit, you can try one payment and see what’s left after taxes and savings for slow months. You’re using practice money here. No real account is opened.</p></details>
+      <details><summary>How is this different from other investing apps?</summary><p>You can try a retirement plan before you sign up. Use a fixed monthly amount or a share of each payment, then choose whether to approve each practice trade yourself.</p></details>
       <details><summary>Do I need an account to start?</summary><p>${DB ? "You can see your plan first. Create an account to save it." : "Start with a practice profile on this device."}</p></details>
       <details><summary>Will I be investing real money?</summary><p>No. The test version uses practice money. No real account is opened and no money moves.</p></details>
       <details><summary>Can I review trades first?</summary><p>Yes. Choose “Ask me first” to review proposed changes before they happen.</p></details>
@@ -2759,12 +2842,12 @@ async function code() {
   const n = PAGE_N, {data: f} = await DB.auth.mfa.listFactors(); const verified = (f && f.totp || []).filter(x => x.status === "verified");
   if (n !== PAGE_N) return;   // moved on while it loaded (#330)
   if (verified.length) {
-    $("#view").innerHTML = `<h1>Enter your code</h1><p class="lede">${staffLocked() ? "For safety, Admin asks for your code again after 30 minutes without activity. " : ""}Open your authenticator app and type the 6-digit code for Ballastline.</p>
+    $("#view").innerHTML = `<h1>Enter your code</h1><p class="lede">${codeDue() ? "Admin needs a fresh code every 2 hours. " : staffLocked() ? "For safety, Admin asks for your code again after 30 minutes without activity. " : ""}Open your authenticator app and type the 6-digit code for Ballastline.</p>
       <form id="f" class="card"><input id="c" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6-digit code">
       <div style="margin-top:14px"><button class="btn go full" type="submit">Verify</button></div></form>`;
     $("#c").focus();
     $("#f").onsubmit = async e => { e.preventDefault(); const {error} = await DB.auth.mfa.challengeAndVerify({factorId: verified[0].id, code: $("#c").value.trim()});
-      if (error) { toastError("That code didn't work. Try the newest one."); return; } if (USER) { setStaffLock(false); recordActivity(); } await loadSession(); toast("Verified."); location.hash = isAdmin() ? "#admin" : "#home"; };
+      if (error) { toastError("That code didn't work. Try the newest one."); return; } if (USER) { noteCode(); setStaffLock(false); recordActivity(); } await loadSession(); toast("Verified."); location.hash = isAdmin() ? "#admin" : "#home"; };
     return;
   }
   for (const x of (f && f.all || []).filter(x => x.status !== "verified")) await DB.auth.mfa.unenroll({factorId: x.id});
@@ -2780,7 +2863,7 @@ async function code() {
   const qr = data.totp.qr_code || "";
   $("#qr").src = qr.startsWith("data:image/svg+xml;utf-8,") ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(qr.slice(25)) : qr;
   $("#f").onsubmit = async e => { e.preventDefault(); const r = await DB.auth.mfa.challengeAndVerify({factorId: data.id, code: $("#c").value.trim()});
-    if (r.error) { toastError("That code didn't work. Try the newest one."); return; } await loadSession(); logChange("Turned on two-step sign-in"); toast("Two-step sign-in is on."); location.hash = isAdmin() ? "#admin" : "#settings"; };
+    if (r.error) { toastError("That code didn't work. Try the newest one."); return; } noteCode(); setStaffLock(false); await loadSession(); logChange("Turned on two-step sign-in"); toast("Two-step sign-in is on."); location.hash = isAdmin() ? "#admin" : "#settings"; };
 }
 /* #262: "How much do you plan to add each month?" can be answered two ways. People paid by the job, in tips or by the
    season answer with a share of each payment: q.pay = {kind: "share", low, high, share} (pay in a slow month and a good
@@ -2894,8 +2977,8 @@ function planView() {
         : `<p>Your savings could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b>, short of your ${usd(q.target)} goal.${m.goalCheck.needStocks ? ` Reaching it by investing alone would take about ${m.goalCheck.needStocks}% stocks, more risk than your answers support, so we won't do that.` : ""}</p>
            <p class="dim" style="font-size:14px">What would close the gap: saving about <b class="pnum">${usd(m.goalCheck.monthlyNeeded)}</b> a month instead of ${payRange(q) ? `about ${usd(payRange(q).lo)} in a slow month` : usd(+q.monthly || 0)}, retiring a few years later, or a smaller goal. You can change your answers any time.</p>`}
       <p class="note">Rough estimate, after inflation, assuming stocks earn about 5% a year and bonds about 1.5% over long periods. Real results vary a lot, and you could lose money.</p></div>` : ""}
-    <div class="card"><h2 class="ico ico-bot">What the bot does for you</h2><ul class="checks">
-      <li>Checks every weekday morning and rebalances only when the mix drifts too far</li><li>Sells the least-taxed shares first and harvests losses to cut your tax bill</li>
+    <div class="card"><h2 class="ico ico-bot">How Ballastline manages your practice portfolio</h2><ul class="checks">
+      <li>Checks your investments each weekday and adjusts the mix when it gets too far from your target.</li><li>When selling, looks for shares that may cost less in taxes. Selling at a loss can sometimes offset taxable gains.</li>
       <li>Moves out of single stocks you already own gradually, spreading the tax over 3 years</li><li>Never sells more than a set amount in a day without asking you</li></ul></div>
     ${DB && !USER ? `<div class="msg">Your answers are saved on this device. Create a free account to keep your practice plan. No real money moves.</div>` : ""}
     <div class="row"><a class="btn alt" href="#quiz/0">Change answers</a><button class="btn go" id="ok">${DB && !USER ? "Save my plan" : "Looks good"}</button></div>`;
@@ -3067,7 +3150,7 @@ function todayStory(d) {
     const b = t.filter(x => x.side === "buy"), sl = t.filter(x => x.side === "sell");
     text = `${when} your bot ${[sl.length ? `sold ${usd(sumD(sl))}` : "", b.length ? `bought ${usd(sumD(b))}` : ""].filter(Boolean).join(" and ")} in ${t.length} trade${t.length === 1 ? "" : "s"} to keep your account on plan. <a href="#activity">See why</a>.`;
   } else text = `${when} your bot checked your account. Every part is within ${band} points of your plan${far && Math.abs(far[1]) >= 0.5 ? ` (the furthest is ${esc(far[0])}, ${Math.abs(far[1]).toFixed(1)} points ${far[1] > 0 ? "over" : "under"})` : ""}, so no trades were needed.`;
-  const hb = LIVE && LIVE.heartbeat ? `<p class="botPulse"><i aria-hidden="true"></i>Bot last checked in ${esc(agoWords(LIVE.heartbeat))}. <a href="#status">Status</a></p>` : "";
+  const hb = LIVE && LIVE.heartbeat ? `<p class="botPulse"><i aria-hidden="true"></i>Last bot check: ${esc(agoWords(LIVE.heartbeat))}. <a href="#status">Status</a></p>` : "";
   return `<div class="card botCard"><h2 class="ico ico-bot">What your bot did</h2><p style="font-size:15px;margin:0">${text}</p>${hb}${pointsHelp(band)}</div>`;
 }
 // why each trade happened, from the reason the bot wrote down
@@ -3547,10 +3630,10 @@ function goals() {
     ${saveMoreSetup()}
     ${matchSetup()}
     ${ME.quiz && ME.quiz.target > 0 ? `<p class="note" style="margin:0 2px 12px">Goal estimates use long-run returns after inflation (stocks about 5% a year, bonds about 1.5%). Markets don't move in straight lines.</p>` : ""}
-    <div class="card"><h2 class="ico ico-hourglass">Will the money last?</h2>${L ? `<div class="row" style="gap:18px"><div class="ring" style="--p:${succ};--rc:${succ >= 85 ? "var(--cy)" : succ >= 70 ? "var(--amber)" : "var(--hot)"}"><div><b>${succ}%</b><span>of futures<br>never ran out</span></div></div>
-      <p class="dim" style="flex:1;min-width:200px;font-size:15px">Taking ${usd(L.spend || 0)}/month for ${L.years} years, tested against every year of the US market since 1871. Middle outcome: <b>${usd(L.p50[L.p50.length - 1])}</b> left. ${L.safe_spend ? `Up to <b>${usd(L.safe_spend)}/month</b> lasted in 9 of 10 futures.` : ""}</p></div>` : `<p class="dim">Shows after the first check.</p>`}</div>
+    <div class="card"><h2 class="ico ico-hourglass">Will the money last?</h2>${L ? `<div class="row" style="gap:18px"><div class="ring" style="--p:${succ};--rc:${succ >= 85 ? "var(--cy)" : succ >= 70 ? "var(--amber)" : "var(--hot)"}"><div><b>${succ}%</b><span>lasted</span></div></div>
+      <p class="dim" style="flex:1;min-width:200px;font-size:15px">The circle shows how often your money lasted if you took out ${usd(L.spend || 0)} a month for ${L.years} years. This estimate uses US market history since 1871. In the middle scenario, you had <b>${usd(L.p50[L.p50.length - 1])}</b> left. ${L.safe_spend ? `Up to <b>${usd(L.safe_spend)}/month</b> lasted in 9 out of 10 scenarios tested.` : ""}</p></div>` : `<p class="dim">Shows after the first check.</p>`}</div>
     ${mix ? downturns(mix.stocks) : ""}
-    <div class="card"><h2 class="ico ico-pay">Retirement paycheck</h2><p class="dim" style="font-size:14px">A set amount sent to your bank each month, selling the least-taxed shares first. In the test version this is practice money: nothing is sent.</p>
+    <div class="card"><h2 class="ico ico-pay">Retirement paycheck</h2><p class="dim" style="font-size:14px">Try a monthly withdrawal from your practice portfolio. No money goes to your bank in practice mode.</p>
       <label class="check"><input type="checkbox" id="pon" ${pc.on ? "checked" : ""}> Turn on the paycheck</label>
       <div class="grid2"><div><label class="f" for="pamt">Monthly amount</label><input id="pamt" type="number" inputmode="decimal" min="0" value="${esc(pc.amount || "")}"></div>
       <div><label class="f" for="pst">Starting month</label><input id="pst" type="text" placeholder="2040-07" value="${esc(pc.start || "")}"></div></div>
@@ -3775,6 +3858,11 @@ function settings() {
       <label class="check"><input type="checkbox" id="we" ${S.weeklyEmail === true ? "checked" : ""}> Also email the weekly summary (it's always here in the app)</label>
       ${DB ? `<h3>Phone notifications</h3><div id="pushbox">${pushHtml()}</div>` : ""}
       <p class="note">Monthly statements are always emailed: they're your account record.</p></div>
+    ${DB && ROLE === "client" && USER && !VIEW_AS ? `<div class="card" id="personalDevice"><h2>This device</h2>
+      <p class="note">Keep me signed in on this personal device with a passkey. Sign out to forget this preference. Without setup, sign-out follows two idle hours.</p>
+      ${deviceMode() === "passkey" ? '<button class="btn alt" type="button" id="keepDevice">Turn off passkey lock</button><p>Passkey lock on. Reopening the app or leaving it idle for two hours requires your passkey. This does not delete the passkey.</p>' :
+        window.PublicKeyCredential && DB.auth.registerPasskey ? '<button type="button" class="btn alt" id="enrollDevice">Set up passkey lock</button><p class="note">Keeps you signed in and asks for your passkey when you reopen the app. Your device chooses Face ID, fingerprint or PIN. Requires passkey support on your account.</p>' : '<p class="note">Passkeys are unavailable in this browser.</p>'}
+      </div>` : ""}
     <div class="card"><h2 class="ico ico-lock">Account</h2><div class="list">
       <a href="#billing">Billing and invoices<span class="dim">${esc(CFG.fees.model === "flat" ? usd(CFG.fees.flat_monthly) + "/mo" : CFG.fees.annual_pct + "%/yr")}</span></a>
       <a href="#quiz/0">Retake the risk questions<span class="dim">›</span></a>
@@ -3806,6 +3894,7 @@ function settings() {
     const {data: f} = await DB.auth.mfa.listFactors();
     for (const x of (f && f.all || [])) { const {error} = await DB.auth.mfa.unenroll({factorId: x.id}); if (error) { toastError(problem(error)); return; } }
     logChange("Replaced two-step code"); await DB.auth.refreshSession(); await loadSession(); location.hash = "#code"; };
+  deviceSettings();
   if ($("#out1")) $("#out1").onclick = signOutHere;
   if ($("#outall")) $("#outall").onclick = async () => { if (!confirmBox("Sign out on every phone and computer, including this one?")) return;
     await endSession("global"); };
@@ -4499,7 +4588,7 @@ function taxEstBox(pd, s) {
         <summary>${stale ? `Update your tax share for ${y}` : +e.pct ? `Your tax share: about ${Number(e.pct)}%. Work it out again` : "Not sure what to put for taxes? Work it out"}</summary>
         <div class="grid2">
           <div><label class="f" for="pes">Filing status</label><select id="pes">${opt("single", "Single", e.status || "single")}${opt("joint", "Married filing jointly", e.status)}${opt("head", "Head of household", e.status)}</select></div>
-          <div><label class="f" for="pest">Where you live</label><select id="pest">${opt("ca", "California", kind)}${opt("none", "No state income tax: AK, FL, NV, NH, SD, TN, TX, WA, WY", kind)}${opt("other", "Another state", kind)}</select></div>
+          <div><label class="f" for="pest">Where you live</label><select id="pest" aria-describedby="pesthint">${opt("ca", "California", kind)}${opt("none", "No state income tax", kind)}${opt("other", "Another state", kind)}</select><small class="dim" id="pesthint">No state income tax: Alaska, Florida, Nevada, New Hampshire, South Dakota, Tennessee, Texas, Washington and Wyoming.</small></div>
           <div><label class="f" for="pese">Profit from this work this year</label><input id="pese" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(e.se) || ""}" placeholder="For example 40000" aria-describedby="pesehint"><small class="dim" id="pesehint">Your best guess for the whole year, after costs like gas, tools or supplies.</small></div>
           <div><label class="f" for="petp">Tips in that profit</label><input id="petp" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(e.tips) || ""}" placeholder="0" aria-describedby="petphint"><small class="dim" id="petphint">Only tips a 1099 shows in its tips box, from a job on the <a href="https://www.irs.gov/forms-pubs/occupations-that-customarily-and-regularly-received-tips-on-or-before-dec-31-2024" target="_blank" rel="noopener noreferrer">IRS list of tipped jobs</a>. Through 2028, up to $25,000 of them is free of federal income tax (less above $150,000 of income, $300,000 joint, and not if married filing separately). Social Security, Medicare and California tax still apply.</small></div>
           <div><label class="f" for="pew">Pay from a regular job this year</label><input id="pew" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(e.w2) || ""}" placeholder="0" aria-describedby="pewhint"><small class="dim" id="pewhint">Before taxes, from a job that takes taxes out (a W-2). Filing jointly? Add your spouse's. Leave it empty if there's none.</small></div>
@@ -4942,7 +5031,7 @@ function payday() {
       <p style="margin:0">Saved so far: <b class="mono" style="font-size:20px">${usd(s.cush, 2)}</b>${+pd.cushGoal ? ` of your ${usd(+pd.cushGoal)} goal` : ""}</p>
       <div class="grid2"><div><label class="f" for="pdg">Cushion goal</label><input id="pdg" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="${Number(pd.cushGoal) || ""}" placeholder="For example 12000"></div>
         <div><label class="f" for="pds">Already saved before</label><input id="pds" type="number" inputmode="decimal" min="0" max="10000000" step="1" value="${Number(pd.cushStart) || ""}" placeholder="0"></div></div>
-      <p class="dim" style="font-size:14px">Start with 1 to 2 months of your essentials so a slow month is covered. For emergencies, a common goal is 3 to 6 months of your costs, nearer 6 when pay is uneven. Keep it in a savings account, not invested, so it's there in a slow month. Once it's full, the cushion share drops to 0%.${essentialsTotal(pd.ess) > 0 ? ` Two months of your essentials is <b>${esc(usd(2 * essentialsTotal(pd.ess)))}</b>.` : ""}</p>
+      <p class="dim" style="font-size:14px">Start with 1 to 2 months of your essentials so a slow month is covered. For emergencies, a common goal is 3 to 6 months of your costs, nearer 6 when pay is uneven. Keep it in a savings account, not invested, so it's there in a slow month. Once it's full, the cushion share drops to 0%, and it comes back if the cushion runs low.${essentialsTotal(pd.ess) > 0 ? ` Two months of your essentials is <b>${esc(usd(2 * essentialsTotal(pd.ess)))}</b>.` : ""}</p>
       <button class="btn alt" id="pdgs" type="button">Save cushion goal</button>
       <details class="pdest" id="pdess"><summary>${essentialsTotal(pd.ess) > 0 ? `Steady paycheck: ${esc(usd(essentialsTotal(pd.ess)))} a month for essentials. Change it` : "Set your monthly essentials for a steady paycheck"}</summary>
         <p class="dim" style="font-size:14px;margin:8px 0 4px">The must-pays each month. In a slow month we'll show how much to take from your cushion so they stay covered, like a steady paycheck.</p>
@@ -5795,7 +5884,7 @@ function renderOversight() {
   set("ova", A === null ? "needs setup" : `${A.length} staff${A.some(a => !a.two_step) ? ", some without two-step" : ""}`, A === null ? ovNeedsSql() : `<table><thead><tr><th>Who</th><th>Role</th><th>Two-step</th><th>Last sign-in</th></tr></thead><tbody>${A.map(a => `<tr><td style="font-size:13.5px;overflow-wrap:anywhere">${esc(a.email)}</td><td>${esc(a.role)}</td><td>${a.two_step ? '<span class="pos">on</span>' : '<b class="neg">off</b>'}</td><td class="dim" style="font-size:13px">${esc(ago(a.last_sign_in))}</td></tr>`).join("")}</tbody></table>
     <p class="note">Check this monthly. Remove anyone who no longer needs staff access (Tools tab, Team). Everyone on staff must use two-step sign-in.</p>`);
   // records export
-  if (!$("#xgo")) set("ovx", "download", `<p class="dim" style="font-size:14px">Everything a regulator could ask for, for a date range: clients and their signed agreements (with the signature log), plans, changes, trades, invoices, requests, complaints, reviews, staff notes, legal holds, emails and the audit log. For one person's complete file, open them in Clients and use <b>Download their complete file</b>. Keep these files somewhere safe: they have personal information.</p>
+  if (!$("#xgo")) set("ovx", "download", `<p class="dim" style="font-size:14px">The date range export includes clients and their signed agreements (with the signature log), plans, changes, trades, invoices, requests, complaints, reviews, staff notes, legal holds, emails and the audit log. For one client, open Clients, select their name and use <b>Print-ready client record</b> or <b>Download data (JSON)</b>. Keep these files somewhere safe: they have personal information.</p>
     <p class="dim" style="font-size:14px" id="xholds"></p>
     <div class="grid2"><div><label class="f" for="xfrom">From</label><input id="xfrom" type="date" value="${new Date().getFullYear()}-01-01"></div><div><label class="f" for="xto">To</label><input id="xto" type="date" value="${today()}"></div></div>
     <button class="btn go" id="xgo" style="${sm};margin-top:10px">Download records</button>`);
@@ -5971,9 +6060,9 @@ async function clientLegal(uid) {
     <div tabindex="0" style="overflow-x:auto"><table><thead><tr><th>Document</th><th>Signed</th><th>Version and check</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${A.signature ? `<p class="dim" style="font-size:13px">Typed name: ${esc(A.signature)}${A.log ? ` · signature log ${esc(A.log)}` : ""}</p>` : ""}
     ${setup ? `<p class="msg warn" style="font-size:13px">Run <b>bot/supabase_records.sql</b> in Supabase to turn on the signature log and legal holds. Until then, signatures shown come from the client's own saved data.</p>` : ""}
-    <div class="row" style="margin-top:8px"><button class="btn alt" id="cfile" style="${sm}">Download their complete file</button>
-      <button class="btn alt" id="creport" style="${sm}">Printable report</button>
-      <p class="note">Includes private staff notes. Open the downloaded report offline and choose Print to save a PDF.</p>
+    <div class="row" style="margin-top:8px"><button class="btn alt" id="cfile" style="${sm}">Download data (JSON)</button>
+      <button class="btn alt" id="creport" style="${sm}">Print-ready client record</button>
+      <p class="note">Both files include private staff notes. Open the record offline and choose Print to save a PDF. Review coverage before sharing. The JSON can also include audit entries that mention the email in their details.</p>
       ${setup ? "" : hold ? `<button class="btn alt" id="hrel" style="${sm}">Release legal hold</button>` : `<button class="btn warn" id="hput" style="${sm}">Put on legal hold</button>`}</div>
     <p class="note">Put a client on hold as soon as a lawsuit, complaint to a regulator, or investigation seems likely, even before anything is filed. Courts expect records to be kept from that moment.</p>`;
   $("#cfile").onclick = () => clientFile(uid);
@@ -5984,17 +6073,19 @@ async function clientLegal(uid) {
     if (!confirmBox("Release the legal hold? Their data can then be deleted if they asked.")) return;
     const {error} = await DB.from("legal_holds").update({release_note: why.slice(0, 1000)}).eq("id", hold.id); toast(error ? problem(error) : "Hold released.", !!error); await oversightData(); clientLegal(uid); };
 }
-/* Everything we hold on one client, in one file: for a lawsuit, a regulator, or their own request for a copy. */
+// One selected client's returned rows. References are local to this export.
 function clientReport(f, snapshot, limited) {
-  const events = [], warnings = [], counts = [];
+  const events = [], warnings = [], counts = [], records = [];
   function source(label, rows, key, title) {
+    counts.push([label, Array.isArray(rows) ? rows.length : "Unavailable"]);
     if (!Array.isArray(rows)) { warnings.push(label + " unavailable"); return; }
-    counts.push(label + " (" + rows.length + ")");
-    rows.forEach((r,i) => {
-      const at = r[key] || r.date || r.month || "";
-      events.push({at, label, i, title:title(r), r});
-      if (label === "Legal holds" && r.released_at) events.push({at:r.released_at,label,i,title:"Hold released",r});
-      if (label === "Complaints" && r.closed_on) events.push({at:r.closed_on,label,i,title:"Complaint closed",r});
+    if (label === "Changes" && rows.length >= 200) warnings.push("Change history reached its 200-entry limit");
+    rows.forEach(r => {
+      const ref = "R" + String(records.length + 1).padStart(3,"0");
+      records.push({ref,label,r});
+      events.push({at:r[key] || r.date || r.month || "",label,ref,title:title(r)});
+      if (label === "Legal holds" && r.released_at) events.push({at:r.released_at,label,ref,title:"Hold released"});
+      if (label === "Complaints" && r.closed_on) events.push({at:r.closed_on,label,ref,title:"Complaint closed"});
     });
   }
   const a = f.account, d = f.their_data, p = f.person;
@@ -6003,35 +6094,66 @@ function clientReport(f, snapshot, limited) {
   if (limited) warnings.push("One or more queries may have reached a row limit");
   source("Profile", [p], "joined", () => "Account created");
   source("Changes", d && d.history, "at", r => r.what);
-  source("Trades", snapshot && snapshot.trades, "time", r => [r.side,r.shares,r.symbol,"at",r.price].join(" "));
-  source("Paychecks", snapshot && snapshot.paychecks, "date", r => "Practice paycheck " + usd(+r.amount || 0,2));
+  source("Trades", snapshot && snapshot.trades, "time", r => [r.side,r.shares,r.symbol,r.price != null ? "at " + r.price : ""].join(" "));
+  source("Paychecks", snapshot && snapshot.paychecks, "date", r => r.amount != null && r.amount !== "" && Number.isFinite(+r.amount) ? "Practice paycheck " + usd(+r.amount,2) : "Practice paycheck");
   source("Signatures", f.signatures, "signed_at", r => "Signed " + r.doc + " · " + r.version);
   source("Staff notes", f.staff_notes, "at", r => r.note);
   source("Legal holds", f.legal_holds, "placed_at", r => "Hold placed · " + r.reason);
-  source("Complaints", f.complaints, "received_on", r => r.summary);
+  source("Complaints", f.complaints, "received_on", r => "Complaint received · " + (r.summary || "No summary"));
   source("Email log", f.emails_sent, "sent_at", r => (r.ok ? "Sent · " : "Delivery unconfirmed · ") + r.subject);
-  source("Requests", f.requests, "created_at", r => r.kind);
+  source("Requests", f.requests, "created_at", r => "Requested · " + r.kind);
   source("Alerts", f.updates_shown, "created_at", r => r.title);
-  source("Commands", f.commands, "requested_at", r => "Requested · " + r.action);
+  source("Commands", a ? f.commands : null, "requested_at", r => "Requested · " + r.action);
   source("Audit", f.audit, "at", r => r.action);
-  const stamp = e => Date.parse(e.at) || 0;
-  events.sort((x,y) => stamp(y) - stamp(x));
+  // Never infer a timezone for local timestamps or a time for a date-only entry.
+  const instant = at => /T.*(Z|[+-]\d\d:?\d\d)$/i.test(at) ? Date.parse(at) : NaN;
+  const dated = [], other = [];
+  events.forEach(e => {
+    e.time = instant(e.at);
+    (Number.isFinite(e.time) ? dated : other).push(e);
+  });
+  dated.sort((a,b) => a.time - b.time);
   const fields = row => Object.entries(row).filter(([,v]) => v != null && v !== "").map(([k,v]) =>
-    `<div><b>${esc(k.replaceAll("_"," "))}</b> · ${esc(typeof v === "object" ? JSON.stringify(v) : String(v))}</div>`).join("");
+    `<div><dt>${esc(k.replaceAll("_"," "))}</dt><dd>${esc(typeof v === "object" ? JSON.stringify(v) : String(v))}</dd></div>`).join("");
+  const timeline = list => list.map(e => {
+    const when = Number.isFinite(e.time) ? new Date(e.time).toISOString().replace("T"," ").replace("Z"," UTC") : e.at || "Date unavailable";
+    return `<article><time>${esc(when)}</time><section><b>${esc(e.label)}</b><br>${esc(e.title || "See source")}</section><a href="#${e.ref}">${e.ref}</a></article>`;
+  }).join("");
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-    <title>Ballastline client record</title><style>
-    body{max-width:48rem;margin:auto;padding:5%;font:16px/1.5 system-ui;color:#162f38;overflow-wrap:anywhere}
-    h1,h2,h3{line-height:1.2;margin:.6em 0}small{color:#21635e}article{padding:1em 0;border-top:1px solid #aabbbd;break-inside:avoid}
-    aside{padding:1em;background:#eff5f5;border-left:4px solid #206b68}strong{color:#913810}div{white-space:pre-wrap;font-size:.9em}
-    @media print{body{font-size:10pt;padding:0}h2,h3{break-after:avoid}nav{display:none}}</style>
-    <small>BALLASTLINE &nbsp; / &nbsp; CONFIDENTIAL · PRACTICE MONEY</small><h1>${esc(p.name || p.email || p.id)}</h1>
-    <p>Prepared by ${esc(f.made_by)} · ${esc(f.made_at)}</p><nav>Use Print to save as PDF. Store securely. This includes internal notes.</nav>
-    <h2>Coverage</h2><aside>${warnings.length ? `<strong>${esc(warnings.join(". "))}.</strong>` : ""} ${esc(counts.join(" · "))}
-    <p>Only returned records are shown. Query limits and snapshot history can omit older activity. Audit entries require an exact account, portfolio or email target.</p></aside>
-    <h2>Current details</h2>${fields(p)}${fields({portfolio:a?.portfolio,plan_status:a?.plan?.status,state:d?.profile?.state})}
-    <h2>Recorded events</h2><p>Newest first. Dates are shown as recorded. Status and detail fields reflect the export date. A request alone does not prove completion.</p>
-    ${events.map(e => `<article><small>${esc(e.at || "Date unavailable")} · ${esc(e.label)} #${e.i+1}</small><h3>${esc(e.title || e.label)}</h3>${fields(e.r)}</article>`).join("")}</html>`;
+    <title>Ballastline client record · ${esc(p.id)}</title><style>
+    *{box-sizing:border-box}body{max-width:56rem;margin:auto;padding:4%;font:16px/1.48 system-ui;color:#142e40;overflow-wrap:anywhere}
+    header,footer{border-top:4px solid #136664;padding-top:12px;color:#145c5d;font-weight:700;letter-spacing:.08em;font-size:.78em}
+    h1,h2{font:normal 2.45em/1.1 Georgia,serif;margin:.6em 0 .25em}h2{font-size:1.85em;margin-top:1.2em}
+    h3{font-size:1em;margin:1em 0 .45em}a,b{color:#12615d}nav{display:flex;gap:1em;flex-wrap:wrap;font-size:.88em}
+    aside{padding:.85em 1em;background:#eff6f5;border-left:4px solid #136664}strong{color:#89360c}
+    dl{margin:.5em 0}div,article{display:grid;grid-template-columns:30% 1fr;gap:.6em;padding:.3em 0;border-top:1px solid #cfdbdf}
+    dt,small,time{color:#405967}dt:first-letter{text-transform:uppercase}dd{margin:0}dd,section{white-space:pre-wrap;min-width:0;unicode-bidi:plaintext}
+    article{grid-template-columns:30% 1fr 4em;padding:.75em 0}article a{text-align:right}time{font-variant-numeric:tabular-nums}
+    dl,article,aside,p{font-size:.9em}ul{display:grid;grid-template-columns:1fr 1fr;column-gap:2em;padding:0;list-style:none;font-size:.88em}
+    li{display:flex;justify-content:space-between;padding:.25em 0;border-bottom:1px solid #cfdbdf}footer{margin-top:2em}
+    :target{outline:2px solid #136664;outline-offset:4px}
+    @media screen and (max-width:600px){ul,article,div{display:block}dt{font-weight:bold}time{display:block}h1{font-size:2em}}
+    @page{margin:17mm}
+    @media print{body{font-size:10pt;padding:0;max-width:none}h2,h3,dt{break-after:avoid}nav{display:none}article,div,li{break-inside:avoid}
+    article,div{display:table;width:100%;table-layout:fixed}dt,dd,time,section,article a{display:table-cell;vertical-align:top}
+    dt,time{width:31%;padding-right:1em}dt{font-weight:bold}article a{width:4em}dl{break-inside:avoid;margin:.25em 0}footer{margin-top:.65em;padding-top:.45em}h3{margin:.65em 0 .25em}div{padding:.23em 0}#events,#sources{break-before:page}:target{outline:none}}</style>
+    <header>BALLASTLINE &nbsp; / &nbsp; CONFIDENTIAL · PRACTICE MONEY</header>
+    <h1>Client record</h1><nav><a href="#events">Recorded events</a><a href="#sources">Source details</a>Print to save a PDF · Store securely</nav>
+    <h3>Account at export</h3><dl>${fields({name:p.name,email:p.email,client_ID:p.id,portfolio_ID:a?.portfolio,plan_status:a?.plan?.status,state:d?.profile?.state,prepared_by:f.made_by,exported_at:f.made_at})}</dl>
+    <h2>Coverage</h2><aside>${warnings.length ? `<strong>${esc(warnings.join(". "))}.</strong><br>` : ""}
+    This report includes only the records returned for this client. Change history keeps up to 200 entries. Query limits and portfolio snapshots can omit earlier activity.
+    Audit entries require an exact client ID, portfolio ID or email target.</aside>
+    <p>Counts refer to source rows. Zero means no rows returned. Unavailable means the source could not be checked.</p>
+    <ul>${counts.map(([label,n]) => `<li>${esc(label)} <b>${esc(n)}</b></li>`).join("")}</ul>
+    <h2 id="events">Recorded events</h2><small>Client ${esc(p.id)} · Practice money</small>
+    <p>Timed entries appear earliest first in UTC. A request alone does not establish completion. Notes and complaints reflect what someone reported. Status fields reflect the export date.</p>
+    ${timeline(dated) || "<p>No entries with an exact time.</p>"}
+    ${other.length ? "<h3>Dates or times without a clear sequence</h3><p>Shown as recorded, outside the timed sequence.</p>" + timeline(other) : ""}
+    <h2 id="sources">Source details</h2><small>Client ${esc(p.id)} · Practice money</small>
+    <p>Each R number identifies one row in this report. Related events can share a row. Dates appear as supplied. Empty fields are omitted.</p>
+    ${records.map(({ref,label,r}) => `<h3 id="${ref}">${ref} &nbsp; / &nbsp; ${esc(label)}</h3><dl>${fields(r)}</dl>`).join("")}
+    <footer>CONFIDENTIAL · ${esc(p.id)} · ${esc(f.made_at)}</footer></html>`;
 }
 async function clientFile(uid, printable = false) {
   const staff = USER?.id, allowed = () => staff && USER?.id === staff && isAdmin() && AAL === "aal2" && !staffLocked() && !sessionBlocked && !ending && ADM.client === uid && !!$("#cfile");
@@ -6047,23 +6169,24 @@ async function clientFile(uid, printable = false) {
   if (!allowed() || checkIdle() || !allowed()) return;
   const pick = r => r && !r.error ? r.data || [] : "not available (" + ((r && r.error && r.error.message) || "not set up") + ")";
   const s = pt && pt.snapshot || {};
-  const file = {made_at: new Date().toISOString(), made_by: USER.email, note: "Test version: practice money only. Everything Ballastline holds about this client.",
+  const file = {made_at: new Date().toISOString(), made_by: USER.email, note: "Test version: practice money only. Returned records only. History and query limits apply. Audit details can also match by email mention.",
     person: {id: uid, email: p.email, name: p.full_name, role: p.role, joined: p.created_at}, their_data: ADM.cdata[uid] || null,
     account: pt ? {portfolio: pt.id, start: s.start || null, deposits: s.deposits ?? null, plan: s.plan || null, trades: s.trades || [], paychecks: s.paychecks || [], billing: s.billing || null} : null,
     signatures: pick(SG), staff_notes: pick(NT), legal_holds: pick(HD), complaints: pick(CP), emails_sent: pick(EM), requests: pick(RQ), updates_shown: pick(AL), commands: pick(CM),
     audit: AU.error ? "not available" : (AU.data || []).filter(a => a.target === uid || (pt && a.target === pt.id) || (!printable && em && String(a.detail || "").toLowerCase().includes(em)) || (em && String(a.target || "").toLowerCase() === em))};
+  const suffix = (uid + "-" + file.made_at).replace(/[^a-z0-9-]/gi, "-");
   if (printable) {
     const limited = [SG, NT, HD, CP, EM, RQ, AL, CM, AU].some(r => r.data?.length >= 1000);
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([clientReport(file, pt?.snapshot, limited)], {type:"text/html;charset=utf-8"}));
-    link.download = "client-report-" + today() + ".html";
+    link.download = "client-report-" + suffix + ".html";
     document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 10000);
     toast("Report downloaded. Keep this private file secure.");
     return;
   }
   const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 1)], {type: "application/json"})), a = document.createElement("a");
-  a.href = url; a.download = `client-file-${(p.email || uid).replace(/[^a-z0-9]+/gi, "-")}-${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
-  toast("Their complete file is downloading. It has personal information: keep it somewhere safe.");
+  a.href = url; a.download = `client-file-${suffix}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast("Client data is downloading. Keep this private file secure.");
 }
 /* Account and sign-in for one person (bot/supabase_records.sql part 4): what support consoles at real firms have.
    Every action needs a written reason and goes in the audit log; the database decides who may do what. */
@@ -6395,7 +6518,7 @@ function status() {
   const mine = DB && USER && LIVE && LIVE.own ? LIVE : null, d = mine && mine.d;
   const ex = DEMO && DEMO.d && DEMO.d.system;
   $("#view").innerHTML = `<h1>Status</h1><p class="lede">Is the bot running? It checks in every 15 minutes on weekdays during market hours, and every few hours otherwise.</p>
-    ${mine ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2>${line(fresh(mine.heartbeat), fresh(mine.heartbeat) ? "Running normally" : "Running late", `Last checked in ${esc(agoWords(mine.heartbeat))}.${d && d.last_run ? ` Last daily check: ${esc(niceDate(d.last_run))}.` : ""} Next daily check: ${esc(nextAt(d))}.`)}
+    ${mine ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2>${line(fresh(mine.heartbeat), fresh(mine.heartbeat) ? "Running normally" : "Running late", `Last check: ${esc(agoWords(mine.heartbeat))}.${d && d.last_run ? ` Last daily check: ${esc(niceDate(d.last_run))}.` : ""} Next daily check: ${esc(nextAt(d))}.`)}
       <p class="note">If it's late, GitHub (where the bot runs) is usually just busy. Nothing is lost: a late check catches up on the next run.</p></div>`
       : DB && USER ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2><p class="dim">Your bot is made at the next run after you fund your practice account.</p></div>` : ""}
     <div class="card"><h2 class="ico ico-own">Example practice portfolio</h2>${DEMO ? line(!!(ex ? ex.alive : true), ex && ex.alive === false ? "Not checking in" : "Running", `Last updated ${esc(DEMO.updated || "recently")}.${ex && ex.next_check ? ` Next daily check: ${esc(nextAt(DEMO.d))}.` : ""}`) : `<p class="dim">Couldn't load right now. Try again in a minute.</p>`}</div>
@@ -6450,6 +6573,7 @@ function showPage(page, arg) {
   }
 }
 function stage() { if (DB && !USER) return "welcome"; if (!ME.profile) return "signup"; if (DB && USER && !isAdmin() && !(ME.profile || {}).state) return "about"; if (!ME.plan) return "quiz"; if (!ME.agreed || !ME.agreed.date) return "agree"; if (!ME.funded) return "fund"; return "home"; }
+let booting = true;
 let ROUTED = null;                                   // the hash the page on screen was drawn for (page-change animation)
 /* #330: route() numbers every page change. Pages that load first (Learn, signing again, the 2-step code page) note the
    number when they start and draw nothing if it changed while they waited, so a slow load can't land on top of the page
@@ -6458,6 +6582,7 @@ let PAGE_N = 0;
 function route() {
 
   if (sessionBlocked || ending) return;
+  if (booting) return;
   ROUTED = location.hash; const n = ++PAGE_N;
   let h = location.hash.slice(1); if (/error_description|[&?]?error=/.test(h) && oauthError(h)) h = "signup"; if (/access_token|error_description|type=/.test(h)) h = "";
   const [name, arg] = h.split("/");
@@ -6471,7 +6596,7 @@ function route() {
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
   else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "crews" && r !== "talk" && r !== "rewards") r = st;     // clients finish onboarding first
   if (r === "admin" && !(USER && isAdmin())) { location.hash = "#home"; return; }
-  if (r === "admin" && staffLocked()) { location.hash = "#code"; return; }
+  if (r === "admin" && (staffLocked() || codeDue())) { location.hash = "#code"; return; }
   workspaceLink(r);
   $("#tabs").hidden = r === "admin" || !inApp.includes(r) || (DB && !USER);
   if ($("#tabs").hidden) $("#tabs").replaceChildren();
@@ -6498,16 +6623,22 @@ $(".skipContent").onclick = e => { e.preventDefault(); $("#view").focus({prevent
 window.addEventListener("hashchange", () => fxGo());
 (async () => {
   if (!DB && CFG.mode !== "demo") return lockScreen("Sign-in couldn’t load. Reconnect and try again.");
-  try { await loadSession(); } catch { return; }
+  try {
+    await loadSession();
+    if (deviceMode() === "passkey" && !ending) {
+      await unlockDevice();
+      await loadSession();
+    }
+  } catch { return; }
   if (sessionBlocked || ending) return;
   try { if (!DB || USER) ageCheck(); } catch (e) {}
-  await loadLive(); route();
+  await loadLive(); booting = false; route();
   pushSync();                                    // keeps this device's notification address current (does nothing unless switched on here)
   const sp = $("#splash"), wait = Math.max(0, 650 - performance.now());
-  setTimeout(() => { sp.classList.add("done"); setTimeout(() => sp.remove(), 400); }, wait);
+  if (sp) setTimeout(() => { sp.classList.add("done"); setTimeout(() => sp.remove(), 400); }, wait);
   if (DB) DB.auth.onAuthStateChange((ev, session) => {
     if (ending || sessionBlocked) return;
-    if (ev === "SIGNED_OUT" && USER) return clearSession("#signin");
+    if (ev === "SIGNED_OUT" && USER) { clearDevice(); return clearSession("#signin"); }
     if (ev === "SIGNED_IN" && USER && session?.user && USER.id !== session.user.id) return clearSession("#home");
     if (ev === "PASSWORD_RECOVERY") { location.hash = "#newpass"; }
     if (ev === "SIGNED_IN" && !USER && !SIGNING) setTimeout(() => { if (!USER && !SIGNING && !ending) afterSignIn(); }, 0);

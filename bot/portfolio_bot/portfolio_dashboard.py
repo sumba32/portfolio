@@ -279,6 +279,28 @@ def twin_growth(snaps, twin):
     return [{"date": r["date"], "bot": float(r["equity"]), "twin": t[r["date"]]} for r in snaps if r["date"] in t]
 
 
+def display_plan(plan):
+    """Reconcile incident #325 for display only. Never edit stored decisions or orders."""
+    warning = "Buys would need more cash than the account has (no borrowing allowed)."
+    if not isinstance(plan, dict) or plan.get("mode") != "sim" or plan.get("status") != "blocked":
+        return plan
+    if plan.get("orders") != [] or plan.get("blocked") != [warning]:
+        return plan
+    cash = plan.get("cash")
+    if type(cash) not in (int, float) or not 0 <= cash < float("inf"):
+        return plan
+    try:
+        day = date.fromisoformat(plan["date"])
+    except (ValueError, TypeError, KeyError):
+        return plan
+    if day > date(2026, 12, 18):
+        return plan
+    # The corrected check in engine.safety cannot block zero buys against nonnegative spare cash.
+    return dict(plan, status="nothing to do", blocked=[],
+                previous_check={"status": plan["status"], "blocked": plan["blocked"],
+                                "reason": "No orders were placed. The original cash warning was a false alarm (#325)."})
+
+
 def data():
     out = []
     for name in profiles():
@@ -329,7 +351,7 @@ def data():
             "targets": {c: s["target"] for c, s in prof["classes"].items()},
             "funds": {c: s["funds"] for c, s in prof["classes"].items()},
             "band": prof["rules"].get("band_pct", 5),
-            "plan": plan, "growth": twr(snaps, bench), "last": snaps[-1] if snaps else None,
+            "plan": display_plan(plan), "growth": twr(snaps, bench), "last": snaps[-1] if snaps else None,
             "bench": {"label": (prof.get("benchmark") or {}).get("label"), "symbol": (prof.get("benchmark") or {}).get("symbol"),
                       "value": float(bench[-1]["value"]) if bench else None},
             "fee_finds": fee_finds, "tax": tax, "paycheck": paycheck_info(prof, state),
