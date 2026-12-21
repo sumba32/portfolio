@@ -1077,7 +1077,7 @@ body:has(>.toast.urgent){scroll-padding-top:24vh}
 .accessForm .oauth{margin:0;grid-template-columns:minmax(0,1fr)}
 .accessForm .oauthOr{margin:18px 0;font-size:14px;line-height:20px;gap:14px}
 .accessForm .oauthOr::before,.accessForm .oauthOr::after{border-color:var(--line2)}
-#f.accessForm :is(.oauthBtn,#go){display:flex;width:100%;min-height:50px;padding:12px 14px;line-height:1.35;gap:10px;border-radius:14px;white-space:normal}
+#f.accessForm :is(.oauthBtn,#go,#useEmail){display:flex;width:100%;min-height:50px;padding:12px 14px;line-height:1.35;gap:10px;border-radius:14px;white-space:normal}
 #f.accessForm .oauthBtn{color:var(--ink);background:var(--panel);border:1px solid var(--line2);box-shadow:0 2px 0 var(--line);font-size:16px}
 #f.accessForm .oauthBtn:hover{background:var(--soft);border-color:var(--cy)}
 #f.accessForm input{width:100%;min-width:0;font-size:16px;line-height:1.4;border-radius:13px}
@@ -3041,7 +3041,7 @@ async function oauthButtons(box, verb) {
   const on = DB ? await oauthOn() : [];
   if (!box || !box.isConnected || !on.length) return;
   box.innerHTML = `<div class="oauth">${on.map(([id, name, icon]) => `<button type="button" class="btn alt full oauthBtn" data-oauth="${id}">${icon}<span>${verb} with ${name}</span></button>`).join("")}</div>
-    <p class="oauthOr"><span>or use your email</span></p>`;
+    <p class="oauthOr"><span>${verb === "Sign in" ? "or" : "or use your email"}</span></p>`;
   box.querySelectorAll("[data-oauth]").forEach(b => b.onclick = async () => {
     b.disabled = true;
     const {error} = await DB.auth.signInWithOAuth({provider: b.dataset.oauth, options: {redirectTo: location.origin + location.pathname}});
@@ -3106,12 +3106,21 @@ function signin() {
   if (USER) { location.hash = "#home"; return; }
   let why = ""; try { why = sessionStorage.getItem("ballastline.signedout") || ""; sessionStorage.removeItem("ballastline.signedout"); } catch {}
   $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Your portfolio</div><h1>Sign in</h1><p class="lede">Use the same sign-in method you used to create your account.</p></header>${why === "idle" ? `<p class="msg warn" id="idlenote" role="status">You were signed out after 2 hours without activity, to keep your account safe. Sign in to continue.</p>` : ""}<form id="f" class="card accessForm" novalidate><div id="oauthbox"></div>
-      <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" required>
-      <label class="f" for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
-      <div style="margin-top:14px"><button class="btn go full" type="submit" id="go">Sign in</button></div>
+      <button class="btn go full" type="button" id="useEmail">Sign in with email</button>
       <p class="note accessLinks"><a href="#reset">Forgot password?</a><a href="#signup">Create an account</a></p></form>`;
   oauthButtons($("#oauthbox"), "Sign in");
-  $("#f").onsubmit = async e => { e.preventDefault(); $("#go").disabled = true;
+  // Keep password managers out of the launch and Google sign-in until email is chosen.
+  $("#useEmail").onclick = e => {
+    e.currentTarget.outerHTML = `
+      <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+      <label class="f" for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+      <div style="margin-top:14px"><button class="btn go full" type="submit" id="go">Sign in</button></div>`;
+    $("#em").focus();
+  };
+  $("#f").onsubmit = async e => {
+    e.preventDefault();
+    if (!$("#pw")) return;
+    $("#go").disabled = true;
     SIGNING = true; const {error} = await DB.auth.signInWithPassword({email: $("#em").value.trim(), password: $("#pw").value}); SIGNING = false;
     $("#go").disabled = false;
     if (error) { toastError(error.message === "Email not confirmed" ? "Confirm your email first: check your inbox for the link." : problem(error,"Sign-in failed. Check your details and try again.")); return; }
