@@ -1347,6 +1347,20 @@ async def main():
         await pg.goto(B+"#goals"); await pg.wait_for_timeout(500)
         ms = await pg.inner_text("main"); assert "Milestones" in ms and "You started" in ms and "Next" in ms, "Plan should list milestones, done and next"
         await pg.screenshot(path=os.path.join(HERE, "phone_milestones.png"), full_page=True)
+        # Income illustration only. It must leave paycheck inputs unchanged.
+        demo = pg.locator(".incomeDemo")
+        assert not await demo.locator("#incShare").is_visible()
+        pay_before = (await pg.is_checked("#pon"), await pg.input_value("#pamt"))
+        await demo.locator("summary").click()
+        for pct in (0, 50, 100):
+            await demo.locator(f'[data-reinvest="{pct}"]').click()
+            assert await pg.input_value("#incShare") == str(pct)
+            assert await pg.inner_text("#incBack") == f"${1.2 * pct:.2f}"
+        await pg.press("#incShare", "ArrowLeft")
+        assert await pg.inner_text("#incCash") == "$1.20"
+        assert not await demo.locator('button[aria-pressed="true"]').count()
+        assert pay_before == (await pg.is_checked("#pon"), await pg.input_value("#pamt"))
+        await demo.locator("summary").click()
         # --- flexible retirement paycheck: guidance on the amount, saved with the flexible choice
         assert await pg.locator(".historyMix .lowPoint").count() == 3
         assert await pg.evaluate("!document.querySelector('.whatIf') || (document.querySelector('.whatIf').compareDocumentPosition(document.querySelector('.historyMix')) & 4)")
