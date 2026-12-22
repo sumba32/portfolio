@@ -104,6 +104,27 @@ async def main():
             shown = await pg.evaluate("[...document.querySelectorAll('.rangeRead p:not(#rangeWhen) b')].map(b => parseInt(b.textContent))")
             plan = await pg.evaluate("a => { const m = mixFor({born: new Date().getFullYear() - a, retire: 65, drop: 'buy', swing: 'max', past: 'held'}); return [m['US stocks'], m['World stocks'], m.Bonds]; }", age)
             assert shown == plan and sum(shown) == 100 and str(shown[2]) + "% Bonds" in await pg.get_attribute("#rangeAge", "aria-valuetext"), (age, shown, plan)
+        # the 3D mountains (#458): every peak is the plan's own number, they really are drawn, and the flag stands on the chosen age's peak
+        peaks = await pg.evaluate("""() => { const mesh = rangeMesh(), out = {us: 'US stocks', intl: 'World stocks', bond: 'Bonds'};
+            return mesh.every(r => r.crest.filter(p => Number.isInteger(p[0]) && p[0] >= 0 && p[0] <= 10 && Math.abs(p[1] / PEAK - exampleMix(35 + p[0] * 5)[out[r.part]]) < .001).length === 11); }""")
+        assert peaks, "a peak doesn't match the plan rules"
+        flags = []
+        for age in (35, 65, 85):
+            await pg.evaluate("a => { const e = document.querySelector('#rangeAge'); e.value = a; e.dispatchEvent(new Event('input')); }", age); await pg.wait_for_timeout(1500)
+            flags.append(await pg.evaluate("""() => { const cv = document.querySelector('.range canvas'), r = cv.getBoundingClientRect(), b = document.querySelector('.rangePin').getBoundingClientRect(), k = cv.width / r.width, g = cv.getContext('2d');
+                const seen = dy => g.getImageData(Math.round((b.left - r.left) * k) - 2, Math.round((b.top - r.top + dy) * k), 5, 3).data.some((v, i) => i % 4 === 3 && v > 200);
+                return {x: b.left, rock: seen(14), sky: !seen(-24), inside: b.left > 0 && b.left < innerWidth, age: document.querySelector('.rangePin b').textContent}; }"""))
+        assert [f["age"] for f in flags] == ["35", "65", "85"] and all(f["rock"] and f["sky"] and f["inside"] for f in flags) and flags[0]["x"] < flags[1]["x"] < flags[2]["x"], flags
+        # tapping the mountains picks an age too
+        box = await pg.locator(".rangeView").bounding_box(); await pg.mouse.click(box["x"] + 200, box["y"] + box["height"] - 40)
+        assert await pg.evaluate("+document.querySelector('#rangeAge').value") < 50
+        # the example that follows your scroll shows the plan's own numbers, and the practice trade answers both ways without sending anything
+        await pg.evaluate("document.querySelector('.sAge').scrollIntoView({block: 'center', behavior: 'instant'})"); await pg.wait_for_timeout(400)
+        assert await pg.evaluate("""() => { const s = document.querySelector('.sAge'), a = +s.querySelector('.ageNow').textContent, m = exampleMix(a);
+            return a >= 40 && a <= 65 && s.querySelector('.ageStocks').textContent === m.stocks + '%' && [...s.querySelectorAll('.pk b')].map(b => b.textContent).join() === ['US stocks', 'World stocks', 'Bonds'].map(k => m[k] + '%').join(); }""")
+        for say, words in (("yes", "while the market is open"), ("no", "nothing would trade")):
+            await pg.click(f".sAsk [data-say={say}]"); assert words in await pg.inner_text(".askSaid") and not await pg.is_visible(".sAsk .asks")
+            await pg.click(".askAgain"); assert await pg.is_visible(".sAsk .asks") and await pg.inner_text(".askSaid") == ""
         # the page's menu goes where it says, stays on screen and marks the part you're in
         for w in (390, 1440):
             await pg.set_viewport_size({"width": w, "height": 844})
@@ -199,10 +220,10 @@ async def main():
                             if (![...document.querySelectorAll('.saveLab,.tryIt,.climb,.range,.labAges')].every(el =>
                                 el.scrollWidth <= el.clientWidth+1 && el.getBoundingClientRect().right <= innerWidth+1)) return false;
                             const items = [...document.querySelectorAll('.whyUs .proof')];
-                            const cols = getComputedStyle(items[0]).gridTemplateColumns.split(' ');
-                            return items.length === 4 && items.every(el => /Example/.test(el.querySelector('.show').textContent)) && cols.length === (innerWidth > 740 ? 2 : 1)
-                                && items.every(el => el.scrollWidth <= el.clientWidth+1 &&
-                                    el.getBoundingClientRect().right <= innerWidth+1);
+                            // each point's scene is labeled an example, and sits beside its words (under them on a phone), never over them
+                            return items.length === 4 && items.every(el => { const show = el.querySelector('.show'), a = el.firstElementChild.getBoundingClientRect(), b = show.getBoundingClientRect();
+                                return /Example/.test(show.textContent) && (innerWidth > 740 ? b.left >= a.right - 1 : b.top >= a.bottom - 1)
+                                    && show.scrollWidth <= show.clientWidth+1 && show.scrollHeight <= show.clientHeight+1 && b.right <= innerWidth+1 && a.right <= innerWidth+1; });
                         }"""), ("welcome features", width)
                         assert await pg.locator(".range .mixTrack i").count() == 3 and await pg.locator("footer.site a[href='view/']").count() == 1
                         intro = await pg.inner_text(".splitLab")
