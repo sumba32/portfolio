@@ -1,6 +1,6 @@
 # Tester program (issue #51)
 
-While Ballastline is a test version (practice money), every signed-in client is a tester. Ethan owns who gets in and
+While Keelstrand is a test version (practice money), every signed-in client is a tester. Ethan owns who gets in and
 what we ask them. This is how it works.
 
 ## 1. Who gets in: invite codes
@@ -10,7 +10,7 @@ Admin → More → Tools → **Sign-ups and invite codes**:
   people can use it, and when it expires.
 - Send them the code with the link. Here's a message you can copy:
 
-> Hi! You're invited to test Ballastline, a long-term investing app we're building. It uses practice money only, so
+> Hi! You're invited to test Keelstrand, a long-term investing app we're building. It uses practice money only, so
 > nothing real is bought or sold and it can't cost you anything. Sign up at https://sumba32.github.io/portfolio/
 > with the invite code **XXXX-XXXX**. Once you're in, tap **Send feedback** any time. We read every message.
 
@@ -48,5 +48,5 @@ Admin → More → Tools → **Tester feedback** shows:
 3. After changes ship, add that month's note to `beta.json` listing what changed because of testers.
 
 ## Privacy
-Feedback is saved in the tester's own account data, so only they and Ballastline staff can see it. The form asks
+Feedback is saved in the tester's own account data, so only they and Keelstrand staff can see it. The form asks
 people not to include passwords or account numbers. Feedback isn't emailed anywhere and isn't public.
