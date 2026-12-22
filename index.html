@@ -2190,12 +2190,12 @@ body:has(#gate){overflow:hidden}
   #view .invitation .btn{width:100%}
 }
 /* The top of the homepage (#458): folded paper mountains in 3D, with a flat sun that moves with the age. */
-.coastHero{overflow:hidden}
+.coastHero{overflow:clip}
 .range{--x:0;margin-top:clamp(40px,3.6vw,66px)}
 .rangeView{position:relative;height:clamp(310px,min(34vw,100svh - 474px),540px);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .rangeView:active{cursor:grabbing}
 .rangeView canvas{position:absolute;inset:0;width:100%;height:100%}
-.rangeSky{position:absolute;inset:-40vh 0 0;pointer-events:none}
+.rangeSky{position:absolute;inset:-40vh 0 0;overflow:clip;pointer-events:none}
 .rangeSky .sun{--eve:0;--r:clamp(25px,2.9vw,46px);--sky:color-mix(in srgb,#2b62c9,#e09a3c calc(var(--eve) * 100%));position:absolute;left:calc(-1 * var(--r));top:calc(40vh - var(--r));width:calc(2 * var(--r));height:calc(2 * var(--r));border-radius:50%;background:color-mix(in srgb,#fff0c4,#f0b34c calc(var(--eve) * 100%));
   box-shadow:0 0 0 calc(var(--r) * .8) color-mix(in srgb,var(--sky) 40%,var(--bg)),0 0 0 calc(var(--r) * 2) color-mix(in srgb,var(--sky) 27%,var(--bg)),0 0 0 calc(var(--r) * 3.7) color-mix(in srgb,var(--sky) 17%,var(--bg)),0 0 0 calc(var(--r) * 6) color-mix(in srgb,var(--sky) 9%,var(--bg))}
 .rangeSky .cloud{position:absolute;top:calc(40vh + var(--y));left:var(--l);width:var(--w);height:calc(var(--w) * .11);background:#2a4382;clip-path:polygon(0 100%,16% 34%,34% 52%,52% 0,71% 46%,86% 24%,100% 100%)}
@@ -3648,6 +3648,9 @@ function homeScenes() {
   const card = $(".sAsk"), said = card.querySelector(".askSaid"), pick = card.querySelector(".asks"), again = card.querySelector(".askAgain");
   pick.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const yes = b.dataset.say === "yes";
     card.dataset.said = yes ? "yes" : "no"; card.querySelector(".stamp").textContent = yes ? "Approved" : "Not today"; pick.hidden = true; again.hidden = false; said.textContent = yes ? "In the app, your bot would place this while the market is open." : "In the app, nothing would trade today."; again.focus({preventScroll: true}); });
+  // on wide screens the next scene slides over this one: reaching a covered button with the keyboard brings its scene back
+  card.addEventListener("focusin", e => { const r = e.target.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (top && !card.contains(top)) scrollTo({top: scrollY + card.closest(".proof").firstElementChild.getBoundingClientRect().top - 74, behavior: "instant"}); });
   again.addEventListener("click", () => { delete card.dataset.said; pick.hidden = false; again.hidden = true; said.textContent = ""; pick.firstElementChild.focus({preventScroll: true}); });
 }
 /* A page's own menu: stays at the top while you scroll and marks the part you're in. */

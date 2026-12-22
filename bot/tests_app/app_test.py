@@ -122,9 +122,14 @@ async def main():
         await pg.evaluate("document.querySelector('.sAge').scrollIntoView({block: 'center', behavior: 'instant'})"); await pg.wait_for_timeout(400)
         assert await pg.evaluate("""() => { const s = document.querySelector('.sAge'), a = +s.querySelector('.ageNow').textContent, m = mixFor({born: new Date().getFullYear() - a, retire: 65, drop: 'buy', swing: 'max', past: 'held'});
             return a >= 40 && a <= 65 && s.querySelector('.ageStocks').textContent === m.stocks + '%' && [...s.querySelectorAll('.pk b')].map(b => b.textContent).join() === ['US stocks', 'World stocks', 'Bonds'].map(k => m[k] + '%').join(); }""")
+        await pg.evaluate("scrollTo({top: scrollY + document.querySelector('.sAsk').closest('.proof').firstElementChild.getBoundingClientRect().top - 74, behavior: 'instant'})")
         for say, words in (("yes", "while the market is open"), ("no", "nothing would trade")):
             await pg.click(f".sAsk [data-say={say}]"); assert words in await pg.inner_text(".askSaid") and not await pg.is_visible(".sAsk .asks")
             await pg.click(".askAgain"); assert await pg.is_visible(".sAsk .asks") and await pg.inner_text(".askSaid") == ""
+        # a button under the next scene comes back into view when the keyboard reaches it
+        await pg.evaluate("document.querySelector('.tryIt').scrollIntoView({block: 'end', behavior: 'instant'})"); await pg.wait_for_timeout(200)
+        await pg.focus(".sAsk [data-say=no]"); await pg.wait_for_timeout(200)
+        assert await pg.evaluate("() => { const r = document.activeElement.getBoundingClientRect(); return document.activeElement.dataset.say === 'no' && document.elementFromPoint(r.left + 9, r.top + 9) === document.activeElement; }"), "the focused button is covered"
         # the page's menu goes where it says, stays on screen and marks the part you're in
         for w in (390, 1440):
             await pg.set_viewport_size({"width": w, "height": 844})
@@ -210,9 +215,9 @@ async def main():
                     }""", before)
                     assert await pg.evaluate("""sel => {
                         const nodes = document.querySelectorAll(sel + ', .top, .mixBox, .performance, #appearance');
-                        return [...nodes].every(el => el.scrollWidth <= el.clientWidth + 1 &&
-                            el.getBoundingClientRect().right <= innerWidth + 1);
-                    }""", selector), (selector, width)
+                        return [...nodes].filter(el => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > innerWidth + 1)
+                            .map(el => [el.className, el.scrollWidth, el.clientWidth, el.getBoundingClientRect().right, innerWidth]);
+                    }""", selector) == [], (selector, width)
                     if selector == ".intro":
                         assert "Why choose Ellesmont?" in await pg.inner_text(".whyUs")
                         assert "How is this different from other investing apps?" in await pg.inner_text(".welcomeQuestions")
