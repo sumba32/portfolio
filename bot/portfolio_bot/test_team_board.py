@@ -115,6 +115,27 @@ def test_a_finished_draft_that_only_waits_for_an_owner_says_so():
 NOW = datetime(2026, 12, 18, 12, tzinfo=timezone.utc)
 
 
+def test_landed_finds_work_that_reached_main_another_way(tmp_path):
+    (tmp_path / "a.py").write_text("\n".join(f"the_line_number_{i} = {i}" for i in range(20)), encoding="utf-8")
+    (tmp_path / "kept.py").write_text("x", encoding="utf-8")
+
+    def f(name, lines, **kw):
+        return dict({"filename": name, "status": "modified", "changes": len(lines), "patch": "@@ -1 +1 @@\n" + "\n".join("+" + l for l in lines)}, **kw)
+    here = [f"    the_line_number_{i} = {i}" for i in range(19)]             # indented differently: still the same line
+    files = {
+        1: [f("a.py", here), f("sw.js", ['const C = self.registration.scope + "static-pf-v9999";'])],   # all of it, bar the version
+        2: [f("a.py", here), f("test_a.py", ["assert something_new()"])],     # 95%: flagged, and says what's missing
+        3: [f("a.py", here[:5] + ["brand_new_line_1", "brand_new_line_2"])],  # still being worked on
+        4: [f("a.py", here[:2] + ["}"])],                                     # too little to say
+        5: [f("a.py", here), {"filename": "pic.png", "status": "added", "changes": 0}],                 # a picture main doesn't have
+        6: [f("a.py", here[:3]), {"filename": "kept.py", "status": "removed", "changes": 1}],           # a removal that hasn't happened
+        7: [f("a.py", here[:3]), {"filename": "gone.py", "status": "removed", "changes": 1}],           # one that has
+    }
+    prs = {n: {"n": n, "title": f"PR {n}", "url": "u", "who": "Codex"} for n in files}
+    assert [(r["n"], r["percent"], r["left"]) for r in T.landed(prs, files, tmp_path)] == [
+        (1, 100, []), (2, 95, ["test_a.py"]), (5, 100, ["pic.png"]), (7, 100, [])]
+
+
 def issue(n, labels, updated, **kw):
     return dict({"number": n, "title": f"Issue {n}", "html_url": f"https://github.com/x/issues/{n}",
                  "labels": [{"name": l} for l in labels], "updated_at": updated}, **kw)
@@ -169,8 +190,9 @@ def test_build_adds_clashes_and_quiet_and_never_fails(tmp_path, monkeypatch):
     assert d["errors"] == [], d["errors"]
     assert [(c["a"]["n"], c["b"]["n"], c["where"]) for c in d["clashes"]] == [(237, 241, ["payday()"])]
     assert [q["n"] for q in d["quiet"]] == [9]
+    assert d["landed"] == []
     assert [(w["n"], w["why"]) for w in d["waiting"]] == [(241, "Add the owner-approved label, then press Ready for review")]
 
     monkeypatch.setattr(T, "gh", lambda path, token: (_ for _ in ()).throw(RuntimeError("GitHub is down")))
     d = T.build()                                       # nothing reachable: still a board, with the reasons written down,
-    assert "clashes" not in d and "quiet" not in d and d["errors"]   # and no "nothing stuck" when we couldn't look
+    assert "clashes" not in d and "quiet" not in d and "landed" not in d and d["errors"]   # and no "nothing stuck" when we couldn't look

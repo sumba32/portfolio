@@ -1,4 +1,4 @@
-# Warns the owners before a token that keeps Ballastline running expires (issue #62): a phone ping and one GitHub
+# Warns the owners before a token that keeps Keelstrand running expires (issue #62): a phone ping and one GitHub
 # issue 14 days before, 3 days before, and every day from 1 day before. See .github/scripts/token_check.py.
 # PORTFOLIO_GH_TOKEN's date comes from GitHub itself. For the github_wake_token (Supabase Vault) and the Claude key,
 # the owners set repository VARIABLES (not secrets) WAKE_TOKEN_EXPIRES and CLAUDE_TOKEN_EXPIRES, like 2027-03-01.

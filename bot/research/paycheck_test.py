@@ -1,5 +1,5 @@
 """Retirement-phase test on US history 1871-2026 (after inflation), every 30-year start month.
-Plan's retirement mix: 60% stocks at 65 rising to 80% by 75 (CLAUDE.md plan rules). $1,000,000 at 65.
+Plan's retirement mix: 60% stocks at 65 rising to 80% by 75 (HOW_IT_WORKS.md plan rules). $1,000,000 at 65.
 A) Spending rule: fixed 4% of the start, raised with inflation, vs Guyton-Klinger guardrails (start higher, cut 10%
    when the rate drifts 20% above start, raise 10% when 20% below; no raise after a losing year).
 B) Where withdrawals come from: proportional + monthly rebalance (today) vs 'bonds first after a drop' (when stocks are
