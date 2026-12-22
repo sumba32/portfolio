@@ -196,7 +196,7 @@ def main():
         return 0
     title = "A token that keeps Ballastline running expires soon"
     body = ("\n".join("- " + x for x in issue) + "\n\nThis issue was opened by the daily token check (.github/workflows/token-check.yml). "
-            "Close it after renewing. If a token expires, things stop quietly: see CLAUDE.md, Key facts.")
+            "Close it after renewing. If a token expires, things stop quietly: see docs/HOW_IT_WORKS.md, Key facts.")
     if DRY:
         print("PING:" if ping else "no ping today", *ping, sep="\n  ")
         print("ISSUE:", title, body, sep="\n")

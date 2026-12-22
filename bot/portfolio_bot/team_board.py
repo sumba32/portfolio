@@ -14,7 +14,7 @@ WHO = {"claude-sam": "Sam's Claude", "claude-partner": "Ethan's Claude", "codex"
 APP = Path(__file__).resolve().parents[2] / "index.html"       # main's copy: where each change in a pull request sits
 QUIET_DAYS = 2                                                  # a claimed job with nothing new for this long stands out
 NOT_CLASHES = {"sw.js"}                                         # every app change bumps its version line: routine, not a clash
-NEEDS_OK = re.compile(r"needs owner-approved:\s*yes", re.I)          # the line CLAUDE.md asks for when a change will be held
+NEEDS_OK = re.compile(r"needs owner-approved:\s*yes", re.I)          # the line AGENTS.md asks for when a change will be held
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@ ?(.*)$")
 DECL = re.compile(r"^(?:async\s+)?function\s+([\w$]+)\s*\(|^(?:const|let|var)\s+([\w$]+)\s*=")
 

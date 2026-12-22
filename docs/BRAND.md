@@ -50,7 +50,7 @@ why, behind-the-scenes from two founders, and "join the waitlist".
 - Anything that hides that this is a test version with practice money.
 
 Before Keelstrand goes public with real money, the owners plan to have a compliance consultant review the site and
-posts (CLAUDE.md, "What's next").
+posts (HOW_IT_WORKS.md, "What's next").
 
 ## The waitlist
 - The page is `#waitlist`, linked from the site footer. People leave an email (and an optional first name) to hear
