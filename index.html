@@ -575,11 +575,7 @@ nav.tabs a:focus-visible{outline-offset:-3px}
 .facts div{padding:4px 8px}
 .facts div+div{border-left:1px solid var(--line2)}
 .facts b{display:block;font-size:clamp(28px,4vw,42px);color:var(--cy);line-height:1.15}
-.stepsTitle,.welcomeQuestions h2{font-size:clamp(24px,3vw,34px);margin:6px 0 14px}
-#view:has(>.intro)>.welcomeQuestions.card{grid-column:1/-1;padding:24px}
-.invitation{background:#084b40;color:white;padding:clamp(24px,4vw,44px);display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-radius:20px}
-.invitation h2{font-size:clamp(23px,3vw,32px);margin:0;color:white}
-.invitation a.btn.go{background:#ffc94a;color:#12352b;box-shadow:0 3px #cb9222}
+.welcomeQuestions h2{font-size:clamp(24px,3vw,34px);margin:6px 0 14px}
 @media(max-width:999px){.intro>div:first-child::after{background-size:contain}.facts{margin-block:36px}.intro .sample{margin-inline:auto}}
 @media(max-width:420px){.facts{font-size:13px}.intro .sample{padding-inline:14px}.intro .sample .mixList>div{font-size:12px;gap:4px}.intro .sample .mixWheel{width:29%}.intro .sample .mixWheel b{font-size:11px}}
 /* Setup and account */
@@ -668,7 +664,6 @@ nav.tabs a:focus-visible{outline-offset:-3px}
  .intro .sample{max-width:350px}
  .facts{margin:28px 0}
  .facts div{padding-inline:5px}
- .invitation a.btn{width:100%}
  footer.site nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
  footer.site nav a{min-height:44px;justify-content:flex-start;font-size:14px}
 }
@@ -1325,21 +1320,20 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 @media(prefers-reduced-motion:reduce){.setupSteps li.now::before{animation:none}}
 /* Independent benefits, separate from the numbered walkthrough. */
 #view>.whyUs{grid-column:1/-1;margin:0;min-width:0;padding:12px 0 0}
-.whyUs .stepsTitle{margin:5px 0 20px;text-wrap:balance}
-.benefits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.benefit{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:16px;
-  padding:clamp(18px,2vw,26px);border:1px solid var(--line);border-radius:20px;background:var(--panel)}
-.benefit h3{font:750 clamp(18px,1.6vw,22px)/1.22 var(--display);letter-spacing:-.025em;color:var(--ink);margin:1px 0 7px;text-wrap:balance}
-.benefit p{margin:0;color:var(--dim);font-size:16px;line-height:1.5;text-wrap:pretty}
+
+
+
+
+
 @media(max-width:720px){
   #view>.whyUs{padding-top:22px}
-  .whyUs .stepsTitle{margin-bottom:10px}
-  .benefits{grid-template-columns:minmax(0,1fr);gap:0}
-  .benefit{padding:18px 0;gap:12px;border:0;border-radius:0;background:none}
-  .benefit+.benefit{border-top:1px solid var(--line)}
-  .benefit svg{width:38px;height:38px}
-  .benefit h3{margin:0 0 5px}
-  .benefit p{font-size:15px}
+  
+  
+  
+  
+  
+  
+  
   .whyUs+.facts{margin-top:18px}
 }
 /* Public savings preview */
@@ -1359,13 +1353,13 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 .saveLab input[type=range]{display:block;width:100%;height:38px;margin:0;padding:0;accent-color:var(--cy);cursor:pointer;background:transparent;border:0}
 .saveLab summary{padding:10px 0;cursor:pointer;color:var(--cy);font-size:15px;font-weight:700}
 .saveLab .go{display:flex;width:100%;margin:8px 0 4px;justify-content:center;text-align:center}
-.tour{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center;padding:clamp(20px,3vw,36px);background:var(--soft);border-radius:24px;margin-top:22px}
-.tour h2{font-size:clamp(24px,3vw,34px);letter-spacing:-.035em;margin:6px 0}
-.tour p{line-height:1.5}
-.tour .sample{min-width:0;outline:none;border:1px solid var(--line);border-radius:20px;background:var(--panel);padding:20px}
-.tour .sample .amt{font-size:clamp(26px,3vw,36px);overflow-wrap:anywhere}
+
+
+
+
+
 @media(max-width:900px){
-  #view:has(>.intro)>.intro,.tour{grid-template-columns:minmax(0,1fr);gap:18px}
+  #view:has(>.intro)>.intro{grid-template-columns:minmax(0,1fr);gap:18px}
   #view>.intro>div:first-child{-webkit-mask:none;mask:none;padding:8px 0 0}
   .intro>div:first-child::after{display:none}
   .intro h1{font-size:clamp(34px,9vw,48px);margin:10px 0;max-width:20ch}
@@ -1373,10 +1367,10 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
   .intro .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:14px}
   .intro .row .btn{padding-inline:12px;font-size:16px;min-width:0}
   .intro .note{margin-top:10px}
-  .tour{padding:18px 0 0;background:none}
-  .tour .sample{padding:14px}
-  .tour .sample .mixList>div{font-size:13px;gap:4px}
-  .tour .sample .mixWheel{width:30%}
+  
+  
+  
+  
 }
 /* the plan reveal and the approve-trades screen in the new style */
 .planReveal .mixBox{margin:8px 0 6px}
@@ -1406,16 +1400,16 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 #splitResult small{color:var(--dim);margin-left:4px}
 #splitResult b{margin-left:auto}
 .splitLab .labNote{margin:14px 0 0}
-.miniProof{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--panel2);padding:12px 14px;border-radius:12px;font-size:14px;margin-top:14px}
-.miniProof b{color:var(--cy)}
-.benefit:first-child .miniProof b{background:var(--panel);padding:3px 10px;border-radius:24px}
-.benefit:nth-child(2) .miniProof:before{content:"";width:100%;height:7px;border-radius:6px;background:linear-gradient(to right,#e6b65d 30%,#b9794a 30% 35%,#167764 35% 50%,#73b9a5 50%)}
-.benefit:nth-child(3) .miniProof b{border:1px solid currentColor;padding:3px 9px;border-radius:9px}
-.benefit:nth-child(4) .miniProof{border-left:4px solid var(--cy)}
-.payTrust{padding:clamp(18px,3vw,32px);border-radius:22px;margin:20px 0;gap:20px}
-.payTrust h2{margin:0;font-size:21px}
-.payTrust{background:var(--panel);border:1px solid var(--line)}
-.payTrust a{display:inline-block;margin:6px 24px 6px 0}
+
+
+
+
+
+
+
+
+
+
 .intro .row .btn{white-space:normal;text-align:center}
 @media(max-width:999px){
  #view>.intro>div:first-child{background:none;border:none;box-shadow:none;padding:0;overflow:visible}
@@ -1707,11 +1701,11 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 .intro .sample::before,.intro .sample::after{display:none}
 .intro .sample .mixList{min-width:0}
 .intro .sample .mixList>div{gap:5px;flex-wrap:wrap}
-.tour .splitLab{min-width:0}
+
 @media(max-width:420px){.intro .sample .mixWheel{width:30%}.intro .sample .mixBox{gap:10px}}
 
 /* Coastal client interface. Keep staff tables and the sliding dock controls intact. */
-:root[data-theme]{--serif:Figtree,system-ui,sans-serif;--head:Figtree,system-ui,sans-serif;--display:var(--head);--shadow:none;--bg:#050b1c;--ink:#f6f2e6;--panel:#0c1630;--panel2:#132043;--soft:#0a1329;--line:#22315a;--line2:#5570ab;--wash:#15254e;--dim:#aebbd8;--faint:#9cabca;--cy:#f2ca7e;--action:#f0c36b;--on-action:#0a1838;--up:#63d79e;--track:#24345f;--chartWash:#f0c36b42;--hero:var(--bg);--us:#3f8ff5;--intl:#e6b45a;--bond:#fbeecb;--ridges:url("el-assets/ridges-dark.svg");--mark:url("el-assets/mark-dark.svg");--glow:#16408f}
+:root[data-theme],.coastHero,.wrap:has(.coastHero)>.top,#view>.invitation{--serif:Figtree,system-ui,sans-serif;--head:Figtree,system-ui,sans-serif;--display:var(--head);--shadow:none;--bg:#050b1c;--ink:#f6f2e6;--panel:#0c1630;--panel2:#132043;--soft:#0a1329;--line:#22315a;--line2:#5570ab;--wash:#15254e;--dim:#aebbd8;--faint:#9cabca;--cy:#f2ca7e;--action:#f0c36b;--on-action:#0a1838;--up:#63d79e;--track:#24345f;--chartWash:#f0c36b42;--hero:var(--bg);--us:#3f8ff5;--intl:#e6b45a;--bond:#fbeecb;--ridges:url("el-assets/ridges-dark.svg");--mark:url("el-assets/mark-dark.svg");--glow:#16408f}
 :root[data-theme=light]{--bg:#f6f8fd;--ink:#0a1838;--panel:#fff;--panel2:#eef3fd;--soft:#f0f4fd;--line:#dbe3f3;--line2:#8499c4;--wash:#e4edfe;--dim:#4d5b7a;--faint:#56648a;--cy:#1a57b8;--action:#174fb0;--on-action:#fff;--up:#0f6b42;--track:#d5e0f5;--chartWash:#1f72e636;--hero:#f6f8fd;--us:#1f72e6;--intl:#dd9a26;--bond:#1c377c;--ridges:url("el-assets/ridges-light.svg");--mark:url("el-assets/mark-light.svg");--glow:#cfe0ff}
 :root[data-theme] body{background:var(--bg)}
 :root[data-theme] body:has(.coastHero){background:var(--hero)}
@@ -1752,44 +1746,39 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 #view .mixList i{border-radius:50%}
 #view .mixList>div{overflow-wrap:anywhere}
 #view .mixList b{flex:none}
-#view .coastSteps h2,#view .coastExample h2,#view .stepsTitle,#view .invitation h2{font:400 clamp(32px,3.1vw,48px)/1.1 var(--serif);letter-spacing:-.035em;margin:0 0 22px;text-align:left}
-/* the lower half of the homepage speaks the same way as the top: one heading style, brand-color icons, room between cards (#427) */
-#view:not(:has(.admin)) :is(.whyUs>h2,.card>.stepsTitle,.tour>div>.kicker+h2,.welcomeQuestions>h2){font:400 clamp(30px,3.1vw,46px)/1.12 var(--serif);letter-spacing:-.035em}
-#view .tour>div>.kicker+h2{margin:10px 0 12px;text-wrap:balance}
-.benefit svg :is(rect,circle){fill:var(--wash)}
-.benefit svg g{stroke:var(--cy)}
+
+
+
 #view:has(>.intro) .card .k{--medal:var(--wash);--edge-color:transparent}
 [data-theme=dark] #view:has(>.intro) .card .k{--medal:var(--cy)}
 @media(max-width:999px){#view:has(>.intro)>.tour{margin-bottom:18px}}
-#view .payTrust h2{margin-bottom:8px}
+
 .wrap:has(.coastHero){--pad:max(6.4vw,(100vw - 1350px)/2);padding:0 var(--pad) 30px;max-width:none}
 .wrap:has(.coastHero) .top{margin:0;min-height:88px;border-bottom:1px solid var(--line)}
 #view:has(>.intro)>.intro{display:block;overflow:visible;margin:0}
 #view>.intro>.coastHero:first-child{position:relative;top:auto;display:flex;align-items:center;min-height:clamp(530px,42vw,710px);padding:40px 0;background:none;border:0;box-shadow:none;overflow:visible;border-radius:0}
 #view>.intro>.coastHero::after{content:none}
-.coastCopy{width:47%;position:relative;z-index:1}
+
 #view .coastHero h1{font:400 clamp(55px,5.75vw,92px)/.99 var(--serif);letter-spacing:-.045em;color:var(--ink);margin:24px 0;max-width:none}
 .coastHero h1 em{color:var(--cy);font-weight:400}
 #view .coastHero .lede{font:400 clamp(17px,1.4vw,21px)/1.5 var(--head);color:var(--dim);max-width:min(96%,475px);margin:0 0 28px}
 #view .coastHero .go{padding:0 24px;font-size:18px;min-height:56px}
 #view .coastHero .note{font-size:14px;color:var(--dim);margin-top:13px}
-.coastLabel{font:720 12px var(--head);color:var(--cy);letter-spacing:.16em;text-transform:uppercase}
-.coastLabel::before{content:"";display:inline-block;background:currentColor;width:29px;height:2px;margin-right:12px;vertical-align:middle}
-.coastArt{position:absolute;right:calc(-1 * var(--pad));top:0;height:100%;width:58vw;max-width:none;object-fit:cover;object-position:55% 48%;-webkit-mask-image:linear-gradient(90deg,transparent 6%,rgba(0,0,0,.14) 14%,rgba(0,0,0,.55) 27%,rgba(0,0,0,.88) 39%,#000 52%);mask-image:linear-gradient(90deg,transparent 6%,rgba(0,0,0,.14) 14%,rgba(0,0,0,.55) 27%,rgba(0,0,0,.88) 39%,#000 52%);pointer-events:none}
-[data-theme=dark] .coastArt{filter:brightness(.72) saturate(.95);mask-image:linear-gradient(90deg,transparent 1%,#000 36%)}
-.coastSteps{background:var(--panel);box-shadow:0 0 0 100vmax var(--panel);clip-path:inset(0 -100vmax);padding:42px 0}
-.coastSteps ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));counter-reset:steps}
-.coastSteps li{counter-increment:steps;padding:0 2.4vw;border-left:1px solid var(--line)}
-.coastSteps li:first-child{border:0;padding-left:0}
-.coastSteps li:last-child{padding-right:0}
-.coastSteps h3{font-size:clamp(18px,1.45vw,23px);margin:0}
-.coastSteps h3::before{content:counter(steps,decimal-leading-zero);font:italic 22px var(--serif);color:var(--cy);margin-right:14px}
-.coastSteps p,.coastExample p{margin:8px 0 0;color:var(--dim);line-height:1.5}
-.coastExample{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5vw;padding:50px 0 22px}
-.coastExample .btn{margin-top:18px}
-#view .coastExample .sample{border-radius:16px;background:var(--panel);margin:0}
-#view .invitation{background:var(--wash);color:var(--ink);border-radius:16px}
-#view .invitation h2{color:var(--ink);margin:0}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #view #coastHow,#view #costTitle{scroll-margin-top:24px}
 @media(max-width:999px){
   #coastNav,#coastTry{display:none}
@@ -1797,8 +1786,8 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
   .wrap:has(.coastHero) .top{min-height:68px}
   #view>.intro>.coastHero:first-child{min-height:460px}
   #view .coastHero h1{font-size:5.85vw}
-  .coastSteps ol{gap:0}
-  .coastSteps h3::before{display:block;margin:0 0 6px}
+  
+  
 }
 @media(max-width:740px){
   .wrap .top{gap:8px;margin-bottom:14px}
@@ -1808,24 +1797,24 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
   #demo.modeTag{font-size:12px;line-height:1.4;padding:5px 9px;margin-left:auto}
   #demo:not([hidden])~#appearance{margin-left:0}
   #view>.intro>.coastHero:first-child{padding:40px 0 0;min-height:0;display:block}
-  .coastCopy{width:100%;max-width:485px}
+  
   #view .coastHero h1{font-size:clamp(39px,13vw,65px);margin:19px 0}
   #view .coastHero .lede{font-size:17px;margin-bottom:22px;max-width:100%}
   #view .coastHero .go{width:100%;min-height:51px;font-size:17px}
   #view .coastHero .note{text-align:center;font-size:13px}
-  .coastArt,[data-theme=dark] .coastArt{display:block;position:static;width:calc(100% + var(--pad) * 2);margin:5px calc(-1 * var(--pad)) 0;height:clamp(250px,78vw,430px);object-position:85% 50%;-webkit-mask-image:linear-gradient(transparent,#000 24%);mask-image:linear-gradient(transparent,#000 24%)}
-  .coastSteps,.coastExample{padding:30px 0}
-  .coastSteps ol,.coastExample{grid-template-columns:1fr}
-  .coastSteps li,.coastSteps li:first-child{padding:16px 0;border:0;border-top:1px solid var(--line)}
-  .coastSteps h3::before{display:inline;margin:0 12px 0 0}
+  
+  
+  
+  
+  
 }
 @media(max-width:390px){.top .brand{font-size:19px}.top .brand img{width:27px;height:27px}#coastSign{font-size:14px}}
 
 #view:has(>.intro)>.intro{margin-inline:calc(-1 * var(--pad));padding-inline:var(--pad);overflow:clip}
 #view .coastHero{--sea:transparent}
-#view .coastHero .coastArt{max-width:none}
-#view .coastSteps{background:var(--panel);margin-inline:calc(-1 * var(--pad));padding-inline:var(--pad);clip-path:none;box-shadow:none}
-#view .coastSteps ol{font-size:16px}
+
+
+
 @media(min-width:1000px){
   body:has(#tabs:not([hidden])){--edge:clamp(26px,3.8vw,72px)}
   body:has(#tabs:not([hidden])) .top .who{color:var(--dim);font-weight:480;font-size:15px}
@@ -1977,45 +1966,42 @@ body::after{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);back
 #view:not(:has(.admin))>h1,#view .accessIntro h1,#view .profilePage>h1{font-weight:720;letter-spacing:-.045em}
 #view .coastHero h1{font-weight:760;letter-spacing:-.06em;line-height:.98}
 .coastHero h1 em{font-style:normal;font-weight:760}
-[data-theme=dark] .coastHero h1 em{background:linear-gradient(100deg,#fbeecb,#f0c36b 60%,#e0a445);-webkit-background-clip:text;background-clip:text;color:transparent}
-#view :is(.coastSteps h2,.coastExample h2,.stepsTitle,.invitation h2),#view:not(:has(.admin)) :is(.whyUs>h2,.card>.stepsTitle,.tour>div>.kicker+h2,.welcomeQuestions>h2){font-weight:720;letter-spacing:-.045em}
 #view .nextAction:not(.awaiting)>h2,#view .practiceGuide h3{font-weight:700;font-size:25px}
-.coastSteps h3::before{font:720 17px var(--head);font-style:normal}
+
 .kicker::before,.mseye::before{width:15px;height:11px;-webkit-mask:var(--ridge1) center/contain no-repeat;mask:var(--ridge1) center/contain no-repeat;vertical-align:0}
 :root{--ridge1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 40'%3E%3Cpath d='M0 15L28 0L88 12L80 31L28 19L0 34Z'/%3E%3C/svg%3E")}
 #view>.prog i{background:linear-gradient(90deg,var(--us),var(--intl))}
 #view>.prog i::after{right:-9px;bottom:-5px;width:22px;height:22px;border-radius:50%;background:var(--intl);border:4px solid var(--panel);box-shadow:0 0 0 2px var(--intl)}
 #view:has(> .faq)>h1::before{background:var(--mark) center/56px no-repeat}
 .nextAction::after{content:none}
-#view:not(:has(.admin)) :is(.card,.sample,.payTrust,.list){border-radius:18px}
+#view:not(:has(.admin)) :is(.card,.sample,.list){border-radius:18px}
 .sample .kicker::before{width:15px;height:11px;border-radius:0;background:currentColor}
 #splitResult>div:last-child b,#splitResult>div:last-child{color:var(--up)}
 .pd-inv{background:var(--us)}.pd-spend{background:var(--up)}.pd-tax{background:var(--intl)}
 #view .nextAction.awaiting{align-content:start}
 #view .msbadge{color:var(--on-action)}
-/* the art fades into the page on every side it meets words */
-.coastArt,[data-theme=dark] .coastArt,#view .coastHero .coastArt{background:var(--ridges) 50% 30%/cover no-repeat;filter:none;-webkit-mask-image:linear-gradient(90deg,transparent 2%,#000 46%),linear-gradient(#000 62%,transparent);mask-image:linear-gradient(90deg,transparent 2%,#000 46%),linear-gradient(#000 62%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}
-.heroCards{position:relative;z-index:1;flex:1;display:grid;justify-items:end;align-content:center;gap:16px;padding-left:5vw;pointer-events:none}
-.heroCard{width:min(100%,350px);background:color-mix(in srgb,var(--panel) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid color-mix(in srgb,var(--line2) 45%,transparent);border-radius:20px;padding:20px 22px;box-shadow:0 26px 60px -18px #02081c66;color:var(--ink)}
-.heroCard>p{display:flex;justify-content:space-between;margin:0 0 6px;font:560 13px/1.4 var(--head);color:var(--dim)}
-.heroCard>b{font:720 22px/1.2 var(--head);letter-spacing:-.035em}
-.heroCard .mixTrack{height:14px;margin:15px 0 5px;border-radius:5px}
-.heroCard ul{list-style:none;margin:0;padding:0;font:540 14.5px/1.4 var(--head)}
-.heroCard li{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line)}
-.heroCard li:last-child{border:0;padding-bottom:0}
-.heroCard li::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--part)}
-.heroCard li b{margin-left:auto;font-weight:720}
-.heroCard.ask{width:min(100%,290px);margin-right:120px}
-.heroCard.ask div{display:flex;gap:9px;margin-top:14px}
-.heroCard.ask i{font:660 14px/1 var(--head);padding:12px 17px;border-radius:10px;border:1px solid var(--line2);color:var(--cy)}
-.heroCard.ask i:first-child{background:var(--action);border-color:transparent;color:var(--on-action)}
-@media(max-width:999px){.heroCard.ask{margin-right:40px}.heroCard{padding:16px 17px}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+@media(max-width:999px){.heroCard.ask{margin-right:40px}}
 @media(max-width:740px){
  #view>.intro>.coastHero:first-child{padding-top:30px}
- .coastArt,[data-theme=dark] .coastArt,#view .coastHero .coastArt{position:absolute;left:calc(-1 * var(--pad));right:calc(-1 * var(--pad));top:auto;bottom:0;margin:0;width:auto;height:430px;-webkit-mask-image:linear-gradient(transparent,#000 34%,#000 72%,transparent);mask-image:linear-gradient(transparent,#000 34%,#000 72%,transparent);-webkit-mask-composite:source-over;mask-composite:add}
- .heroCards{padding:56px 0 34px;justify-items:stretch;gap:12px}
- .heroCard{width:100%}
- .heroCard.ask{width:84%;margin:0 0 0 auto}
+ 
+ 
+ 
+ 
 }
 /* Admin: one button size, one accent per card, brand type instead of code type, and a header that fits one row on phones */
 #workspaceLink{background:transparent;color:var(--ink);border:1px solid var(--line2);border-radius:10px;min-height:44px;font-size:14.5px;font-weight:620}
@@ -2110,6 +2096,132 @@ body:has(#gate){overflow:hidden}
 #splash.done:not(.film){transition:opacity .38s ease-in;opacity:0}
 #splash.waiting,#splash.waiting *{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){#splash:not(.play),#splash:not(.play) *{animation:none!important;transition:none!important}}
+/* Homepage (#452): the mountains are the example plan, sections are open instead of boxed, headlines in Bricolage Grotesque.
+   The top and the closing band are midnight in both themes (their colors come from the dark list above). */
+:root{--title:"Bricolage Grotesque",var(--head)}
+.wrap:has(.coastHero)>.top{background:var(--bg);box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax);border:0;color:var(--ink)}
+#view>.intro>.coastHero:first-child{display:block;min-height:0;margin-inline:calc(-1 * var(--pad));padding:clamp(20px,3.4vw,54px) 0 0;background:var(--bg);color:var(--ink)}
+.rangeCopy{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:24px clamp(30px,6vw,110px);align-items:end;padding-inline:var(--pad);position:relative;z-index:2}
+#view .coastHero h1{font:700 clamp(60px,8.8vw,142px)/.9 var(--title);font-stretch:80%;letter-spacing:-.022em;margin:0;color:var(--ink)}
+#view .coastHero h1 em{font-weight:inherit;color:var(--cy)}
+#view .coastHero .lede{font-size:clamp(17px,1.3vw,20px);margin:0 0 22px;max-width:44ch}
+#view .coastHero .note{margin:12px 0 0;color:var(--dim)}
+.range{--x:0;--under:#1b2f63;margin-top:clamp(46px,4.6vw,78px)}
+.rangeView{position:relative;height:clamp(240px,31vw,430px)}
+.rangeView svg{position:absolute;inset:0 var(--pad);width:calc(100% - 2 * var(--pad));height:100%;overflow:visible}
+.rangeView path{fill:var(--part)}
+.rangeView .fold{fill:color-mix(in srgb,var(--part) 80%,var(--under))}
+.rangeView input{position:absolute;inset:0 calc(var(--pad) - 24px);width:calc(100% - 2 * var(--pad) + 48px);height:100%;margin:0;padding:0;border:0;background:none;opacity:0;cursor:ew-resize;touch-action:pan-y;z-index:2}
+.rangeView input::-webkit-slider-thumb{width:48px;height:clamp(240px,31vw,430px)}
+.rangePin{position:absolute;top:-6px;bottom:0;left:calc(var(--pad) + (100% - 2 * var(--pad)) * var(--x));width:3px;margin-left:-1.5px;background:var(--ink);transition:left .38s cubic-bezier(.3,1.2,.4,1);pointer-events:none}
+.rangePin b{position:absolute;left:50%;top:0;translate:-50% -50%;min-width:58px;padding:9px 10px;text-align:center;background:var(--ink);color:var(--bg);font:700 21px/1 var(--title);font-stretch:84%;border-radius:6px}
+.rangeView input:focus-visible~.rangePin b{outline:3px solid var(--cy);outline-offset:3px}
+.range .mixTrack{height:14px;gap:0;border-radius:0}
+.range .mixTrack i{transition:flex-grow .38s cubic-bezier(.3,1.2,.4,1)}
+.rangeRead{display:grid;grid-template-columns:1.35fr repeat(3,1fr);gap:12px clamp(14px,3vw,44px);padding:clamp(18px,2vw,30px) var(--pad) 0}
+.rangeRead p{margin:0;font:500 15px/1.35 var(--head);color:var(--dim)}
+.rangeRead b{display:block;font:660 clamp(34px,4.3vw,64px)/1 var(--title);font-stretch:82%;letter-spacing:-.015em;color:var(--part,var(--ink));font-variant-numeric:tabular-nums}
+#view .range .note{padding:16px var(--pad) 30px;margin:0;max-width:none;font-size:14px;text-align:left}
+.coastHero{--us:#5ea4ff}
+/* how it works: three slabs, one per ridge of the logo, each a step higher */
+.climb{margin-inline:calc(-1 * var(--pad));padding:clamp(44px,5vw,84px) 0 0;background:var(--bg)}
+.climb h2{padding-inline:var(--pad)}
+#view :is(.climb h2,.openSec>h2,.tryHead h2,.invitation h2){font:680 clamp(36px,4.5vw,68px)/.95 var(--title);font-stretch:82%;letter-spacing:-.022em;margin:0;text-wrap:balance}
+.climb ol{list-style:none;margin:clamp(-70px,-4vw,0px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
+.climb li{--cut:64px;padding:calc(var(--cut) + 24px) clamp(18px,2.6vw,44px) 40px;clip-path:polygon(0 var(--cut),100% 0,100% 100%,0 100%);background:#174fb0;color:#fff;box-sizing:border-box;min-height:254px;margin-right:-1px}
+.climb li:first-child{padding-left:var(--pad)}
+.climb li:nth-child(2){min-height:318px;background:#e6b45a;color:#0a1838}
+.climb li:nth-child(3){min-height:382px;background:#1c377c;padding-right:var(--pad);margin:0}
+#view .climb h3{font:660 clamp(24px,2.3vw,34px)/1.05 var(--title);font-stretch:84%;letter-spacing:-.025em;margin:0 0 10px;color:inherit}
+.climb p{margin:0;font-size:17px;line-height:1.5;max-width:34ch}
+/* the page's own menu */
+.pageMap{position:sticky;top:var(--safe-top);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);margin:0}
+.wrap:has(.coastHero) .pageMap{margin-inline:calc(-1 * var(--pad));padding-inline:var(--pad)}
+.pageMap>div{display:flex;gap:clamp(20px,2.6vw,40px);overflow-x:auto;scrollbar-width:none;position:relative}
+.pageMap>div::-webkit-scrollbar{display:none}
+.pageMap button{flex:none;background:none;border:0;box-shadow:none;border-radius:0;padding:0;min-height:54px;cursor:pointer;color:var(--dim);font:600 16px/1 var(--head)}
+.pageMap button:hover,.pageMap [aria-current]{color:var(--ink)}
+.pageMap>div::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:1px;transform-origin:0 0;background:var(--cy);transform:translateX(calc(var(--l,0) * 1px)) scaleX(var(--w,0));transition:transform .36s var(--spring)}
+#view :is(#whyTitle,#tryTitle,#costTitle,#askTitle,#coastHow){scroll-margin-top:calc(var(--safe-top) + 92px)}
+#view :is(h1,h2,h3)[tabindex="-1"]:focus{outline:none}
+/* open sections: the title stays beside its content while you read it */
+#view>:is(.openSec,.tryIt){grid-column:1/-1;margin:0;padding:clamp(52px,7vw,112px) 0 0;min-width:0}
+.openSec{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:24px clamp(30px,6vw,110px);align-items:start}
+.openSec>h2{position:sticky;top:calc(var(--safe-top) + 92px)}
+.proof{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px clamp(24px,4vw,64px);padding:30px 0;border-top:2px solid var(--ink)}
+.proof+.proof{border-top:1px solid var(--line2)}
+.proof:last-child{padding-bottom:0}
+#view .openSec h3{font:640 clamp(22px,2vw,29px)/1.1 var(--title);font-stretch:86%;letter-spacing:-.02em;margin:0 0 9px;text-wrap:balance}
+.proof p{margin:0;font-size:17px;line-height:1.5;color:var(--dim);text-wrap:pretty}
+.show{display:grid;gap:8px;align-content:start}
+.show p{display:flex;justify-content:space-between;gap:12px;align-items:baseline;color:var(--ink)}
+.show p b{font:660 22px/1.1 var(--title);font-stretch:86%;letter-spacing:-.02em}
+.show .up{color:var(--up)}
+.show .said{font:560 20px/1.35 var(--title);font-stretch:88%}
+.show small{color:var(--dim);font-size:13.5px}
+.miniMix{display:flex;height:16px;margin-bottom:8px}
+.miniMix i{background:var(--part);flex-basis:0}
+.asks{display:flex;gap:8px}
+.asks i{font:640 15px/1 var(--head);padding:13px 18px;border-radius:8px;border:1px solid var(--line2);color:var(--ink)}
+.asks i:first-child{background:var(--action);border-color:var(--action);color:var(--on-action)}
+/* try it: one calculator at a time, inputs left and the answer right */
+.tryHead{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:end;justify-content:space-between;padding-bottom:20px;border-bottom:2px solid var(--ink)}
+.trySwitch{display:flex;gap:8px}
+.trySwitch button{min-height:48px;padding:0 18px;border-radius:8px;border:1px solid var(--line2);background:none;box-shadow:none;color:var(--ink);font:620 16px var(--head);cursor:pointer}
+.trySwitch [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#view .saveLab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px clamp(30px,6vw,110px);background:none;border:0;border-radius:0;padding:30px 0 0;align-items:start}
+#view .saveLab[hidden]{display:none}
+#view .saveLab h3{font:640 clamp(24px,2.3vw,34px)/1.08 var(--title);font-stretch:84%;letter-spacing:-.025em;margin:0}
+.saveLab>*{min-width:0}
+#view .labOut{background:var(--panel);padding:clamp(20px,2.4vw,36px)}
+.labFor{margin:0 0 4px;color:var(--dim)}
+#view .labSummary strong{font:680 clamp(44px,5.6vw,84px)/1 var(--title);font-stretch:80%;letter-spacing:-.02em}
+#view .splitBar{height:22px;gap:0;border-radius:0;margin:0 0 10px}
+.splitLab #splitResult>div:last-child b{font:680 clamp(34px,3.6vw,54px)/1 var(--title);font-stretch:82%;letter-spacing:-.015em}
+.splitLab #tryPay{border-radius:8px}
+.splitLab .payChoice{border-radius:10px}.splitLab .payChoice button{border-radius:7px}
+.saveLab .labRange{margin-top:20px}
+/* costs, questions, closing band */
+#view .feeBig{display:block;font:680 clamp(76px,11vw,176px)/.84 var(--title);font-stretch:80%;letter-spacing:-.02em;color:var(--ink);margin:6px 0 14px}
+.costs p{font-size:18px;line-height:1.5;max-width:60ch}
+.costs h3{padding-top:26px;border-top:1px solid var(--line2);margin-top:26px!important}
+#view .openSec .faq{border-top:2px solid var(--ink);padding:0}
+.costs .note{font-size:15px;margin:8px 0 0}.costs>div>p:first-child{margin-top:0}
+.safeNote{padding-top:30px}.safeNote p{margin:0 0 6px}.safeNote a{display:inline-flex;align-items:center;min-height:44px;margin-right:26px}
+#view>.invitation{display:flex;flex-wrap:wrap;grid-column:1/-1;margin:clamp(60px,8vw,130px) calc(-1 * var(--pad)) 0;padding:calc(6vw + 50px) var(--pad) clamp(44px,6vw,90px);border-radius:0;background:var(--bg);clip-path:polygon(0 5.4vw,34% 0,100% 6vw,100% 100%,0 100%);justify-content:flex-start;gap:22px 14px}
+#view .invitation h2{flex:0 0 100%;color:var(--ink);font-size:clamp(44px,7.4vw,118px);line-height:.92;padding-right:max(0px,100% - 12ch);box-sizing:border-box;margin-bottom:10px}
+#view .invitation .btn{min-height:56px;padding-inline:26px;font-size:18px}
+#view:has(>.intro)>footer.site{margin-top:0;padding-top:36px}
+@media(prefers-reduced-motion:no-preference){
+  .rangeView g{animation:foldUp .8s calc(var(--i) * 65ms + .15s) cubic-bezier(.16,1,.3,1) both}
+  @keyframes foldUp{from{opacity:0;transform:translateY(46%)}}
+  .climb li{transition:clip-path .7s var(--spring)}
+}
+@media(max-width:999px){
+  .openSec{grid-template-columns:minmax(0,1fr)}
+  .openSec>h2{position:static}
+}
+@media(max-width:740px){
+  .rangeCopy{grid-template-columns:minmax(0,1fr);gap:20px}
+  #view>.intro>.coastHero:first-child{padding-top:22px}
+  #view .coastHero h1{font-size:clamp(64px,21.5vw,120px);margin:0}
+  #view .coastHero .note{text-align:left}
+  .range{margin-top:44px}
+  .rangeView{height:250px}.rangeView input::-webkit-slider-thumb{height:250px}
+  .rangeRead{grid-template-columns:repeat(3,1fr)}
+  .rangeRead #rangeWhen{grid-column:1/-1;display:flex;align-items:baseline;gap:12px}
+  .rangeRead p{font-size:14px}
+  .climb ol{grid-template-columns:minmax(0,1fr);margin-top:26px}
+  .climb li,.climb li:nth-child(n){--cut:26px;min-height:0;padding:calc(var(--cut) + 20px) var(--pad) 46px;margin-bottom:-26px}
+  .climb li:last-child{margin-bottom:0}
+  .pageMap>div{gap:22px}
+  .proof{grid-template-columns:minmax(0,1fr);padding:24px 0}
+  #view>:is(.openSec,.tryIt){padding-top:46px}
+  .trySwitch{width:100%}.trySwitch button{flex:1;padding:0 8px;font-size:15px}
+  #view .saveLab{grid-template-columns:minmax(0,1fr)}
+  #view .labOut{margin-inline:calc(-1 * var(--pad));padding:24px var(--pad)}
+  #view .invitation .btn{width:100%}
+}
 </style></head>
 <body>
 <a class="skipContent" href="#view">Skip to main content</a>
@@ -2266,7 +2378,7 @@ function elFilm(splash) {
 <div class="wrap">
   <header class="top"><a class="brand" href="#" style="text-decoration:none"><img src="el-assets/mark-dark.svg" width="44" height="44" alt=""> Ellesmont</a>
     <nav id="coastNav" aria-label="Explore Ellesmont" hidden>
-      <button type="button" data-jump="coastHow">How it works</button><button type="button" data-jump="costTitle">Pricing</button><a href="#learn">Learn</a><a href="#help">Help</a>
+      <button type="button" data-jump="coastHow">How it works</button><button type="button" data-jump="tryTitle">Try it</button><button type="button" data-jump="costTitle">Pricing</button><a href="#learn">Learn</a><a href="#help">Help</a>
     </nav>
     <span id="demo" class="modeTag" hidden title="Simulated account. No real trades or transfers.">Test mode</span>
     <span class="who" id="who"></span>
@@ -3017,27 +3129,22 @@ const DOCS = [
 ];
 
 function welcome() {
-  const f = CFG.fees, P = DEMO && DEMO.d, LIVE = DEMO;
+  const f = CFG.fees, split0 = payDefaults({}, false, {});
   $("#view").innerHTML = `
     <section class="intro">
       <div class="coastHero">
-        <div class="coastCopy">
-          <div class="coastLabel">Retirement investing</div>
+        <div class="rangeCopy">
           <h1>Your plan.<br> <em>Your pace.</em></h1>
-          <p class="lede">See how much to set aside, what you’d own, and how your mix could change as you get closer to retirement. Even if every paycheck is different.</p>
-          ${DB ? inviteNote() : ""}
-          <a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a>
-          <p class="note">${DB ? `Answer ${QUIZ.length} questions. No account needed.` : "Preview a plan on this device."} ${CFG.mode !== "live" ? "No real trades." : ""}</p>
+          <div class="rangeStart">
+            <p class="lede">See how much to set aside, what you’d own, and how your mix could change as you get closer to retirement. Even if every paycheck is different.</p>
+            ${DB ? inviteNote() : ""}
+            <a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a>
+            <p class="note">${DB ? `Answer ${QUIZ.length} questions. No account needed.` : "Preview a plan on this device."} ${CFG.mode !== "live" ? "No real trades." : ""}</p>
+          </div>
         </div>
-        <div class="coastArt" aria-hidden="true"></div>
-        <div class="heroCards" aria-hidden="true">
-          <div class="heroCard"><p>Example plan <span>Practice money</span></p><b>85% stocks, 15% bonds</b>
-            <div class="mixTrack"><i style="--part:var(--us);--weight:.57"></i><i style="--part:var(--intl);--weight:.28"></i><i style="--part:var(--bond);--weight:.15"></i></div>
-            <ul><li style="--part:var(--us)">US stocks<b>57%</b></li><li style="--part:var(--intl)">International stocks<b>28%</b></li><li style="--part:var(--bond)">Bonds<b>15%</b></li></ul></div>
-          <div class="heroCard ask"><p>Your bot is asking <span>Example</span></p><b>Buy $120 of US stocks?</b><div><i>Approve</i><i>Not today</i></div></div>
-        </div>
+        ${rangeArt()}
       </div>
-      <section class="coastSteps" aria-labelledby="coastHow">
+      <section class="climb" aria-labelledby="coastHow">
         <h2 id="coastHow" tabindex="-1">How it works</h2>
         <ol>
           <li><h3>Tell us your goals</h3><p>Start with your retirement age, monthly savings and comfort with risk.</p></li>
@@ -3046,46 +3153,38 @@ function welcome() {
         </ol>
       </section>
     </section>
-    <section class="whyUs" aria-labelledby="whyTitle">
-      <h2 id="whyTitle" class="stepsTitle">Why choose Ellesmont?</h2>
-      <div class="benefits">
-        <div class="benefit">
-          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="13"/>
-            <g transform="translate(8 8)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5l5 6 4-3 4 5"/><circle cx="16" cy="15" r="6"/><path d="M14.5 13v4m3-4v4"/></g>
-          </svg>
-          <div><h3>A plan that adjusts with age</h3><p>As retirement approaches, your plan gradually shifts toward bonds. Your answers can limit how much goes into stocks.</p><div class="miniProof">Preview before signing up</div></div>
+    ${pageMap([["coastHow", "How it works"], ["whyTitle", "Why Ellesmont"], ["tryTitle", "Try it"], ["costTitle", "Costs"], ["askTitle", "Questions"]])}
+    <section class="whyUs openSec" aria-labelledby="whyTitle">
+      <h2 id="whyTitle" tabindex="-1">Why choose Ellesmont?</h2>
+      <div class="proofs">
+        <div class="proof">
+          <div><h3>A plan that adjusts with age</h3><p>As retirement approaches, your plan gradually shifts toward bonds. Your answers can limit how much goes into stocks.</p></div>
+          <div class="show">${[40, 65].map(age => { const m = exampleMix(age); return `<p>At ${age} <b>${m.stocks}% stocks</b></p><div class="miniMix" aria-hidden="true">${MIXPARTS.map(([k, , c]) => `<i style="--part:var(--${c});flex:${m[k]}"></i>`).join("")}</div>`; }).join("")}<small>Example plan</small></div>
         </div>
-        <div class="benefit">
-          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="13"/>
-            <g transform="translate(8 8)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v6M5 20v-6a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v6M12 9v11M2 17l3 3 3-3m8 0 3 3 3-3"/></g>
-          </svg>
+        <div class="proof">
           <div><h3>Save on your schedule</h3><p>Plan a fixed monthly amount or a share of each payment. Payday Split shows what you’d have left to spend.</p></div>
+          <div class="show"><p>Got paid <b>$800</b></p><p>Yours to spend <b class="up">${usd(800 * (100 - split0.tax - split0.cush - split0.inv) / 100)}</b></p><small>Example, after taxes, savings and investing</small></div>
         </div>
-        <div class="benefit">
-          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="13"/>
-            <g transform="translate(8 8)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 7h14v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 7V4h8v3M9 13l2 2 5-5"/></g>
-          </svg>
-          <div><h3>Review trades before they happen</h3><p>Turn on “Ask me first” and each proposed trade waits for your approval.</p><div class="miniProof" aria-hidden="true">Trade setting <b>Ask me first</b></div></div>
+        <div class="proof">
+          <div><h3>Review trades before they happen</h3><p>Turn on “Ask me first” and each proposed trade waits for your approval.</p></div>
+          <div class="show"><p><b>Buy $120 of US stocks?</b></p><div class="asks" aria-hidden="true"><i>Approve</i><i>Not today</i></div><small>Example trade</small></div>
         </div>
-        <div class="benefit">
-          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="13"/>
-            <g transform="translate(8 8)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9h7m-7 4h4"/></g>
-          </svg>
+        <div class="proof">
           <div><h3>See why a trade happens</h3><p>When stocks or bonds move too far from your target, Ellesmont can trade to bring them back in line. Each trade comes with an explanation.</p></div>
+          <div class="show"><p class="said">“Stocks grew past their target, so your bot sold a little and bought bonds.”</p><small>Example explanation</small></div>
         </div>
       </div>
     </section>
-    <section class="tour">
-      <div><div class="kicker">Payday Split</div><h2>How much could you set aside?</h2>
-      <p>Try a paycheck, tips or a payment from a job. You can change the percentages to fit your budget.</p>
-      </div>
-      <section class="saveLab splitLab" aria-labelledby="splitTitle">
-        <h2 id="splitTitle">Just got paid? Try a split.</h2>
-        <p class="splitIntro">Enter one payment to see what’s left to spend after setting aside money for taxes, slow months and retirement. No money moves.</p>
+    <section class="tryIt" aria-labelledby="tryTitle">
+      <div class="tryHead"><h2 id="tryTitle" tabindex="-1">Try it with your numbers</h2>
+        <div class="trySwitch" role="group" aria-label="Choose a calculator">
+          <button type="button" id="tryPane1" aria-pressed="true" aria-controls="paneSplit">Split a payment</button>
+          <button type="button" id="tryPane2" aria-pressed="false" aria-controls="paneSave">Save for retirement</button>
+        </div></div>
+      <section class="saveLab splitLab" id="paneSplit" aria-labelledby="splitTitle">
+        <div class="labIn">
+        <h3 id="splitTitle">Just got paid? Try a split.</h3>
+        <p class="splitIntro">Enter a paycheck, tips or a payment from a job to see what’s left to spend after setting aside money for taxes, slow months and retirement. No money moves.</p>
         <div class="splitTop"><strong>Payday Split · Nothing is saved.</strong><button type="button" id="resetSplit">Reset</button></div>
         <div class="payChoice" role="group" aria-label="Payment type">
           <button type="button" id="grossPay" aria-pressed="true">Before tax</button>
@@ -3113,20 +3212,18 @@ function welcome() {
             <button type="button" class="btn alt" id="useRate">Use estimate</button>
           </details>` : ""}
         </details>
+        </div>
+        <div class="labOut">
         <div class="splitBar" aria-hidden="true"></div>
         <div id="splitResult" aria-live="polite" aria-atomic="true"></div>
         <p class="labNote" id="splitHint"></p>
         <p class="labNote">These estimates are for planning only.</p>
-      </section>
-    </section>
-    <div class="tour"><div><div class="kicker">Plan ahead</div><h2>How much could you save?</h2><p>Try a lower amount for tight months and a higher one for good months. If you save the same amount each month, set both sliders to match.</p></div>
-      <section class="saveLab" aria-labelledby="saveTitle">
-        <h2 class="kicker" id="saveTitle">How much you’d put in by retirement</h2>
-        <div class="labSummary" aria-live="polite" aria-atomic="true">
-          <strong id="saveTotal"></strong><span id="saveBy"></span>
-          <div id="saveBreak"></div>
         </div>
-
+      </section>
+      <section class="saveLab" id="paneSave" aria-labelledby="saveTitle" hidden>
+        <div class="labIn">
+        <h3 id="saveTitle">How much could you save?</h3>
+        <p class="splitIntro">Try a lower amount for tight months and a higher one for good months. If you save the same amount each month, set both sliders to match.</p>
         <div class="labAges">
           <label>Age now<input id="saveAge" type="number" inputmode="numeric" min="1" max="99" value="30" required></label>
           <label>Retire at<input id="saveEnd" type="number" inputmode="numeric" min="2" max="100" value="65" required></label>
@@ -3135,30 +3232,110 @@ function welcome() {
         <input id="saveCash" type="range" min="0" max="3000" step="25" value="100">
         <label class="labRange" for="saveGood">Good month <b id="saveGoodText"></b></label>
         <input id="saveGood" type="range" min="0" max="3000" step="25" value="300">
+        </div>
+        <div class="labOut">
+        <p class="labFor">How much you’d put in by retirement</p>
+        <div class="labSummary" aria-live="polite" aria-atomic="true">
+          <strong id="saveTotal"></strong><span id="saveBy"></span>
+          <div id="saveBreak"></div>
+        </div>
         <p class="labNote">Assumes six slow months and six good months each year until retirement. This counts only what you put in. It leaves out market changes, fees, taxes and inflation.</p>
         <a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a>
+        </div>
       </section>
-    </div>
-    <div class="card"><h2 id="costTitle" tabindex="-1">Example costs</h2><p>No fees are collected during testing.</p>${feeText(f)}<p class="note">The index funds also charge about 0.03% to 0.05% a year.</p></div>
-    <div class="card"><h2>Good to know</h2>
-      <p class="dim" style="font-size:14px">Investing involves risk, including losing money. Past results don't guarantee future ones. This practice version opens no brokerage account and moves no real money. Your practice plan is for trying the app, not personal investment advice: don't use it to make decisions about real money. ${esc(CFG.states)}.</p></div>
-    <section class="faq card welcomeQuestions"><h2>Common questions</h2>
+    </section>
+    <section class="openSec costs" aria-labelledby="costTitle"><h2 id="costTitle" tabindex="-1">Example costs</h2><div><p>No fees are collected during testing.</p>${feeText(f)}<p class="note">The index funds also charge about 0.03% to 0.05% a year.</p>
+      <h3>Good to know</h3>
+      <p class="dim" style="font-size:14px">Investing involves risk, including losing money. Past results don't guarantee future ones. This practice version opens no brokerage account and moves no real money. Your practice plan is for trying the app, not personal investment advice: don't use it to make decisions about real money. ${esc(CFG.states)}.</p></div></section>
+    <section class="openSec welcomeQuestions" aria-labelledby="askTitle"><h2 id="askTitle" tabindex="-1">Common questions</h2><div class="faq">
       <details><summary>How is this different from other investing apps?</summary><p>You can try a retirement plan before you sign up. Use a fixed monthly amount or a share of each payment, then choose whether to approve each practice trade yourself.</p></details>
       <details><summary>Do I need an account to start?</summary><p>${DB ? "You can see your plan first. Create an account to save it." : "Start with a practice profile on this device."}</p></details>
       <details><summary>Will I be investing real money?</summary><p>No. The test version uses practice money. No real account is opened and no money moves.</p></details>
       <details><summary>Can I review trades first?</summary><p>Yes. Choose “Ask me first” to review proposed changes before they happen.</p></details>
-    </section>
-    <section class="payTrust"><h2>Account safety</h2>
+      <div class="safeNote"><h3>Account safety</h3>
       <p>Two-step sign-in is available. You can leave the test at any time. Ellesmont is not a registered adviser.</p>
-      <a href="#help/safety">How we protect your account →</a>
-      <a href="#crews">Own a shop? Explore the crew plan →</a></section>
-    <section class="invitation"><h2>Try your own numbers</h2><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a> <a class="btn alt" href="#payday">Split a payment</a></section>`;
-  $("#coastNav").onclick = e => {
-    const section = document.getElementById(e.target.dataset.jump);
-    if (section) { section.focus({preventScroll:true}); section.scrollIntoView({block:"start"}); }
-  };
+      <p><a href="#help/safety">How we protect your account</a> <a href="#crews">Own a shop? Explore the crew plan</a></p></div></div>
+    </section>
+    <section class="invitation"><h2>${DB ? "See your plan before you sign up." : "Start with a practice plan."}</h2><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a> <a class="btn alt" href="#payday">Split a payment</a></section>`;
+  $("#coastNav").onclick = e => jumpTo(e.target.dataset.jump);
+  rangeOn();
   welcomePreview();
 }
+
+/* The homepage's mountains are the example plan itself: how much is in US stocks, international stocks and bonds at each
+   age, straight from mixFor(), so they can never disagree with the plan rules. */
+const MIXPARTS = [["US stocks", "US stocks", "us"], ["World stocks", "International stocks", "intl"], ["Bonds", "Bonds", "bond"]];
+const RANGE = {from: 35, to: 85, step: 5, retire: 65};
+const exampleMix = age => mixFor({born: new Date().getFullYear() - age, retire: RANGE.retire, drop: "buy", swing: "max", past: "held"});
+function rangeArt() {
+  const ages = []; for (let a = RANGE.from; a <= RANGE.to; a += RANGE.step) ages.push(a);
+  const mixes = ages.map(exampleMix), W = 1000, H = 400, X = i => i / (ages.length - 1) * W, Y = v => H - v / 64 * H;
+  let art = "";
+  // one fold per five years, tallest ridge first so none is hidden. The first and last folds run off the screen.
+  for (let i = -1; i < ages.length; i++) {
+    const a = mixes[Math.max(0, i)], b = mixes[Math.min(ages.length - 1, i + 1)], x0 = i < 0 ? -W : X(i), x1 = i + 1 >= ages.length ? 2 * W : X(i + 1);
+    const ridges = MIXPARTS.map(([k, , c]) => ({c, l: a[k], r: b[k]})), at = (l, r, t) => (l + (r - l) * t);
+    // where two ridges cross inside this fold, split it there, so whichever is lower always stands in front
+    const cuts = [0, 1];
+    ridges.forEach((p, m) => ridges.slice(m + 1).forEach(q => { const t = (p.l - q.l) / ((p.l - q.l) - (p.r - q.r)); if (t > .001 && t < .999) cuts.push(t); }));
+    cuts.sort((m, n) => m - n);
+    const slab = (t, u, top, foot) => `M${at(x0, x1, t)} ${top}L${at(x0, x1, u) + .6} ${foot}V${H + 2}H${at(x0, x1, t)}Z`;
+    art += `<g style="--i:${i + 1}">${cuts.slice(1).map((u, n) => { const t = cuts[n], mid = (t + u) / 2;
+      return ridges.slice().sort((p, q) => at(q.l, q.r, mid) - at(p.l, p.r, mid)).map(p => { const l = Y(p.l), r = Y(p.r), [f0, f1] = i % 2 ? [H, r] : [l, H];
+        return `<g style="--part:var(--${p.c})"><path d="${slab(t, u, at(l, r, t), at(l, r, u))}"/><path class="fold" d="${slab(t, u, at(f0, f1, t), at(f0, f1, u))}"/></g>`; }).join(""); }).join("")}</g>`;
+  }
+  return `<div class="range" role="group" aria-label="Example plan by age">
+          <div class="rangeView">
+            <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${art}</svg>
+            <input type="range" id="rangeAge" min="${RANGE.from}" max="${RANGE.to}" step="${RANGE.step}" value="${RANGE.from}" aria-label="Age in the example plan">
+            <div class="rangePin" aria-hidden="true"><b></b></div>
+          </div>
+          <div class="mixTrack" aria-hidden="true">${MIXPARTS.map(([k, , c]) => `<i style="--part:var(--${c});--weight:${mixes[0][k] / 100}"></i>`).join("")}</div>
+          <div class="rangeRead" aria-hidden="true"><p id="rangeWhen"></p>${MIXPARTS.map(([, label, c]) => `<p style="--part:var(--${c})"><b></b>${label}</p>`).join("")}</div>
+          <p class="note">Drag to see a different age. Example plan, practice money: someone retiring at ${RANGE.retire} who is comfortable with big drops. Your answers can lower the share in stocks.</p>
+        </div>`;
+}
+function rangeOn() {
+  const box = $(".range"), age = $("#rangeAge"); if (!box) return;
+  function show() {
+    const a = +age.value, m = exampleMix(a), left = RANGE.retire - a;
+    box.style.setProperty("--x", (a - RANGE.from) / (RANGE.to - RANGE.from));
+    box.querySelector(".rangePin b").textContent = a;
+    $("#rangeWhen").innerHTML = `<b>Age ${a}</b>${left > 0 ? left + " years to retirement" : left < 0 ? -left + " years retired" : "Retirement"}`;
+    MIXPARTS.forEach(([k], i) => { box.querySelectorAll(".mixTrack i")[i].style.setProperty("--weight", m[k] / 100); box.querySelectorAll(".rangeRead p:not(#rangeWhen) b")[i].textContent = m[k] + "%"; });
+    age.setAttribute("aria-valuetext", `Age ${a}: ` + MIXPARTS.map(([k, label]) => `${m[k]}% ${label}`).join(", "));
+  }
+  let touched = false; const stop = () => { touched = true; };
+  ["pointerdown", "keydown", "input"].forEach(ev => age.addEventListener(ev, e => { if (e.isTrusted) stop(); if (ev === "input") show(); }));
+  show();
+  // once, the pin walks a few years along the ridge, so it's clear it moves
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) [40, 45, 50, 55].forEach((a, i) => setTimeout(() => { if (!touched && age.isConnected) { age.value = a; show(); } }, 3600 + i * 420));
+}
+/* A page's own menu: stays at the top while you scroll and marks the part you're in. */
+function pageMap(parts) {
+  return `<nav class="pageMap" aria-label="On this page"><div>${parts.map(([id, label]) => `<button type="button" data-to="${esc(id)}">${esc(label)}</button>`).join("")}</div></nav>`;
+}
+function jumpTo(id) {
+  const part = id && document.getElementById(id); if (!part) return;
+  if (!part.matches("a, button, input, [tabindex]")) part.tabIndex = -1;
+  part.focus({preventScroll: true});
+  part.scrollIntoView({block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+}
+function mapSpy() {
+  const nav = document.querySelector("#view > .pageMap"); if (!nav) return;
+  const all = [...nav.querySelectorAll("button")], line = nav.getBoundingClientRect().bottom + 90;
+  let on = null;
+  for (const b of all) { const part = document.getElementById(b.dataset.to); if (part && part.getBoundingClientRect().top <= line) on = b; }
+  if (on && innerHeight + scrollY >= document.documentElement.scrollHeight - 4 && scrollY > 40) on = all[all.length - 1];
+  if (on === nav.now) return;
+  nav.now = on;
+  all.forEach(b => b === on ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"));
+  const row = nav.firstElementChild;
+  nav.style.setProperty("--w", on ? on.offsetWidth : 0); if (on) { nav.style.setProperty("--l", on.offsetLeft); row.scrollTo({left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: "smooth"}); }
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".pageMap button"); if (b) jumpTo(b.dataset.to); });
+let mapRaf = 0;
+for (const ev of ["scroll", "resize"]) addEventListener(ev, () => { cancelAnimationFrame(mapRaf); mapRaf = requestAnimationFrame(mapSpy); }, {passive: true});
 
 // Local illustration only. Never copy example values into a client's plan.
 function welcomePreview() {
@@ -3247,8 +3424,16 @@ function welcomePreview() {
   $("#grossPay").addEventListener("click", () => setPayMode(false));
   $(".splitLab").addEventListener("input", split);
   resetSplit();
+  // one calculator at a time
+  function pane(save) {
+    $("#paneSplit").hidden = save; $("#paneSave").hidden = !save;
+    $("#tryPane1").setAttribute("aria-pressed", String(!save)); $("#tryPane2").setAttribute("aria-pressed", String(save));
+  }
+  $("#tryPane1").addEventListener("click", () => pane(false));
+  $("#tryPane2").addEventListener("click", () => pane(true));
   document.querySelectorAll(".intro [href='#payday'], .invitation [href='#payday']").forEach(link => link.addEventListener("click", event => {
     event.preventDefault();
+    pane(false);
     input.focus();
     input.scrollIntoView({block:"center"});
   }));
