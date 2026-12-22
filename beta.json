@@ -1,7 +1,7 @@
 {
   "welcome": {
-    "title": "Welcome to the Keelstrand test group",
-    "body": "Thanks for trying Keelstrand early. Everything here uses practice money, so nothing you do can cost you anything. Use it the way you would for real, and tell us anything that's confusing or doesn't work.",
+    "title": "Welcome to the Ellesmont test group",
+    "body": "Thanks for trying Ellesmont early. Everything here uses practice money, so nothing you do can cost you anything. Use it the way you would for real, and tell us anything that's confusing or doesn't work.",
     "try": [
       "Answer the questions and look at your plan",
       "Check Home after your bot's first weekday morning check",
@@ -10,7 +10,7 @@
     ]
   },
   "questions": [
-    {"id": "ease", "type": "scale", "label": "How easy was Keelstrand to use?", "low": "Very hard", "high": "Very easy"},
+    {"id": "ease", "type": "scale", "label": "How easy was Ellesmont to use?", "low": "Very hard", "high": "Very easy"},
     {"id": "where", "type": "choice", "label": "Which part is this about?", "options": ["Signing up", "The questions and my plan", "Home", "Trades and Activity", "Documents", "Settings", "Something else"]},
     {"id": "confusing", "type": "text", "label": "What was confusing or didn't work?"},
     {"id": "wish", "type": "text", "label": "What's one thing you'd add or change?"},

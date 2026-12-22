@@ -1,6 +1,6 @@
 # Path A, Gate 0 kit (issue #78)
 
-Path A is Keelstrand for financial advisers: small independent advisers use the bot for the clients they already
+Path A is Ellesmont for financial advisers: small independent advisers use the bot for the clients they already
 have, and the adviser stays responsible for the advice. The issue says **no code until Gate 0 is done**, because the
 lawyer's answer can change the design. This page has what you need to finish Gate 0 quickly.
 
@@ -26,7 +26,7 @@ adviser's name, firm or contact details without their OK, and never post client 
 
 Fill in the brackets and send it from the business email. The lawyer decides; nothing here is legal advice.
 
-> **What Keelstrand is today.** Keelstrand is software that turns a person's answers to 17 questions into a target
+> **What Ellesmont is today.** Ellesmont is software that turns a person's answers to 17 questions into a target
 > mix of low-cost index funds (US stocks, international stocks, bonds) and keeps the account on that mix: it
 > rebalances when a part drifts too far and, in taxable accounts, harvests tax losses. Right now it is a test version with practice money
 > and real market prices. We are not registered as an investment adviser, we don't open accounts, and no real money
@@ -42,7 +42,7 @@ Fill in the brackets and send it from the business email. The lawyer decides; no
 >   registration and agreements are done.
 >
 > **Our questions.**
-> 1. If registered advisers use our software to manage their own clients and approve every plan, does Keelstrand
+> 1. If registered advisers use our software to manage their own clients and approve every plan, does Ellesmont
 >    need to register as an investment adviser (with the SEC or a state)? What facts would change the answer?
 > 2. Does the answer change if our software suggests each plan from the client's answers and the adviser approves
 >    it? If advisers use our default model portfolios rather than their own?
@@ -59,7 +59,7 @@ Fill in the brackets and send it from the business email. The lawyer decides; no
 >    a year-end summary. Would that need any registration? Would adding our investing feature later change the answer?
 > 8. Roughly what would the answer and a contract template cost, and how long would they take?
 >
-> Thank you, [name], Keelstrand · ballastline.app@gmail.com
+> Thank you, [name], Ellesmont · ballastline.app@gmail.com
 
 **Record the answer** as one row in `DECISIONS.md`: date, the decision ("Path A needs / doesn't need …"), why (a
 one-line summary of the lawyer's reasoning), and who decided. If the answer changes the design, update the seven
@@ -88,7 +88,7 @@ Send it yourself from the business email (Claude doesn't send messages for you).
 
 > **Subject:** 20 minutes on how you keep client portfolios on target?
 >
-> Hi [name], I'm [your name], one of two founders building Keelstrand, software that keeps long-term portfolios of
+> Hi [name], I'm [your name], one of two founders building Ellesmont, software that keeps long-term portfolios of
 > low-cost index funds on target. Right now it's a test version with practice money. We're thinking about a version
 > for independent advisers, and before we build it we want to learn how advisers like you work today. Would you have
 > 20 minutes for a call in the next two weeks? We're not selling anything yet.
@@ -99,7 +99,7 @@ Rules for the calls (same as for posts, BRAND.md): no performance claims or prac
 suggest we're registered, and don't promise a price or a date.
 
 ### Describing the idea (about one minute)
-"Keelstrand turns each client's answers into a target mix of low-cost index funds and keeps their accounts on it:
+"Ellesmont turns each client's answers into a target mix of low-cost index funds and keeps their accounts on it:
 it rebalances when something drifts and, in taxable accounts, harvests tax losses. In the adviser version you'd approve every plan, could
 use your own models, and would see every trade and why. Today it runs on practice money only: we aren't registered
 and it doesn't trade real accounts. We'd only connect to a custodian once the legal side is done."

@@ -1,4 +1,4 @@
-# Keelstrand
+# Ellesmont
 
 The client app for an automated long-term investing service. **Demo mode:** practice money only; nothing here opens an account or moves money.
 

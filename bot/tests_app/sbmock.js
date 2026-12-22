@@ -97,6 +97,15 @@ const listeners = [];
 const client = {
   from: t => new Q(t),
   rpc: async (fn, a) => {
+    if (["site_lock_state", "open_site", "set_site_lock"].includes(fn)) {   // bot/supabase_site_lock.sql
+      const L = S.sitelock = S.sitelock || {locked: false, version: 1, code: null};
+      const state = () => L.locked && L.code ? L.version : 0;
+      if (fn === "open_site") return {data: state() && String(a.p_code).trim().toLowerCase() === L.code ? L.version : 0, error: null};
+      if (fn === "set_site_lock") { if (!admin()) return {error: {message: "Only staff with their two-step code can do this."}};
+        const c = String(a.p_code || "").trim().toLowerCase(); if (c && c.length < 6) return {error: {message: "Use 6 to 64 characters."}};
+        if (c) { L.code = c; L.version++; } if (a.p_locked && !L.code) return {error: {message: "Choose a passcode first."}};
+        L.locked = a.p_locked; audit("website lock", a.p_locked ? "on" : "off", c ? "new passcode" : ""); persist(); }
+      return {data: state(), error: null}; }
     if (fn === "access_review") { if (!admin()) return {data: [], error: null};
       return {data: S.profiles.filter(p => ["admin", "owner"].includes(p.role)).map(p => ({email: p.email, role: p.role, two_step: (S.factors[p.id] || []).some(x => x.status === "verified"), last_sign_in: new Date().toISOString(), joined: p.created_at})), error: null}; }
     if (fn === "log_view_as") { if (!admin()) return {error: {message: "Only staff"}}; audit("viewed as client", a.uid, "read-only preview of their Home screen"); persist(); return {data: null, error: null}; }
