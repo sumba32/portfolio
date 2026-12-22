@@ -841,11 +841,26 @@ async def main():
         # card titles start where their card's text starts, in the app's own font (#426)
         off = await pg.evaluate("""() => [...document.querySelectorAll('#view .card h2.ico')].filter(h => h.offsetWidth).map(h => {
             const c = h.closest('.card'), r = document.createRange(); r.selectNodeContents(h);
-            return [h.textContent.trim(), Math.round(r.getBoundingClientRect().left - c.getBoundingClientRect().left - parseFloat(getComputedStyle(c).paddingLeft))]; })""")
+            const beside = getComputedStyle(h).float === 'left' ? parseFloat(getComputedStyle(h).marginLeft) : 0, slide = parseFloat(getComputedStyle(h).translate) || 0;   // titles beside their section, and ones still waiting to slide in
+            return [h.textContent.trim(), Math.round(r.getBoundingClientRect().left - slide - beside - c.getBoundingClientRect().left - parseFloat(getComputedStyle(c).paddingLeft))]; })""")
         assert len(off) >= 3 and all(abs(x) <= 3 for _, x in off), f"card titles should line up with their card: {off}"
         face = await pg.evaluate("getComputedStyle(document.querySelector('#view .mixReadout th')).fontFamily")
         assert "Figtree" in face.split(",")[0], f"the mix table should use the app's font, not {face}"
         await pg.screenshot(path=os.path.join(HERE, "home.png"), full_page=True)
+        # long pages are open sections with a menu that follows; a box means it needs you (#453)
+        home_w = pg.viewport_size
+        for page, least in (("home", 4), ("goals", 6), ("settings", 5), ("home", 4)):
+            await pg.goto(B + "#" + page); await pg.wait_for_selector(f"#view[data-page={page}].openPage > .pageMap", timeout=6000)
+            for w in (320, 390, 1280):
+                await pg.set_viewport_size({"width": w, "height": 844}); await pg.wait_for_timeout(250)
+                look = await pg.evaluate("""() => { const v = document.querySelector('#view'), links = [...v.querySelectorAll('.pageMap [data-to]')];
+                    const plain = [...v.querySelectorAll(':scope > .card')].filter(c => !c.matches('.nextAction,.milestone,.beta,.crash,[style*=border-color],a'));
+                    return {links: links.length, dead: links.filter(l => !document.getElementById(l.dataset.to)).length, boxed: plain.filter(c => getComputedStyle(c).borderLeftWidth !== '0px').length,
+                        maps: v.querySelectorAll('.pageMap').length, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth}; }""")
+                assert look["links"] >= least and not look["dead"] and not look["boxed"] and look["maps"] == 1 and look["wide"] <= 1, (page, w, look)
+        await pg.set_viewport_size(home_w)
+        # the two lines on the chart must not share a color
+        assert await pg.evaluate("tone('cy') !== tone('violet') && tone('violet') === getComputedStyle(document.querySelector('#marketKey')).getPropertyValue('--c').trim()"), "Portfolio and S&P 500 should look different, and match their key"
         # A purchase check uses only typed cash. Try both screen sizes and themes.
         await pg.wait_for_selector("html:not([data-nav])", state="attached")
         for width in (320, 1280):
