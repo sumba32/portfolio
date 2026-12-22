@@ -114,6 +114,22 @@ def room_left(meta, now, ping=ping_owners):
     return title
 
 
+def app_problems(cloud, ping=ping_owners):
+    """New kinds of errors the app hit on someone's phone (#435): one ping for all of them, then marked as told."""
+    code, rows = cloud._req("GET", "app_errors?select=id,message,page,device,times&told=is.false&fixed=is.false&order=id&limit=50")
+    if code != 200 or not rows:                     # nothing new, or the database doesn't have this yet
+        return None
+    ids = ",".join(str(int(r["id"])) for r in rows)
+    code, _ = cloud._req("PATCH", f"app_errors?id=in.({ids})", {"told": True}, prefer="return=minimal")
+    if code not in (200, 204):
+        return None                                 # couldn't mark them, so don't ping about them every run
+    first = rows[0]
+    more = f" And {len(rows) - 1} more." if len(rows) > 1 else ""
+    ping("The app hit a new problem", f"On {first.get('page') or 'a page'} ({first.get('device') or 'unknown device'}): "
+         f"{str(first.get('message'))[:200]}.{more} See Admin -> Tools -> App problems.")
+    return f"{len(rows)} new app problem(s)"
+
+
 def monthly_security(cloud, meta, now, ping=ping_owners):
     """Once a month (first run after 9 AM on or after the 1st): run the database's security self-check and tell the
     owners what it found. Staff accounts are listed so the owners can confirm them; anything else is a problem."""
@@ -413,6 +429,12 @@ def run_once(cloud, log=print, now=None, force=False):
             lines.append(note)
     except Exception as e:
         errors.append(f"report card: {e}")
+    try:
+        note = app_problems(cloud)
+        if note:
+            lines.append(note)
+    except Exception as e:
+        errors.append(f"app problems: {e}")
     try:
         note = monthly_security(cloud, meta, now)
         if note:
