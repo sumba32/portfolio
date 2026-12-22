@@ -3699,7 +3699,7 @@ function notice() {
   const a = APPSET.announcement;
   return a && a.active && a.text ? `<div class="msg ${a.level === "warn" ? "warn" : ""}" role="status"><b>Notice:</b> ${esc(a.text)}</div>` : "";
 }
-const nextAt = d => d && d.system && d.system.next_check ? new Date(d.system.next_check).toLocaleString([], {weekday: "long", hour: "numeric", minute: "2-digit"}) : "the next weekday morning";
+const nextAt = d => d && d.system && d.system.next_check ? new Date(d.system.next_check).toLocaleString([], {weekday: "long", hour: "numeric", minute: "2-digit"}) + " Pacific" : "the next weekday morning";
 // the client already answered this plan; the bot just hasn't picked it up yet (hide the Review button meanwhile)
 function decidedNow(p) { return !!(p && ME.decided && ME.decided.made && ME.decided.made === p.made); }
 function nextStep(d) {
@@ -7256,12 +7256,14 @@ function status() {
   const fresh = t => t && (Date.now() - new Date(t)) < freshMin() * 60000;
   const line = (ok, title, detail) => `<div class="row" style="gap:10px;align-items:center"><span aria-hidden="true" style="width:12px;height:12px;border-radius:50%;background:${ok ? "var(--up)" : "var(--amber)"};box-shadow:0 0 10px ${ok ? "var(--up)" : "var(--amber)"}"></span><b style="font-size:17px">${title}</b></div><p class="dim" style="font-size:14.5px;margin:6px 0 0">${detail}</p>`;
   const mine = DB && USER && LIVE && LIVE.own ? LIVE : null, d = mine && mine.d;
-  const ex = DEMO && DEMO.d && DEMO.d.system;
+  // The public page is rebuilt after each morning check, so it's late only when the next check it names is long past.
+  // (Its "alive" flag came from the old PC setup and is always off in the cloud.) 12 hours covers every US time zone.
+  const ex = DEMO && DEMO.d && DEMO.d.system, exLate = !!(ex && ex.next_check && Date.now() - new Date(ex.next_check) > 12 * 36e5);
   $("#view").innerHTML = `<h1>Status</h1><p class="lede">Is the bot running? It checks in every 15 minutes on weekdays during market hours, and every few hours otherwise.</p>
     ${mine ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2>${line(fresh(mine.heartbeat), fresh(mine.heartbeat) ? "Running normally" : "Running late", `Last check: ${esc(agoWords(mine.heartbeat))}.${d && d.last_run ? ` Last daily check: ${esc(niceDate(d.last_run))}.` : ""} Next daily check: ${esc(nextAt(d))}.`)}
       <p class="note">If it's late, GitHub (where the bot runs) is usually just busy. Nothing is lost: a late check catches up on the next run.</p></div>`
       : DB && USER ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2><p class="dim">Your bot is made at the next run after you fund your practice account.</p></div>` : ""}
-    <div class="card"><h2 class="ico ico-own">Example practice portfolio</h2>${DEMO ? line(!!(ex ? ex.alive : true), ex && ex.alive === false ? "Not checking in" : "Running", `Last updated ${esc(DEMO.updated || "recently")}.${ex && ex.next_check ? ` Next daily check: ${esc(nextAt(DEMO.d))}.` : ""}`) : `<p class="dim">Couldn't load right now. Try again in a minute.</p>`}</div>
+    <div class="card"><h2 class="ico ico-own">Example practice portfolio</h2>${DEMO ? line(!exLate, exLate ? "Running late" : "Running normally", `Last updated ${esc(DEMO.updated || "recently")}.${ex && ex.next_check ? ` Next daily check: ${esc(nextAt(DEMO.d))}.` : ""}`) : `<p class="dim">Couldn't load right now. Try again in a minute.</p>`}</div>
     ${notice()}`;
 }
 function siteFooter() {

@@ -596,6 +596,14 @@ async def main():
         await pg.goto(B+"#status"); await pg.wait_for_timeout(500)
         assert "Example practice portfolio" in await pg.inner_text("main"), "status page should work signed out"
         assert await pg.title() == "Status · Ellesmont", "the Status tab title: " + await pg.title()
+        from datetime import datetime as DT, timedelta as TD, timezone as TZ
+        for hours, words in ((-6, "Running normally"), (2, "Running normally"), (40, "Running late")):   # how long ago the next check named on the page was
+            demo = {"updated": "today", "data": [dict(json.load(open(os.path.join(REPO, "view", "data.json")))["data"][0], system={"alive": False, "next_check": (DT.now(TZ.utc) - TD(hours=hours)).isoformat()})]}
+            await pg.route("**/view/data.json", lambda r, *, body=json.dumps(demo): r.fulfill(body=body, content_type="application/json"))
+            await pg.reload(); await pg.wait_for_function("document.querySelector('main').innerText.includes('Example practice portfolio')")
+            assert words in await pg.inner_text("main"), (hours, await pg.inner_text("main"))
+            await pg.unroute("**/view/data.json")
+        await pg.reload(); await pg.wait_for_timeout(500)
         for page in ("welcome", "help", "learn", "waitlist", "crews", "signin", "signup", "quiz/0"):
             await pg.goto(B+"#"+page); await pg.wait_for_timeout(250)
             assert "undefined" not in await pg.title() and (await pg.title()).endswith("Ellesmont"), (page, await pg.title())
