@@ -3339,6 +3339,23 @@ function about() {
 /* ======================================================= the tester page (#434)
    #test, or #test/PC-ABC123 with an invite code in the link: says what testing is and carries the code into sign-up, so
    nobody types it. The code is kept on this device until they have an account. */
+/* ======================================================= errors on people's phones (#435): a short, anonymous note to Admin.
+   No names, emails, amounts or codes: numbers, emails and quoted text are removed here and again in the database. */
+const ERRS = {seen: new Set(), skip: /Script error|ResizeObserver|Failed to fetch|Load failed|NetworkError|network connection|AbortError|Transition was|view transition|extension:/i};
+function cleanError(t) { return String(t || "").replace(/\S+@\S+/g, "[email]").replace(/"[^"]*"/g, '"..."').replace(/\d[\d,.]{2,}/g, "#").slice(0, 240); }
+function reportError(err, file, line) {
+  try {
+    const raw = (err && err.name ? err.name + ": " : "") + ((err && err.message) || err || ""), stack = String((err && err.stack) || "");
+    if (!DB || !raw || ERRS.skip.test(raw) || ERRS.skip.test(stack) || ERRS.seen.size >= 5) return;
+    if (file && !String(file).startsWith(location.origin)) return;                       // a browser add-on, not us
+    const page = (location.hash.slice(1).split(/[/?&=]/)[0] || "welcome").replace(/[^a-z-]/g, "").slice(0, 30), msg = cleanError(raw), k = msg + page;
+    if (ERRS.seen.has(k)) return; ERRS.seen.add(k);
+    const at = file ? `${String(file).split("/").pop().split(/[?#]/)[0] || "index.html"}:${line || 0}` : (stack.match(/([\w.-]*):(\d+):\d+/) || []).slice(1, 3).join(":");
+    Promise.resolve(DB.rpc("report_app_error", {p_message: msg, p_page: page, p_place: at, p_device: deviceName()})).catch(() => {});
+  } catch (e) { /* reporting must never break the app */ }
+}
+addEventListener("error", e => { if (e.error || e.message) reportError(e.error || e.message, e.filename, e.lineno); });
+addEventListener("unhandledrejection", e => reportError(e.reason));
 const TCODE = "ellesmont.testcode", cleanCode = c => { const v = String(c || "").trim().toUpperCase(); return /^[A-Z0-9][A-Z0-9-]{2,31}$/.test(v) ? v : ""; };
 const testCode = () => { try { return cleanCode(localStorage.getItem(TCODE)); } catch (e) { return ""; } };
 function testLink(c) { return location.origin + location.pathname + "#test/" + encodeURIComponent(c); }
@@ -4848,6 +4865,20 @@ function testerSteps() {
     ${room <= 20 ? `<p class="msg warn">Room for ${Math.max(0, room)} more account${room === 1 ? "" : "s"}. The bot looks after ${BOT_ROOM} at most.</p>` : ""}`;
 }
 const BOT_ROOM = 100;                                  // keep the same as MAX_CLIENTS in bot/portfolio_bot/cloud_sync.py
+// Admin: errors the app hit on someone's phone (#435)
+function renderProblems() { return loadProblems(); }
+async function loadProblems() {
+  const {data, error} = await DB.from("app_errors").select("id, message, page, place, device, times, first_at, last_at, fixed").order("last_at", {ascending: false}).limit(50);
+  const box = $("#apbox"); if (!box) return;
+  if (error) { box.innerHTML = `<p class="dim">This turns on once its database update has run.</p>`; return; }
+  const open = (data || []).filter(r => !r.fixed);
+  if ($("#apb-s")) $("#apb-s").textContent = open.length ? `${open.length} to look at` : "none right now";
+  box.innerHTML = `<p class="dim" style="font-size:14px">What broke and where, never who it happened to. New ones ping your phone.</p>${open.length ? open.map(r => `<div style="padding:10px 0;border-top:1px solid var(--line)"><b style="font-size:14.5px;overflow-wrap:anywhere">${esc(r.message)}</b>
+      <div class="dim" style="font-size:13px;margin:4px 0 8px">${esc(r.page || "unknown page")} · ${esc(r.device || "unknown device")} · ${+r.times} time${+r.times === 1 ? "" : "s"} · last ${ago(r.last_at)}${r.place ? " · " + esc(r.place) : ""}</div>
+      <button class="btn alt" type="button" data-apfix="${+r.id}" aria-label="Mark fixed: ${esc(r.message.slice(0, 60))}">Mark fixed</button></div>`).join("") : `<p class="dim">No problems reported.</p>`}`;
+  box.querySelectorAll("[data-apfix]").forEach(b => b.onclick = () => once(`[data-apfix="${+b.dataset.apfix}"]`, async () => { const {error: er} = await DB.rpc("fix_app_error", {p_id: +b.dataset.apfix});
+    toast(er ? problem(er) : "Marked fixed. If it happens again, it comes back.", !!er); if (!er) await loadProblems(); }));
+}
 // Admin: every tester's feedback in one list (newest first), with a way to log one as a complaint
 function renderBeta() {
   const box = $("#betabox"); if (!box) return;
@@ -6226,6 +6257,7 @@ async function admin(tab) {
       ${fold("wlock", "Website lock", "passcode screen", `<div id="lockBox" style="margin-top:12px"><p class="dim">Loading…</p></div>`, "wlock-s")}
       ${fold("wla", "Waitlist", "for real accounts", `<div id="wlbox-a" style="margin-top:12px"><p class="dim">Loading…</p></div>`, "wl-s")}
       ${fold("ovb", "Tester feedback", "what testers told us", `<div id="betabox" style="margin-top:12px"><p class="dim">Loading…</p></div>`, "ovb-s")}
+      ${fold("apb", "App problems", "errors on people's phones", `<div id="apbox" style="margin-top:12px"><p class="dim">Loading…</p></div>`, "apb-s")}
       ${fold("", "Sign-ups and invite codes", "who can create an account", `<div id="signups" style="margin-top:12px"><p class="dim">Loading…</p></div>`)}
       ${ROLE === "owner" ? fold("", "Admins", "who can open this panel", `<p class="dim" style="font-size:14px;margin-top:12px">Only you (the owner) can add or remove admins. They need an account first and must set up a two-step code before admin powers work.</p>
         <div id="team"></div><form id="af" class="row" style="margin-top:10px"><input id="ae" type="email" placeholder="their account email" aria-label="Email of the person to make an admin" style="flex:1;min-width:200px"><button class="btn go" type="submit">Make admin</button></form>`) : ""}
@@ -6434,7 +6466,7 @@ async function adminData(quiet) {
       <div class="dim" style="font-size:13px">${esc(who[r.user_id] || "client")} · ${esc(new Date(r.created_at).toLocaleDateString())}${r.note ? " · " + esc(r.note) : ""}</div>
       ${r.status === "pending" ? `<div class="row" style="margin-top:6px"><button class="btn alt" data-r="${r.id}" data-s="done" style="${sm}">Done</button><button class="btn alt" data-r="${r.id}" data-s="declined" style="${sm}">Decline</button></div>` : ""}</div>`).join("") : `<p class="dim">None.</p>`;
   document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { const {error} = await DB.from("requests").update({status: b.dataset.s}).eq("id", +b.dataset.r); toast(error ? problem(error) : "Updated.", !!error); adminData(true); });
-  renderBeta(); renderWaitlist();
+  renderBeta(); renderWaitlist(); renderProblems();
   // sign-ups and invite codes
   const mode = APPSET.signup_mode || "open";
   $("#signups").innerHTML = upgraded ? `<label class="f" for="smode">Who can create an account</label>

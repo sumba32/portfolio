@@ -281,6 +281,7 @@ def test_the_run_saves_files_before_marking_commands_done(monkeypatch):
     monkeypatch.setattr(CR, "names", lambda: [])
     monkeypatch.setattr(CR, "reprice_plans", lambda *a, **k: 0)
     monkeypatch.setattr(CR, "monthly_security", lambda *a, **k: None)
+    monkeypatch.setattr(CR, "app_problems", lambda *a, **k: None)
     monkeypatch.setattr(RC, "monthly", lambda *a, **k: None)
     monkeypatch.setattr(M, "Mailer", NoMail)
     monkeypatch.setattr(PUSH, "ready", lambda: False)

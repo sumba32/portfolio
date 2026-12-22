@@ -427,6 +427,18 @@ async def main():
         assert await pg.evaluate("c => testLink(c).endsWith('#test/' + c)", code) and "Where testers are" in await pg.inner_text("#betabox"), "staff should see how far testers get"
         print("SIGNUPS:", (await pg.inner_text("#signups"))[:200].replace("\n"," | "))
         await at("clients")
+        # errors on someone's phone reach Admin without anything personal, once per page load, and add-ons are ignored (#435)
+        await pg.evaluate("""() => { const e = new TypeError("bad value for jake@x.com \\"Jake Client\\" 12,345.67"); for (let i = 0; i < 3; i++) reportError(e);
+          reportError(new Error("Failed to fetch")); reportError("from an add-on", "chrome-extension://abc/x.js", 3); }""")
+        await pg.evaluate("Promise.reject(new RangeError('<b>late</b> problem')) && null"); await pg.wait_for_timeout(300)
+        ae = await pg.evaluate("window.__mockDB().app_errors"); assert len(ae) == 2 and ae[0]["times"] == 1 and ae[0]["message"] == 'TypeError: bad value for [email] "..." #' and ae[0]["page"] == "admin", ae
+        await pg.evaluate("renderProblems()"); await at("tools"); await pg.evaluate("document.querySelector('#apbox').closest('details').open = true"); await pg.wait_for_timeout(200)
+        pt = await pg.inner_text("#apbox"); assert "<b>late</b> problem" in pt and "1 time" in pt and await pg.inner_text("#apb-s") == "2 to look at", pt
+        await pg.locator("#apbox").screenshot(path=os.path.join(HERE, "admin_problems.png"))
+        for n in (1, 2): await pg.click(f'[data-apfix="{n}"]'); await pg.wait_for_timeout(300)
+        assert "No problems reported" in await pg.inner_text("#apbox"), "fixed problems leave the list"
+        errs[:] = [x for x in errs if "late</b> problem" not in x]   # that one was on purpose
+        await at("clients")
         async with pg.expect_download() as dl: await pg.click("#csv")
         d = await dl.value; path = await d.path(); print("CSV:", open(path).read().splitlines()[:2])
         await at("bots"); await pg.click("#tmake"); await pg.wait_for_timeout(500)
