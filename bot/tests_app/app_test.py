@@ -226,6 +226,13 @@ async def main():
             await pg.click("#tryEstimate summary")
             await pg.select_option("#tryState", "ca")
             await pg.fill("#tryProfit", "40000")
+            # tips in the profit lower the share the same way they do in Payday Split, and can't be more than it (#361)
+            before = await pg.inner_text("#taxExample")
+            await pg.fill("#tryTips", "50000"); assert "can’t be more" in await pg.inner_text("#taxExample") and not await pg.is_enabled("#useRate")
+            await pg.fill("#tryTips", "15000")
+            share = await pg.evaluate("[taxShare({state:'ca', se:40000}).pct, taxShare({state:'ca', se:40000, tips:15000}).pct]")
+            assert share[1] < share[0] and f"reserve: {share[1]}%" in await pg.inner_text("#taxExample") and "deduction for tips" in await pg.inner_text("#taxExample"), share
+            await pg.fill("#tryTips", "0"); assert await pg.inner_text("#taxExample") == before
             if await pg.is_enabled("#useRate"):
                 await pg.click("#useRate")
                 assert await pg.input_value("#tryTax") == await pg.evaluate("String(taxShare({state:'ca', se:40000}).pct)")
