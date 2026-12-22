@@ -772,7 +772,7 @@ async def main():
         await pg.click('#tabs a[href="#home"]')
         await pg.wait_for_selector("#owncard")
         own = await pg.inner_text("#owncard"); print("WHAT YOU OWN:", own[:160].replace("\n", " | "))
-        assert "What you own" in own and "VTI" in own and "Vanguard Total Stock Market ETF" in own and "BND" in own and "of your account" in own and "target" in own, "Home should list the funds they own"
+        assert "What you own" in own and "VTI" in own and "Vanguard Total Stock Market ETF" in own and "BND" in own and "of your account" in own and "your plan:" in own, "Home should list the funds they own"
         await pg.locator("#owncard").screenshot(path=os.path.join(HERE, "phone_what_you_own.png"))
         assert not await pg.locator("#workspaceLink").count()
         await pg.goto(B+"#admin")
@@ -1402,6 +1402,10 @@ async def main():
         t = await pg.inner_text("main")
         assert "Add Ellesmont to your home screen" in t and "Add to Home Screen" in t and "Install app" in t, "the guide should have iPhone and Android steps"
         await pg.screenshot(path=os.path.join(HERE, "phone_install.png"), full_page=True)
+        # every reason the bot can give reads in everyday words, and text we don't know is shown as it is
+        why = await pg.evaluate("""() => ["Invest cash: US stocks is underweight", "Rebalance: World stocks is overweight", "Rebalance: Bonds is overweight (netted)", "Raise cash: Bonds is the most overweight after the withdrawal",
+            "Tax-loss harvest: down $1,600, swap to IXUS", "Tax-loss harvest: replaces VXUS (same kind of fund)", "Something new", null].map(plainReason)""")
+        assert not any(w in " ".join(why) for w in ("weight", "harvest", "Rebalance", "World", "netted")) and why[0].startswith("You have less in US stocks") and "international stocks" in why[1] and why[6:] == ["Something new", ""], why
         await pg.goto(B+"#documents"); await pg.wait_for_timeout(500)
         # every agreement in Documents opens its draft page, and every page loads
         links = await pg.eval_on_selector_all('main a[href^="legal/"]', "els => els.map(e => e.getAttribute('href'))")

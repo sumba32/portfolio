@@ -2324,8 +2324,8 @@ function homeMix(target, plan) {
   return `<section class="allocation mixCompare" aria-labelledby="mixTitle">
     <div class="chartBar"><h2 id="mixTitle">Portfolio mix</h2><a href="#goals">Plan →</a></div>
     <div class="mixTrack" aria-hidden="true">${keys.filter(k => sums[k] > 0).map(k => `<i style="--part:${color(k)};--weight:${sums[k]/total}"></i>`).join("")}</div>
-    <table class="mixReadout" aria-label="Current and target portfolio weights"><thead><tr><th scope="col">Asset</th><th scope="col">Now</th><th scope="col">Target</th></tr></thead>
-    <tbody>${keys.map(k => `<tr><th scope="row"><i aria-hidden="true" style="--part:${color(k)}"></i>${k === "World stocks" ? "Intl. stocks" : k}</th><td>${fmt(sums[k]/total*100)}</td><td>${k === "Cash" ? "—" : fmt(+target[k])}</td></tr>`).join("")}</tbody></table>
+    <table class="mixReadout" aria-label="Current and target portfolio weights"><thead><tr><th scope="col">What you own</th><th scope="col">Now</th><th scope="col">Plan</th></tr></thead>
+    <tbody>${keys.map(k => `<tr><th scope="row"><i aria-hidden="true" style="--part:${color(k)}"></i>${k === "World stocks" ? "International" : k}</th><td>${fmt(sums[k]/total*100)}</td><td>${k === "Cash" ? "—" : fmt(+target[k])}</td></tr>`).join("")}</tbody></table>
   </section>`;
 }
 function targetMix(m) {
@@ -2982,7 +2982,7 @@ function nearestPilot(m) {
 /* a mix share as a safe number 0-100: a client's saved plan is their own data, so it never goes into the page as text */
 const pctNum = v => Math.max(0, Math.min(100, Math.round(+v || 0)));
 const stripHtml = m => `<div class="strip">${["US stocks", "World stocks", "Bonds"].map(c => `<span style="width:${pctNum(m[c])}%;background:${COLORS[c]}"></span>`).join("")}</div>
-  <div class="legend">${["US stocks", "World stocks", "Bonds"].map(c => `<span style="--c:${COLORS[c]}">${c} <b>${pctNum(m[c])}%</b></span>`).join("")}</div>`;
+  <div class="legend">${["US stocks", "World stocks", "Bonds"].map(c => `<span style="--c:${COLORS[c]}">${groupName(c)} <b>${pctNum(m[c])}%</b></span>`).join("")}</div>`;
 
 /* ======================================================= onboarding */
 const QUIZ = [
@@ -2990,7 +2990,7 @@ const QUIZ = [
   {k: "born", q: "What year were you born?", type: "number", min: 1930, max: new Date().getFullYear() - 18},
   {k: "retire", q: "At what age do you plan to retire?", type: "number", min: 40, max: 85, hint: "Already retired? Put the age you retired."},
   {k: "goal", q: "What is this money for?", opts: [["retire", "Retirement", "Income later in life"], ["growth", "Long-term growth", "Build wealth, no set date"], ["preserve", "Keeping what I have", "Small, steady growth"]]},
-  {k: "amount", q: "What starting balance should we use for your plan?", type: "number", min: 0, max: 1e8, hint: "Enter $0 if you’re starting from scratch. You can choose a starting balance later."},
+  {k: "amount", q: "How much do you have to start with?", type: "number", min: 0, max: 1e8, hint: "0 is fine if you’re starting from scratch. This is practice money, and you can change it later."},
   {k: "monthly", q: "How much do you plan to add each month?", type: "pay", min: 0, max: 1e6, hint: "0 is fine."},   // or a share of each payment (quizPayForm, #262)
   {k: "target", q: "What would you like this to grow to by the time you retire?", type: "number", min: 0, max: 1e9, hint: "In today's dollars. Not sure? Enter 0 and we'll skip this check."},
   {k: "lump", q: "Will you need a large part of this money at once (a house, tuition, a big purchase)?", opts: [["never", "No", "Only regular income later, or nothing planned"], ["7to15", "Yes, in 7 to 15 years"], ["3to7", "Yes, in 3 to 7 years"], ["lt3", "Yes, within 3 years"]]},
@@ -3005,7 +3005,7 @@ const QUIZ = [
   {k: "past", q: "When markets dropped in 2020 or 2022, what did you actually do?", hint: "What people did before predicts what they'll do next time better than what they expect to do.", opts: [["none", "I wasn't investing then"], ["sold", "I sold some or all"], ["held", "I held on"], ["bought", "I bought more"]]},
   {k: "swing", q: "Which would you rather have?", opts: [["safe", "Smaller ups and downs", "I accept less potential growth to reduce risk"], ["balanced", "Some ups and downs", "For better growth"], ["growth", "Bigger swings", "For more growth over time"], ["max", "The most potential growth", "I could accept a drop of half the account value"]]},
   {k: "experience", q: "How much investing experience do you have?", hint: "This only changes how much we explain, not your plan.", opts: [["none", "None"], ["some", "Some"], ["lots", "A lot"]]},
-  {k: "account", q: "What kind of account is this?", opts: [["taxable", "Regular (taxable)", "A normal brokerage account"], ["traditional", "Traditional IRA or 401(k) rollover"], ["roth", "Roth IRA"]]},
+  {k: "account", q: "What kind of account is this?", hint: "Not sure? Pick Regular. It only changes how the practice taxes work.", opts: [["taxable", "Regular (taxable)", "A normal brokerage account"], ["traditional", "Traditional IRA or 401(k) rollover"], ["roth", "Roth IRA"]]},
 ];
 const DOCS = [
   ["agreement", "Client agreement", "What we do (manage this one account with an age-based plan of low-cost index funds), what you can change, how either side can end it any time, and our duty to act in your best interest.", "agreement"],
@@ -3587,6 +3587,7 @@ function planView() {
     ${c.map(t => `<div class="msg warn">${esc(t)}</div>`).join("")}
     <div class="card planReveal"><h2 class="ico ico-mix">${fin.stocks}% stocks, ${fin.Bonds}% bonds</h2>${targetMix(fin) || stripHtml(fin)}
       <p class="dim mixSummary" style="font-size:14px;margin-top:12px">${fin.stocks > fin.Bonds ? "Stocks make up the larger share of your plan." : fin.Bonds > fin.stocks ? "Bonds make up the larger share of your plan." : "Your plan splits evenly between stocks and bonds."} About a third of the stock portion is invested outside the US.</p>
+      <p class="note"><b>Stocks</b> are small pieces of companies. They can grow more, and fall more. <b>Bonds</b> are loans to governments and companies. They usually move less and grow slower.</p>
       <p class="dim" style="font-size:14px">${m.toRetire >= 20 ? "Starting 20 years before retirement, the age-based target gradually shifts toward bonds." : m.toRetire > 0 ? "The age-based target shifts toward bonds as retirement approaches, then back toward stocks over the first 10 years of retirement." : "The age-based target shifts toward stocks over the first 10 years of retirement."} Your answers can keep your stock share below that target.</p>
       <h3>Why this mix</h3><p class="dim" style="font-size:14px">Your timeline alone points to about <b class="pnum">${m.need}%</b> stocks.${m.limiter ? ` We set it at <b class="pnum">${m.stocks}%</b> because ${esc(m.limiter)}. We always use the most careful of your timeline, what you can afford to lose, and what you're comfortable with.` : " Nothing in your answers called for less, so the plan follows your timeline."}${q.experience === "none" ? " These percentages show where each dollar goes. They don’t predict how much you’ll earn." : ""}</p>
       <label class="f" for="adj">Stock share <b id="adjv" class="pnum">${fin.stocks}%</b></label>
@@ -3602,7 +3603,7 @@ function planView() {
            <p class="dim" style="font-size:14px">What would close the gap: saving about <b class="pnum">${usd(m.goalCheck.monthlyNeeded)}</b> a month instead of ${payRange(q) ? `about ${usd(payRange(q).lo)} in a slow month` : usd(+q.monthly || 0)}, retiring a few years later, or a smaller goal. You can change your answers any time.</p>`}
       <p class="note">Rough estimate, after inflation, assuming stocks earn about 5% a year and bonds about 1.5% over long periods. Real results vary a lot, and you could lose money.</p></div>` : ""}
     <div class="card"><h2 class="ico ico-bot">How Ellesmont manages your portfolio</h2><ul class="checks">
-      <li>Checks your investments each weekday and adjusts the mix when it gets too far from your target.</li><li>When selling, looks for shares that may cost less in taxes. Selling at a loss can sometimes offset taxable gains.</li>
+      <li>Checks your investments each weekday and adjusts the mix when it gets too far from your target.</li><li>When it sells, it picks shares that may cost you less in taxes. Selling something that's down can sometimes lower your tax bill.</li>
       <li>Moves out of single stocks you already own gradually, spreading the tax over 3 years</li><li>Never sells more than a set amount in a day without asking you</li></ul></div>
     ${DB && !USER ? `<div class="msg">Your answers are saved on this device. Create a free account to keep your practice plan. No real money moves.</div>` : ""}
     <div class="row"><a class="btn alt" href="#quiz/0">Change answers</a><button class="btn go" id="ok">${DB && !USER ? "Save my plan" : "Looks good"}</button></div>`;
@@ -3713,7 +3714,7 @@ function nextStep(d) {
     ? `You approved today's trades. They're placed ${esc(PICKUP())} while the market is open.`
     : `You said not today. Nothing trades today. Next check: ${when}.`;
   switch (p.status) {
-    case "pending approval": return `<b>${n} trade${n === 1 ? " is" : "s are"} waiting for your approval.</b> If you wait, the app will update your plan at the next check.`;
+    case "pending approval": return `<b>${n} trade${n === 1 ? " is" : "s are"} waiting for your approval.</b> Nothing trades until you answer. If you wait, your bot looks again at its next check.`;
     case "approved": return `You approved today's trades. They're placed ${esc(PICKUP())} while the market is open.`;
     case "waiting for market open": return "Today's trades are ready and go in once the market opens (6:30 AM Pacific).";
     case "blocked": return `The bot held off today for safety: ${esc((p.blocked || [])[0] || "a check didn't pass")}. It tries again at the next check (${when}).`;
@@ -3793,7 +3794,7 @@ function tradeList(n) {
   const d = P(), t = (d && d.trades || []).slice(0, n), band = (d && d.band) || 10;
   return t.length ? t.map(x => `<details class="trade"><summary><span class="dim">${esc(niceDate(String(x.time).slice(0, 10)).replace(/, \d{4}$/, ""))}</span> <span class="${x.side === "buy" ? "pos" : "neg"}">${x.side === "buy" ? "Bought" : "Sold"}</span> <span class="mono">${esc(x.symbol)}</span><span class="mono" style="margin-left:auto">${usd(+x.dollars)}</span></summary>
       <p style="margin:6px 0 4px"><b>Why:</b> ${esc(whyTrade(x, band))}</p>
-      <p class="dim" style="margin:0;font-size:13px">${esc(x.reason || "")}${+x.shares ? ` · ${(+x.shares).toFixed(3)} shares at ${usd(+x.price, 2)}` : ""}${+x.est_tax > 0 ? ` · estimated tax ${usd(+x.est_tax, 2)}` : ""}</p></details>`).join("")
+      <p class="dim" style="margin:0;font-size:13px">${esc(plainReason(x.reason))}${+x.shares ? ` · ${(+x.shares).toFixed(3)} shares at ${usd(+x.price, 2)}` : ""}${+x.est_tax > 0 ? ` · estimated tax ${usd(+x.est_tax, 2)}` : ""}</p></details>`).join("")
     : `<p class="dim empty">Your first completed trade will appear here.</p>`;
 }
 // taxes and costs, in dollars (fund costs: Vanguard's published expense ratios for the main funds)
@@ -3830,7 +3831,7 @@ function ownCard(d) {
       <span class="ownTick" aria-hidden="true">${esc(x.symbol)}</span>
       <div class="ownMain"><b class="ownName"><span class="sr">${esc(x.symbol)}: </span>${esc(info[0])}</b>
         <div class="ownBar" aria-hidden="true"><i style="width:${Math.min(100, now).toFixed(1)}%"></i>${tg != null ? `<s style="left:${Math.min(100, +tg)}%"></s>` : ""}</div>
-        <small><b>${now.toFixed(1)}%</b> of your account${tg != null ? ` · target ${esc(String(tg))}% for ${esc(x.class)}` : ""}</small></div>
+        <small><b>${now.toFixed(1)}%</b> of your account${tg != null ? ` · your plan: ${esc(String(tg))}% in ${esc(groupName(x.class))}` : ""}</small></div>
       <b class="amt ownAmt">${usd(+x.value, 2)}</b>
       <details class="ownMore"><summary>About this fund</summary>${info[1] ? `<p>${esc(info[1])}</p>` : ""}<p>${nf.format(+x.shares)} shares at ${usd(+x.price, 2)} · fund cost about ${usd(cost, 2)} a year</p></details></div>`; };
   return `<div class="card ownCard" id="owncard"><h2 class="ico ico-own">What you own</h2>
@@ -3841,7 +3842,7 @@ function ownCard(d) {
       <div class="ownMain"><b class="ownName">Cash</b><div class="ownBar" aria-hidden="true"><i style="width:${Math.min(100, pc(cash)).toFixed(1)}%"></i></div>
         <small><b>${pc(cash).toFixed(1)}%</b> of your account, kept for trades (a small cushion, never more than $1,000)</small></div>
       <b class="amt ownAmt">${usd(cash, 2)}</b></div>` : ""}
-    <p class="note" style="margin-bottom:0">${priceNote(pl)} The bot trades back toward your targets when a group drifts too far.</p></div>`;
+    <p class="note" style="margin-bottom:0">${priceNote(pl)} When a group gets too far from your plan, the bot trades to bring it back.</p></div>`;
 }
 function moneyCard(d) {
   const p = d && d.plan; if (!p) return "";
@@ -4210,7 +4211,7 @@ function activity() {
   ((d && d.trades) || []).slice(0, 50).forEach(x => { const t = when(String(x.time || "").slice(0, 10) + "T12:00"), buy = x.side === "buy";
     items.push({k: "trade", t, clock: false, ic: buy ? "buy" : "sell", html: `<details class="trade"><summary><span class="${buy ? "pos" : "neg"}">${buy ? "Bought" : "Sold"}</span> <span class="mono">${esc(x.symbol)}</span><span class="mono" style="margin-left:auto">${usd(+x.dollars)}</span></summary>
       <p style="margin:6px 0 4px"><b>Why:</b> ${esc(whyTrade(x, band))}</p>
-      <p class="dim" style="margin:0;font-size:13px">${esc(x.reason || "")}${+x.shares ? ` · ${(+x.shares).toFixed(3)} shares at ${usd(+x.price, 2)}` : ""}${+x.est_tax > 0 ? ` · estimated tax ${usd(+x.est_tax, 2)}` : ""}</p></details>`}); });
+      <p class="dim" style="margin:0;font-size:13px">${esc(plainReason(x.reason))}${+x.shares ? ` · ${(+x.shares).toFixed(3)} shares at ${usd(+x.price, 2)}` : ""}${+x.est_tax > 0 ? ` · estimated tax ${usd(+x.est_tax, 2)}` : ""}</p></details>`}); });
   if (DB) ALERTS.slice(0, 30).forEach(a => items.push({k: "update", t: when(a.created_at), ic: "update", lv: a.level || "info",
     html: `<b>${esc(a.title)}</b>${a.seen ? "" : ` <span class="tag new">New</span>`}${a.body ? `<div class="dim fbody">${esc(a.body.slice(0, 400))}</div>` : ""}`}));
   (ME.history || []).slice(0, 40).forEach(h => items.push({k: "change", t: when(h.at), ic: "change", html: esc(h.what)}));
@@ -4384,7 +4385,7 @@ function goals() {
 function driftRows(d) {
   const t = d.targets || {}, dr = (d.plan && d.plan.drift) || {};
   return `<div class="driftRows">${Object.keys(t).map(c => { const off = +dr[c] || 0, now = +t[c] + off, a = Math.abs(off).toFixed(1);
-    return `<div class="driftRow" style="--c:${COLORS[c] || "var(--dim)"}"><div class="driftTop"><span><i aria-hidden="true"></i>${esc(c)}</span><b>${pctNum(now)}%</b></div>
+    return `<div class="driftRow" style="--c:${COLORS[c] || "var(--dim)"}"><div class="driftTop"><span><i aria-hidden="true"></i>${esc(groupName(c))}</span><b>${pctNum(now)}%</b></div>
       <div class="ownBar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, now)).toFixed(1)}%"></i><s style="left:${Math.min(100, Math.max(0, +t[c]))}%"></s></div>
       <small>Plan ${pctNum(t[c])}% · ${Math.abs(off) < 0.05 ? "right on plan" : `${a} ${a === "1.0" ? "point" : "points"} ${off > 0 ? "over" : "under"}`}</small></div>`; }).join("")}</div>`;
 }
@@ -6025,6 +6026,19 @@ function help(topic) {
     <div class="card helpLinks"><h2>Quick links</h2>${stage() === "home" ? practiceGuide() : ""}<div class="list"><a href="#learn">Browse short lessons<span class="dim">›</span></a><a href="#install">Add Ellesmont to your home screen<span class="dim">›</span></a></div></div>
     <div class="card helpLegal"><h2 class="ico ico-doc">Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p><div class="list"><a href="legal/" target="_blank" rel="noopener">Agreements and disclosures (drafts)<span class="dim">›</span></a></div></div>`;
 }
+/* The bot's own reason for a trade, in everyday words. Its records keep the original text; clients see this. */
+const groupName = c => c === "World stocks" ? "International stocks" : String(c || "");
+function plainReason(t) {
+  let m; const r = String(t || "").replace(/ \(netted\)$/, "");
+  const low = c => /^US/.test(groupName(c)) ? groupName(c) : groupName(c).toLowerCase();
+  if ((m = r.match(/^Invest cash: (.+) is underweight$/))) return `You have less in ${low(m[1])} than your plan calls for, so this buys some.`;
+  if ((m = r.match(/^Rebalance: (.+) is overweight$/))) return `You have more in ${low(m[1])} than your plan calls for, so this sells some.`;
+  if ((m = r.match(/^Raise cash: (.+) is the most overweight after the withdrawal$/))) return `This sells some ${low(m[1])} to get the cash you asked to take out.`;
+  if ((m = r.match(/^Tax-loss harvest: down (\$[\d,]+), swap to (.+)$/))) return `This fund is down ${m[1]}. Selling it can lower your taxes. The money goes into ${m[2]}, a similar fund.`;
+  if ((m = r.match(/^Tax-loss harvest: replaces (.+) \(same kind of fund\)$/))) return `This takes the place of ${m[1]}, so you stay invested in the same kind of fund.`;
+  if (/^Transition/.test(r)) return "This moves money out of something that isn't in your plan. It goes a little at a time when that spreads out the tax.";
+  return String(t || "").replace(/World stocks/g, "International stocks");
+}
 function approve() {
   const p = P() && P().plan;
   if (decidedNow(p)) { $("#view").innerHTML = `<h1>Trades</h1><div class="card"><p>${ME.decided.action === "approve" ? `You approved these. They're placed ${esc(PICKUP())} while the market is open.` : "You said not today. Nothing trades today."}</p><a class="btn alt" href="#home">Back to Home</a></div>`; return; }
@@ -6032,7 +6046,7 @@ function approve() {
   $("#view").innerHTML = `<h1>Trades waiting for you</h1>${ord.length ? `<div class="card approveCard">
     <p class="approveLead">Your bot wants to make <b>${ord.length} trade${ord.length === 1 ? "" : "s"}</b> to keep your mix on plan${sum("sell") && sum("buy") ? `: sell <b>${usd(sum("sell"))}</b> and buy <b>${usd(sum("buy"))}</b>` : sum("buy") ? `: buy <b>${usd(sum("buy"))}</b>` : `: sell <b>${usd(sum("sell"))}</b>`}.</p>
     <ol class="feed approveList">${ord.map(o => `<li class="fi ic-${o.side === "buy" ? "buy" : "sell"}"><span class="fic" aria-hidden="true"><svg viewBox="0 0 24 24">${FEED_ICON[o.side === "buy" ? "buy" : "sell"]}</svg></span>
-      <div class="fmain"><div class="arow"><span class="${o.side === "buy" ? "pos" : "neg"} sideTag">${o.side === "buy" ? "Buy" : "Sell"}</span><span class="tick">${esc(o.symbol)}</span><b class="aamt">${usd(o.dollars)}</b></div>${o.reason ? `<div class="dim fbody">${esc(o.reason)}</div>` : ""}</div></li>`).join("")}</ol>
+      <div class="fmain"><div class="arow"><span class="${o.side === "buy" ? "pos" : "neg"} sideTag">${o.side === "buy" ? "Buy" : "Sell"}</span><span class="tick">${esc(o.symbol)}</span><b class="aamt">${usd(o.dollars)}</b></div>${o.reason ? `<div class="dim fbody">${esc(plainReason(o.reason))}</div>` : ""}</div></li>`).join("")}</ol>
     <div class="row" style="margin-top:14px"><button class="btn go" id="ya">Approve</button><button class="btn alt" id="na">Not today</button></div></div>` : `<p class="dim empty">You’re up to date. There are no trades to approve.</p>`}`;
   const decide = action => once("#ya, #na", async () => {
     if (DB && LIVE && LIVE.own) { const r = await sendOnce("commands", {portfolio_id: LIVE.id, action}, p && p.made); if (r.error) { toastError(sendProblem(r)); return; } }
