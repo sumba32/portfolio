@@ -427,6 +427,18 @@ async def main():
         assert await pg.evaluate("c => testLink(c).endsWith('#test/' + c)", code) and "Where testers are" in await pg.inner_text("#betabox"), "staff should see how far testers get"
         print("SIGNUPS:", (await pg.inner_text("#signups"))[:200].replace("\n"," | "))
         await at("clients")
+        # errors on someone's phone reach Admin without anything personal, once per page load, and add-ons are ignored (#435)
+        await pg.evaluate("""() => { const e = new TypeError("bad value for jake@x.com \\"Jake Client\\" 12,345.67"); for (let i = 0; i < 3; i++) reportError(e);
+          reportError(new Error("Failed to fetch")); reportError("from an add-on", "chrome-extension://abc/x.js", 3); }""")
+        await pg.evaluate("Promise.reject(new RangeError('<b>late</b> problem')) && null"); await pg.wait_for_timeout(300)
+        ae = await pg.evaluate("window.__mockDB().app_errors"); assert len(ae) == 2 and ae[0]["times"] == 1 and ae[0]["message"] == 'TypeError: bad value for [email] "..." #' and ae[0]["page"] == "admin", ae
+        await pg.evaluate("renderProblems()"); await at("tools"); await pg.evaluate("document.querySelector('#apbox').closest('details').open = true"); await pg.wait_for_timeout(200)
+        pt = await pg.inner_text("#apbox"); assert "<b>late</b> problem" in pt and "1 time" in pt and await pg.inner_text("#apb-s") == "2 to look at", pt
+        await pg.locator("#apbox").screenshot(path=os.path.join(HERE, "admin_problems.png"))
+        for n in (1, 2): await pg.click(f'[data-apfix="{n}"]'); await pg.wait_for_timeout(300)
+        assert "No problems reported" in await pg.inner_text("#apbox"), "fixed problems leave the list"
+        errs[:] = [x for x in errs if "late</b> problem" not in x]   # that one was on purpose
+        await at("clients")
         async with pg.expect_download() as dl: await pg.click("#csv")
         d = await dl.value; path = await d.path(); print("CSV:", open(path).read().splitlines()[:2])
         await at("bots"); await pg.click("#tmake"); await pg.wait_for_timeout(500)
@@ -584,6 +596,14 @@ async def main():
         await pg.goto(B+"#status"); await pg.wait_for_timeout(500)
         assert "Example practice portfolio" in await pg.inner_text("main"), "status page should work signed out"
         assert await pg.title() == "Status · Ellesmont", "the Status tab title: " + await pg.title()
+        from datetime import datetime as DT, timedelta as TD, timezone as TZ
+        for hours, words in ((-6, "Running normally"), (2, "Running normally"), (40, "Running late")):   # how long ago the next check named on the page was
+            demo = {"updated": "today", "data": [dict(json.load(open(os.path.join(REPO, "view", "data.json")))["data"][0], system={"alive": False, "next_check": (DT.now(TZ.utc) - TD(hours=hours)).isoformat()})]}
+            await pg.route("**/view/data.json", lambda r, *, body=json.dumps(demo): r.fulfill(body=body, content_type="application/json"))
+            await pg.reload(); await pg.wait_for_function("document.querySelector('main').innerText.includes('Example practice portfolio')")
+            assert words in await pg.inner_text("main"), (hours, await pg.inner_text("main"))
+            await pg.unroute("**/view/data.json")
+        await pg.reload(); await pg.wait_for_timeout(500)
         for page in ("welcome", "help", "learn", "waitlist", "crews", "signin", "signup", "quiz/0"):
             await pg.goto(B+"#"+page); await pg.wait_for_timeout(250)
             assert "undefined" not in await pg.title() and (await pg.title()).endswith("Ellesmont"), (page, await pg.title())
