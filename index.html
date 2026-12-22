@@ -595,7 +595,6 @@ nav.tabs a:focus-visible{outline-offset:-3px}
 .costStat b{font:780 clamp(19px,2vw,26px) var(--head);overflow-wrap:anywhere}
 .costStat span{font-weight:650;color:var(--dim)}
 #view:has(>.balance) .grid2{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
-#view:has(#pz) .card h2{font-size:22px}
 #view:has(#pz) .check{min-height:44px}
 @media(max-width:999px){nav.tabs a[aria-current=page]{color:var(--on-action);background:var(--action);border-radius:13px}}
 @media(min-width:1000px){.nextAction:has(>a){display:grid;grid-template-columns:1fr auto;column-gap:24px}.nextAction>a{grid-column:2;grid-row:1/4;align-self:center;margin:0!important}}
@@ -857,9 +856,9 @@ nav.tabs a{position:relative;z-index:1}
 ::view-transition-old(tabs){display:none}
 ::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal}
 ::view-transition-old(root){animation:pgout .42s cubic-bezier(.5,0,.9,.6) both}
-::view-transition-new(root){-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27240%27%20height%3D%27120%27%20viewBox%3D%270%200%20240%20120%27%20preserveAspectRatio%3D%27none%27%3E%3Cfilter%20id%3D%27b%27%3E%3CfeGaussianBlur%20stdDeviation%3D%271.6%27%2F%3E%3C%2Ffilter%3E%3Cpath%20filter%3D%27url%28%23b%29%27%20d%3D%27M120%20-60Q132%20-45%20120%20-30T120%200T120%2030T120%2060T120%2090T120%20120T120%20150T120%20180L320%20180L320%20-60Z%27%2F%3E%3C%2Fsvg%3E") 0 0/240% auto repeat-y;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27240%27%20height%3D%27120%27%20viewBox%3D%270%200%20240%20120%27%20preserveAspectRatio%3D%27none%27%3E%3Cfilter%20id%3D%27b%27%3E%3CfeGaussianBlur%20stdDeviation%3D%271.6%27%2F%3E%3C%2Ffilter%3E%3Cpath%20filter%3D%27url%28%23b%29%27%20d%3D%27M120%20-60Q132%20-45%20120%20-30T120%200T120%2030T120%2060T120%2090T120%20120T120%20150T120%20180L320%20180L320%20-60Z%27%2F%3E%3C%2Fsvg%3E") 0 0/240% auto repeat-y;animation:pgin .52s cubic-bezier(.45,.1,.2,1) both}
+::view-transition-new(root){-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27240%27%20height%3D%27120%27%20viewBox%3D%270%200%20240%20120%27%20preserveAspectRatio%3D%27none%27%3E%3Cfilter%20id%3D%27b%27%3E%3CfeGaussianBlur%20stdDeviation%3D%271.6%27%2F%3E%3C%2Ffilter%3E%3Cpath%20filter%3D%27url%28%23b%29%27%20d%3D%27M120%20-60L138%20-22L112%2014L130%2050L120%2060L138%2098L112%20134L130%20170L120%20180L320%20180L320%20-60Z%27%2F%3E%3C%2Fsvg%3E") 0 0/240% auto repeat-y;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27240%27%20height%3D%27120%27%20viewBox%3D%270%200%20240%20120%27%20preserveAspectRatio%3D%27none%27%3E%3Cfilter%20id%3D%27b%27%3E%3CfeGaussianBlur%20stdDeviation%3D%271.6%27%2F%3E%3C%2Ffilter%3E%3Cpath%20filter%3D%27url%28%23b%29%27%20d%3D%27M120%20-60L138%20-22L112%2014L130%2050L120%2060L138%2098L112%20134L130%20170L120%20180L320%20180L320%20-60Z%27%2F%3E%3C%2Fsvg%3E") 0 0/240% auto repeat-y;animation:pgin .52s cubic-bezier(.45,.1,.2,1) both}
 :root[data-nav=back]::view-transition-old(root){animation-name:pgoutb}
-:root[data-nav=back]::view-transition-new(root){-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27240%27%20height%3D%27120%27%20viewBox%3D%270%200%20240%20120%27%20preserveAspectRatio%3D%27none%27%3E%3Cfilter%20id%3D%27b%27%3E%3CfeGaussianBlur%20stdDeviation%3D%271.6%27%2F%3E%3C%2Ffilter%3E%3Cpath%20filter%3D%27url%28%23b%29%27%20d%3D%27M120%20-60Q132%20-45%20120%20-30T120%200T120%2030T120%2060T120%2090T120%20120T120%20150T120%20180L-80%20180L-80%20-60Z%27%2F%3E%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27240%27%20height%3D%27120%27%20viewBox%3D%270%200%20240%20120%27%20preserveAspectRatio%3D%27none%27%3E%3Cfilter%20id%3D%27b%27%3E%3CfeGaussianBlur%20stdDeviation%3D%271.6%27%2F%3E%3C%2Ffilter%3E%3Cpath%20filter%3D%27url%28%23b%29%27%20d%3D%27M120%20-60Q132%20-45%20120%20-30T120%200T120%2030T120%2060T120%2090T120%20120T120%20150T120%20180L-80%20180L-80%20-60Z%27%2F%3E%3C%2Fsvg%3E");animation-name:pginb}
+:root[data-nav=back]::view-transition-new(root){-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27240%27%20height%3D%27120%27%20viewBox%3D%270%200%20240%20120%27%20preserveAspectRatio%3D%27none%27%3E%3Cfilter%20id%3D%27b%27%3E%3CfeGaussianBlur%20stdDeviation%3D%271.6%27%2F%3E%3C%2Ffilter%3E%3Cpath%20filter%3D%27url%28%23b%29%27%20d%3D%27M120%20-60L138%20-22L112%2014L130%2050L120%2060L138%2098L112%20134L130%20170L120%20180L-80%20180L-80%20-60Z%27%2F%3E%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27240%27%20height%3D%27120%27%20viewBox%3D%270%200%20240%20120%27%20preserveAspectRatio%3D%27none%27%3E%3Cfilter%20id%3D%27b%27%3E%3CfeGaussianBlur%20stdDeviation%3D%271.6%27%2F%3E%3C%2Ffilter%3E%3Cpath%20filter%3D%27url%28%23b%29%27%20d%3D%27M120%20-60L138%20-22L112%2014L130%2050L120%2060L138%2098L112%20134L130%20170L120%20180L-80%20180L-80%20-60Z%27%2F%3E%3C%2Fsvg%3E");animation-name:pginb}
 @keyframes pgin{from{-webkit-mask-position:0 0;mask-position:0 0;transform:translateX(42px)}to{-webkit-mask-position:100% 0;mask-position:100% 0;transform:none}}
 @keyframes pginb{from{-webkit-mask-position:100% 0;mask-position:100% 0;transform:translateX(-42px)}to{-webkit-mask-position:0 0;mask-position:0 0;transform:none}}
 @keyframes pgout{to{opacity:0;transform:translateX(-26px)}}
@@ -1705,7 +1704,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 @media(max-width:420px){.intro .sample .mixWheel{width:30%}.intro .sample .mixBox{gap:10px}}
 
 /* Coastal client interface. Keep staff tables and the sliding dock controls intact. */
-:root[data-theme],.coastHero,.wrap:has(.coastHero)>.top,#view>.invitation{--serif:Figtree,system-ui,sans-serif;--head:Figtree,system-ui,sans-serif;--display:var(--head);--shadow:none;--bg:#050b1c;--ink:#f6f2e6;--panel:#0c1630;--panel2:#132043;--soft:#0a1329;--line:#22315a;--line2:#5570ab;--wash:#15254e;--dim:#aebbd8;--faint:#9cabca;--cy:#f2ca7e;--action:#f0c36b;--on-action:#0a1838;--up:#63d79e;--track:#24345f;--chartWash:#f0c36b42;--hero:var(--bg);--us:#3f8ff5;--intl:#e6b45a;--bond:#fbeecb;--ridges:url("el-assets/ridges-dark.svg");--mark:url("el-assets/mark-dark.svg");--glow:#16408f}
+:root[data-theme],.coastHero,.wrap:has(.coastHero)>.top,#view>.invitation,#view.openPage>.nextAction{--serif:Figtree,system-ui,sans-serif;--head:Figtree,system-ui,sans-serif;--display:var(--head);--shadow:none;--bg:#050b1c;--ink:#f6f2e6;--panel:#0c1630;--panel2:#132043;--soft:#0a1329;--line:#22315a;--line2:#5570ab;--wash:#15254e;--dim:#aebbd8;--faint:#9cabca;--cy:#f2ca7e;--action:#f0c36b;--on-action:#0a1838;--up:#63d79e;--track:#24345f;--chartWash:#f0c36b42;--hero:var(--bg);--us:#3f8ff5;--intl:#e6b45a;--bond:#fbeecb;--ridges:url("el-assets/ridges-dark.svg");--mark:url("el-assets/mark-dark.svg");--glow:#16408f}
 :root[data-theme=light]{--bg:#f6f8fd;--ink:#0a1838;--panel:#fff;--panel2:#eef3fd;--soft:#f0f4fd;--line:#dbe3f3;--line2:#8499c4;--wash:#e4edfe;--dim:#4d5b7a;--faint:#56648a;--cy:#1a57b8;--action:#174fb0;--on-action:#fff;--up:#0f6b42;--track:#d5e0f5;--chartWash:#1f72e636;--hero:#f6f8fd;--us:#1f72e6;--intl:#dd9a26;--bond:#1c377c;--ridges:url("el-assets/ridges-light.svg");--mark:url("el-assets/mark-light.svg");--glow:#cfe0ff}
 :root[data-theme] body{background:var(--bg)}
 :root[data-theme] body:has(.coastHero){background:var(--hero)}
@@ -2221,6 +2220,112 @@ body:has(#gate){overflow:hidden}
   #view .saveLab{grid-template-columns:minmax(0,1fr)}
   #view .labOut{padding:24px 0;box-shadow:0 0 0 100px var(--panel);clip-path:inset(0 -100px)}
   #view .invitation .btn{width:100%}
+}
+/* Signed-in pages (#453): open sections with the title beside them, a menu that follows, and a filled box only when
+   something needs you. The view gets data-page and .openPage from route(). Admin, sign-in and the questions stay as they were. */
+#view.openPage{display:block}
+#view.openPage[data-page=help]{display:grid;column-gap:clamp(30px,5vw,80px);row-gap:0}
+#view.openPage[data-page=help]>h1::before{content:none}
+#view.openPage>h1,#view.openPage>.profilePage>h1{font:700 clamp(50px,6.6vw,96px)/.92 var(--title);font-stretch:80%;letter-spacing:-.022em;margin:6px 0 clamp(20px,2.4vw,34px)}
+#view.openPage[data-page=learn]>h1:not(:first-child){font-size:clamp(40px,5vw,68px);max-width:16ch;margin-top:14px}
+#view.openPage>.lede{font-size:18px;max-width:60ch;margin:-8px 0 26px}
+#view.openPage>.pageMap{margin:0;padding:0;box-shadow:0 0 0 40px var(--bg);clip-path:inset(0 -14px)}
+.openPage :is(.amt,.feeBig,.whatIf #wiout b){font-family:var(--title)}
+/* a section: a line that draws itself, a title, and its content straight on the page */
+#view.openPage>:is(.card,.homeDetail):not(.nextAction,.milestone,.beta,.crash,[style*=border-color],a),#view.openPage>.profilePage>.card,#view.openPage .helpContact{
+  background:linear-gradient(var(--line2),var(--line2)) 0 0/100% 1px no-repeat;border:0;border-radius:0;box-shadow:none;margin:0!important;padding:34px 0 38px;display:flow-root}
+#view.openPage>.profilePage>.card{padding:4px 0}
+#view.openPage>.homeDetail{padding:0}#view.openPage>.homeDetail>summary{padding:20px 0;font:640 21px/1.2 var(--title);font-stretch:88%}
+#view.openPage>.homeDetail[open]{padding-bottom:26px}
+#view.openPage>.card>h2:not(.nextAction>h2),#view.openPage>form.card>h2,#view.openPage .helpContact>h2,#view.openPage>#docupd h2{font:660 clamp(25px,2.4vw,34px)/1.04 var(--title);font-stretch:84%;letter-spacing:-.018em;margin:0 0 14px;color:var(--ink);text-wrap:balance;min-height:0}
+#view.openPage h2[tabindex="-1"]{scroll-margin-top:calc(var(--safe-top) + 84px)}
+#view.openPage>.card>.dim:first-of-type{font-size:16px}
+#view.openPage>button.card.purchaseLaunch{width:100%;padding:24px 0;position:relative;text-align:left}
+#view.openPage>button.card.purchaseLaunch{display:grid!important;background-color:transparent}
+#view.openPage>button.card.purchaseLaunch .buyName{font:660 clamp(22px,2vw,28px)/1.1 var(--title);font-stretch:84%}
+#view.openPage #pdf .pdStage:not(:first-child){margin-top:44px;padding-top:26px;border-top:1px solid var(--line)}
+#view.openPage #pdf .pdStage span{background:none;width:auto;height:auto;color:var(--us);font:700 1.5em/.8 var(--title);font-stretch:80%}
+/* fold-outs inside a section are lines, not boxes inside boxes */
+#view.openPage>.card details:is(.pdest,.pts,.settingHelp){background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding-inline:0;margin-top:14px}
+#view.openPage>.card details:is(.pdest,.pts,.settingHelp)+details{margin-top:0}
+#view.openPage .card :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){border-radius:8px}
+#view.openPage :is(.mixTrack,.strip,.ownMix,.pdbar){border-radius:0;gap:0;height:18px}
+#view.openPage .list{border-radius:0}
+/* needs you: the only filled boxes on a page */
+#view.openPage>:is(.milestone,.beta,.crash,.card[style*=border-color]),#view.openPage>#docupd>.card,#view.openPage>.nextAction{border-radius:10px;margin:26px 0!important;padding:clamp(22px,2.6vw,38px)}
+#view.openPage>:is(.beta,.card[style*=border-color]),#view.openPage>#docupd>.card{background:var(--panel);border-width:2px}
+#view.openPage>.milestone{background:var(--wash);border:0}
+#view.openPage>:is(.milestone,.beta,.card[style*=border-color])+:is(.milestone,.beta,.card[style*=border-color]){margin-top:-10px!important}
+#view.openPage>#docupd:empty{display:none}
+/* what's next: a midnight slab cut like the logo */
+#view.openPage>.nextAction{background:var(--bg);color:var(--ink);border:0;clip-path:polygon(0 34px,100% 0,100% 100%,0 100%);padding-top:66px;border-radius:0!important}
+#view.openPage>.nextAction::before{content:none}
+#view.openPage>.nextAction>h2{font:680 clamp(32px,3.6vw,52px)/1 var(--title)!important;font-stretch:82%!important;letter-spacing:-.02em;margin:0 0 10px;color:var(--ink)}
+#view.openPage>.nextAction>:is(p,h2,details),#view.openPage>.nextAction .practiceGuide{max-width:none;width:auto}
+[data-theme=dark] #view.openPage>.nextAction{background:#12275a}
+/* Home: the number is the headline */
+#view.openPage>.portfolioHeading{font-size:clamp(28px,2.4vw,36px);padding-bottom:12px;line-height:1.1}
+#view.openPage>.pageMap+:is(.alert,.msg,.notice){margin-top:22px!important}
+#view.openPage>.pageMap+.card:not(.nextAction,.milestone,.beta,.crash){background:none}
+#view.openPage>.card>h2+.opts{margin-top:4px}
+#view.openPage>.balance{gap:clamp(30px,4.4vw,72px);margin:0 0 30px;border-top:2px solid var(--ink)}
+#view.openPage .balance :is(.valuePanel,.allocation){background:none;border:0;border-radius:0;padding:24px 0 6px}
+#view.openPage .balance .valuePanel .amt{font:700 clamp(62px,8.6vw,132px)/.92 var(--title);font-stretch:80%;letter-spacing:-.025em;margin:4px 0 12px}
+#view.openPage .balance .amt .cents{font-size:.34em;vertical-align:1.35em;letter-spacing:0;color:var(--dim)}
+#view.openPage .balance :is(h2,h3):not(.valuePanel>h2){font:660 25px/1.1 var(--title);font-stretch:84%;letter-spacing:-.015em}
+#view.openPage .mixReadout tbody td:nth-child(2){font-family:var(--title);font-stretch:88%}
+.openPage{--violet:#8a5a00}[data-theme=dark] .openPage{--violet:#8fb4ff}
+/* Learn: big numbers down the side, one line each */
+#view.openPage .lessons{gap:0;margin:20px 0 26px;border-top:2px solid var(--ink)}
+#view.openPage .lessons>a.card.lesson{padding:24px 0;border-radius:0;border-bottom:1px solid var(--line2);gap:clamp(18px,3vw,44px);align-items:center;transition:padding .35s var(--spring),background-color .2s}
+#view.openPage .lessons>a.card.lesson::before{content:none}
+#view.openPage .lesson .num{background:none;border:0;box-shadow:none;border-radius:0;width:clamp(48px,6vw,84px);height:auto;justify-content:start;font:700 clamp(54px,6vw,92px)/.86 var(--title);font-stretch:80%;color:var(--us)}
+#view.openPage .lesson:nth-child(3n+2) .num{color:var(--intl)}
+#view.openPage .lesson:nth-child(3n) .num{color:var(--bond)}
+#view.openPage .lesson.done .num{color:var(--up)}
+#view.openPage .lesson b{font:640 clamp(21px,2vw,28px)/1.12 var(--title);font-stretch:86%;letter-spacing:-.015em}
+#view.openPage .lesson small{font-size:16px;margin-top:5px}
+#view.openPage .badge{border-radius:6px}
+/* reading a lesson: a comfortable column */
+#view.openPage[data-page=learn]>.card>:is(p,ul,ol){font-size:18px;line-height:1.62;max-width:64ch}
+/* Activity: filters are words on a line */
+#view.openPage .feedFilters{display:flex;gap:clamp(16px,2.6vw,38px);border-bottom:1px solid var(--line);margin:0;padding:0;overflow:visible}
+#view.openPage .feedFilters button{border:0;border-radius:0;background:none;padding:0;min-height:52px;color:var(--dim);font:600 16px/1.2 var(--head);gap:7px;width:auto;box-shadow:inset 0 0 0 var(--cy);transition:box-shadow .25s var(--spring),color .2s}
+#view.openPage .feedFilters button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -4px 0 var(--cy)}
+#view.openPage .feedFilters button span{background:none;color:var(--dim);padding:0;min-width:0;font-size:14px}
+#view.openPage>.feedCard{background:none!important;padding-top:20px!important}
+#view.openPage h2.fdate{background:var(--bg);text-transform:none;letter-spacing:-.01em;font:660 24px/1.2 var(--title);font-stretch:86%;color:var(--ink);margin:0 0 8px;padding:10px 0}
+/* Profile */
+#view.openPage .profilePage>h2.kicker{font:660 26px/1.1 var(--title);font-stretch:84%;text-transform:none;letter-spacing:-.015em;color:var(--ink);margin:36px 0 10px}
+#view.openPage .profilePage>h2.kicker::before{content:none}
+#view.openPage .profileLinks :is(a,button){min-height:66px;font-size:18px;transition:padding .3s var(--spring),color .2s}
+#view.openPage .identity>b{border-radius:0;clip-path:polygon(0 22%,100% 0,100% 80%,0 100%);font-family:var(--title)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  #view.openPage .lessons>a.card.lesson:hover{padding-left:16px;background:var(--wash)}
+  #view.openPage .profileLinks :is(a,button):hover{padding-left:12px}
+}
+/* wide screens: the title sits beside its content and stays there while you read */
+@media(min-width:1180px){
+  #view.openPage>.card:not(.nextAction,.milestone,.beta,.crash,.feedCard,[style*=border-color],a,button,details):has(>h2:first-child):not([data-page=help]>*){padding-left:clamp(270px,27vw,370px)}
+  #view.openPage>.card:not(.nextAction,.milestone,.beta,.crash,.feedCard,[style*=border-color],a,button,details):not([data-page=help]>*)>h2:first-child{float:left;width:clamp(220px,22vw,310px);margin-left:calc(-1 * clamp(270px,27vw,370px));margin-right:0;position:sticky;top:calc(var(--safe-top) + 84px)}
+}
+/* scrolling: the line draws across, the title slides in from the side, then the content rises */
+@media(prefers-reduced-motion:no-preference){
+  #view.openPage>.card.rv:not(.nextAction,.milestone,.beta){opacity:1;transform:none;background-size:0 1px}
+  #view.openPage>.card.rv.rv-in:not(.nextAction,.milestone,.beta){background-size:100% 1px;transition:background-size .8s cubic-bezier(.16,1,.3,1)}
+  #view.openPage>.card.rv:not(.nextAction,.milestone,.beta)>*{opacity:0;translate:0 24px}
+  #view.openPage>.card.rv:not(.nextAction,.milestone,.beta)>h2:first-child{translate:-26px 0}
+  #view.openPage>.card.rv.rv-in:not(.nextAction,.milestone,.beta)>*{opacity:1;translate:0 0;transition:opacity .55s .12s,translate .75s .12s cubic-bezier(.16,1,.3,1)}
+  #view.openPage>.card.rv.rv-in:not(.nextAction,.milestone,.beta)>h2:first-child{transition-delay:0s}
+}
+@media(max-width:740px){
+  #view.openPage>.card:not(.nextAction,.milestone,.beta,.crash,[style*=border-color],a),#view.openPage .helpContact{padding:26px 0 30px}
+  #view.openPage>.portfolioHeading{margin-bottom:10px}
+  #view.openPage>.balance{gap:0}
+  #view.openPage .balance .allocation{padding-top:26px}
+  #view.openPage .feedFilters{justify-content:space-between;gap:8px}
+  #view.openPage .feedFilters button{font-size:14.5px;gap:4px;padding:0}
+  #view.openPage .feedFilters button span{font-size:12.5px}
 }
 </style></head>
 <body>
@@ -3317,6 +3422,27 @@ function rangeOn() {
 /* A page's own menu: stays at the top while you scroll and marks the part you're in. */
 function pageMap(parts) {
   return `<nav class="pageMap" aria-label="On this page"><div>${parts.map(([id, label]) => `<button type="button" data-to="${esc(id)}">${esc(label)}</button>`).join("")}</div></nav>`;
+}
+// The long signed-in pages get one too, from their own section titles. Short names, so it fits a phone; a title that isn't listed is left out.
+const OPENPAGES = ["home", "goals", "payday", "learn", "activity", "profile", "settings", "help", "documents", "billing", "rewards", "recap", "install", "feedback", "status", "charge", "approve", "about"];
+const MAPNAMES = {
+  home: [["What’s next", "Next"], ["Retirement goal", "Goal"], ["Some documents", "To sign"], ["What you own", "What you own"], ["Yearly check-in", "Check-in"], ["Plan your next payment", "Payday"], ["Updates", "Updates"]],
+  goals: [["Retirement goal", "Goal"], ["Explore retirement", "What if"], ["Milestones", "Milestones"], ["Right now", "Right now"], ["Save a little more", "Save more"], ["Free money at work", "Match"], ["Will the money last", "Will it last"], ["How long did recovery", "Past drops"], ["Retirement paycheck", "Paycheck"], ["Take money out", "Take out"]],
+  payday: [["1Your payment", "Split"], ["Taxes", "Taxes"], ["Cushion", "Cushion"], ["Your splits", "History"], ["Where your money", "Income"]],
+  settings: [["Who approves", "Trades"], ["Taxes", "Taxes"], ["Notifications", "Notifications"], ["This device", "This device"], ["Account", "Account"]],
+  documents: [["Monthly statements", "Statements"], ["Tax reports", "Taxes"], ["Agreements", "Agreements"], ["Invoices", "Invoices"]],
+};
+function addPageMap() {
+  const view = $("#view"), names = view && MAPNAMES[view.dataset.page];
+  if (!names || !view.classList.contains("openPage") || view.querySelector(":scope > .pageMap")) return;
+  const plain = t => t.trim().replace(/'/g, "’"), found = [];
+  view.querySelectorAll(":scope > .card > h2, :scope > #docupd h2").forEach((h, i) => {
+    const hit = names.find(([start]) => plain(h.textContent).startsWith(start)); if (!hit || !h.offsetParent) return;
+    h.id = h.id || "part" + i; h.tabIndex = -1; found.push([h.id, hit[1]]);
+  });
+  if (found.length < 4) return;
+  const first = view.dataset.page === "home" ? view.querySelector(":scope > .balance") : view.querySelector(":scope > .lede, :scope > h1 + p") || view.querySelector(":scope > h1");
+  if (first) { first.insertAdjacentHTML("afterend", pageMap(found)); mapSpy(); }
 }
 function jumpTo(id) {
   const part = id && document.getElementById(id); if (!part) return;
@@ -7362,7 +7488,7 @@ async function term(line) {
 }
 
 /* ======================================================= chart */
-const tone = name => getComputedStyle(document.documentElement).getPropertyValue("--" + name).trim();
+const tone = name => getComputedStyle($("#view") || document.documentElement).getPropertyValue("--" + name).trim();
 let period = "All", compareMarket = true;
 function performanceCard(d) {
   return `<section class="card performance">
@@ -7619,7 +7745,10 @@ function route() {
   $("#coastSign").hidden = r !== "welcome" || !DB || !!USER;
   $("#coastTry").hidden = r !== "welcome" || !!USER;
   $("#coastTry").href = DB ? "#quiz/0" : "#signup";
+  const view = $("#view"); view.dataset.page = r;
+  view.classList.toggle("openPage", OPENPAGES.includes(r));
   const shown = Promise.resolve(showPage(r, arg)).then(() => {
+    if (n === PAGE_N) addPageMap();
     if (n !== PAGE_N) return;   // another page took over while this one loaded (#330)
     if (!USER && ["welcome", "test", "signup"].includes(r) && !$("#appBrowser")) $("#view").insertAdjacentHTML("afterbegin", appBrowserNote());
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "crews", "talk", "test"].includes(r) || (r === "charge" && !USER) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
@@ -7688,7 +7817,7 @@ function fxReveal() {
       setTimeout(() => { el.classList.remove("rv", "rv-in"); el.style.transitionDelay = ""; }, 1300); });
   }, {rootMargin: "0px 0px -5% 0px", threshold: 0.05});
   [...$("#view").children].flatMap(el => el.matches(".grid2, .lessons, .intro, .facts") ? [...el.children] : [el])
-    .filter(el => !el.matches("script, style, dialog, [hidden]") && !(FX.vt && el.getBoundingClientRect().top < innerHeight))
+    .filter(el => !el.matches("script, style, dialog, [hidden], .pageMap") && !(FX.vt && el.getBoundingClientRect().top < innerHeight))
     .forEach(el => { el.classList.add("rv"); FX.io.observe(el); });
 }
 // "$20,000.00" -> big dollars, smaller cents; counts up the first time a page shows it in this visit
@@ -7707,6 +7836,7 @@ function fxNumbers() {
 function fxPage() {
   const fresh = location.hash !== FX.hash; FX.hash = location.hash;
   if (fresh) fxReveal();
+  addPageMap();          // a page that redrew itself gets its menu back
   fxNumbers();
 }
 if ($("#view")) new MutationObserver(() => { cancelAnimationFrame(FX.raf); FX.raf = requestAnimationFrame(fxPage); }).observe($("#view"), {childList: true});
@@ -7738,7 +7868,7 @@ addEventListener("pointerdown", e => {
   r.style.left = e.clientX + "px"; r.style.top = e.clientY + "px"; document.body.appendChild(r);
   r.addEventListener("animationend", () => r.remove()); setTimeout(() => r.remove(), 800);
 }, {passive: true});
-/* page changes: the new page washes in behind a wave edge, from the right going forward and from the left going back
+/* page changes: the new page washes in behind a ridge edge, from the right going forward and from the left going back
    (browsers with view transitions; others just show the new page). The tab bar stays put while its highlight slides. */
 const FXORDER = {welcome: 0, signin: 1, reset: 1, newpass: 1, code: 1, signup: 2, quiz: 3, plan: 4, agree: 5, fund: 6, home: 10, approve: 10.5, resign: 10.5, waitlist: 10.5, goals: 11, charge: 11.2, recap: 11.5, learn: 12, activity: 13, rewards: 13.5, profile: 14, admin: 20};
 function fxRank(h) {

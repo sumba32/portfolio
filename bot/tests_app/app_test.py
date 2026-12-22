@@ -625,7 +625,7 @@ async def main():
         for hours, words in ((-6, "Running normally"), (2, "Running normally"), (40, "Running late")):   # how long ago the next check named on the page was
             demo = {"updated": "today", "data": [dict(json.load(open(os.path.join(REPO, "view", "data.json")))["data"][0], system={"alive": False, "next_check": (DT.now(TZ.utc) - TD(hours=hours)).isoformat()})]}
             await pg.route("**/view/data.json", lambda r, *, body=json.dumps(demo): r.fulfill(body=body, content_type="application/json"))
-            await pg.reload(); await pg.wait_for_function("document.querySelector('main').innerText.includes('Example practice portfolio')")
+            await pg.reload(); await pg.wait_for_function("() => document.querySelector('main').innerText.includes('Example practice portfolio')")
             assert words in await pg.inner_text("main"), (hours, await pg.inner_text("main"))
             await pg.unroute("**/view/data.json")
         await pg.reload(); await pg.wait_for_timeout(500)
@@ -862,11 +862,24 @@ async def main():
         # card titles start where their card's text starts, in the app's own font (#426)
         off = await pg.evaluate("""() => [...document.querySelectorAll('#view .card h2.ico')].filter(h => h.offsetWidth).map(h => {
             const c = h.closest('.card'), r = document.createRange(); r.selectNodeContents(h);
-            return [h.textContent.trim(), Math.round(r.getBoundingClientRect().left - c.getBoundingClientRect().left - parseFloat(getComputedStyle(c).paddingLeft))]; })""")
+            const beside = getComputedStyle(h).float === 'left' ? parseFloat(getComputedStyle(h).marginLeft) : 0, slide = parseFloat(getComputedStyle(h).translate) || 0;   // titles beside their section, and ones still waiting to slide in
+            return [h.textContent.trim(), Math.round(r.getBoundingClientRect().left - slide - beside - c.getBoundingClientRect().left - parseFloat(getComputedStyle(c).paddingLeft))]; })""")
         assert len(off) >= 3 and all(abs(x) <= 3 for _, x in off), f"card titles should line up with their card: {off}"
         face = await pg.evaluate("getComputedStyle(document.querySelector('#view .mixReadout th')).fontFamily")
         assert "Figtree" in face.split(",")[0], f"the mix table should use the app's font, not {face}"
         await pg.screenshot(path=os.path.join(HERE, "home.png"), full_page=True)
+        # long pages are open sections with a menu that follows; a box means it needs you (#453)
+        home_w = pg.viewport_size
+        for page, least in (("home", 4), ("goals", 6), ("settings", 5), ("home", 4)):
+            await pg.goto(B + "#" + page); await pg.wait_for_selector(f"#view[data-page={page}].openPage > .pageMap", timeout=6000)
+            for w in (320, 390, 1280):
+                await pg.set_viewport_size({"width": w, "height": 844}); await pg.wait_for_timeout(250)
+                look = await pg.evaluate("""() => { const v = document.querySelector('#view'), links = [...v.querySelectorAll('.pageMap [data-to]')];
+                    const plain = [...v.querySelectorAll(':scope > .card')].filter(c => !c.matches('.nextAction,.milestone,.beta,.crash,[style*=border-color],a'));
+                    return {links: links.length, dead: links.filter(l => !document.getElementById(l.dataset.to)).length, boxed: plain.filter(c => getComputedStyle(c).borderLeftWidth !== '0px').length,
+                        maps: v.querySelectorAll('.pageMap').length, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth}; }""")
+                assert look["links"] >= least and not look["dead"] and not look["boxed"] and look["maps"] == 1 and look["wide"] <= 1, (page, w, look)
+        await pg.set_viewport_size(home_w)
         # A purchase check uses only typed cash. Try both screen sizes and themes.
         await pg.wait_for_selector("html:not([data-nav])", state="attached")
         for width in (320, 1280):
@@ -1462,6 +1475,13 @@ async def main():
         assert "down on paper" in crash and "No action needed" in crash and "did in past drops" in crash and "back by" in crash, "the crash card should show their own dollars, their mix's history and 'no action needed': " + crash[:300]
         assert await pg.locator(".crashHist li").count() == 3, "three past drops"
         await pg.screenshot(path=os.path.join(HERE, "phone_home_busy.png"), full_page=True)
+        # the two lines on the chart must not share a color, and each must be drawn in its key's color
+        await pg.wait_for_selector("#marketKey", state="visible"); await pg.wait_for_timeout(1800)
+        lines = await pg.evaluate("""() => { const c = [...document.querySelectorAll('.performance canvas')].find(e => e.width > 50), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+            const key = [...document.querySelectorAll('.performance .legend span')].slice(0, 2).map(s => getComputedStyle(s, '::before').backgroundColor);
+            return key.map(k => { const [r, g, b] = k.match(/\\d+/g).map(Number); let n = 0;
+                for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && Math.abs(d[i] - r) < 14 && Math.abs(d[i + 1] - g) < 14 && Math.abs(d[i + 2] - b) < 14) n++; return [k, n]; }); }""")
+        assert lines[0][0] != lines[1][0] and all(n > 40 for _, n in lines), f"Portfolio and S&P 500 should each be drawn in their own color: {lines}"
         guide = pg.locator(".nextAction .practiceGuide")
         assert await guide.count() == 1 and not await guide.locator("ol").is_visible()
         await guide.locator("summary").press("Enter")
