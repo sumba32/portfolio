@@ -44,7 +44,10 @@ jobs:
         run: |
           pip install -r bot/requirements.txt pytest freezegun playwright
           python -m playwright install chromium
-          python -m playwright install-deps chromium
+          # GitHub's machines already have what the browser needs. Only if it won't start, get the extra system packages:
+          # their download can crawl for 15 minutes and run out the clock on a good change (#460).
+          timeout 60 python -c "from playwright.sync_api import sync_playwright as s; p = s().start(); p.chromium.launch().close(); p.stop()" \
+            || python -m playwright install-deps chromium
       - name: Bot tests
         if: matrix.site == 'app'
         run: cd bot && python -m pytest -q portfolio_bot
