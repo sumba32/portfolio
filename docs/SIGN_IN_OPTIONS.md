@@ -5,18 +5,18 @@ in Supabase**: the app reads Supabase's public settings, so nothing half-set-up 
 
 ## Turn on Google (about 15 minutes, free)
 
-**1. Google Cloud** (sign in with the Ballastline Gmail, `ballastline.app@gmail.com`)
-1. Go to https://console.cloud.google.com → project picker at the top → **New project** → name it `Ballastline` → Create.
+**1. Google Cloud** (sign in with the Keelstrand Gmail, `ballastline.app@gmail.com`)
+1. Go to https://console.cloud.google.com → project picker at the top → **New project** → name it `Keelstrand` → Create.
 2. Left menu → **Google Auth Platform** → **Get started**:
-   - **App name:** `Ballastline`. **Support email:** the Ballastline Gmail.
+   - **App name:** `Keelstrand`. **Support email:** the Keelstrand Gmail.
    - **Audience:** External.
-   - **Contact email:** the Ballastline Gmail → Create.
+   - **Contact email:** the Keelstrand Gmail → Create.
 3. **Branding:** add the logo (`view/icon.png`, 512×512), home page `https://sumba32.github.io/portfolio/`, privacy policy
    `https://sumba32.github.io/portfolio/legal/privacy.html`, terms `https://sumba32.github.io/portfolio/legal/agreement.html` → Save.
 4. **Data Access** → Add or remove scopes → tick `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile` → Update → Save.
    These are basic scopes, so Google doesn't need to review the app.
 5. **Audience** → **Publish app** (otherwise only listed test users can sign in).
-6. **Clients** → **Create client** → type **Web application** → name `Ballastline web`:
+6. **Clients** → **Create client** → type **Web application** → name `Keelstrand web`:
    - **Authorized JavaScript origins:** `https://sumba32.github.io`
    - **Authorized redirect URIs:** `https://auuejxbdlpokmjyirtzc.supabase.co/auth/v1/callback`
    - Create → keep the window with the **Client ID** and **Client secret** open.
@@ -39,7 +39,7 @@ That's it: reload the app and "Sign in with Google" appears on the sign-in and s
   same account (Supabase links them once Google confirms the email).
 - **Staff** still need their two-step code after Google.
 - **Google's screen** shows `auuejxbdlpokmjyirtzc.supabase.co` as where you're signing in. A custom sign-in domain
-  (like `auth.ballastline.com`) needs our own domain and Supabase's paid custom-domain add-on; worth it before launch.
+  (like `auth.keelstrand.com`) needs our own domain and Supabase's paid custom-domain add-on; worth it before launch.
 
 ## Apple and Microsoft (later)
 - **Apple** needs an Apple Developer account ($99 a year) and a "Services ID". If we ever ship an iPhone app that

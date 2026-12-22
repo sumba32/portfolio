@@ -1,4 +1,4 @@
-# Ballastline team playbook
+# Keelstrand team playbook
 
 How Sam, Ethan and the AIs work together. New here? Start with [Ethan's setup guide](ETHAN_SETUP.md).
 
@@ -61,7 +61,7 @@ Not sure? Ask your Claude "explain PR #__ in plain words" before you add the lab
 - [ ] With Ethan: paste his `@claude` key into **Settings** → **Secrets and variables** → **Actions** as `CLAUDE_CODE_OAUTH_TOKEN`.
 - [ ] Codex: chatgpt.com/codex → **Settings** → **Code review** → on for portfolio → **Automatic reviews** on.
 - [ ] Phone: GitHub app + ntfy app. Add the ntfy topic as secret `PORTFOLIO_NTFY_TOPIC`.
-- [ ] In the Ballastline app: make Ethan an admin (**Admin** → **Tools** → **Team**).
+- [ ] In the Keelstrand app: make Ethan an admin (**Admin** → **Tools** → **Team**).
 - [ ] Calendar reminders for when the 2 GitHub tokens expire.
 - [ ] Let approved database changes run by themselves: in Supabase click **Connect** (top of the project) → **Session pooler** →
   copy the connection string and put your database password where it says `[YOUR-PASSWORD]`. Then GitHub → **Settings** →
@@ -79,7 +79,7 @@ His to own, with his Claude doing the building. Pick one to start.
 | Brand and launch | Logo polish, socials, a waitlist page | [#49](https://github.com/sumba32/portfolio/issues/49) |
 | Goals and milestones | Progress rings, milestone moments, a yearly recap | [#50](https://github.com/sumba32/portfolio/issues/50) |
 | Tester program | Who gets in, welcome message, feedback | [#51](https://github.com/sumba32/portfolio/issues/51) |
-| Path A: Ballastline for advisers | Gate 0 first: lawyer answer, adviser calls, first price ([kit](PATH_A.md)) | [#78](https://github.com/sumba32/portfolio/issues/78) |
+| Path A: Keelstrand for advisers | Gate 0 first: lawyer answer, adviser calls, first price ([kit](PATH_A.md)) | [#78](https://github.com/sumba32/portfolio/issues/78) |
 
 All follow the same rules: no return promises, and money or legal calls are made together.
 
@@ -89,7 +89,7 @@ All follow the same rules: no return promises, and money or legal calls are made
 |---|---|
 | App looks wrong after an update | Tell your Claude "undo the last change", or open the last merged pull request → **Revert**. |
 | "This branch is out-of-date" | Click **Update branch**. |
-| Not sure, something's urgent | Ballastline app: **Admin** → **Pause all trading**. |
+| Not sure, something's urgent | Keelstrand app: **Admin** → **Pause all trading**. |
 
 ## Rules
 
