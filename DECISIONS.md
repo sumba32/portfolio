@@ -5,6 +5,7 @@ its own (format: date, decision, why, who decided). Changing one of these needs 
 
 | Date | Decision | Why | Decided by |
 |---|---|---|---|
+| 2026-12-22 | During the practice test people sign two documents (client agreement, privacy notice), not six | The other four are about fees, a brokerage and a registered adviser, which the test doesn't have. All six come back before real accounts (`TEST_DOCS` in `index.html`) | Sam (Ethan to confirm) |
 | 2026-12-21 | Name: Ellesmont, slogan "Your plan. Your pace.", the Three Ridges logo, midnight blue and gold; gains stay green; address ellesmont.com | Sam wanted something fancier than the sail, with a .com that costs about $11 a year. A trademark check is still to do (#438) | Sam (Ethan to confirm) |
 | 2026-12-21 | Name: Keelstrand (was Ballastline), with a sail logo | Released in #396 (#395). The support email and saved-setting names keep the old name | Owners |
 | 2026-12-15 | Everyone is signed out after 2 idle hours; after 30 idle minutes, Admin asks staff for the 2-step code again (instead of signing staff out) | Staff were signed out every 30 minutes, e.g. while waiting for an update to go live. The lock is in the app; a database-side check (is_admin() requiring a recent code) is a possible owner SQL change | Ethan (Sam to review) |

@@ -721,11 +721,12 @@ async def main():
         assert "before signing up" in await pg.evaluate("JSON.stringify(window.__mockDB().client_data)"), "the preview plan should be saved to the new account"
         for cb in await pg.query_selector_all("[data-k]"): await cb.check()
         agree_text = await pg.inner_text("main")
-        assert "relationship summary (Form CRS)" in agree_text and "(Form ADV Part 2)" in agree_text, "official form names should stay capitalized in the agree labels"
+        assert "client agreement" in agree_text and "privacy notice" in agree_text and "Form CRS" not in agree_text and "Fee payment" not in agree_text, "the practice test asks for two documents, not six"
+        await pg.screenshot(path=os.path.join(HERE, "phone_agree.png"), full_page=True)
         await pg.fill("#sig","Jake Client"); await pg.click("#sign"); await pg.wait_for_timeout(1200)
         # proof of signing: one log row per document, with its version and a SHA-256 fingerprint of the exact text
         sg = await pg.evaluate("window.__mockDB().signatures")
-        assert len(sg) == 6 and all(len(r.get("sha256") or "") == 64 and r.get("version") == "2026-12-21" and r.get("typed_name") == "Jake Client" for r in sg), "each signed document should be logged with its version and fingerprint: " + str(sg[:1])
+        assert sorted(r["doc"] for r in sg) == ["agreement", "privacy"] and all(len(r.get("sha256") or "") == 64 and r.get("version") == "2026-12-21" and r.get("typed_name") == "Jake Client" for r in sg), "each signed document should be logged with its version and fingerprint: " + str(sg[:1])
         assert "required for every client" not in await pg.content()
         fund_text = await pg.inner_text("main"); print("FUND:", fund_text[:120].replace("\n"," | ")); assert "no real account is opened" in fund_text and "opened in your name" not in fund_text
         await pg.click('[data-m="bank"]'); await pg.wait_for_timeout(200); await pg.fill("#amt","20000"); await pg.click("#done"); await pg.wait_for_timeout(900)
@@ -1434,6 +1435,7 @@ async def main():
         # every agreement in Documents opens its draft page, and every page loads
         links = await pg.eval_on_selector_all('main a[href^="legal/"]', "els => els.map(e => e.getAttribute('href'))")
         assert len(links) == 6, f"Documents should link all 6 agreement drafts, found {links}"
+        dt = await pg.inner_text("main"); assert dt.count("Nothing to sign now") == 4 and "Not signed yet" not in dt, "the other four are listed for later"
         for href in links + ["legal/"]:
             r = await pg.request.get(B.split("#")[0] + href)
             assert r.ok and "Draft for the test version" in await r.text(), f"{href} should load and say it's a draft"
@@ -1967,7 +1969,7 @@ async def main():
         assert "jake@x.com" in html and "Recorded events" in html and "Hold placed" in html and "<script" not in html.lower()
         assert "Coverage" in html and "Source details" in html and 'href="#R001"' in html and 'id="R001"' in html
         assert (await report.value).suggested_filename.startswith("client-report-" + cf["person"]["id"] + "-")
-        assert cf["person"]["email"] == "jake@x.com" and len(cf["signatures"]) >= 6 and cf["staff_notes"] and cf["legal_holds"], "the client file should hold everything about them"
+        assert cf["person"]["email"] == "jake@x.com" and len(cf["signatures"]) >= 2 and cf["staff_notes"] and cf["legal_holds"], "the client file should hold everything about them"
         print("CLIENT FILE:", {k: (len(v) if isinstance(v, list) else type(v).__name__) for k, v in cf.items()})
         # account tools: sign-in info, lock with a reason, unlock; "see what they see" is read-only and saves nothing
         await pg.wait_for_timeout(300); ac = await pg.inner_text("#cacct"); assert "Signed in on" in ac and "iPhone" in ac, "account tools should show devices: " + ac[:200]
