@@ -50,7 +50,7 @@ Anyone who gets into one of these accounts gets into Keelstrand.
       Push protection ON** (blocks a commit that contains a key), **Private vulnerability reporting ON**.
 - [ ] **Settings → Collaborators**: only people who need it, and with the lowest role that works.
 - [ ] Tokens: `token-check.yml` warns before tokens expire. When you make a new one, give it only this repository
-      and only the permissions listed in CLAUDE.md.
+      and only the permissions listed in HOW_IT_WORKS.md.
 
 ## Before real money
 - [ ] **Move the website off GitHub Pages** (Cloudflare Pages or similar, with our own domain). GitHub Pages can't

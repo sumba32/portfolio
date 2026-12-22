@@ -1,0 +1,130 @@
+# How it works, area by area
+
+Background for whoever changes a part of the app: look up the rows for the files you're about to touch. Rules live in
+[AGENTS.md](../AGENTS.md). If a change makes something here untrue, fix it in the same pull request.
+
+```
+phone/browser ──> index.html (GitHub Pages) ──> Supabase (accounts, answers, portfolios, commands, alerts)
+                                                    ^            |
+GitHub Actions (every 15 min weekdays) ─> bot ──────┘            └─ instant wake-up: a new command or a newly funded
+  loads its files from Supabase, runs checks/trades,                client makes Supabase start a GitHub run right away
+  saves files back, emails clients, deploys the site
+```
+
+## Files and features
+| Path | What it is |
+|---|---|
+| `index.html` | The whole client + admin app. One file, no build step. Uses `vendor/supabase-*.js`. |
+| `sw.js` | Offline copies and phone notifications. **Leave its `pf-vN` number alone:** the site build sets it from the app's files (`build_site.stamp_version`, #414), so a changed app always gets a new number. |
+| `app.webmanifest`, `view/icon*.png` | App name and icon for "Add to Home Screen". |
+| `view/` | Read-only public dashboard of the example practice portfolio. Rebuilt by the bot. |
+| `bot/portfolio_bot/cloud_run.py` | One bot run (the entry point GitHub calls). |
+| `bot/portfolio_bot/engine.py` | Decides trades (bands, taxes, wash sales, safety limits). |
+| `bot/portfolio_bot/run_portfolio.py` | The daily check and placing approved trades. |
+| `bot/portfolio_bot/cloud_sync.py` | Talks to Supabase: commands, snapshots, clients, test clients, saved files. |
+| `bot/portfolio_bot/mailer.py` | Client emails (trade alerts, opt-in weekly summary, monthly statements) via Gmail. |
+| `bot/portfolio_bot/brokers.py` | Practice broker + prices. Yahoo (real-time for US-listed funds) first, Alpaca's free exchange feed (IEX) as backup and second opinion. Every price carries its time and source (`QUOTE_INFO`); a stale price, or Yahoo and the exchange more than 1% apart (`AGREE_PCT`), blocks that day's trades (`price_problems`). `cloud_run.reprice_plans` re-values every account about every 15 min while the market is open, once after the close, and once in the evening for mutual funds. |
+| `bot/*.sql` | Database setup. `supabase_cloud_upgrade.sql`, then `supabase_instant.sql`, then `supabase_schedule.sql` (the database's alarm clock for the bots), then `supabase_oversight.sql` (Admin → More → Oversight: trade reviews, complaints, email log, access review), then `supabase_waitlist.sql` (the `#waitlist` page and Admin → Waitlist), then `supabase_records.sql` (records we must keep: private staff notes, the signature log, legal holds), then `supabase_monthly_check.sql` (the monthly security self-check the bot runs and pings the owners about; also stops signed-out visitors reading the owner's email). Then `supabase_rewards.sql` (invite links and fee-free-month rewards, #145), then `supabase_push_test.sql` (clients can ask the bot for a real test notification, rate-limited), then `supabase_payday.sql` (Payday Split: clients add practice money to their own account, 10 a day max), then `supabase_crews.sql` (crew-plan interest list columns on the waitlist, #191), then `supabase_request_ids.sql` (an ID number on every command and request, each kept only once, #245). Safe to run again after it changes. |
+| `bot/research/plan_rules_test.py` | The backtest that chose the plan rules. |
+| `bot/tests_app/app_test.py` | Browser test of the whole app against a fake database. |
+| `.github/workflows/bots.yml` | Schedule, secrets, and site deploy. |
+| `.github/workflows/checks.yml` | Runs both tests on every pull request and after every merge. If main goes red it opens one issue, and closes it once main is green again (`.github/scripts/main_red.py`, #412). |
+| `.github/workflows/auto-merge.yml` | Turns on auto-merge for every ready (non-draft) pull request, and turns it back on after each new push (#115). To hold one back, mark it as a draft. |
+| `.github/workflows/claude.yml`, `claude-review.yml` | `@claude` in issues/pull requests, and Claude reviewing Codex's pull requests (secret `CLAUDE_CODE_OAUTH_TOKEN`, Ethan's plan). |
+| `.github/workflows/idea-alerts.yml` | Phone ping for every new `idea` issue. |
+| `.github/workflows/owner-alerts.yml` | Labels pull requests that need an owner (`owner-action`) and pings their phones. |
+| `.github/ISSUE_TEMPLATE/` | Bug, feature, quick-idea and incident-report forms for new issues. |
+| `.github/release.yml`, `.github/dependabot.yml` | How weekly release notes are grouped; weekly updates of building blocks. |
+| `legal/*.html`, `legal/changes.json` | The agreements and disclosures clients sign. **Any edit to a signed document's page changes its fingerprint, so every client who signed it is asked to sign again** (Home card + `#resign`, #114). Bump its `doc-version`, add a plain "what changed" entry to `legal/changes.json` (the client agreement needs an `effective` date at least 30 days out, and an email notice: owners), and ask the owners first. |
+| `vendor/fonts/` | Self-hosted fonts (the content security policy blocks font sites): Figtree for text, Bricolage Grotesque for headlines and big numbers (SIL Open Font License files next to them). The "type and motion layer" at the end of the `<style>` block and the motion code near the end of the script add scroll reveals, the counting portfolio value, tap ripples and pop-ins. Page changes go through `fxGo()` (the hashchange handler): the new page washes in behind a wave edge (view transitions; `route()` returns a promise for it), and the tab highlight slides (`fxTabInk`). Pop-ups rise like a sheet on phones; drop-downs slide open. Shapes (same layer): the portfolio card ends in a wave, client cards have one tight corner, stat boxes inside cards are open numbers, Learn is a dashed route, and three cards carry a light drawing (`.nextAction`, `.crash`, `.milestone`). All motion switches off with "reduce motion". |
+| `docs/PATH_A.md` | Path A (Keelstrand for advisers, #78) Gate 0 kit: the lawyer question, the adviser-call script and notes template, and a price menu with published competitor prices. No Path A code until Gate 0 is done. |
+| `docs/SIGN_IN_OPTIONS.md` | Sign in with Google (Apple/Microsoft later): owner setup clicks. Buttons (`OAUTH` in `index.html`) show only for providers switched on in Supabase (read from its public `/auth/v1/settings`); Google sign-ups are asked their state first (`about`); invite-only mode refuses new Google sign-ups with a plain message (`oauthError`). |
+| `docs/STRATEGY_LAB.md`, `bot/portfolio_bot/lab.py`, `bot/research/rebalance_test.py`, `trend_test.py` | Strategy Lab (admins only, practice money): Admin → Bots → Start the Strategy Lab makes 6 `test_lab_*` accounts ($100k each: standard, trend rule, small-value tilt, dual momentum, all-weather, 5% bitcoin) scored side by side; pressing it again adds only missing ones. A profile with `"trend"` has its stock groups moved to Bonds while below their 10-month average (completed months only); `"trend": {"kind": "dual_momentum"}` puts all stock money in the 12-month leader if it beat cash (BIL), else Bonds. Lab accounts only have the sell limits at 100% (`LAB_LIMITS`), since those rules move most of the account at once. Research behind it and the 10-point band. Never offered to clients without an owner decision and a backtest. |
+| `payday()` in `index.html`, `push.tax_due`, `bot/supabase_payday.sql` | Payday Split (#187), for uneven pay: a client splits each payment into taxes (30% default when nothing was withheld, or the share `taxShare()` estimates from filing status, state, yearly profit and any W-2 pay: federal and California tables in `TAX_YEARS` / `CA_TAX`, update them each fall; the app test checks every bracket against the printed IRS/FTB amounts), a cushion for slow months (until their goal), investing (one tap adds it as practice money) and spending. Saved in `settings.payday` (`log`, `paid`, `cushGoal`, `est`). Shows the tax set aside for the next IRS estimated tax date (weekends, King Day and DC Emancipation Day move it; same rules in `taxDue()` and `push.tax_due`) and the bot sends a `pushTax` reminder a week before. Rules of thumb, labeled on screen; not tax advice. Sign-up's monthly question can also be answered as **a share of each payment** (#262): `quiz.pay` = `{kind: "share", low, high, share}` (a slow and a good month's pay, % invested), and `quiz.monthly` is then the slow month's share, so every estimate counts the slow month (`payRange()`, `setMonthly()`). After 3 full months with payments, the Plan tab offers the real numbers (`payReal()`). The income answer "It goes up and down" (`uneven`) gets the same 60% cap as "Uncertain or none" until the owners pick a rule with a backtest. |
+| `crews()` in `index.html`, `bot/supabase_crews.sql` | "A retirement plan for your crew" (#191), public page `#crews`: explains California's rule (every employer with 1+ employee offers a plan or uses CalSavers) and collects interested shop owners on the waitlist (`kind` = `crew`, business, crew size, what they do now). Nothing is offered: no plan exists yet. Building one needs SEP/SIMPLE IRA support from the broker (Alpaca's docs confirm only Traditional and Roth), payroll links and a lawyer's OK. No "free" wording (#193). |
+| `IDEAS.md` | The shared ideas list (owners + all AIs). Ideas aren't decisions: build one only when an owner says so, make it an issue first, and **delete its line in the same pull request that finishes it** (or when an owner drops it). Not published on the site. |
+| `docs/BRAND.md` | Brand and launch kit (#49): bios, colors, social account setup, what we post and never post, the waitlist. |
+| `REWARDS` in `index.html`, `bot/supabase_rewards.sql`, `legal/rewards.html` | Rewards (#145): 1 fee-free month each when an invited friend finishes setting up (max 6 a year from invites; at launch only once the friend funds a real account), 1 for finishing every Learn lesson with its quick check right. Smaller from 2027-01-15; anything finished earlier keeps the old 6/12/3 (`REWARDS.before`). Kept for when real accounts open. The database works out what's earned (`my_rewards`, `rewards_for`); invites are recorded only by `claim_referral`. Keep the three in step; changing the amounts is an owner decision. |
+| `learn.json` | The Learn tab's lessons (#48), in plain words: Ethan picks topics and tone. Education only, no promises about returns. Each lesson: `id`, `title`, `minutes`, `summary`, `parts` (heading + paragraphs; `**bold**`, lines starting `- ` become a list) and an optional one-question `check`. |
+| `beta.json`, `docs/TESTERS.md` | Tester program (#51): the welcome card, feedback questions and monthly "what we changed because of you" note (words only, Ethan owns them), and how to run the test group. |
+| `docs/NOTIFICATIONS.md` | Phone notifications (web push): what gets one, the wording, where devices are saved, what the bot sends. |
+| `docs/PLAYBOOK.md`, `docs/ETHAN_SETUP.md` | The owners' plain-words team playbook and Ethan's setup guide. Keep them true when the process changes. |
+| `DECISIONS.md`, `SECURITY.md` | Owners' decisions (don't undo without asking); how to report a security problem. |
+| `.github/workflows/token-check.yml` | Daily: warns the owners (phone ping + one `owner-action` issue) 14 and 3 days before a token expires, then daily (#62). `PORTFOLIO_GH_TOKEN`'s date comes from GitHub; for the wake token and the Claude key, set repository variables `WAKE_TOKEN_EXPIRES` / `CLAUDE_TOKEN_EXPIRES` (YYYY-MM-DD). Also tries `PORTFOLIO_DB_URL` with `select 1` (#259): if it fails, one ping and one `owner-action` issue (closes itself once it works); `owner-check.yml` mentions it on database pull requests. |
+| `.github/workflows/codeql.yml`, `bot/security_check.sql`, `docs/SECURITY_CHECKLIST.md` | Security: GitHub code scanning on every pull request and weekly; a read-only database self-check the bot runs on the first morning of each month (`cloud_run.monthly_security`, needs `supabase_monthly_check.sql`) and pings the owners about; the settings only owners can turn on. The site build (`build_site.harden`) swaps `'unsafe-inline'` in the app's script rule for fingerprints of its own inline scripts and adds a policy to `view/`, and the app test runs again on that built site. **Never add inline `onclick=` handlers or `eval`: they're blocked on the live site.** |
+| `.github/workflows/owner-check.yml` | Holds risky pull requests until an owner adds `owner-approved` (#4). When it holds one, its `tell-owners` job pings both owners once (loud ntfy "Approve PR #N?" + a comment mentioning @sumba32 and @ethangbell1). |
+| `.github/workflows/keep-current.yml` | Brings waiting pull requests up to date with `main` so they're retested. |
+| `bot/portfolio_bot/team_board.py`, Admin → More → Team | The team board: right before each site upload, `bots.yml` writes `team.json` (open pull requests and where each stands, what's waiting on the owners (including a finished draft that says "Needs owner-approved: yes", passes its tests and is only held by the owner check), this week, queue by worker, ideas, milestones with progress, recently shipped, releases, and "worth a look": two workers' open pull requests changing the same function in `index.html` or nearby lines elsewhere, plus claimed issues with no pull request and nothing new for 2 days, plus open pull requests whose work is already on main, with what's still missing, #413) with GitHub's read-only token; `renderTeam()` shows it in Admin → More → Team. Milestones: 1 · Testing phase (to Mar 31, 2027), 2 · Ready to launch, 3 · Real money. Put each new issue in a milestone when it clearly belongs to one. |
+| `bot/portfolio_bot/robots.py`, `report_card.py` | Robot testers (#232): Admin → Bots → Robot testers adds 20 `test_robot_*` practice clients with everyday money lives (paid weekly, tips, salary, seasonal, invoices, a retiree's monthly paycheck; some get nervous and pause in drops). Each lives one day per day (`robot.json`, logged in `robot.csv`), seeded so reruns don't double a payday. `apply_command` now records approve/reject in `decisions.csv`. On the 1st after 9 AM, `report_card.monthly` grades every `test_*` account on behavior (on plan, no errors, "Ask me first" respected, kept up with the never-traded twin) → Admin alert + owners' ping + `logs/portfolio/report_cards.md`. "Report card now" makes one for the month so far. Admin → Bots → **Test results** (#287, `renderTests()`) lists every `test_*` account best to worst: put in, worth now, profit (`profitOf`) and "against doing nothing" (the never-traded twin, shown after 60 market days), with All / Test clients / Robots / Strategy Lab buttons; tap one for its chart, last trades and what it's doing now. Today shows a one-line summary (`testSummary()`). |
+| `.github/workflows/apply-sql.yml` | After a merge that adds or changes `bot/supabase_*.sql`, runs those files on the live database, only if the pull request had `owner-approved`, and pings the owners with the result. If a run failed, an owner can run one approved file by hand: Actions → Apply approved SQL → Run workflow (#411). **AIs never start it.** Add each new SQL file to its list. |
+
+## Key facts
+- **Schedule:** every 15 min, weekdays ~5 AM–3 PM Pacific; every ~3 h otherwise. Supabase's pg_cron starts these runs
+  (`supabase_schedule.sql` → `wake_bots()`); the timer in bots.yml is a backup.
+  If the `github_wake_token` in the Supabase Vault expires, scheduled runs AND instant wake-ups stop: renew it before it expires. `token-check.yml` warns ahead of time once `WAKE_TOKEN_EXPIRES` is set. The bot's clock is `America/Los_Angeles`.
+  Daily check after 7:15 AM. A check stays "due" until it happens that day, so late or skipped GitHub runs catch up.
+- **Where the bots' memory lives:** Supabase table `bot_files` (profiles, state, trades, logs). Runners are stateless.
+  `app_settings.runner` = `cloud` (normal) or `pc` (Sam's old PC setup; `move_to_cloud.bat` / `move_to_pc.bat` switch).
+- **Database tables:** `profiles` (role: client/admin/owner), `client_data` (answers, plan, settings), `portfolios`
+  (snapshot per bot), `commands` (app → bot), `alerts`, `requests`, `bot_runs`, `app_settings`, `invites`, `audit`; records that can't be edited: `client_notes`,
+  `signatures` (what each client signed: version + SHA-256 of the exact text), `legal_holds` (while on, the database refuses to delete that client).
+  Row-level security everywhere: clients see only their own rows. Admin powers need a two-step code (aal2).
+- **Client bots:** made automatically when a client funds their practice account (`client_<id>` profiles, max 30).
+  Admin → Bots → Test clients makes/removes 10 pretend clients (`test_*`, no logins, no emails).
+- **Plan rules** (in `mixFor` in `index.html`): need from the timeline (90% stocks until 20 years out, 60% at
+  retirement, rising to 80% over the first 10 retired years), lowered by capacity caps (money needed soon, no
+  emergency fund, unsteady income, "keep what I have") and comfort caps (crash answers). The lowest wins. A third of
+  stocks are international. Re-figured from the client's age each time they open the app. Chosen by testing 84 paths
+  on 1871–2026 data; **re-run the backtest before changing them** and explain the result in plain numbers.
+- **Fees (planned, not charged; decided Dec 15, 2026, #192):** $3 a month or 0.25% a year, whichever is more, never more than $1,400 a year, billed quarterly. No deposit conditions (uneven pay is who we serve). The app and legal pages still show the old wording until launch.
+- **Secrets** (names only; values live in GitHub → Settings → Secrets → Actions, never in the repo):
+  `PORTFOLIO_SUPABASE_SECRET`, `PORTFOLIO_SMTP_USER`, `PORTFOLIO_SMTP_PASSWORD`, optional `PORTFOLIO_NTFY_TOPIC`,
+  `PORTFOLIO_ALPACA_KEY_ID`, `PORTFOLIO_ALPACA_SECRET_KEY`, `PORTFOLIO_PUSH_PRIVATE_KEY` (phone notifications, private half), `CLAUDE_CODE_OAUTH_TOKEN` (Ethan's Claude plan, for @claude; renew with `claude setup-token` when it expires), `PORTFOLIO_DB_URL` (Supabase → Connect → Session pooler connection string with the database password; used by `apply-sql.yml`, and tried daily by `token-check.yml`), `PORTFOLIO_GH_TOKEN` (GitHub token, this repo only:
+  Contents, Pull requests and Workflows read/write; used by auto-merge and keep-current). The Supabase publishable key in `index.html` is public by design.
+- **Email:** sign-up emails go through Supabase's SMTP settings (Gmail `ballastline.app@gmail.com` + app password);
+  bot emails use the SMTP secrets above. Error "535 Username and Password not accepted" = wrong username or app password.
+
+## Things that have caught people out
+- A merge made with GitHub's built-in token starts no other workflow (no deploy, no after-merge checks). That's why
+  `auto-merge.yml` uses `PORTFOLIO_GH_TOKEN`; without that secret, self-merged changes go live only at the next bot publish.
+- `main` is protected (pull request + green `tests` and `owner-check` required), and green pull requests merge themselves (auto-merge). The bot's 30-day keepalive commit may be blocked by
+  that; it's harmless (`|| true`), because merged pull requests also keep the schedule alive.
+- GitHub Pages deploys from the workflow (Settings → Pages → Source = GitHub Actions). A plain commit by the bot's
+  own token doesn't deploy, which is why the workflow uploads the site itself.
+- `README.md` mentions secret names, so it is deliberately not published with the site.
+- Supabase free plan: built-in email allows 2/hour; that's why custom Gmail SMTP is set up.
+- **Changing the logo:** replace `bot/portfolio_bot/icon.png`, then raise `ICON_V` in `index.html` and the `?v=` on the icon links (`index.html` head, `app.webmanifest`). Android updates the home-screen icon by itself within a day or two; iPhones never do, so the app shows iPhone users installed with an older icon a "re-add the app" card. Everything inside the app updates on its own.
+- Yahoo prices can fail from cloud servers; the bot retries, then uses Alpaca if those secrets exist, else waits a run.
+- **The app refreshes itself** (`refreshLive` in `index.html`): while visible it re-reads the client's own portfolio and
+  alerts every 5 minutes (every minute while the account is being set up) and when the app comes back to the front, and
+  redraws Home or Activity only if something changed and nobody is typing. It's an `async function`, so it isn't reachable
+  from a test's `page.evaluate`; the app test moves `Date.now` forward and fires `visibilitychange` instead.
+- **Accessibility checks live in the app test** (`A11Y_JS`, #168): client screens and every Admin tab, light and dark.
+  Text contrast 4.5:1 (3:1 large), labels, button names, tap targets (24px; main client buttons 44px; Admin buttons are
+  compact by design) and sideways scrolling. A design change that fails them goes red like any other test.
+- **Values typed by a client and shown again** (inputs saved in `ME`, even numbers) must go through `esc(...)` before
+  `innerHTML`; CodeQL flags it (`js/xss-through-dom`), and CodeQL isn't a required check, so a pull request can merge with it.
+- **Nothing is saved or sent twice** (#245). In `index.html`, anything that adds a row to `commands` or `requests` goes through
+  `once(buttons, ...)` (buttons off while it's on its way) and `sendOnce(table, row)` (its own ID number; trying again after a
+  lost connection reuses it; on/off switches pass `null`, so a second pause or stop always goes out). In the bot, deposits carry the command's ID (`pay_id`) and every order has an ID
+  (`order_ids` in `run_portfolio.py`, Alpaca's `client_order_id`); the same ID twice raises `AlreadySent` instead of trading.
+  The cloud run marks account commands done only after their files are saved (`poll(later=...)`, then `mark_done`, #255), so
+  a run that stops in between does them again; an answered plan keeps its command ID (`answered` in state.json) so a repeat says done.
+  New money or trade code must do the same. Tests: `test_no_doubles.py` and the "never twice" parts of the app test.
+- **Client data added in Dec 2026** (all in `client_data`, nothing new in the database): `ME.match` (free money at work,
+  #174), `ME.pause` ("Decide tomorrow" in the stay-the-course pause, #175), `ME.reviews` / `ME.reviewFrom` /
+  `ME.checkupHint` (plan check-ups with what changed, #166; shown in Admin → Clients), `ME.settings.saveMore` (#160).
+- **Saving `client_data` (#268):** each save writes the whole record, so it's written only if it's still the copy this device
+  read: `save()` (0.4 s later) or `await saveNow()` (at once; `null` once the database has it) update with the `updated_at` it
+  loaded. If another device saved since, the app merges (`mergeData`: lists record by record by `id`, so give new list records
+  an `id`) and saves again. Never upsert `client_data` directly. The bot does the same in `drop_push_devices`. Tests:
+  `test_client_record.py` and "two devices" in the app test.
+
+## What's next (ideas, not commitments)
+- Phone notifications (web push, #53) are built end to end: app side (Settings → Notifications, `#install`, `sw.js`),
+  bot side (`bot/portfolio_bot/push.py`), keys (public in `CFG.pushKey`, private in the GitHub secret). Test: Admin → Bots → Test clients.
+- App Store / Google Play versions (wrap with Capacitor; needs a company developer account and a D-U-N-S number).
+- Move bots to an always-on server before real money (seconds instead of a minute or two).
+- **Legal documents** live in `legal/`. Changing one changes its fingerprint, so Admin shows clients who signed an older version. Raise its `doc-version` tag when you change it.
+- Before public marketing: keep backtests/returns behind sign-in, and have a compliance consultant review the site.
+- Registration as an investment adviser, then a brokerage API for real accounts.

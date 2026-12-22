@@ -32,12 +32,12 @@ You ask, the AI builds, a robot checks, it goes live. You don't click anything.
 
 1. **You ask.** Tell an AI what you want, in plain words.
 2. **The AI builds it on the side.** Clients can't see it yet. (GitHub calls this a "pull request": a proposed change.)
-3. **A robot tests it.** About 2 minutes. If anything breaks, nothing goes live.
+3. **A robot tests it.** About 8 minutes. If anything breaks, nothing goes live.
 4. **It goes live by itself.** About 3 minutes later. Your phone pings "update is live."
 
 **The only time you act:** your phone pings that a change *needs you* (for example: paste something into Supabase).
 
-**Risky changes wait for you (Owner check).** Anything that touches money, trades, fees, emails, notifications,
+**Most changes wait for you (Owner check).** Anything that touches the app, money, trades, fees, emails, notifications,
 sign-in, the database or legal pages doesn't go live by itself. Both owners get a loud "Approve PR #__?" ping
 (ntfy) plus a GitHub notification that mentions you, once per pull request. It shows a red **Owner check**, and the
 description says what it does. Either owner can approve. To let it go live:
@@ -107,12 +107,12 @@ A personal repo can't have two owners. Moving it into a free GitHub organization
 - App: https://sumba32.github.io/portfolio/
 - Project: https://github.com/sumba32/portfolio
 - Changes waiting or live: https://github.com/sumba32/portfolio/pulls
-- Rules every AI follows: [CLAUDE.md](../CLAUDE.md)
+- Rules every AI follows: [AGENTS.md](../AGENTS.md)
 
 ## Your team board
 Open the app → **Admin → More → Team**. It shows what's waiting on you, every change in progress and where it stands, what each
 worker (Sam's Claude, Ethan's Claude, Codex) has queued, the three milestones with progress bars, and what shipped
 lately. **Worth a look** flags two workers changing the same part of a file at once (merge one, then the other
 updates) and claimed jobs with nothing new for 2 days. It refreshes every time a change goes live. On Mondays, pick the week's work by adding the `this-week` label to
-issues; the nightly check posts a "Week of …" update issue every Monday morning.
+issues; the weekly check posts a "Week of …" update issue every Monday morning.
 
