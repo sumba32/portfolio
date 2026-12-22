@@ -1,4 +1,4 @@
-"""Warn the owners before the tokens that keep Ballastline running expire (issue #62).
+"""Warn the owners before the tokens that keep Keelstrand running expire (issue #62).
 
 Runs once a day from .github/workflows/token-check.yml. It checks:
   - PORTFOLIO_GH_TOKEN (auto-merge, keep-current): GitHub reports its expiry date in a response header.
@@ -163,7 +163,7 @@ def db_part(url, api, ping, run=subprocess.run, today=None):
         api("PATCH", f"repos/{REPO}/issues/{mine['number']}", {"body": body})
         return "still broken"
     mine = api("POST", f"repos/{REPO}/issues", {"title": DB_TITLE, "body": body, "labels": ["owner-action"]})
-    ping("Ballastline: the database password doesn't work", f"{result} Database updates can't run until it's fixed.", (mine or {}).get("html_url", ""))
+    ping("Keelstrand: the database password doesn't work", f"{result} Database updates can't run until it's fixed.", (mine or {}).get("html_url", ""))
     return "opened"
 
 
@@ -194,7 +194,7 @@ def main():
     if not issue:
         print("Nothing expires in the next 14 days.")
         return 0
-    title = "A token that keeps Ballastline running expires soon"
+    title = "A token that keeps Keelstrand running expires soon"
     body = ("\n".join("- " + x for x in issue) + "\n\nThis issue was opened by the daily token check (.github/workflows/token-check.yml). "
             "Close it after renewing. If a token expires, things stop quietly: see CLAUDE.md, Key facts.")
     if DRY:
@@ -208,7 +208,7 @@ def main():
     else:
         mine = api("POST", f"repos/{REPO}/issues", {"title": title, "body": body, "labels": ["owner-action"]})
     if ping:
-        ntfy("Ballastline: a token expires soon", "\n".join(ping), mine.get("html_url", ""))
+        ntfy("Keelstrand: a token expires soon", "\n".join(ping), mine.get("html_url", ""))
     return 0
 
 
