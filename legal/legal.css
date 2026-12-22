@@ -1,7 +1,7 @@
-/* Ballastline legal documents: plain, readable pages that print cleanly. */
-:root{--bg:#F6FAFA;--paper:#FFFFFF;--ink:#13232A;--dim:#4F6469;--line:#D5E3E4;--accent:#0B7F77;--warn-bg:#FFF6E0;--warn-ink:#6B4A00;--warn-line:#F0D38A;
+/* FolioAlign legal documents: plain, readable pages that print cleanly. */
+:root{--bg:#F6FAFA;--paper:#FFFFFF;--ink:#13232A;--dim:#4F6469;--line:#D5E3E4;--accent:#006a88;--warn-bg:#FFF6E0;--warn-ink:#6B4A00;--warn-line:#F0D38A;
   --head:"Bahnschrift","DIN Alternate","Segoe UI",system-ui,sans-serif}
-@media (prefers-color-scheme:dark){:root{--bg:#05090E;--paper:#0B131B;--ink:#E6F3F2;--dim:#93A9AC;--line:rgba(70,220,210,.18);--accent:#3BE3D4;--warn-bg:#2A2108;--warn-ink:#F6D58A;--warn-line:rgba(242,184,75,.4)}}
+@media (prefers-color-scheme:dark){:root{--bg:#031020;--paper:#091d33;--ink:#E6F3F2;--dim:#93A9AC;--line:rgba(70,220,210,.18);--accent:#09edff;--warn-bg:#2A2108;--warn-ink:#F6D58A;--warn-line:rgba(242,184,75,.4)}}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:17px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
@@ -33,3 +33,5 @@ footer{max-width:760px;margin:0 auto;padding:18px 20px 40px;color:var(--dim);fon
 footer nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:10px}
 @media print{body{background:#fff;color:#000;font-size:12pt}.top,footer nav{display:none}main{border:0;padding:0;max-width:none}a{color:#000}
   .draft{border:1px solid #999;background:#fff;color:#000}h2{break-after:avoid}}
+
+.brand::before{content:"";display:inline-block;vertical-align:middle;width:26px;height:26px;margin-right:8px;background:url("../folioalign.svg") center/contain no-repeat}
