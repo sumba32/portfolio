@@ -2841,8 +2841,10 @@ function welcome() {
               <label>Filing status<select id="tryStatus"><option value="single">Single</option><option value="joint">Married jointly</option><option value="head">Head of household</option></select></label>
               <label>State<select id="tryState"><option value="other">Other state</option><option value="ca">California</option><option value="none">No income tax</option></select></label>
               <label>Annual net self-employment profit ($)<input type="number" id="tryProfit" required min="1" max="100000000" step=".01" inputmode="decimal"></label>
+              <label>Tips in that profit ($)<input type="number" id="tryTips" required min="0" max="100000000" step=".01" value="0" inputmode="decimal" aria-describedby="tryTipsHint"></label>
               <label>Annual W-2 wages ($)<input type="number" id="tryWages" required min="0" max="100000000" step=".01" value="0" inputmode="decimal"></label>
             </div>
+            <p class="labNote" id="tryTipsHint">Tips: only the ones a 1099 shows in its tips box, from a job on the <a href="https://www.irs.gov/forms-pubs/occupations-that-customarily-and-regularly-received-tips-on-or-before-dec-31-2024" target="_blank" rel="noopener noreferrer">IRS list of tipped jobs</a>. Through 2028, up to $25,000 of them is free of federal income tax (less above $150,000 of income, $300,000 joint). Social Security, Medicare and California tax still apply.</p>
             <p class="labNote" id="taxExample" aria-live="polite"></p>
             <button type="button" class="btn alt" id="useRate">Use estimate</button>
           </details>` : ""}
@@ -2908,15 +2910,17 @@ function welcomePreview() {
   let net = false;
   // Use the shared estimator only when available. No account or settings access.
   function previewRate() {
-    const profit = $("#tryProfit"), wages = $("#tryWages"), state = $("#tryState").value;
-    const valid = profit.validity.valid && wages.validity.valid;
-    const rate = valid && taxShare({status: $("#tryStatus").value, state, se: profit.valueAsNumber, w2: wages.valueAsNumber});
+    const profit = $("#tryProfit"), wages = $("#tryWages"), tips = $("#tryTips"), state = $("#tryState").value;
+    const over = tips.valueAsNumber > profit.valueAsNumber;
+    const valid = profit.validity.valid && wages.validity.valid && tips.validity.valid && !over;
+    const rate = valid && taxShare({status: $("#tryStatus").value, state, se: profit.valueAsNumber, w2: wages.valueAsNumber, tips: tips.valueAsNumber});
     $("#useRate").disabled = !valid || rate.year !== +today().slice(0,4) || rate.total > 60;
-    $("#taxExample").textContent = !valid ? "Enter this year’s expected profit after expenses and any wages." :
+    $("#taxExample").textContent = over ? "Tips are part of your profit, so they can’t be more than it." :
+      !valid ? "Enter this year’s expected profit after expenses, plus any tips and wages." :
       $("#useRate").disabled ? "This example is outside the supported range. Enter your own rate." :
       `Approximate ${rate.year} reserve: ${rate.pct}%. Self-employment ${rate.se.toFixed(1)}%, federal income ${rate.fed.toFixed(1)}%. ` +
       (state === "ca" ? `California ${rate.state.toFixed(1)}% (${rate.caYear} tables).` : "State tax excluded.") +
-      " Uses standard deductions. Credits, withholding and prior payments excluded.";
+      (tips.valueAsNumber ? " Uses standard deductions and the federal deduction for tips." : " Uses standard deductions.") + " Credits, withholding and prior payments excluded.";
     return rate;
   }
   if (estimate) {
@@ -2974,7 +2978,7 @@ function welcomePreview() {
     if (estimate) {
       estimate.open = false;
       $("#tryProfit").value = "";
-      $("#tryWages").value = 0;
+      $("#tryWages").value = $("#tryTips").value = 0;
       $("#tryStatus").selectedIndex = $("#tryState").selectedIndex = 0;
       previewRate();
     }
