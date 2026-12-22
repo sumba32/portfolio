@@ -1,4 +1,36 @@
 {
   "_how": "When a document in legal/ changes, add an entry here (newest first) so clients see what changed when they're asked to sign again. doc is one of: agreement, crs, adv, privacy, fee, edelivery. version is the new doc-version tag. effective (YYYY-MM-DD) is when it applies; the client agreement needs at least 30 days' notice in the app and by email (agreement section 12). Only real changes.",
-  "updates": []
+  "updates": [
+    {
+      "doc": "agreement",
+      "version": "2026-12-21",
+      "summary": "Our new name is Ellesmont (before: Ballastline). We also added plain rules for the test: you must be 18, practice money has no cash value, and we can use your feedback. Fees and services stay the same.",
+      "effective": "2027-02-01"
+    },
+    {
+      "doc": "crs",
+      "version": "2026-12-21",
+      "summary": "Our new name is Ellesmont (before: Ballastline). Nothing else changed."
+    },
+    {
+      "doc": "adv",
+      "version": "2026-12-21",
+      "summary": "Our new name is Ellesmont (before: Ballastline). We also explain that inviting a friend earns fee-free months. Fees and services stay the same."
+    },
+    {
+      "doc": "privacy",
+      "version": "2026-12-21",
+      "summary": "Our new name is Ellesmont (before: Ballastline). We also list more of what the app keeps, like money tool entries, call requests and notification addresses. We list who delivers phone notifications and Google sign-in too. We still don't sell or share your information for marketing."
+    },
+    {
+      "doc": "fee",
+      "version": "2026-12-21",
+      "summary": "Our new name is Ellesmont (before: Ballastline). Nothing else changed."
+    },
+    {
+      "doc": "edelivery",
+      "version": "2026-12-21",
+      "summary": "Our new name is Ellesmont (before: Ballastline). Nothing else changed."
+    }
+  ]
 }
