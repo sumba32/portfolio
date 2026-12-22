@@ -19,7 +19,7 @@ Monday of each month.
 - **Code scanning** (GitHub CodeQL) looks for security bugs on every pull request and every Monday.
 
 ## Your accounts: turn on two-step sign-in everywhere (once)
-Anyone who gets into one of these accounts gets into Ballastline.
+Anyone who gets into one of these accounts gets into Keelstrand.
 - [ ] **GitHub** (both owners): Settings → Password and authentication → Two-factor authentication → enable (an
       authenticator app or a passkey, not text messages).
 - [ ] **Supabase** (both owners): Account → Security → Multi-factor authentication → enable. Then the organization:
