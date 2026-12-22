@@ -542,15 +542,15 @@ nav.tabs a[aria-current=page]{color:var(--cy);background:var(--wash)}
 }
 @media(hover:hover){.btn:hover,.opt:hover,#appearance:hover,.sample>a:hover{transform:translateY(-1px);filter:brightness(1.04)}}
 @font-face{font-family:Figtree;src:url("vendor/fonts/Figtree.ttf") format("truetype");font-style:normal;font-weight:300 900;font-display:swap}
-:root{--shadow:0 2px 5px #0002;--action:#58deb2;--on-action:#07352d;--edge-action:#249877}
-:root[data-theme=light]{--shadow:0 2px 5px #14352e07;--action:#087453;--on-action:white;--edge-action:#04513b}
+:root{--shadow:0 2px 5px #0002;--action:#f0c36b;--on-action:#0a1838}
+:root[data-theme=light]{--shadow:0 2px 5px #0a183807;--action:#174fb0;--on-action:white}
 .card,.sample,.balance,.opt,.k{border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow)}
 h1,h2,h3{letter-spacing:-.034em;line-height:1.15;text-wrap:balance}
 h1{font-weight:820}
 .amt,.mono,.mixList{font-variant-numeric:tabular-nums}
 .btn,#appearance,.opt,.sample>a,input:not([type=checkbox],[type=radio],[type=range]),select,textarea{min-height:46px}
 .btn,#appearance,.sample>a{border-radius:16px;font-weight:750}
-.btn.go,[data-theme=light] .btn.go,.sample>a{color:var(--on-action);background:var(--action);box-shadow:0 3px 0 var(--edge-action)}
+.btn.go,[data-theme=light] .btn.go,.sample>a{color:var(--on-action);background:var(--action);box-shadow:none}
 .btn.alt,#appearance{color:var(--cy);border:1px solid var(--cy);box-shadow:none}
 body :is(.btn,.opt,#appearance,.sample>a):enabled:active,body a.btn:active,body .sample>a:active{transform:translateY(2px);box-shadow:none}
 input:not([type=checkbox],[type=radio],[type=range]),select,textarea{font:500 16px var(--head);background:var(--soft);color:var(--ink);border:1px solid var(--line2);border-radius:12px}
@@ -2017,6 +2017,40 @@ body::after{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);back
  .heroCard{width:100%}
  .heroCard.ask{width:84%;margin:0 0 0 auto}
 }
+/* Admin: one button size, one accent per card, brand type instead of code type, and a header that fits one row on phones */
+#workspaceLink{background:transparent;color:var(--ink);border:1px solid var(--line2);border-radius:10px;min-height:44px;font-size:14.5px;font-weight:620}
+#workspaceLink:hover{background:var(--wash)}
+.admin{--mono:var(--head)}
+.admin #termbox{--mono:"Cascadia Mono","Consolas","SFMono-Regular",ui-monospace,"Menlo",monospace}
+.admin :is(.card,.grid2 .k){border-radius:16px;box-shadow:none}
+.admin .card{padding:22px 24px}
+.admin :is(h2,h3){letter-spacing:-.025em}
+.admin h2{font-size:20px}
+.admin :is(.btn,.chips button,#aJump,.row>select){border-radius:10px;box-shadow:none}
+.admin .btn{font-size:14.5px!important;font-weight:620;min-height:42px!important;padding:0 16px!important}
+.admin .btn.alt{border:1px solid var(--line2);color:var(--ink)}
+.admin .btn.alt:hover{background:var(--wash)}
+.admin .btn.warn{border-radius:10px}
+.admin .atabs button[aria-selected=true]{background:var(--wash);color:var(--cy)}
+.admin .abadge:not(:empty){background:var(--intl);color:#0a1838}
+.admin :is(td,b,.k b){font-variant-numeric:tabular-nums}
+.admin .tag{font-weight:620;font-size:12px;padding:3px 9px}
+.admin #clients button{padding:13px 12px!important}
+.admin .chips button[aria-pressed=true]{background:var(--wash);color:var(--cy);border-color:var(--cy)}
+.admin #sys .k{background:var(--soft);border-color:transparent}
+.admin #sys .k b,.admin #sys .k b *{font-size:18px;font-weight:650}
+.admin #sys .k .pos{color:var(--up)}
+.admin .adanger{background:color-mix(in srgb,var(--hot) 7%,transparent);border-radius:12px}
+@media(max-width:740px){
+ .admin .card{padding:18px}
+ .top:has(#workspaceLink[href="#home"]) #demo{display:none}
+ .admin .staffWho p{display:none}
+ .admin .adminHead{flex-wrap:nowrap;gap:14px}.admin .staffWho{flex:0 0 auto}
+ .admin .adminHead select{flex:1 1 0;min-width:0;width:auto}
+ #workspaceLink[href="#home"]{padding:0 13px;margin-left:0}
+ .top:has(#workspaceLink[href="#home"]) #appearance{margin-left:auto}
+ .admin .atabs button{flex-direction:row;gap:5px}
+}
 /* Website lock: the passcode screen. The mountains drift, light runs along each ridge, and a right passcode flies you over them. */
 #gate{position:fixed;inset:0;z-index:90;overflow:hidden auto;display:grid;grid-template-rows:1fr auto;justify-items:center;background:var(--bg);color:var(--ink);padding:calc(24px + var(--safe-top)) 22px calc(18px + env(safe-area-inset-bottom))}
 #gate .sky,#gate .run{position:fixed;inset:-4%;background:var(--ridges) var(--gx,47%) 0/cover no-repeat;transform:translate(calc(var(--mx,0) * -14px),calc(var(--my,0) * -9px)) scale(1.03);transition:transform .9s cubic-bezier(.16,1,.3,1)}
@@ -3011,15 +3045,6 @@ function welcome() {
           <li><h3>Follow your plan</h3><p>Ellesmont checks your portfolio and proposes trades when your mix needs adjusting.</p></li>
         </ol>
       </section>
-      <div class="coastExample">
-        <div><h2>What could you invest this month?</h2><p>Try a paycheck or a one-time payment. See what you could set aside and what’s left to spend.</p><a class="btn alt" href="#payday">Split a payment</a></div>
-      <aside class="sample">
-        <div class="kicker">Example portfolio</div>
-        ${P?.plan ? `<p class="dim">See how a plan divides money between stocks and bonds.</p>
-        ${targetMix(P.targets)}
-        <a href="view/">View portfolio details</a><p class="note">Updated ${esc(LIVE.updated)}</p>` :
-        `<h2>Explore an example plan</h2><p class="dim">See how the portfolio is split between stocks and bonds.</p>${targetMix({"US stocks":40,"World stocks":20,"Bonds":40})}<a href="view/">View portfolio details</a>`}
-      </aside></div>
     </section>
     <section class="whyUs" aria-labelledby="whyTitle">
       <h2 id="whyTitle" class="stepsTitle">Why choose Ellesmont?</h2>
@@ -6159,10 +6184,11 @@ async function admin(tab) {
       <label class="f" for="bt">Title <span class="dim" id="btn_c">0/40</span></label><input id="bt" type="text" maxlength="40" placeholder="Everything's working again">
       <label class="f" for="bb">Message <span class="dim" id="bbn">0/140</span></label><textarea id="bb" rows="2" maxlength="140" style="width:100%" placeholder="This morning's delay is fixed. Your bot caught up and nothing was missed."></textarea>
       <button class="btn go" id="bsend" style="${sm};margin-top:8px">Send to all clients</button></div>
+      ${fold("wlock", "Website lock", "passcode screen", `<div id="lockBox" style="margin-top:12px"><p class="dim">Loading…</p></div>`, "wlock-s")}
       ${fold("wla", "Waitlist", "for real accounts", `<div id="wlbox-a" style="margin-top:12px"><p class="dim">Loading…</p></div>`, "wl-s")}
       ${fold("ovb", "Tester feedback", "what testers told us", `<div id="betabox" style="margin-top:12px"><p class="dim">Loading…</p></div>`, "ovb-s")}
       ${fold("", "Sign-ups and invite codes", "who can create an account", `<div id="signups" style="margin-top:12px"><p class="dim">Loading…</p></div>`)}
-      ${ROLE === "owner" ? fold("", "Team", "add or remove admins", `<p class="dim" style="font-size:14px;margin-top:12px">Only you (the owner) can add or remove admins. They need an account first and must set up a two-step code before admin powers work.</p>
+      ${ROLE === "owner" ? fold("", "Admins", "who can open this panel", `<p class="dim" style="font-size:14px;margin-top:12px">Only you (the owner) can add or remove admins. They need an account first and must set up a two-step code before admin powers work.</p>
         <div id="team"></div><form id="af" class="row" style="margin-top:10px"><input id="ae" type="email" placeholder="their account email" aria-label="Email of the person to make an admin" style="flex:1;min-width:200px"><button class="btn go" type="submit">Make admin</button></form>`) : ""}
       ${fold("", "Audit log", "every admin action", `<div id="aud" style="margin-top:12px"><p class="dim">Loading…</p></div>`)}`)}</div>`;
   wireAdminNav();
@@ -6348,7 +6374,7 @@ async function adminData(quiet) {
   if ($("#aseen")) $("#aseen").onclick = async () => { await DB.from("alerts").update({seen: true}).in("id", unseen.map(a => a.id)); adminData(true); };
   // portfolios + controls
   $("#ports").innerHTML = ADM.ports.length ? `<table><tbody>${ADM.ports.map(p => { const s = p.snapshot || {}, pl = s.plan || {};
-      return `<tr data-p="${esc(p.id)}" style="cursor:pointer;${p.id === ADM.sel ? "background:rgba(59,227,212,.08)" : ""}"><td><b>${esc(p.client ? (who[p.client] || p.label || p.id) : (p.label || p.id))}</b><div class="dim" style="font-size:13px">${online(p) ? '<span class="pos">checked in</span>' : '<span class="neg">late</span>'} ${esc(ago(p.heartbeat))}</div></td>
+      return `<tr data-p="${esc(p.id)}" style="cursor:pointer;${p.id === ADM.sel ? "background:var(--wash)" : ""}"><td><b>${esc(p.client ? (who[p.client] || p.label || p.id) : (p.label || p.id))}</b><div class="dim" style="font-size:13px">${online(p) ? '<span class="pos">checked in</span>' : '<span class="neg">late</span>'} ${esc(ago(p.heartbeat))}</div></td>
         <td class="r">${usd(pl.equity || 0)}</td><td class="dim" style="font-size:13px">${p.id.startsWith("test_") ? '<span class="tag">test</span> ' : ""}${esc(s.paused ? "paused" : s.control || "")}<br>${esc(pl.status || "clear")}</td></tr>`; }).join("")}</tbody></table>`
     : `<p class="dim">No portfolios yet. They appear once the bots connect.</p>`;
   document.querySelectorAll("[data-p]").forEach(tr => tr.onclick = () => { ADM.sel = tr.dataset.p; adminData(true); });
@@ -6375,7 +6401,6 @@ async function adminData(quiet) {
   $("#signups").innerHTML = upgraded ? `<label class="f" for="smode">Who can create an account</label>
     <div class="row"><select id="smode" style="width:auto">${[["open", "Anyone"], ["invite", "Invite code only"], ["closed", "Nobody (paused)"]].map(([v, t]) => `<option value="${v}" ${mode === v ? "selected" : ""}>${t}</option>`).join("")}</select><button class="btn alt" id="ssave" style="${sm}">Save</button></div>
     <p class="note">The database enforces this, so it can't be skipped. You (the owner) can always sign in.</p>
-    <h3>Website lock</h3><div id="lockBox"><p class="dim">Loading…</p></div>
     <h3>Invite codes</h3>${ADM.invites.length ? `<table><tbody>${ADM.invites.map(i => { const dead = i.uses_left < 1 || (i.expires_at && new Date(i.expires_at) < new Date());
       return `<tr><td class="mono" style="${dead ? "opacity:.5" : ""}"><b>${esc(i.code)}</b><div class="dim" style="font-size:12.5px;font-family:inherit">${esc(i.note || "")}</div></td><td class="dim" style="font-size:13px">${i.uses_left} use${i.uses_left === 1 ? "" : "s"} left${i.expires_at ? "<br>until " + esc(new Date(i.expires_at).toLocaleDateString()) : ""}</td>
         <td class="r"><button class="btn alt" data-del="${esc(i.code)}" style="${sm}">Delete</button></td></tr>`; }).join("")}</tbody></table>` : `<p class="dim">No invite codes yet. Create one above to invite a client.</p>`}
@@ -6598,7 +6623,7 @@ function renderClients() {
       return n || k === "all" || k === ADM.cf ? `<button type="button" data-cfk="${k}" aria-pressed="${ADM.cf === k}">${t} <span>${n}</span></button>` : ""; }).join("");
     document.querySelectorAll("[data-cfk]").forEach(b => b.onclick = () => { ADM.cf = b.dataset.cfk; renderClients(); }); }
   $("#clients").innerHTML = list.length ? list.map(p => { const d = ADM.cdata[p.id] || {}, m = d.plan && d.plan.mix, pt = portOf(p.id), pl = pt && pt.snapshot && pt.snapshot.plan;
-      return `<button type="button" data-cl="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:${ADM.client === p.id ? "rgba(59,227,212,.08)" : "transparent"};border:0;border-top:1px solid var(--line);color:inherit;padding:11px 4px;cursor:pointer;font:inherit">
+      return `<button type="button" data-cl="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:${ADM.client === p.id ? "var(--wash)" : "transparent"};border:0;border-top:1px solid var(--line);color:inherit;padding:11px 4px;cursor:pointer;font:inherit">
         <div class="row" style="justify-content:space-between"><b>${esc(p.full_name || p.email)}</b><span>${p.role === "client" && clientIssues(d, pt).some(x => x[0] === "bad") ? '<span class="tag" style="color:var(--hot)">needs a look</span> ' : ""}<span class="tag ${p.role === "client" ? "" : "ok"}">${esc(p.role)}</span></span></div>
         <div class="dim" style="font-size:13px;overflow-wrap:anywhere">${esc(p.email)}</div>
         <div class="dim" style="font-size:13px">${m ? pctNum(m.stocks) + "% stocks" : "no plan yet"} · ${d.funded ? "funded" : "not funded"}${pl ? " · " + usd(pl.equity || 0) : ""}${profitOf(pt) ? " · " + gainTxt(profitOf(pt)) : ""}${d.settings && d.settings.paused ? " · paused" : ""}${pl && pl.status === "pending approval" ? ' · <span style="color:var(--amber)">waiting on them</span>' : ""}</div>${(ADM.cupd || {})[p.id] ? `<div class="dim" style="font-size:12.5px">last change ${esc(ago(ADM.cupd[p.id]))}</div>` : ""}</button>`; }).join("") : `<p class="dim">${q ? "No matching clients. Try a shorter name or email." : ADM.cf !== "all" ? "No clients in this group. Switch to All to see everyone." : "Clients will appear here when they sign up."}</p>`;
@@ -7234,7 +7259,7 @@ function gateShut() { let had = ""; try { had = localStorage.getItem(GATE.key); 
 function gate(r) {
   const old = $("#gate"), page = [$(".wrap"), $("#tabs"), $(".skipContent")];
   const show = gateShut() && !["signin", "reset", "newpass", "code"].includes(r);
-  if (!show) { if (old && !old.classList.contains("open")) { old.remove(); page.forEach(e => e.inert = false); } return; }
+  if (!show) { if (old && !old.classList.contains("open") && !old.dataset.done) { old.remove(); page.forEach(e => e.inert = false); } return; }
   if (old) return;
   page.forEach(e => e.inert = true);
   document.body.insertAdjacentHTML("beforeend", `<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle"><div class="sky" aria-hidden="true"></div><div class="run" aria-hidden="true"></div>
@@ -7267,8 +7292,8 @@ function gate(r) {
     if (res.data === -1) return no("Too many tries right now. Wait a minute.");
     if (!(res.data > 0)) { $("#gateIn").select(); return no("That's not it. Check the passcode and try again."); }
     GATE.state = res.data; try { localStorage.setItem(GATE.key, String(res.data)); } catch {}
-    say("Welcome in.", true); $("#gateIn").blur(); page.forEach(p => p.inert = false); box.classList.add("open");
-    setTimeout(() => { box.remove(); $("#view").focus({preventScroll: true}); }, CALM.matches ? 0 : 1350);
+    say("Welcome in.", true); $("#gateIn").blur(); page.forEach(p => p.inert = false); box.dataset.done = "1"; CALM.matches ? box.animate([{opacity: 1}, {opacity: 0}], {duration: 450, easing: "ease-in", fill: "forwards"}) : box.classList.add("open");
+    setTimeout(() => { box.remove(); $("#view").focus({preventScroll: true}); }, CALM.matches ? 450 : 1350);
   };
   if (!CALM.matches && matchMedia("(hover:hover)").matches) box.addEventListener("pointermove", e => { box.style.setProperty("--mx", (e.clientX / innerWidth * 2 - 1).toFixed(3)); box.style.setProperty("--my", (e.clientY / innerHeight * 2 - 1).toFixed(3)); });
   if (matchMedia("(hover:hover)").matches) $("#gateIn").focus({preventScroll: true});
@@ -7277,7 +7302,7 @@ function gate(r) {
 async function lockAdmin(sm) {
   const {data, error} = await DB.rpc("site_lock_state"), box = $("#lockBox"); if (!box) return;
   if (error) { box.innerHTML = `<p class="dim">Needs a database update (supabase_site_lock.sql).</p>`; return; }
-  const on = data > 0;
+  const on = data > 0; if ($("#wlock-s")) $("#wlock-s").textContent = on ? "on: visitors need the passcode" : "off: anyone can see the site";
   box.innerHTML = `<p class="dim" style="font-size:14px">${on ? "<b>On.</b> New visitors need the passcode. People with an account can still sign in." : "<b>Off.</b> Anyone can see the site."} It's a curtain while you test, not a security feature.</p>
     <label class="f" for="lkCode">${on ? "New passcode (empty keeps the one you have)" : "Passcode (6 or more characters)"}</label><input id="lkCode" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64">
     <div class="row" style="margin-top:8px"><button class="btn go" id="lkOn" style="${sm}">${on ? "Save passcode" : "Turn on"}</button>${on ? `<button class="btn alt" id="lkOff" style="${sm}">Turn off</button>` : ""}</div>`;
