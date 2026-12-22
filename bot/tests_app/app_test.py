@@ -867,8 +867,13 @@ async def main():
                         maps: v.querySelectorAll('.pageMap').length, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth}; }""")
                 assert look["links"] >= least and not look["dead"] and not look["boxed"] and look["maps"] == 1 and look["wide"] <= 1, (page, w, look)
         await pg.set_viewport_size(home_w)
-        # the two lines on the chart must not share a color
-        assert await pg.evaluate("tone('cy') !== tone('violet') && tone('violet') === getComputedStyle(document.querySelector('#marketKey')).getPropertyValue('--c').trim()"), "Portfolio and S&P 500 should look different, and match their key"
+        # the two lines on the chart must not share a color, and each must be drawn in its key's color
+        await pg.wait_for_selector("#marketKey", state="visible"); await pg.wait_for_timeout(1800)
+        lines = await pg.evaluate("""() => { const c = [...document.querySelectorAll('.performance canvas')].find(e => e.width > 50), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+            const key = [...document.querySelectorAll('.performance .legend span')].slice(0, 2).map(s => getComputedStyle(s, '::before').backgroundColor);
+            return key.map(k => { const [r, g, b] = k.match(/\\d+/g).map(Number); let n = 0;
+                for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && Math.abs(d[i] - r) < 14 && Math.abs(d[i + 1] - g) < 14 && Math.abs(d[i + 2] - b) < 14) n++; return [k, n]; }); }""")
+        assert lines[0][0] != lines[1][0] and all(n > 40 for _, n in lines), f"Portfolio and S&P 500 should each be drawn in their own color: {lines}"
         # A purchase check uses only typed cash. Try both screen sizes and themes.
         await pg.wait_for_selector("html:not([data-nav])", state="attached")
         for width in (320, 1280):
