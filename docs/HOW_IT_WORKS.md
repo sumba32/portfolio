@@ -81,8 +81,11 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
   `PORTFOLIO_SUPABASE_SECRET`, `PORTFOLIO_SMTP_USER`, `PORTFOLIO_SMTP_PASSWORD`, optional `PORTFOLIO_NTFY_TOPIC`,
   `PORTFOLIO_ALPACA_KEY_ID`, `PORTFOLIO_ALPACA_SECRET_KEY`, `PORTFOLIO_PUSH_PRIVATE_KEY` (phone notifications, private half), `CLAUDE_CODE_OAUTH_TOKEN` (Ethan's Claude plan, for @claude; renew with `claude setup-token` when it expires), `PORTFOLIO_DB_URL` (Supabase → Connect → Session pooler connection string with the database password; used by `apply-sql.yml`, and tried daily by `token-check.yml`), `PORTFOLIO_GH_TOKEN` (GitHub token, this repo only:
   Contents, Pull requests and Workflows read/write; used by auto-merge and keep-current). The Supabase publishable key in `index.html` is public by design.
-- **Email:** sign-up emails go through Supabase's SMTP settings (Gmail `ballastline.app@gmail.com` + app password);
-  bot emails use the SMTP secrets above. Error "535 Username and Password not accepted" = wrong username or app password.
+- **Email:** sign-up emails go through Supabase's SMTP settings; the bot's emails use the two SMTP secrets. Both can use
+  **Resend** (our own domain: `smtp.resend.com`, port 465, user name `resend`, password = an API key) or **Gmail** (address + app
+  password). The bot picks by itself: a `PORTFOLIO_SMTP_PASSWORD` that starts with `re_` means Resend, and `PORTFOLIO_SMTP_USER` is
+  then the address to send from. When client emails fail, the owners get one ping a day with the reason, and a failed "waiting for
+  your OK" email is tried again while the plan waits (#295). Error "535" = wrong password or key.
 
 ## Things that have caught people out
 - A merge made with GitHub's built-in token starts no other workflow (no deploy, no after-merge checks). That's why
