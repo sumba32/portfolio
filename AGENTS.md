@@ -55,7 +55,7 @@ If you can't tell whether you're working for Sam or Ethan, ask once. `@claude` o
 2. Branch from the latest `main`. Never push to `main`: whatever lands there is live within minutes.
 3. Do what was asked, one issue per pull request. If you notice something else worth doing, list it at the end and leave
    it alone. Open an issue only for a real problem.
-4. Test what you changed, once. GitHub runs the full set on every pull request (about 14 minutes), and red can't merge.
+4. Test what you changed, once. GitHub runs the full set on every pull request (about 8 minutes), and red can't merge.
    - Bot: `cd bot && python -m pytest -q portfolio_bot`
    - App: `python bot/tests_app/app_test.py` must end with `ERRORS: []`
 5. In the pull request say what changed and why, how you tested it, the risks, and what the owners need to do ("Nothing."

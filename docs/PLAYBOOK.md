@@ -32,7 +32,7 @@ You ask, the AI builds, a robot checks, it goes live. You don't click anything.
 
 1. **You ask.** Tell an AI what you want, in plain words.
 2. **The AI builds it on the side.** Clients can't see it yet. (GitHub calls this a "pull request": a proposed change.)
-3. **A robot tests it.** About 14 minutes. If anything breaks, nothing goes live.
+3. **A robot tests it.** About 8 minutes. If anything breaks, nothing goes live.
 4. **It goes live by itself.** About 3 minutes later. Your phone pings "update is live."
 
 **The only time you act:** your phone pings that a change *needs you* (for example: paste something into Supabase).
