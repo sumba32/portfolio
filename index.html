@@ -2264,7 +2264,7 @@ body:has(#gate){overflow:hidden}
 .sAge .peaks{--unit:clamp(2.2px,.34vw,4.6px);height:calc(66 * var(--unit) + 44px)}
 .sAge .pk span{display:block;border-top:3px solid #f6f2e6;margin-inline:-9%;padding-top:9px;font:560 15px/1.25 var(--head)}
 .sAge .pk::before{margin-inline:-14%}
-.ageRail{height:4px;background:#ffffff3a}.ageRail i{display:block;height:100%;background:var(--action,#f0c36b);transform-origin:0 0;transform:scaleX(var(--t,0))}
+.ageRail{height:4px;background:#ffffff3a}.ageRail i{display:block;height:100%;background:#f0c36b;transform-origin:0 0;transform:scaleX(var(--t,0))}
 /* a paycheck that gets cut into its four parts */
 .cheque{position:relative;height:clamp(118px,14vw,210px);margin:8px 0 14px}
 .cheque i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--c);color:#0a1838;font:720 clamp(76px,10.5vw,160px)/1 var(--title);font-stretch:84%;letter-spacing:-.01em;clip-path:polygon(calc(var(--a) + var(--sa)) 0,calc(var(--b) + var(--sb)) 0,calc(var(--b) - var(--sb)) 100%,calc(var(--a) - var(--sa)) 100%)}
@@ -2311,6 +2311,7 @@ body:has(#gate){overflow:hidden}
 @media(min-width:741px) and (max-width:999px),(min-width:741px) and (max-height:599px){.proof{align-items:center;padding:20px 0!important}}
 @media(max-width:740px){
   .range{margin-top:26px}.rangeView{height:316px}
+  .rangeSky .cloud:nth-child(3){--y:3%}
   .rangePin::before{height:56px}.rangePin b{bottom:19px;height:34px;width:68px;font-size:21px;padding-left:10px}
   .climb li,.climb li:nth-child(n){min-height:0;padding-bottom:60px;margin-top:0}
   .climb .trail{display:none}
