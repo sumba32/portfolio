@@ -375,6 +375,7 @@ async def main():
                 "clashes": [{"a": {"n": 237, "title": "Homepage preview <i>", "url": "https://github.com/x/pull/237", "who": "Codex"},
                              "b": {"n": 241, "title": "Steady paycheck", "url": "https://github.com/x/pull/241", "who": "Ethan's Claude"},
                              "file": "index.html", "where": ["payday()"]}],
+                "landed": [{"n": 388, "title": "Theme switch <i>", "url": "https://github.com/x/pull/388", "who": "Ethan's Claude", "percent": 97, "left": ["bot/tests_app/app_test.py"]}],
                 "quiet": [{"n": 239, "title": "Polish layouts", "url": "https://github.com/x/issues/239", "who": "Codex", "days": 3}]}
         await pg.route("**/team.json*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(TEAM)))
         await pg.select_option("#aJump",label="Owner approvals")
@@ -386,6 +387,8 @@ async def main():
         # worth a look (#152): two workers in the same part of a file, and a claimed job that went quiet
         assert "Worth a look" in tb and "both change payday() in index.html" in tb and "#237 Homepage preview <i>" in tb, tb[:900]
         assert "Polish layouts" in tb and "nothing new for 3 days" in tb, tb[:900]
+        assert "Probably already live" in tb and "#388 Theme switch <i>" in tb and "97% of it is on main already. Check before closing: bot/tests_app/app_test.py" in tb, tb[:1200]   # (#413)
+        await pg.locator("#teamb").screenshot(path=os.path.join(HERE, "admin_team.png"))
         assert await pg.evaluate("!document.querySelector('#teamb i')"), "clash titles must be escaped too"
         bot = await pg.inner_text("#teambot")
         assert "Trading bot:" in bot and ("last run" in bot or "a run is going now" in bot), bot
