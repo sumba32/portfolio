@@ -613,7 +613,7 @@ async def main():
         for hours, words in ((-6, "Running normally"), (2, "Running normally"), (40, "Running late")):   # how long ago the next check named on the page was
             demo = {"updated": "today", "data": [dict(json.load(open(os.path.join(REPO, "view", "data.json")))["data"][0], system={"alive": False, "next_check": (DT.now(TZ.utc) - TD(hours=hours)).isoformat()})]}
             await pg.route("**/view/data.json", lambda r, *, body=json.dumps(demo): r.fulfill(body=body, content_type="application/json"))
-            await pg.reload(); await pg.wait_for_function("document.querySelector('main').innerText.includes('Example practice portfolio')")
+            await pg.reload(); await pg.wait_for_function("() => document.querySelector('main').innerText.includes('Example practice portfolio')")
             assert words in await pg.inner_text("main"), (hours, await pg.inner_text("main"))
             await pg.unroute("**/view/data.json")
         await pg.reload(); await pg.wait_for_timeout(500)
@@ -868,12 +868,14 @@ async def main():
                 assert look["links"] >= least and not look["dead"] and not look["boxed"] and look["maps"] == 1 and look["wide"] <= 1, (page, w, look)
         await pg.set_viewport_size(home_w)
         # the two lines on the chart must not share a color, and each must be drawn in its key's color
-        await pg.wait_for_selector("#marketKey", state="visible"); await pg.wait_for_timeout(1800)
+        was_on = await pg.is_checked("#compare")   # an earlier check can leave the comparison off
+        await pg.set_checked("#compare", True); await pg.wait_for_selector("#marketKey", state="visible"); await pg.wait_for_timeout(1800)
         lines = await pg.evaluate("""() => { const c = [...document.querySelectorAll('.performance canvas')].find(e => e.width > 50), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
             const key = [...document.querySelectorAll('.performance .legend span')].slice(0, 2).map(s => getComputedStyle(s, '::before').backgroundColor);
             return key.map(k => { const [r, g, b] = k.match(/\\d+/g).map(Number); let n = 0;
                 for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && Math.abs(d[i] - r) < 14 && Math.abs(d[i + 1] - g) < 14 && Math.abs(d[i + 2] - b) < 14) n++; return [k, n]; }); }""")
         assert lines[0][0] != lines[1][0] and all(n > 40 for _, n in lines), f"Portfolio and S&P 500 should each be drawn in their own color: {lines}"
+        await pg.set_checked("#compare", was_on)
         # A purchase check uses only typed cash. Try both screen sizes and themes.
         await pg.wait_for_selector("html:not([data-nav])", state="attached")
         for width in (320, 1280):
