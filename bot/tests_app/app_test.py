@@ -181,11 +181,11 @@ async def main():
                                 && items.every(el => el.scrollWidth <= el.clientWidth+1 &&
                                     el.getBoundingClientRect().right <= innerWidth+1);
                         }"""), ("welcome features", width)
-                        assert await pg.locator(".intro .sample").count() == 1
+                        assert await pg.locator(".heroCards .heroCard").count() == 2 and await pg.locator("footer.site a[href='view/']").count() == 1
                         intro = await pg.inner_text(".splitLab")
                         assert intro.index("Just got paid?") < intro.index("Payday Split")
                         assert all(word in intro for word in ["Set aside for taxes", "Save for slow months", "Yours to spend"])
-                        assert await pg.locator('.intro a[href="#payday"], .invitation a[href="#payday"]').all_text_contents() == ["Split a payment"] * 2
+                        assert await pg.locator('.intro a[href="#payday"], .invitation a[href="#payday"]').all_text_contents() == ["Split a payment"]
                         if width in (375,390,1440):
                             await pg.locator(".intro").screenshot(path=os.path.join(HERE, f"preview_{width}_{before}.png"))
                             await pg.locator(".whyUs").screenshot(path=os.path.join(HERE, f"welcome_{width}_{before}.png"))
@@ -243,13 +243,25 @@ async def main():
             await gp.evaluate("t => document.documentElement.dataset.theme = t", th); await gp.wait_for_timeout(400)
             bad = await gp.evaluate(A11Y_JS); assert not bad, ("homepage is hard to read", th, bad)
         await gp.evaluate("localStorage.MOCKDB = JSON.stringify(Object.assign(window.__mockDB(), {sitelock: {locked: true, version: 5, code: 'other26'}}))")
-        await gp.reload(); await gp.wait_for_selector("#gate"); await gx.close()   # a new passcode asks everyone again
+        await gp.reload(); await gp.wait_for_selector("#gate")   # a new passcode asks everyone again
+        # a tester link goes past the passcode screen and carries its code into sign-up (#434)
+        await gp.goto(B+"#test/<b>x"); await gp.wait_for_timeout(500); assert await gp.locator("#gate").count() == 0 and "Help us test Ellesmont" in await gp.inner_text("main")
+        await gp.click("main a[href='#signup']"); await gp.wait_for_selector("#gate")   # a made-up code doesn't open the rest
+        await gp.goto(B+"#test/pc-abc123"); await gp.wait_for_timeout(500); await gp.screenshot(path=os.path.join(HERE, "test_page.png"), full_page=True)
+        await gp.click("main a[href='#signup']"); await gp.wait_for_selector("#inv"); assert await gp.locator("#gate").count() == 0 and await gp.input_value("#inv") == "PC-ABC123", "the link's code should be filled in"
+        assert await gp.locator("#appBrowser").count() == 0, "a normal browser gets no warning"
+        await gx.close()
+        tk = await b.new_context(viewport={"width": 390, "height": 844}, service_workers="block", user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 musical_ly_37 BytedanceWebview"); tp = await tk.new_page()
+        tp.on("pageerror", lambda e: errs.append("tiktok: " + str(e)))
+        await tp.route("**/vendor/supabase-2.119.2.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
+        await tp.route("**/auth/v1/settings", lambda r: r.fulfill(body='{"external":{"email":true}}', content_type="application/json"))
+        await tp.goto(B+"#test/PC-ABC123"); await tp.wait_for_selector("#appBrowser"); assert "TikTok's browser" in await tp.inner_text("#appBrowser"); await tk.close()
         assert (await pg.request.get(B + "el-assets/ridges-dark.svg")).ok and (await pg.request.get(B + "el-assets/ridges-light.svg")).ok
         assert "Practice money" in await pg.text_content(".heroCards"), "the pictures on the homepage must say they're examples"
         assert await pg.locator('.intro .go[href="#quiz/0"]').count() == 1
         await pg.click('.invitation [href="#payday"]')
         assert await pg.evaluate("document.activeElement.id") == "tryPay"
-        await pg.click('.intro [href="#payday"]')
+        await pg.click('.invitation [href="#payday"]')
         assert await pg.evaluate("document.activeElement.id") == "tryPay"
         await pg.fill("#tryPay", "1200")
         assert await pg.locator("#splitResult b").all_text_contents() == ["$360.00", "$60.00", "$180.00", "$600.00"]
@@ -411,6 +423,8 @@ async def main():
         await pg.select_option("#smode","invite"); await pg.click("#ssave"); await pg.wait_for_timeout(500)
         await pg.fill("#inote","Jake"); await pg.fill("#iuses","1"); await pg.click("#imake"); await pg.wait_for_timeout(600)
         code = await pg.evaluate("window.__mockDB().invites[0].code"); print("INVITE:", code)
+        assert await pg.locator(f'[data-tlink="{code}"]').count() == 1, "each live invite code needs a tester link"
+        assert await pg.evaluate("c => testLink(c).endsWith('#test/' + c)", code) and "Where testers are" in await pg.inner_text("#betabox"), "staff should see how far testers get"
         print("SIGNUPS:", (await pg.inner_text("#signups"))[:200].replace("\n"," | "))
         await at("clients")
         async with pg.expect_download() as dl: await pg.click("#csv")
@@ -666,7 +680,7 @@ async def main():
         await pg.fill("#sig","Jake Client"); await pg.click("#sign"); await pg.wait_for_timeout(1200)
         # proof of signing: one log row per document, with its version and a SHA-256 fingerprint of the exact text
         sg = await pg.evaluate("window.__mockDB().signatures")
-        assert len(sg) == 6 and all(len(r.get("sha256") or "") == 64 and r.get("version") == "2026-12-15" and r.get("typed_name") == "Jake Client" for r in sg), "each signed document should be logged with its version and fingerprint: " + str(sg[:1])
+        assert len(sg) == 6 and all(len(r.get("sha256") or "") == 64 and r.get("version") == "2026-12-21" and r.get("typed_name") == "Jake Client" for r in sg), "each signed document should be logged with its version and fingerprint: " + str(sg[:1])
         assert "required for every client" not in await pg.content()
         fund_text = await pg.inner_text("main"); print("FUND:", fund_text[:120].replace("\n"," | ")); assert "no real account is opened" in fund_text and "opened in your name" not in fund_text
         await pg.click('[data-m="bank"]'); await pg.wait_for_timeout(200); await pg.fill("#amt","20000"); await pg.click("#done"); await pg.wait_for_timeout(900)
@@ -1893,7 +1907,7 @@ async def main():
         await at("clients")
         # legal and records: what they signed matches today's documents; a legal hold; their complete file
         await pg.wait_for_timeout(400); lg = await pg.inner_text("#clegal"); print("LEGAL:", lg[:200].replace("\n", " | "))
-        assert "matches today's text" in lg and "2026-12-15" in lg, "Admin should show what the client signed and that it matches"
+        assert "matches today's text" in lg and "2026-12-21" in lg, "Admin should show what the client signed and that it matches"
         pg.remove_listener("dialog", accept_dialog); pg.once("dialog", lambda d: asyncio.ensure_future(d.accept("Says he'll sue over a trade")))
         await pg.click("#hput"); await pg.wait_for_timeout(700); pg.on("dialog", accept_dialog)
         assert "On legal hold" in await pg.inner_text("#clegal"), "placing a hold should show on the client"
