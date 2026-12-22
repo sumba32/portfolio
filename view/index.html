@@ -5,18 +5,18 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="Read-only view of a long-term portfolio bot.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Keelstrand</title>
+<title>FolioAlign</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Portfolio">
-<meta name="theme-color" content="#05090E">
+<meta name="apple-mobile-web-app-title" content="FolioAlign">
+<meta name="theme-color" content="#031020">
 <style>
   :root{
     color-scheme:dark;
-    --bg:#05090E; --panel:rgba(11,19,27,.86); --panel2:#0E1922; --line:rgba(70,220,210,.16); --line2:rgba(70,220,210,.32);
+    --bg:#031020; --panel:rgba(11,19,27,.86); --panel2:#0E1922; --line:rgba(70,220,210,.16); --line2:rgba(70,220,210,.32);
     --ink:#E6F3F2; --dim:#8CA3A6; --faint:#5E7478;
     --cy:#3BE3D4; --up:#3DDC97; --amber:#F2B84B; --hot:#FF5C7A; --violet:#9A8CFF;
     --well:rgba(59,227,212,.06); --track:#14232C;
@@ -198,13 +198,16 @@ a.btn.dl{display:inline-block;text-decoration:none;margin:6px 8px 0 0}
 .mlist{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .mlist a{font:600 13px var(--mono);color:var(--cy);text-decoration:none;border:1px solid var(--line2);border-radius:8px;padding:7px 12px}
 .mlist a:hover,.mlist a:focus-visible{background:rgba(59,227,212,.10)}
+
+:root[data-theme=dark]{--panel:#091d33;--panel2:#102943;--ink:#f3faff;--cy:#09edff;--dim:#b4c7de;--line:#203b55;--well:#07344a;--track:#244460;--c1:#09edff;--c2:#0987ff;--c3:#bcd4e8}
+:root[data-theme=light]{--ink:#0a2038;--cy:#006a88;--well:#dff5fe;--line:#d6e3ee;--c1:#009cb4;--c2:#0863cf;--c3:#91abc4}
 </style>
 </head>
 <body>
 <div class="tape" aria-label="Live prices"><div class="run" id="tape">Loading prices…</div></div>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><img src="apple-touch-icon.png" width="32" height="32" alt="">Keelstrand</div>
+    <div class="brand"><img src="apple-touch-icon.png" width="32" height="32" alt="">FolioAlign</div>
     <div class="who" id="who" role="tablist" aria-label="Portfolio"></div>
     <span class="checked" id="checked"></span>
     <button class="viewbtn" id="viewbtn" aria-pressed="false">Simple view</button>

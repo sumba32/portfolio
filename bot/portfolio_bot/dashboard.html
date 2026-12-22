@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Keelstrand</title>
+<title>FolioAlign</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Portfolio">
-<meta name="theme-color" content="#05090E">
+<meta name="apple-mobile-web-app-title" content="FolioAlign">
+<meta name="theme-color" content="#031020">
 <script>
 function applyAppearance(theme) {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f7f7f2" : "#0b1620";
+  document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f5f9ff" : "#031020";
 }
 let appearance = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
 try {
@@ -26,7 +26,7 @@ applyAppearance(appearance);
 <style>
   :root{
     color-scheme:dark;
-    --bg:#05090E; --panel:rgba(11,19,27,.86); --panel2:#0E1922; --line:rgba(70,220,210,.16); --line2:rgba(70,220,210,.32);
+    --bg:#031020; --panel:rgba(11,19,27,.86); --panel2:#0E1922; --line:rgba(70,220,210,.16); --line2:rgba(70,220,210,.32);
     --ink:#E6F3F2; --dim:#8CA3A6; --faint:#5E7478;
     --cy:#3BE3D4; --up:#3DDC97; --amber:#F2B84B; --hot:#FF5C7A; --violet:#9A8CFF;
     --well:rgba(59,227,212,.06); --track:#14232C;
@@ -272,12 +272,12 @@ body:has(.tape[style*="none"]) .tabs{top:0}
 [data-theme=light] .headline.attn{text-shadow:none}
 @media(max-width:560px){.top{gap:9px}.brand{margin-right:auto}.top #checked{order:5}.top .viewbtn{font-size:13px;min-height:42px}.top #themeSwitch{order:-1}.top .brand{order:-2}}
 @font-face{font-family:Figtree;src:url("../vendor/fonts/Figtree.ttf") format("truetype");font-style:normal;font-weight:300 900;font-display:swap}
-:root{--head:Figtree,system-ui,sans-serif;--bg:#0b1620;--panel:#142632;--panel2:#1c3643;--ink:#f2faf7;--cy:#58deb2;--dim:#c1d6df;--line:#365262;--well:#204f48;--track:#355465}
-:root[data-theme=light]{--bg:#f7f7f2;--panel:#fff;--panel2:#eff7f4;--ink:#14352e;--cy:#087453;--dim:#435e65;--line:#d5e5e1;--well:#def5e9;--track:#d8eae8}
+:root{--head:Figtree,system-ui,sans-serif;--bg:#031020;--panel:#142632;--panel2:#1c3643;--ink:#f2faf7;--cy:#58deb2;--dim:#c1d6df;--line:#365262;--well:#204f48;--track:#355465}
+:root[data-theme=light]{--bg:#f5f9ff;--panel:#fff;--panel2:#eff7f4;--ink:#14352e;--cy:#087453;--dim:#435e65;--line:#d5e5e1;--well:#def5e9;--track:#d8eae8}
 body,[data-theme=light] body{background:var(--bg);color:var(--ink);font-family:var(--head)}
 .brand{font:820 21px var(--head);letter-spacing:-.04em;color:var(--ink)}
 .brand .pulse{display:none}
-.brand::before{content:"";width:38px;height:38px;border-radius:10px;background:url("icon-192.png?v=2") center/cover}
+.brand::before{content:"";width:38px;height:38px;border-radius:10px;background:url("icon-192.png?v=3") center/cover}
 .summary,[data-theme=light] .summary{background:var(--panel);border-radius:20px}
 .summary .amt{font-weight:800;letter-spacing:-.045em}
 .summary .headline{border-color:var(--line)}
@@ -327,13 +327,16 @@ main .card:nth-child(2){animation-delay:.06s} main .card:nth-child(3){animation-
  .top:has(#checked:not(:empty)) ~ .sys .chip:last-child{grid-column:1/-1;grid-template-columns:7px auto 1fr;align-items:center}
  .top:has(#checked:not(:empty)) ~ .sys .chip:last-child b{grid-column:3;text-align:right}
 }
+
+:root[data-theme=dark]{--panel:#091d33;--panel2:#102943;--ink:#f3faff;--cy:#09edff;--dim:#b4c7de;--line:#203b55;--well:#07344a;--track:#244460;--c1:#09edff;--c2:#0987ff;--c3:#bcd4e8}
+:root[data-theme=light]{--ink:#0a2038;--cy:#006a88;--well:#dff5fe;--line:#d6e3ee;--c1:#009cb4;--c2:#0863cf;--c3:#91abc4}
 </style>
 </head>
 <body>
 <div class="tape" aria-label="Live prices"><div class="run" id="tape">Loading prices…</div></div>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span class="pulse"></span>Keelstrand</div>
+    <div class="brand"><span class="pulse"></span>FolioAlign</div>
     <div class="who" id="who" role="tablist" aria-label="Portfolio"></div>
     <span class="checked" id="checked"></span>
     <button type="button" class="viewbtn" id="themeSwitch">

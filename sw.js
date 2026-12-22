@@ -1,5 +1,5 @@
 // Cache only public app files under this service worker’s scope.
-const C = self.registration.scope + "static-pf-v6532";
+const C = self.registration.scope + "static-pf-v6533";
 const scope = self.registration.scope;
 self.addEventListener("install", e => e.waitUntil(self.skipWaiting()));
 self.addEventListener("activate", e => e.waitUntil((async () => {
@@ -32,10 +32,10 @@ self.addEventListener("fetch", e => {
 self.addEventListener("push", e => {
   let m = {};
   try { m = e.data ? e.data.json() : {}; } catch (err) { m = {}; }
-  const title = String(m.title || "Keelstrand").slice(0, 80);
+  const title = String(m.title || "FolioAlign").slice(0, 80);
   e.waitUntil(self.registration.showNotification(title, {
-    body: String(m.body || "You have an update in Keelstrand.").slice(0, 240),
-    icon: "ks-assets/ks-icon-192.png", badge: "ks-assets/ks-icon-192.png",
+    body: String(m.body || "You have an update in FolioAlign.").slice(0, 240),
+    icon: "fa-assets/fa-icon-192.png", badge: "fa-assets/fa-icon-192.png",
     tag: String(m.tag || "ballastline"),                 // a newer one with the same tag replaces the older one
     data: {url: safeUrl(m.url)},
   }));

@@ -17,10 +17,10 @@ sys.path.insert(0, os.path.dirname(HERE))
 
 from portfolio_bot import portfolio_dashboard as PD  # noqa: E402
 
-NAME = "Keelstrand"
-BG = "#05090E"
+NAME = "FolioAlign"
+BG = "#031020"
 
-SW = r"""const C = self.registration.scope + "static-pf-v3";
+SW = r"""const C = self.registration.scope + "static-pf-v4";
 const scope = self.registration.scope;
 self.addEventListener("install", e => e.waitUntil(self.skipWaiting()));
 self.addEventListener("activate", e => e.waitUntil((async () => {
@@ -91,7 +91,7 @@ def build(out, profiles=None):
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as f:
         f.write(html)
     with open(os.path.join(out, "manifest.json"), "w") as f:
-        json.dump({"name": NAME, "short_name": "Keelstrand", "start_url": "./", "scope": "./", "display": "standalone",
+        json.dump({"name": NAME, "short_name": "FolioAlign", "start_url": "./", "scope": "./", "display": "standalone",
                    "background_color": BG, "theme_color": BG,
                    "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
                              {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}, f, indent=1)

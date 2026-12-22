@@ -7,26 +7,26 @@
 <!-- Only this site and our database may load code or receive data; blocks injected scripts from sending data elsewhere -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://auuejxbdlpokmjyirtzc.supabase.co wss://auuejxbdlpokmjyirtzc.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Keelstrand</title>
+<title>FolioAlign</title>
 <meta name="description" content="Automated long-term investing: an age-based plan, low-cost index funds, tax-aware rebalancing.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Keelstrand">
-<meta property="og:title" content="Keelstrand: long-term investing on autopilot">
+<meta property="og:site_name" content="FolioAlign">
+<meta property="og:title" content="FolioAlign: long-term investing on autopilot">
 <meta property="og:description" content="A plan that fits your age and comfort with risk, low-cost index funds, and a bot that keeps you on track. Test version: practice money only.">
 <meta property="og:url" content="https://sumba32.github.io/portfolio/">
-<meta property="og:image" content="https://sumba32.github.io/portfolio/ks-assets/ks-icon.png">
+<meta property="og:image" content="https://sumba32.github.io/portfolio/fa-assets/fa-icon.png">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="The Keelstrand icon">
+<meta property="og:image:alt" content="The FolioAlign icon">
 <meta name="twitter:card" content="summary">
 <link rel="manifest" href="app.webmanifest">
-<link rel="icon" href="keelstrand.svg">
-<link rel="apple-touch-icon" href="ks-assets/ks-apple-touch-icon.png">
+<link rel="icon" href="folioalign.svg">
+<link rel="apple-touch-icon" href="fa-assets/fa-apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Keelstrand">
-<meta name="theme-color" content="#0d211f">
+<meta name="apple-mobile-web-app-title" content="FolioAlign">
+<meta name="theme-color" content="#031020">
 <script>
 // Never run inside another site's frame (stops "clickjacking": a hidden copy of the app under a fake page).
 // GitHub Pages can't send the header that normally does this, so the app checks for itself.
@@ -38,7 +38,7 @@ if (window.top !== window.self) { document.documentElement.style.display = "none
 })();
 </script>
 <style>
-:root{color-scheme:dark;--bg:#0d211f;--panel:rgba(11,19,27,.92);--panel2:#0E1922;--line:rgba(70,220,210,.16);--line2:rgba(70,220,210,.34);
+:root{color-scheme:dark;--bg:#031020;--panel:rgba(11,19,27,.92);--panel2:#0E1922;--line:rgba(70,220,210,.16);--line2:rgba(70,220,210,.34);
   --ink:#E6F3F2;--dim:#93A9AC;--faint:#61777B;--cy:#3BE3D4;--up:#3DDC97;--amber:#F2B84B;--hot:#FF5C7A;--violet:#9A8CFF;
   --head:"Bahnschrift","DIN Alternate","Segoe UI",system-ui,sans-serif;--mono:"Cascadia Mono","Consolas","SFMono-Regular",ui-monospace,monospace}
 *{box-sizing:border-box;min-width:0}
@@ -491,7 +491,7 @@ nav.tabs a[aria-current=page]{color:var(--cy);background:var(--wash)}
   body:has(#tabs:not([hidden])){--rail:clamp(202px,18vw,246px);--edge:24px;padding-inline:calc(var(--rail) + var(--edge)) var(--edge)}
   body:has(#tabs:not([hidden])) .demo{margin-left:calc(-1 * var(--edge));z-index:10}
   nav.tabs{inset:0 auto 0 0;max-height:none;border:0;border-radius:0;padding:24px 14px 16px;gap:9px;background:var(--shore);box-shadow:inset -4px 0 #0001}
-  nav.tabs::before{content:"Keelstrand";display:flex;align-items:center;background:url("ks-assets/ks-icon-192.png") left center/44px no-repeat;min-height:44px;padding-left:54px;border-radius:11px;color:white;font:800 21px var(--head);letter-spacing:-.04em;margin-bottom:15px}
+  nav.tabs::before{content:"FolioAlign";display:flex;align-items:center;background:url("fa-assets/fa-icon-192.png") left center/44px no-repeat;min-height:44px;padding-left:54px;border-radius:11px;color:white;font:800 21px var(--head);letter-spacing:-.04em;margin-bottom:15px}
   nav.tabs::after{content:"";display:block;min-height:114px;margin:auto -14px -16px;background:var(--harbor) 75% bottom/cover no-repeat}
   nav.tabs a,nav.tabs a:hover{color:white;padding:8px 10px;gap:14px;min-height:56px}
   nav.tabs a:hover{background:#ffffff18}
@@ -1718,8 +1718,8 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 @media(max-width:420px){.intro .sample .mixWheel{width:30%}.intro .sample .mixBox{gap:10px}}
 
 /* Coastal client interface. Keep staff tables and the sliding dock controls intact. */
-:root[data-theme]{--serif:Georgia,"Times New Roman",serif;--head:Figtree,system-ui,sans-serif;--display:var(--head);--shadow:none;--bg:#0d211f;--ink:#edf2e7;--panel:#152e2b;--panel2:#193936;--soft:#122c28;--line:#2e4b46;--line2:#598279;--wash:#204840;--dim:#abc2ba;--faint:#a0b8b0;--cy:#91e0b7;--action:#98dfbb;--on-action:#09332b;--up:#88deb1;--track:#35524d;--chartWash:#73bd9e35;--hero:var(--bg)}
-:root[data-theme=light]{--bg:#f8f8f3;--ink:#113735;--panel:#fff;--panel2:#eff4f0;--soft:#f1f5ef;--line:#dce3dd;--line2:#87a49c;--wash:#e6f0e8;--dim:#526864;--faint:#536e68;--cy:#0b6956;--action:#125b4b;--on-action:#fff;--up:#11644d;--track:#d7e4dc;--chartWash:#40967026;--hero:#f9f7ef}
+:root[data-theme]{--serif:var(--head);--head:Figtree,system-ui,sans-serif;--display:var(--head);--shadow:none;--bg:#031020;--ink:#f3faff;--panel:#091d33;--panel2:#102943;--soft:#06192e;--line:#203b55;--line2:#53789e;--wash:#07344a;--dim:#b4c7de;--faint:#9eb4cc;--cy:#09edff;--action:#09edff;--on-action:#03172e;--up:#52efd1;--track:#244460;--chartWash:#09edff30;--hero:var(--bg)}
+:root[data-theme=light]{--bg:#f5f9ff;--ink:#0a2038;--panel:#fff;--panel2:#eff6ff;--soft:#f1f6fd;--line:#d6e3ee;--line2:#8299b3;--wash:#dff5fe;--dim:#435c77;--faint:#476482;--cy:#006a88;--action:#005aa8;--on-action:#fff;--up:#046659;--track:#d8e6f5;--chartWash:#0084ff26;--hero:#f5f9ff}
 :root[data-theme] body{background:var(--bg)}
 :root[data-theme] body:has(.coastHero){background:var(--hero)}
 .top [hidden],.practiceGuide [hidden]{display:none!important}
@@ -1749,7 +1749,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 #view:not(:has(.admin)) h2.ico::before{display:none}
 #view:not(:has(.admin)) :is(.card,.sample,.opt,.k){box-shadow:none}
 #view:not(:has(.admin)) .card{border-radius:16px}
-#view:not(:has(.admin))>h1,#view .accessIntro h1,#view .profilePage>h1{font:400 clamp(34px,4vw,46px)/1.09 var(--serif);letter-spacing:-.037em;margin:0 0 22px}
+#view:not(:has(.admin))>h1,#view .accessIntro h1,#view .profilePage>h1{font:700 clamp(34px,4vw,46px)/1.09 var(--serif);letter-spacing:-.037em;margin:0 0 22px}
 #view:not(:has(.admin)) :is(h1,h2)::after{content:none}
 #view .identity>b,#view .mixWheel,#view .mixWheel b{animation:none}
 #view .mixWheel{box-shadow:none}
@@ -1758,15 +1758,15 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 #view .mixList i{border-radius:50%}
 #view .mixList>div{overflow-wrap:anywhere}
 #view .mixList b{flex:none}
-#view .coastSteps h2,#view .coastExample h2,#view .stepsTitle,#view .invitation h2{font:400 clamp(32px,3.1vw,48px)/1.1 var(--serif);letter-spacing:-.035em;margin:0 0 22px;text-align:left}
+#view .coastSteps h2,#view .coastExample h2,#view .stepsTitle,#view .invitation h2{font:700 clamp(32px,3.1vw,48px)/1.1 var(--serif);letter-spacing:-.035em;margin:0 0 22px;text-align:left}
 .wrap:has(.coastHero){--pad:max(6.4vw,(100vw - 1350px)/2);padding:0 var(--pad) 30px;max-width:none}
 .wrap:has(.coastHero) .top{margin:0;min-height:88px;border-bottom:1px solid var(--line)}
 #view:has(>.intro)>.intro{display:block;overflow:visible;margin:0}
 #view>.intro>.coastHero:first-child{position:relative;top:auto;display:flex;align-items:center;min-height:clamp(530px,42vw,710px);padding:40px 0;background:none;border:0;box-shadow:none;overflow:visible;border-radius:0}
 #view>.intro>.coastHero::after{content:none}
 .coastCopy{width:47%;position:relative;z-index:1}
-#view .coastHero h1{font:400 clamp(55px,5.75vw,92px)/.99 var(--serif);letter-spacing:-.045em;color:var(--ink);margin:24px 0;max-width:none}
-.coastHero h1 em{color:var(--cy);font-weight:400}
+#view .coastHero h1{font:700 clamp(49px,5.15vw,84px)/.99 var(--serif);letter-spacing:-.045em;color:var(--ink);margin:24px 0;max-width:none}
+.coastHero h1 em{color:var(--cy);font-weight:700;font-style:normal}
 #view .coastHero .lede{font:400 clamp(17px,1.4vw,21px)/1.5 var(--head);color:var(--dim);max-width:min(96%,475px);margin:0 0 28px}
 #view .coastHero .go{padding:0 24px;font-size:18px;min-height:56px}
 #view .coastHero .note{font-size:14px;color:var(--dim);margin-top:13px}
@@ -1793,7 +1793,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
   .wrap:has(.coastHero){--pad:max(5.5vw,env(safe-area-inset-left),env(safe-area-inset-right))}
   .wrap:has(.coastHero) .top{min-height:68px}
   #view>.intro>.coastHero:first-child{min-height:460px}
-  #view .coastHero h1{font-size:5.85vw}
+  #view .coastHero h1{font-size:5.25vw}
   .coastSteps ol{gap:0}
   .coastSteps h3::before{display:block;margin:0 0 6px}
 }
@@ -1806,7 +1806,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
   #demo:not([hidden])~#appearance{margin-left:0}
   #view>.intro>.coastHero:first-child{padding:40px 0 0;min-height:0;display:block}
   .coastCopy{width:100%;max-width:485px}
-  #view .coastHero h1{font-size:clamp(39px,13vw,65px);margin:19px 0}
+  #view .coastHero h1{font-size:clamp(35px,11.6vw,58px);margin:19px 0}
   #view .coastHero .lede{font-size:17px;margin-bottom:22px;max-width:100%}
   #view .coastHero .go{width:100%;min-height:51px;font-size:17px}
   #view .coastHero .note{text-align:center;font-size:13px}
@@ -1827,8 +1827,8 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
   body:has(#tabs:not([hidden])){--edge:clamp(26px,3.8vw,72px)}
   body:has(#tabs:not([hidden])) .top .who{color:var(--dim);font-weight:480;font-size:15px}
   #tabs.tabs{background:var(--panel);border-right:1px solid var(--line);box-shadow:none;padding:30px 19px;gap:5px}
-  #tabs.tabs::before{color:var(--ink);min-height:40px;background:url("keelstrand.svg") left center/32px no-repeat;padding:0 0 0 40px;margin:0 0 36px 5px;font:720 clamp(20px,1.8vw,26px) var(--head);letter-spacing:-.05em}
-  [data-theme=dark] #tabs.tabs::before{background-image:url("sail-light.svg")}
+  #tabs.tabs::before{color:var(--ink);min-height:40px;background:url("folioalign.svg") left center/32px no-repeat;padding:0 0 0 40px;margin:0 0 36px 5px;font:720 clamp(20px,1.8vw,26px) var(--head);letter-spacing:-.05em}
+  [data-theme=dark] #tabs.tabs::before{background-image:url("folioalign.svg")}
   #tabs.tabs::after{content:none}
   #tabs.tabs a{color:var(--dim);font-size:16px;font-weight:540;min-height:52px;border-radius:9px;padding:8px 14px;gap:14px}
   #tabs.tabs a:hover,#tabs.tabs a[aria-current=page]{color:var(--cy);background:var(--wash);box-shadow:none}
@@ -1842,7 +1842,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
   #view:has(>.accessForm)>.accessIntro{grid-area:1/1;margin-top:28px}
   #view:has(>.accessForm)>:not(.accessIntro,.accessForm,footer){grid-column:1}
   #view:has(>.accessForm)>.accessForm{grid-column:1;grid-row:auto;margin:20px 0 36px;padding:0;background:transparent;border:none}
-  #view:has(>.accessForm)::after{grid-area:1/2/5/3;align-self:stretch;aspect-ratio:auto;min-height:550px;margin:0;background:url("keelstrand.webp") 82% center/cover no-repeat;border-radius:18px}
+  #view:has(>.accessForm)::after{grid-area:1/2/5/3;align-self:stretch;aspect-ratio:auto;min-height:550px;margin:0;background:url("folioalign.webp") 82% center/cover no-repeat;border-radius:18px}
   #view:has(>.accessForm)>footer.site{grid-row:5}
 }
 @media(min-width:1000px) and (max-height:550px){
@@ -1869,21 +1869,21 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 .balance .mixList>div{padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}
 .balance .mixList>div:last-child{border:none}
 #view .nextAction:not(.awaiting){background:var(--wash);border:1px solid transparent;position:relative;isolation:isolate}
-#view .nextAction:not(.awaiting)::before{position:absolute;content:"";inset:0 0 0 auto;z-index:-1;width:37%;background:url("keelstrand.webp") 80% 55%/cover no-repeat;mask-image:linear-gradient(90deg,transparent,#000 60%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 60%);pointer-events:none}
+#view .nextAction:not(.awaiting)::before{position:absolute;content:"";inset:0 0 0 auto;z-index:-1;width:37%;background:url("folioalign.webp") 80% 55%/cover no-repeat;mask-image:linear-gradient(90deg,transparent,#000 60%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 60%);pointer-events:none}
 #view .nextAction:not(.awaiting):has(details[open])::before{display:none}
 #view .nextAction:not(.awaiting)>:is(p,h2){max-width:65%}
-#view .nextAction:not(.awaiting)>h2{font:normal 28px var(--serif);letter-spacing:-.03em}
+#view .nextAction:not(.awaiting)>h2{font:700 28px var(--serif);letter-spacing:-.03em}
 .nextAction:not(.awaiting) .practiceGuide:not([open]){width:67%}
 #view .practiceGuide li:not([hidden]){display:block;border:none;padding:0}
 #view .practiceGuide li::before{content:none}
-#view .practiceGuide h3{font:normal 27px var(--serif);letter-spacing:-.03em;margin:14px 0 8px}
+#view .practiceGuide h3{font:700 27px var(--serif);letter-spacing:-.03em;margin:14px 0 8px}
 #view .practiceGuide p{margin:6px 0 12px}
 .guideHead,.guideAmounts{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .guideHead button:not(.btn){color:var(--cy);background:none;font:650 15px var(--head);min-height:44px;cursor:pointer;padding:0;border:0}
 .guideHead .btn{flex:1;white-space:normal;overflow-wrap:anywhere}
 .practiceGuide progress,.guideBar{accent-color:var(--cy);width:100%;height:6px;border:0;border-radius:12px;overflow:hidden}
-.guideBar{height:14px;margin:14px 0 8px;background:#e6b65d}
-.guideBar i{display:block;background:#167764;height:100%}
+.guideBar{height:14px;margin:14px 0 8px;background:#bcd4e8}
+.guideBar i{display:block;background:#09edff;height:100%}
 #view .practiceGuide .guideAmounts{color:var(--ink);font-variant-numeric:tabular-nums}
 #view .accessIntro .kicker{display:none}
 #view .accessIntro h1{margin-bottom:10px}
@@ -1914,7 +1914,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
    outside the page-specific header and hero padding. */
 :root{--safe-top:env(safe-area-inset-top,0px);scroll-padding-top:var(--safe-top)}
 body{padding-top:var(--safe-top)}
-body::after{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);background:#0d211f;pointer-events:none;z-index:99}
+body::after{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);background:#031020;pointer-events:none;z-index:99}
 #splash{padding-block:var(--safe-top) env(safe-area-inset-bottom,0px)}
 
 /* Funded accounts: compare the current snapshot to the plan in one place. */
@@ -1935,26 +1935,23 @@ body::after{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);back
 #view>.homeDetail[open]{padding-bottom:16px}
 #view>.homeDetail>summary::marker{color:var(--cy)}
 @media(max-width:480px){#view .balance .mixCompare{gap:10px}#view .mixReadout :is(th,td){font-size:13px;padding-block:7px}}
-/* Keelstrand launch */
-#splash{isolation:isolate;overflow:hidden;z-index:100;color:#edf2e7}
-#splash{background:#061916;display:flex;flex-direction:column;justify-content:center;align-items:center;pointer-events:auto;transition:opacity .38s ease-in;gap:22px}
+/* FolioAlign launch */
+#splash{isolation:isolate;overflow:hidden;z-index:100;background:#031020;color:#f3faff;display:flex;flex-direction:column;justify-content:center;align-items:center;pointer-events:auto;transition:opacity .38s ease-in;gap:10px}
 #splash.done{opacity:0;pointer-events:none}
-#splash:before{content:"";position:absolute;inset:0;background:linear-gradient(#03201ef2,#03191275),url(keelstrand.webp) 62% center/cover;animation:ksLight 2.25s both;z-index:-1}
-#splash:after{content:"";position:absolute;inset:0;background:linear-gradient(103deg,transparent 43%,#afffe433 49%,#ebfff993 50%,transparent 51%);mix-blend-mode:screen;animation:ksBeam .95s 1.03s both;pointer-events:none}
-#splash strong{font:600 clamp(39px,5vw,72px)/1.15 Figtree,Arial,sans-serif;letter-spacing:-.052em;color:#f3fcf5;animation:ksWord .76s .65s both}
-.ksDial{width:min(64vw,39vh,345px);position:relative;filter:drop-shadow(0 0 19px #7bffcc52)}
+#splash:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse closest-side,#074575,#042749 52%,transparent);animation:faGlow 2.4s both;z-index:-1}
+#splash:after{content:"";position:absolute;inset:0;background:linear-gradient(103deg,transparent 45%,#48ecff19 49%,#bffaff66 50%,transparent 51%);mix-blend-mode:screen;animation:ksBeam .82s 1.12s both;pointer-events:none}
+#splash strong{font:700 clamp(34px,3.5vw,60px)/1.15 Figtree,Arial,sans-serif;letter-spacing:-.045em;animation:ksWord .66s .88s both}
+.ksDial{width:min(32vw,30vh,174px);position:relative;filter:drop-shadow(0 0 18px #03ceff44)}
 .ksDial svg{display:block;width:100%}
-.ksDial:before{content:"";position:absolute;inset:8%;border-radius:100%;background:conic-gradient(transparent 70%,#70ffd744 99%,#cfffee99);animation:ksSweep 2.18s cubic-bezier(.3,.03,.18,1) both}
-.ticks{transform-origin:center;animation:ksTurn 2.4s both}
-.trace{stroke-dasharray:1;animation:ksTrace 1.24s both}
-.fin{animation:ksRise .85s cubic-bezier(.15,.75,.25,1) both;transform-origin:center;transform-box:fill-box}
-.f1{animation-delay:.18s}.f2{animation-delay:.34s}
-@keyframes ksTurn{from{transform:rotate(-110deg);opacity:0}to{transform:rotate(25deg);opacity:.65}}
-@keyframes ksTrace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-@keyframes ksSweep{from{transform:rotate(-120deg)}to{transform:rotate(360deg);opacity:0}}
-@keyframes ksLight{from{opacity:.08}to{opacity:.88}}
+.ksDial:before{position:absolute;content:"";inset:-41%;border-radius:50%;background:repeating-conic-gradient(#4be6ff88 0deg .6deg,transparent .6deg 5deg);mask-image:radial-gradient(closest-side,transparent 95%,black 96%);animation:faDial 1.65s both}
+.faTrails{position:absolute;inset:0;width:100%;height:100%;opacity:0;animation:faAlign 1.28s both;z-index:-1}
+.fin{animation:ksRise .86s cubic-bezier(.15,.75,.25,1) .23s both}
+.fin.f1{--from:52vw;animation-delay:.36s}.fin.f2{animation-delay:.49s}
+@keyframes faAlign{0%{transform:scaleY(1.7)}28%{opacity:.94}80%{opacity:.7;transform:scaleY(.04)}100%{opacity:0;transform:scaleY(.01)}}
+@keyframes faDial{from{transform:rotate(-90deg) scale(1.3);opacity:0}45%{opacity:.86}to{transform:rotate(20deg) scale(.8);opacity:0}}
+@keyframes faGlow{from{opacity:.1}55%{opacity:1}to{opacity:.68}}
 @keyframes ksBeam{from{transform:translateX(-75%)}to{transform:translateX(75%)}}
-@keyframes ksRise{from{opacity:0;transform:translateY(22px) rotate(-16deg);clip-path:inset(100% 0 0)}to{opacity:1;clip-path:inset(0)}}
+@keyframes ksRise{from{opacity:0;transform:translateX(var(--from,-52vw))}to{opacity:1;transform:translateX(0)}}
 @keyframes ksWord{from{opacity:0;transform:translateY(14px);letter-spacing:.05em}}
 #splash.fast *,#splash.fast:before,#splash.fast:after,#splash.fast .ksDial:before{animation:none}
 #splash.fast:after,#splash.fast .ksDial:before{display:none}
@@ -1968,8 +1965,9 @@ body::after{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);back
 </style></head>
 <body>
 <a class="skipContent" href="#view">Skip to main content</a>
-<div id="splash" class="waiting" role="status" aria-label="Loading Keelstrand">
-<div class="ksDial" aria-hidden="true"><svg viewBox="0 0 300 300"><g fill="none" stroke="#9dfad5"><g class="ticks"><circle cx="150" cy="150" r="142" stroke-width="4" pathLength="120" stroke-dasharray=".15 .85"/><circle cx="150" cy="150" r="138" stroke-width="11" pathLength="120" stroke-dasharray=".2 9.8"/></g><circle class="trace" cx="150" cy="150" r="126" pathLength="1"/><circle opacity=".24" cx="150" cy="150" r="112" stroke-dasharray="1 5"/></g><g transform="translate(87 85) scale(1.26)"><path class="fin f0" fill="#edf2e7" d="M34 0V74Q54 65 68 69Q38 70 4 99Q14 48 34 0Z"/><path class="fin f1" fill="#91e0b7" d="M34 57L94 6L55 64Z"/><path class="fin f2" fill="#91e0b7" d="M6 99Q47 71 72 72Q85 81 96 99Z"/></g></svg></div><strong>Keelstrand</strong></div>
+<div id="splash" class="waiting" role="status" aria-label="Loading FolioAlign">
+<svg class="faTrails" aria-hidden="true" viewBox="0 0 1200 600" preserveAspectRatio="none" fill="none"><path stroke="#099aff" d="M0 120C300 470 360 180 600 300S920 140 1200 420"/><path stroke="#09edff" d="M0 425C250 50 420 420 600 300S980 480 1200 140"/><path stroke="#c9faff" d="M0 345Q240 170 600 300T1200 255"/></svg>
+<div class="ksDial" aria-hidden="true"><svg viewBox="0 0 128 128"><g transform="translate(3 0)"><path class="fin f0" d="M39 22H121L110 43H28Z" fill="#effaff"/><path class="fin f1" d="M25 53H95L84 74H14Z" fill="#09edff"/><path class="fin f2" d="M12 84H67L56 105H1Z" fill="#0987ff"/></g></svg></div><strong>FolioAlign</strong></div>
 <script>
 // Wait for a visible frame so a background tab cannot spend the launch offscreen.
 window.ksLaunch = new Promise(resolve => {
@@ -1978,7 +1976,7 @@ window.ksLaunch = new Promise(resolve => {
   const play = desktop && new URLSearchParams(location.search).get("intro") === "play";
   splash.classList.toggle("play", play);
   try {
-    if (!desktop && sessionStorage.getItem("ksIntro")) splash.classList.add("fast");
+    if (!desktop && sessionStorage.getItem("faIntro")) splash.classList.add("fast");
   } catch {}
   const still = !play && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const delay = still ? (desktop ? 1250 : 0) : splash.classList.contains("fast") ? 320 : 2450;
@@ -1997,8 +1995,8 @@ window.ksLaunch = new Promise(resolve => {
 });
 </script>
 <div class="wrap">
-  <header class="top"><a class="brand" href="#" style="text-decoration:none"><img src="keelstrand.svg" width="44" height="44" alt=""> Keelstrand</a>
-    <nav id="coastNav" aria-label="Explore Keelstrand" hidden>
+  <header class="top"><a class="brand" href="#" style="text-decoration:none"><img src="folioalign.svg" width="44" height="44" alt=""> FolioAlign</a>
+    <nav id="coastNav" aria-label="Explore FolioAlign" hidden>
       <button type="button" data-jump="coastHow">How it works</button><button type="button" data-jump="costTitle">Pricing</button><a href="#learn">Learn</a><a href="#help">Help</a>
     </nav>
     <span id="demo" class="modeTag" hidden title="Simulated account. No real trades or transfers.">Test mode</span>
@@ -2017,7 +2015,7 @@ window.ksLaunch = new Promise(resolve => {
 const CFG = {
   mode: "test",                                  // "demo" = no logins (this browser only); "test" = real logins, practice money; "live" = real money
   supabase: {url: "https://auuejxbdlpokmjyirtzc.supabase.co", key: "sb_publishable_HZ7bVmBxKPvsEOSHhnADrA_LP5-cWU8"},  // public by design
-  firm: "Keelstrand",
+  firm: "FolioAlign",
   support: "ballastline.app@gmail.com",          // your real support address
   callLink: "",                                  // optional: a booking page (https://...) for "Talk to a person"; empty = clients ask with a short form
   states: "Not yet registered in any state",     // where you're registered to advise
@@ -2036,7 +2034,7 @@ const csvCell = v => { v = String(v ?? ""); if (/^[=+\-@\t\r]/.test(v) && !/^[+-
 const usd = (x, d = 0) => (x < 0 ? "−$" : "$") + Math.abs(+x || 0).toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d});
 const pct = (x, d = 1) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(d) + "%";
 const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
-const COLORS = {"US stocks":"#167764","World stocks":"#73b9a5","Bonds":"#e6b65d"};
+const COLORS = {"US stocks":"#09edff","World stocks":"#0987ff","Bonds":"#bcd4e8"};
 // Only use a complete holdings snapshot. Missing data is not a zero balance.
 function homeMix(target, plan) {
   const fallback = targetMix(target);
@@ -2084,7 +2082,7 @@ function updateAppearance() {
     $("#profileTheme").setAttribute("aria-label",light ? "Switch to dark mode" : "Switch to light mode");
   }
   $("#themeText").textContent = light ? "Dark mode" : "Light mode";
-  document.querySelector('meta[name="theme-color"]').content = light ? "#f8f8f3" : "#0d211f";
+  document.querySelector('meta[name="theme-color"]').content = light ? "#f5f9ff" : "#031020";
   if ($("#ch")) repaintChart?.();
 }
 /* dark/light: the new colors spread out in a circle from the button that was tapped (the top button or Profile's
@@ -2195,7 +2193,7 @@ const refCode = c => /^[A-F0-9]{8}$/.test(String(c || "").toUpperCase()) ? Strin
 const pendingRef = () => { try { return refCode(localStorage.getItem(REF_KEY)); } catch (e) { return ""; } };
 const dropRef = () => { try { localStorage.removeItem(REF_KEY); } catch (e) { /* nothing to drop */ } };
 const inviteNote = () => pendingRef() ? `<div class="card" id="refnote" style="border-color:var(--cy)"><p style="margin:0"><b>A friend invited you.</b> Sign up and finish setting up, and you each get <b>${rwMo(REWARDS.friend)}</b> once real accounts open.</p>
-  <p class="note" style="margin:6px 0 0">The person who invited you is a Keelstrand tester, not someone we hire. We give them fee-free months when you finish setting up, so they have a reason to recommend us. <a href="legal/rewards.html" target="_blank" rel="noopener">How rewards work</a></p></div>` : "";
+  <p class="note" style="margin:6px 0 0">The person who invited you is a FolioAlign tester, not someone we hire. We give them fee-free months when you finish setting up, so they have a reason to recommend us. <a href="legal/rewards.html" target="_blank" rel="noopener">How rewards work</a></p></div>` : "";
 async function claimInvite() {
   if (!DB || !USER || VIEW_AS) return;
   const c = pendingRef() || refCode((USER.user_metadata || {}).ref);
@@ -2385,7 +2383,7 @@ async function sendOnce(table, row, what = "") {
 }
 const sendProblem = (r, fallback) => r.lost ? "Connection lost. Reconnect and try again: it won’t be sent twice." : problem(r.error, fallback);
 // passwords: at least 10 characters, not a common one, not your email or name
-const COMMON_PW = ["password", "1234567890", "qwertyuiop", "letmein", "iloveyou", "welcome", "ballastline", "keelstrand", "abc123", "111111", "monkey", "dragon", "football", "baseball"];
+const COMMON_PW = ["password", "1234567890", "qwertyuiop", "letmein", "iloveyou", "welcome", "ballastline", "keelstrand", "folioalign", "abc123", "111111", "monkey", "dragon", "football", "baseball"];
 function weakPassword(pw, email, name) {
   const p = pw.toLowerCase(), local = String(email || "").split("@")[0].toLowerCase(), first = String(name || "").split(" ")[0].toLowerCase();
   if (pw.length < 10) return "Use at least 10 characters.";
@@ -2448,8 +2446,8 @@ function deviceSettings() {
   };
 }
 function unlockDevice() {
-  lockScreen("Unlock Keelstrand");
-  $("#view").innerHTML = `<h1>Welcome back</h1><div class="card"><p>Use your passkey to open Keelstrand. Your device may ask for Face ID, a fingerprint or a PIN.</p>
+  lockScreen("Unlock FolioAlign");
+  $("#view").innerHTML = `<h1>Welcome back</h1><div class="card"><p>Use your passkey to open FolioAlign. Your device may ask for Face ID, a fingerprint or a PIN.</p>
     <button class="btn go full" id="unlockDevice">Use passkey</button><p id="unlockError" role="alert"></p>
     <button class="btn alt full" id="otherLogin">Sign out and use another method</button></div>`;
   return new Promise(resolve => {
@@ -2551,7 +2549,7 @@ function checkIdle(active = false) {
   if (now - lastActivity >= IDLE_LIMIT) {
     const mode = deviceMode();
     if (mode === "passkey" && ROUTED === null) return;
-    if (mode === "passkey") { lockScreen("Unlock Keelstrand"); location.reload(); return true; }
+    if (mode === "passkey") { lockScreen("Unlock FolioAlign"); location.reload(); return true; }
     endSession("local", true);
     return true;
   }
@@ -2762,14 +2760,14 @@ function welcome() {
           <a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a>
           <p class="note">${DB ? `Answer ${QUIZ.length} questions. No account needed.` : "Preview a plan on this device."} ${CFG.mode !== "live" ? "No real trades." : ""}</p>
         </div>
-        <img class="coastArt" src="keelstrand.webp" alt="" width="1000" height="700" fetchpriority="high">
+        <img class="coastArt" src="folioalign.webp" alt="" width="1000" height="700" fetchpriority="high">
       </div>
       <section class="coastSteps" aria-labelledby="coastHow">
         <h2 id="coastHow" tabindex="-1">How it works</h2>
         <ol>
           <li><h3>Tell us your goals</h3><p>Start with your retirement age, monthly savings and comfort with risk.</p></li>
           <li><h3>See your investments</h3><p>See a mix of stocks and bonds and why it fits your answers.</p></li>
-          <li><h3>Follow your plan</h3><p>Keelstrand checks your portfolio and proposes trades when your mix needs adjusting.</p></li>
+          <li><h3>Follow your plan</h3><p>FolioAlign checks your portfolio and proposes trades when your mix needs adjusting.</p></li>
         </ol>
       </section>
       <div class="coastExample">
@@ -2783,7 +2781,7 @@ function welcome() {
       </aside></div>
     </section>
     <section class="whyUs" aria-labelledby="whyTitle">
-      <h2 id="whyTitle" class="stepsTitle">Why choose Keelstrand?</h2>
+      <h2 id="whyTitle" class="stepsTitle">Why choose FolioAlign?</h2>
       <div class="benefits">
         <div class="benefit">
           <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
@@ -2811,7 +2809,7 @@ function welcome() {
             <rect width="40" height="40" rx="13" fill="#d8ccff"/>
             <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9h7m-7 4h4"/></g>
           </svg>
-          <div><h3>See why a trade happens</h3><p>When stocks or bonds move too far from your target, Keelstrand can trade to bring them back in line. Each trade comes with an explanation.</p></div>
+          <div><h3>See why a trade happens</h3><p>When stocks or bonds move too far from your target, FolioAlign can trade to bring them back in line. Each trade comes with an explanation.</p></div>
         </div>
       </div>
     </section>
@@ -2889,7 +2887,7 @@ function welcome() {
       <details><summary>Can I review trades first?</summary><p>Yes. Choose “Ask me first” to review proposed changes before they happen.</p></details>
     </section>
     <section class="payTrust"><h2>Account safety</h2>
-      <p>Two-step sign-in is available. You can leave the test at any time. Keelstrand is not a registered adviser.</p>
+      <p>Two-step sign-in is available. You can leave the test at any time. FolioAlign is not a registered adviser.</p>
       <a href="#help/safety">How we protect your account →</a>
       <a href="#crews">Own a shop? Explore the crew plan →</a></section>
     <section class="invitation"><h2>Try your own numbers</h2><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a> <a class="btn alt" href="#payday">Split a payment</a></section>`;
@@ -3151,7 +3149,7 @@ async function code() {
   const n = PAGE_N, {data: f} = await DB.auth.mfa.listFactors(); const verified = (f && f.totp || []).filter(x => x.status === "verified");
   if (n !== PAGE_N) return;   // moved on while it loaded (#330)
   if (verified.length) {
-    $("#view").innerHTML = `<h1>Enter your code</h1><p class="lede">${codeDue() ? "Admin needs a fresh code every 2 hours. " : staffLocked() ? "For safety, Admin asks for your code again after 30 minutes without activity. " : ""}Open your authenticator app and type the 6-digit code for Keelstrand.</p>
+    $("#view").innerHTML = `<h1>Enter your code</h1><p class="lede">${codeDue() ? "Admin needs a fresh code every 2 hours. " : staffLocked() ? "For safety, Admin asks for your code again after 30 minutes without activity. " : ""}Open your authenticator app and type the 6-digit code for FolioAlign.</p>
       <form id="f" class="card"><input id="c" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6-digit code">
       <div style="margin-top:14px"><button class="btn go full" type="submit">Verify</button></div></form>`;
     $("#c").focus();
@@ -3160,7 +3158,7 @@ async function code() {
     return;
   }
   for (const x of (f && f.all || []).filter(x => x.status !== "verified")) await DB.auth.mfa.unenroll({factorId: x.id});
-  const {data, error} = await DB.auth.mfa.enroll({factorType: "totp", friendlyName: "Keelstrand " + Date.now()});
+  const {data, error} = await DB.auth.mfa.enroll({factorType: "totp", friendlyName: "FolioAlign " + Date.now()});
   if (n !== PAGE_N) return;   // the unused code is removed the next time this page opens
   if (error) { $("#view").innerHTML = `<p class="msg bad">${esc(error.message)}</p>`; return; }
   $("#view").innerHTML = `<h1>Set up two-step sign-in</h1><p class="lede">Install an authenticator app (Google Authenticator, Microsoft Authenticator or 1Password), then scan this code with it.</p>
@@ -3290,7 +3288,7 @@ function planView() {
         : `<p>Your savings could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b>, short of your ${usd(q.target)} goal.${m.goalCheck.needStocks ? ` Reaching it by investing alone would take about ${m.goalCheck.needStocks}% stocks, more risk than your answers support, so we won't do that.` : ""}</p>
            <p class="dim" style="font-size:14px">What would close the gap: saving about <b class="pnum">${usd(m.goalCheck.monthlyNeeded)}</b> a month instead of ${payRange(q) ? `about ${usd(payRange(q).lo)} in a slow month` : usd(+q.monthly || 0)}, retiring a few years later, or a smaller goal. You can change your answers any time.</p>`}
       <p class="note">Rough estimate, after inflation, assuming stocks earn about 5% a year and bonds about 1.5% over long periods. Real results vary a lot, and you could lose money.</p></div>` : ""}
-    <div class="card"><h2 class="ico ico-bot">How Keelstrand manages your portfolio</h2><ul class="checks">
+    <div class="card"><h2 class="ico ico-bot">How FolioAlign manages your portfolio</h2><ul class="checks">
       <li>Checks your investments each weekday and adjusts the mix when it gets too far from your target.</li><li>When selling, looks for shares that may cost less in taxes. Selling at a loss can sometimes offset taxable gains.</li>
       <li>Moves out of single stocks you already own gradually, spreading the tax over 3 years</li><li>Never sells more than a set amount in a day without asking you</li></ul></div>
     ${DB && !USER ? `<div class="msg">Your answers are saved on this device. Create a free account to keep your practice plan. No real money moves.</div>` : ""}
@@ -3773,7 +3771,7 @@ function practiceGuide() {
   const share = Number(mix?.stocks);
   const hasMix = Number.isFinite(share) && share >= 0 && share <= 100;
   return `<details class="practiceGuide">
-    <summary>How to use Keelstrand</summary>
+    <summary>How to use FolioAlign</summary>
     <div>
       <div class="guideHead"><span aria-live="polite">Step 1 of 3</span><button type="button" data-guide="skip">Skip guide</button></div>
       <progress max="3" value="1" aria-label="Guide progress"></progress>
@@ -4097,7 +4095,7 @@ function matchGap() {
 }
 function matchVerdict(m) {
   if (!m || !m.offers) return "";
-  if (m.offers === "no") return `<p>No plan at work means no match to miss. Your Keelstrand plan does this job.</p>`;
+  if (m.offers === "no") return `<p>No plan at work means no match to miss. Your FolioAlign plan does this job.</p>`;
   if (m.offers === "unsure") return `<p>Ask HR or check your benefits site: "Do we have a 401(k) or 403(b), and do you match what I put in?"</p>`;
   if (!m.matches) return "";
   if (m.matches === "no") return `<p>No match, so there's nothing left on the table.</p>`;
@@ -4289,7 +4287,7 @@ function settings() {
   $("#hh").onclick = () => toast("When it's live: invite a spouse or family member by email to view (not change) the account.");
   $("#exp").onclick = () => { const data = Object.assign({downloaded_at: new Date().toISOString(), email: USER ? USER.email : null, note: "Everything this app stores for you. For staff notes and records too, email ballastline.app@gmail.com."}, ME);
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], {type: "application/json"})), a = document.createElement("a");
-    a.href = url; a.download = `keelstrand-my-data-${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); toast("Your data is downloading."); };
+    a.href = url; a.download = `folioalign-my-data-${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); toast("Your data is downloading."); };
   if ($("#mfanew")) $("#mfanew").onclick = async () => {
     if (!confirmBox("Replace your two-step code? Your old code stops working, and you'll scan a new one now.")) return;
     const {data: f} = await DB.auth.mfa.listFactors();
@@ -4315,13 +4313,13 @@ const PUSH_KINDS = [   // [setting (on unless set to false), name, when]
   ["pushStatement", "Monthly statement ready", "Once a month, when your account record is in Documents."],
   ["pushMilestones", "Plan milestones", "When your account is first invested, and when your yearly check-in is due."],
   ["pushTax", "Tax payment reminders", "A week before an estimated tax payment is due, if you set money aside with Payday Split."],
-  ["pushNews", "Important news from Keelstrand", "Rare updates that matter to your account, like a problem being fixed. Never ads."],
+  ["pushNews", "Important news from FolioAlign", "Rare updates that matter to your account, like a problem being fixed. Never ads."],
 ];
 const PUSH_FLAG = "bl_push";   // this device wants notifications for whoever is signed in here (cleared on sign-out)
 /* App icon version. When the logo changes: replace bot/portfolio_bot/icon.png, then raise ICON_V here AND the ?v= on the
    icon links (index.html head) and in app.webmanifest. Android picks up the new icon by itself within a day or two;
    iPhones never update a home-screen icon, so phones installed with an older icon get a "re-add the app" card. */
-const ICON_V = 2, ICON_KEY = "ballastline.iconv";
+const ICON_V = 3, ICON_KEY = "ballastline.iconv";
 function iconOld() {
   if (!PUSH.installed()) return false;
   let had; try { had = +localStorage.getItem(ICON_KEY) || 0; } catch (e) { return false; }
@@ -4331,8 +4329,8 @@ function iconOld() {
   return true;
 }
 function iconCard() {
-  return `<div class="card" id="iconcard"><h2>New app icon</h2><p style="font-size:15px">Ballastline is now Keelstrand. iPhones keep the old icon until the app is added again. Your account is safe online.</p>
-    <ol style="font-size:14.5px;padding-left:20px;margin:0 0 12px"><li>Press and hold the Keelstrand icon, tap <b>Remove App</b>, then <b>Delete from Home Screen</b>.</li>
+  return `<div class="card" id="iconcard"><h2>New app icon</h2><p style="font-size:15px">Keelstrand is now FolioAlign. iPhones keep the old icon until the app is added again. Your account is safe online.</p>
+    <ol style="font-size:14.5px;padding-left:20px;margin:0 0 12px"><li>Press and hold the FolioAlign icon, tap <b>Remove App</b>, then <b>Delete from Home Screen</b>.</li>
     <li>Open <b>${esc(location.host + location.pathname)}</b> in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</li><li>Open it and sign in again.</li></ol>
     <div class="row"><a class="btn alt" href="#install">Show me how</a><button class="btn alt" id="iconok" type="button">Hide</button></div></div>`;
 }
@@ -4390,22 +4388,22 @@ async function pushForget(all) {
 function pushHtml() {
   const S = ME.settings || {}, devs = S.pushDevices || [], guide = `<a class="btn alt" href="#install" style="margin-top:4px">Show me how</a>`;
   if (!PUSH.can()) return PUSH.ios() && !PUSH.installed()
-    ? `<p class="dim" style="font-size:14px">On iPhone and iPad, notifications work once Keelstrand is on your home screen (iOS 16.4 or newer). It takes about 20 seconds.</p>${guide}`
-    : `<p class="dim" style="font-size:14px">This browser can't show notifications. Add Keelstrand to your home screen, or use a recent Chrome, Edge, Firefox or Safari.</p>${guide}`;
-  if (Notification.permission === "denied") return `<p class="dim" style="font-size:14px">Notifications are blocked for Keelstrand on this device. To allow them, ${PUSH.ios()
-    ? "open your iPhone's Settings, tap Notifications, then Keelstrand, and turn on Allow Notifications"
-    : PUSH.android() && PUSH.installed() ? "touch and hold the Keelstrand icon, tap App info, then Notifications, and turn them on"
+    ? `<p class="dim" style="font-size:14px">On iPhone and iPad, notifications work once FolioAlign is on your home screen (iOS 16.4 or newer). It takes about 20 seconds.</p>${guide}`
+    : `<p class="dim" style="font-size:14px">This browser can't show notifications. Add FolioAlign to your home screen, or use a recent Chrome, Edge, Firefox or Safari.</p>${guide}`;
+  if (Notification.permission === "denied") return `<p class="dim" style="font-size:14px">Notifications are blocked for FolioAlign on this device. To allow them, ${PUSH.ios()
+    ? "open your iPhone's Settings, tap Notifications, then FolioAlign, and turn on Allow Notifications"
+    : PUSH.android() && PUSH.installed() ? "touch and hold the FolioAlign icon, tap App info, then Notifications, and turn them on"
     : "tap or click the icon at the left end of the address bar and turn on Notifications"}. Then come back here.</p>`;
   const on = PUSH.wanted() && Notification.permission === "granted";
   let h = `<label class="check"><input type="checkbox" id="pn" ${on ? "checked" : ""}> Send notifications to this ${esc(deviceName())}</label>`;
   if (on || devs.length) {
     h += PUSH_KINDS.map(([k, t, s]) => `<label class="check" style="margin-left:30px"><input type="checkbox" data-pk="${k}" ${S[k] !== false ? "checked" : ""}> <span>${t}<br><span class="dim" style="font-size:13px">${s}</span></span></label>`).join("");
     if (on) h += `<button class="btn alt" id="ptest" type="button" style="margin-top:4px">Send a test notification</button>`;
-    if (on && !PUSH.key()) h += `<p class="note">Almost ready: Keelstrand is finishing the sending side. Your choices are saved, and notifications start on their own once it's done.</p>`;
+    if (on && !PUSH.key()) h += `<p class="note">Almost ready: FolioAlign is finishing the sending side. Your choices are saved, and notifications start on their own once it's done.</p>`;
     if (devs.length) h += `<p class="note">Sending to: ${devs.map(d => esc(d.device || "a device")).join(", ")}. Lost a phone? "Sign out everywhere" below also stops its notifications.</p>`;
   }
   h += `<p class="note">Only news about your savings and plan. Never "the market moved" or "trade now", and no dollar amounts on your lock screen.</p>`;
-  if (!PUSH.installed()) h += `<p class="note"><a href="#install">Add Keelstrand to your home screen</a> so it opens like an app.</p>`;
+  if (!PUSH.installed()) h += `<p class="note"><a href="#install">Add FolioAlign to your home screen</a> so it opens like an app.</p>`;
   return h;
 }
 function wirePush() {
@@ -4415,11 +4413,11 @@ function wirePush() {
     e.target.disabled = true;
     if (e.target.checked) {
       const p = await Notification.requestPermission();
-      if (p !== "granted") { toast(p === "denied" ? "Allow notifications for Keelstrand in your device settings, then try again." : "No problem. You can turn them on any time.", p === "denied"); redraw(); return; }
+      if (p !== "granted") { toast(p === "denied" ? "Allow notifications for FolioAlign in your device settings, then try again." : "No problem. You can turn them on any time.", p === "denied"); redraw(); return; }
       PUSH.want(true); logChange("Phone notifications on: " + deviceName());
       const ok = await pushSync();
       if (!ok && PUSH.key()) PUSH.want(false);
-      toast(ok ? "Notifications are on for this " + deviceName() + "." : PUSH.key() ? "Couldn't connect this device. Try again in a minute." : "Saved. Notifications start once Keelstrand finishes setting them up.", !ok && !!PUSH.key());
+      toast(ok ? "Notifications are on for this " + deviceName() + "." : PUSH.key() ? "Couldn't connect this device. Try again in a minute." : "Saved. Notifications start once FolioAlign finishes setting them up.", !ok && !!PUSH.key());
     } else {
       PUSH.want(false);
       const sub = await pushSub();
@@ -4447,7 +4445,7 @@ function wirePush() {
         const {data: rows} = await DB.from("commands").select("status, result, requested_at").eq("portfolio_id", "_push_test").eq("requested_by", USER.id).order("requested_at", {ascending: false}).limit(1);
         const row = (rows || [])[0];
         if (row && row.requested_at < asked) continue;   // an older test, not this one
-        if (row && row.status !== "pending") { say((row.status === "done" ? "Done: " : "Didn't send: ") + (row.result || "") + (row.status === "done" ? ". If nothing showed up, check that notifications for Keelstrand are allowed and Focus or Do Not Disturb is off." : "")); return; }
+        if (row && row.status !== "pending") { say((row.status === "done" ? "Done: " : "Didn't send: ") + (row.result || "") + (row.status === "done" ? ". If nothing showed up, check that notifications for FolioAlign are allowed and Focus or Do Not Disturb is off." : "")); return; }
         if (!$("#ptestres")) return;                    // they left the page
       }
       say("The bot hasn't picked it up yet. It runs at least every 15 minutes; check back here soon.");
@@ -4460,27 +4458,27 @@ function install() {
       <li>Open this page in <b>Safari</b>.</li>
       <li>Tap the <b>Share</b> button: a square with an arrow pointing up. On newer iPhones it can be inside the <b>•••</b> menu.</li>
       <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
-      <li>From now on, open Keelstrand from its icon on your home screen.</li></ol>
+      <li>From now on, open FolioAlign from its icon on your home screen.</li></ol>
       <p class="note">Notifications need iOS 16.4 or newer. To check, open Settings, then General, then About.</p></div>`,
     and: `<div class="card"><h2 class="ico ico-phone">Android</h2><ol class="steps">
       <li>Open this page in <b>Chrome</b>.</li>
       <li>Tap the menu (<b>⋮</b>) at the top right.</li>
       <li>Tap <b>Add to Home screen</b> or <b>Install app</b>, then <b>Install</b>.</li>
-      <li>From now on, open Keelstrand from its icon.</li></ol></div>`,
+      <li>From now on, open FolioAlign from its icon.</li></ol></div>`,
     pc: `<div class="card"><h2 class="ico ico-laptop">Computer</h2><ol class="steps">
       <li><b>Chrome or Edge:</b> click the install icon at the right end of the address bar. If you don't see it, open the browser's menu and look for <b>Install</b>.</li>
       <li><b>Safari on a Mac:</b> choose <b>File</b>, then <b>Add to Dock</b>.</li></ol></div>`};
   const order = PUSH.ios() ? ["ios", "and", "pc"] : PUSH.android() ? ["and", "ios", "pc"] : ["pc", "ios", "and"], done = PUSH.installed();
-  $("#view").innerHTML = `<h1>Add Keelstrand to your home screen</h1>
+  $("#view").innerHTML = `<h1>Add FolioAlign to your home screen</h1>
     <p class="lede">It opens like an app, full screen, and can send you notifications. No app store needed, and it takes about 20 seconds.</p>
-    ${done ? `<div class="card"><h2 class="ico ico-check">You're all set</h2><p style="margin:0">Keelstrand is on your home screen.</p></div>` : ""}
+    ${done ? `<div class="card"><h2 class="ico ico-check">You're all set</h2><p style="margin:0">FolioAlign is on your home screen.</p></div>` : ""}
     ${INSTALL_EVT && !done ? `<div class="card"><p>Your browser can add it for you.</p><button class="btn go" id="inst" type="button">Add to home screen</button></div>` : ""}
     ${done ? "" : order.map(k => cards[k]).join("")}
-    <div class="card"><h2 class="ico ico-bell">Then turn on notifications</h2><p>${done ? "" : "Open Keelstrand from your home screen and sign in. "}Go to <b>Settings</b>, then <b>Notifications</b>. You'll only hear about your savings and plan, like trades waiting for your OK or a new monthly statement.</p>${USER ? `<a class="btn alt" href="#settings">Go to Settings</a>` : ""}</div>`;
+    <div class="card"><h2 class="ico ico-bell">Then turn on notifications</h2><p>${done ? "" : "Open FolioAlign from your home screen and sign in. "}Go to <b>Settings</b>, then <b>Notifications</b>. You'll only hear about your savings and plan, like trades waiting for your OK or a new monthly statement.</p>${USER ? `<a class="btn alt" href="#settings">Go to Settings</a>` : ""}</div>`;
   if ($("#inst")) $("#inst").onclick = async () => {
     const ev = INSTALL_EVT; INSTALL_EVT = null; ev.prompt();
     const c = await ev.userChoice.catch(() => null);
-    toast(c && c.outcome === "accepted" ? "Added. Open Keelstrand from your home screen." : "No problem. The steps below work any time.");
+    toast(c && c.outcome === "accepted" ? "Added. Open FolioAlign from your home screen." : "No problem. The steps below work any time.");
     install(); };
 }
 /* ======================================================= tester program (issue #51)
@@ -4527,9 +4525,9 @@ function feedback() {
     if (q.type === "yes") return `<label class="check"><input type="checkbox" id="${id}" data-q="${k}"> ${lab}</label>`;
     return `<label class="f" for="${id}">${lab}</label><textarea id="${id}" data-q="${k}" rows="3" maxlength="1000" style="width:100%"></textarea>`;
   };
-  $("#view").innerHTML = `<h1>Feedback</h1><p class="lede">You're in the Keelstrand test group. Tell us what works, what's confusing and what's missing. We read every message.</p>
+  $("#view").innerHTML = `<h1>Feedback</h1><p class="lede">You're in the FolioAlign test group. Tell us what works, what's confusing and what's missing. We read every message.</p>
     <div class="card"><form id="ff">${Q.map(field).join("")}
-      <p class="note">Only the Keelstrand team sees this. Please don't include passwords or account numbers.</p>
+      <p class="note">Only the FolioAlign team sees this. Please don't include passwords or account numbers.</p>
       <button class="btn go" type="submit" style="margin-top:6px">Send feedback</button></form></div>
     <div class="card">${notes.length ? noteHtml(notes[0]) + (notes.length > 1 ? `<details><summary class="dim" style="cursor:pointer;font-size:14px">Earlier months</summary>${notes.slice(1).map(n => `<div style="margin-top:12px">${noteHtml(n)}</div>`).join("")}</details>` : "")
       : `<h2 class="ico ico-sparkle">What we changed because of you</h2><p class="dim" style="margin:0">Each month, we'll post here what we changed because of what testers told us.</p>`}</div>
@@ -4643,7 +4641,7 @@ async function rewards() {
   const box = $("#rwbox"); if (!box) return;
   if (error || !r) { box.innerHTML = `<p class="dim" style="margin:0">Rewards aren't switched on yet. Check back soon.</p>`; return; }
   const link = refCode(code) ? location.origin + location.pathname + "?ref=" + refCode(code) : "";
-  const msg = `I'm testing Keelstrand, an investing app that uses practice money for now. Sign up with my link and finish setting up, and we each get ${rwMo(REWARDS.friend)} when real accounts open: ${link}`;
+  const msg = `I'm testing FolioAlign, an investing app that uses practice money for now. Sign up with my link and finish setting up, and we each get ${rwMo(REWARDS.friend)} when real accounts open: ${link}`;
   box.innerHTML = `<div class="grid2"><div class="k"><span>Fee-free months earned</span><b class="mono" style="font-size:28px">${+r.months || 0}</b></div>
       <div class="k"><span>Friends who joined</span><b class="mono" style="font-size:28px">${+r.joined || 0}</b><span>${+r.finished || 0} finished setting up</span></div></div>
     <ul class="steps" style="margin-top:10px">
@@ -4656,7 +4654,7 @@ async function rewards() {
       <button class="btn go" id="rwcopy" type="button">Copy</button>${navigator.share ? `<button class="btn alt" id="rwshare" type="button">Share</button>` : ""}</div>
     <p class="note">When you share it, keep it honest: say it's a test version with practice money, and don't promise returns. Your friend sees a note that you get fee-free months for inviting them.</p>` : ""}`;
   const c = $("#rwcopy"); if (c) c.onclick = async () => { try { await navigator.clipboard.writeText(msg); toast("Copied your invite message."); } catch (e) { $("#rwlink").select(); toast("Select the link and copy it."); } };
-  const sh = $("#rwshare"); if (sh) sh.onclick = async () => { try { await navigator.share({title: "Keelstrand", text: msg}); } catch (e) { /* they closed the share sheet */ } };
+  const sh = $("#rwshare"); if (sh) sh.onclick = async () => { try { await navigator.share({title: "FolioAlign", text: msg}); } catch (e) { /* they closed the share sheet */ } };
 }
 /* ======================================================= goals and milestones (issue #50)
    Celebrate saving and sticking with the plan, never trading or short-term gains. Milestones are worked out from the
@@ -4715,7 +4713,7 @@ function milestonesCard(d) {
   const M = ME.milestones || {}, done = list.filter(x => x[3]), next = list.filter(x => !x[3]).slice(0, 3), y = recapYear();
   return `<div class="card"><h2 class="ico ico-flag">Milestones</h2><p class="dim" style="font-size:14px;margin-top:-4px">For saving and sticking with your plan.</p>
     <ul class="mslist">${done.map(([id, t]) => `<li class="done"><span aria-hidden="true">✓</span><b>${esc(t)}</b><small>${esc(niceDate((M[id] || {}).at))}</small></li>`).join("")}${next.map(([, t]) => `<li><span aria-hidden="true"></span>${esc(t)}<small>Next</small></li>`).join("")}</ul>
-    ${y && recapData(d, y) ? `<p class="note" style="margin-bottom:0"><a href="#recap/${y}">Your ${y} with Keelstrand</a></p>` : ""}</div>`;
+    ${y && recapData(d, y) ? `<p class="note" style="margin-bottom:0"><a href="#recap/${y}">Your ${y} with FolioAlign</a></p>` : ""}</div>`;
 }
 // the recap shows from Dec 15 (this year) through January (last year)
 function recapYear() { const t = new Date(); return t.getMonth() === 11 && t.getDate() >= 15 ? t.getFullYear() : t.getMonth() === 0 ? t.getFullYear() - 1 : null; }
@@ -4730,14 +4728,14 @@ function recapData(d, y) {
 }
 function recapCard(d) {
   const y = recapYear(); if (!y || ME.recapSeen === y || CFG.mode === "demo" || !recapData(d, y)) return "";
-  return `<div class="card milestone"><p class="mseye">${y} recap</p><h2 style="margin:2px 0 6px">Your ${y} with Keelstrand</h2><p style="margin:0;font-size:15px">What you saved, how your plan stayed on track, and the milestones you reached.</p>
+  return `<div class="card milestone"><p class="mseye">${y} recap</p><h2 style="margin:2px 0 6px">Your ${y} with FolioAlign</h2><p style="margin:0;font-size:15px">What you saved, how your plan stayed on track, and the milestones you reached.</p>
     <div class="row" style="margin-top:12px"><a class="btn go" href="#recap/${y}">See your year</a><button class="btn alt" id="rcno" type="button">Later</button></div></div>`;
 }
 function recap(arg) {
   const d = P(), y = +arg || recapYear() || new Date().getFullYear(), r = recapData(d, y);
-  if (!r) { $("#view").innerHTML = `<h1>Your year with Keelstrand</h1><div class="card"><p style="margin:0">Your yearly recap shows up in mid-December, once your account has been open for a couple of months.</p></div>`; return; }
+  if (!r) { $("#view").innerHTML = `<h1>Your year with FolioAlign</h1><div class="card"><p style="margin:0">Your yearly recap shows up in mid-December, once your account has been open for a couple of months.</p></div>`; return; }
   const tile = (t, v, s) => `<div class="card" style="margin:0"><p class="dim" style="font-size:13px;margin:0">${t}</p><b style="display:block;font:700 26px/1.2 var(--head);margin:4px 0">${v}</b><p class="dim" style="font-size:13px;margin:0">${s}</p></div>`;
-  $("#view").innerHTML = `<p class="dim" style="margin:0;font-size:14px"><a href="#goals">Plan</a> · Yearly recap</p><h1>Your ${y} with Keelstrand</h1>
+  $("#view").innerHTML = `<p class="dim" style="margin:0;font-size:14px"><a href="#goals">Plan</a> · Yearly recap</p><h1>Your ${y} with FolioAlign</h1>
     <p class="lede">The parts you control: saving, and sticking with your plan.</p>
     <div class="grid2">${tile("On your plan", `${r.months} month${r.months === 1 ? "" : "s"}`, `in ${y}`)}${tile("Money you've put in", usd(r.put), "so far")}
       ${tile("Kept on plan", `${r.kept} time${r.kept === 1 ? "" : "s"}`, "your bot invested new cash or rebalanced")}${r.harvested > 0 ? tile("Losses used to lower taxes", usd(r.harvested), "so far") : tile("Lessons read", String(r.lessons), `in ${y}`)}</div>
@@ -4754,7 +4752,7 @@ function waitlist() {
   let done = false; try { done = localStorage.getItem(WL_DONE) === "1"; } catch (e) {}
   const thanks = `<h2 class="ico ico-check">You're on the list</h2><p style="margin:0">We'll email you once when real accounts open. To be removed, email <a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a>.</p>`;
   $("#view").innerHTML = `<h1>Join the waitlist</h1>
-    <p class="lede">Keelstrand currently simulates investing using real prices. Real accounts come later, after ${esc(CFG.firm)} is registered as an investment adviser and connected to a brokerage. There's no date yet.</p>
+    <p class="lede">FolioAlign currently simulates investing using real prices. Real accounts come later, after ${esc(CFG.firm)} is registered as an investment adviser and connected to a brokerage. There's no date yet.</p>
     <div class="card" id="wlbox">${done ? thanks : `<form id="wlf" novalidate>
       <label class="f" for="wle">Email</label><input id="wle" type="email" autocomplete="email" inputmode="email" maxlength="200" required>
       <label class="f" for="wln">First name <span class="dim" style="font-weight:400">(optional)</span></label><input id="wln" type="text" autocomplete="given-name" maxlength="80">
@@ -4805,7 +4803,7 @@ function crews() {
       <label class="f" for="crs">How many people work for you?</label><input id="crs" type="number" inputmode="numeric" min="1" max="500" step="1" placeholder="For example 4">
       <label class="f" for="crp">What do you do now?</label><select id="crp"><option value="none">Nothing yet</option><option value="calsavers">We signed up for CalSavers</option><option value="plan">We have another plan</option><option value="unsure" selected>Not sure</option></select>
       <div aria-hidden="true" style="position:absolute;left:-9999px"><label for="crc">Website</label><input id="crc" type="text" tabindex="-1" autocomplete="off"></div>
-      <label class="check"><input type="checkbox" id="crok"> Email me once if Keelstrand builds this. Nothing else, and I can ask to be removed any time.</label>
+      <label class="check"><input type="checkbox" id="crok"> Email me once if FolioAlign builds this. Nothing else, and I can ask to be removed any time.</label>
       <button class="btn go" type="submit" style="margin-top:6px">Tell me if you build it</button>
       <p class="note">We only use this to see who's interested and to email you once. See the <a href="legal/privacy.html">privacy notice</a>.</p></form>`}</div>`;
   if (!$("#crewf")) return;
@@ -5657,7 +5655,7 @@ async function resign() {
 }
 function help(topic) {
   if (topic === "safety") {
-    document.title = "Account safety · Keelstrand";
+    document.title = "Account safety · FolioAlign";
     $("#view").innerHTML = `<h1>How we keep your account safe</h1>
       <p class="dim">These protections also apply during testing.</p>
       <div class="card"><h2 class="ico ico-lock">Who can see your information?</h2>
@@ -5673,7 +5671,7 @@ function help(topic) {
   const QA = [
     ["What happens if the market falls?", "Your practice balance can fall too. In Plan, compare your current investments with your target mix. In Activity, open a trade to see what changed and why."],
     ["Can I withdraw money?", "In Plan, find Take money out to try a practice withdrawal. Your balance is simulated, so you can’t transfer it to a bank."],
-    ["Who holds my money?", "You keep your money. Keelstrand uses practice balances and doesn’t open a brokerage account or take deposits."],
+    ["Who holds my money?", "You keep your money. FolioAlign uses practice balances and doesn’t open a brokerage account or take deposits."],
     ["Is this FDIC insured?", "No. Investments aren't bank deposits and can lose value."],
     ["What are percentage points?", "If your target is 60% stocks and you hold 70%, the difference is 10 percentage points. Plan shows how far your investments can move from their targets before a trade is considered."],
     ["How do you choose the funds?", "Low-cost index funds covering the whole US market, the rest of the world, and high-quality bonds. Fund fees are about 0.03% to 0.05% a year."],
@@ -5681,13 +5679,13 @@ function help(topic) {
   ];
   $("#view").innerHTML = `<h1>How can we help?</h1><section class="card messageCheck" aria-labelledby="verifyMessage">
       <h2 id="verifyMessage" class="ico ico-shield">Is this really us?</h2>
-      <p>If a message looks suspicious, leave its links and attachments alone. Open Keelstrand yourself and choose <a href="#talk">Talk to a person</a>.</p>
+      <p>If a message looks suspicious, leave its links and attachments alone. Open FolioAlign yourself and choose <a href="#talk">Talk to a person</a>.</p>
       <p>Keep your password and sign-in codes private, even if someone says they work here. ${CFG.mode !== "live" ? "This practice app uses pretend money. Don’t send money, gift cards or crypto to fund it." : ""}</p>
       <p class="note">Our support address is <b>${esc(CFG.support)}</b>. A sender’s name or address can be faked.</p>
       <a href="https://reportfraud.ftc.gov/" target="_blank" rel="noopener">Report a scam to the FTC</a>
     </section><div class="card faq">${QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
     <div class="card helpContact"><h2 class="ico ico-chat">Contact</h2><a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a><div class="list"><a href="#talk">Talk to a person<span class="dim">15-minute call</span></a></div></div>
-    <div class="card helpLinks"><h2>Quick links</h2>${stage() === "home" ? practiceGuide() : ""}<div class="list"><a href="#learn">Browse short lessons<span class="dim">›</span></a><a href="#install">Add Keelstrand to your home screen<span class="dim">›</span></a></div></div>
+    <div class="card helpLinks"><h2>Quick links</h2>${stage() === "home" ? practiceGuide() : ""}<div class="list"><a href="#learn">Browse short lessons<span class="dim">›</span></a><a href="#install">Add FolioAlign to your home screen<span class="dim">›</span></a></div></div>
     <div class="card helpLegal"><h2 class="ico ico-doc">Disclosures</h2><p class="dim" style="font-size:14px">Advisory services would be offered only where ${esc(CFG.firm)} is registered or exempt. ${esc(CFG.states)}. Investing involves risk, including loss of principal. Past performance, including back-tested and practice results, does not guarantee future results. Practice results use pretend money and real prices and do not reflect real trading.</p><div class="list"><a href="legal/" target="_blank" rel="noopener">Agreements and disclosures (drafts)<span class="dim">›</span></a></div></div>`;
 }
 function approve() {
@@ -6330,7 +6328,7 @@ async function exportRecords() {
     legal_holds: HD && !HD.error ? (HD.data || []).map(h => Object.assign({}, h, {client: personName(h.client) || h.client})) : "not turned on (bot/supabase_records.sql)",
     notes: NT && !NT.error ? (NT.data || []).filter(n => inR(n.at)).map(n => Object.assign({}, n, {client: personName(n.client) || n.client})) : "not turned on (bot/supabase_records.sql)"};
   const url = URL.createObjectURL(new Blob([JSON.stringify(rec, null, 1)], {type: "application/json"})), a = document.createElement("a");
-  a.href = url; a.download = `keelstrand-records-${from}-to-${to}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  a.href = url; a.download = `folioalign-records-${from}-to-${to}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   toast(`Downloaded: ${clients.length} clients, ${rec.trades.length} trades, ${rec.audit.length} audit entries.`);
 }
 function portOf(uid) { return ADM.ports.find(p => p.client === uid); }
@@ -6524,7 +6522,7 @@ function clientReport(f, snapshot, limited) {
   }).join("");
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-    <title>Keelstrand client record · ${esc(p.id)}</title><style>
+    <title>FolioAlign client record · ${esc(p.id)}</title><style>
     *{box-sizing:border-box}body{max-width:56rem;margin:auto;padding:4%;font:16px/1.48 system-ui;color:#142e40;overflow-wrap:anywhere}
     header,footer{border-top:4px solid #136664;padding-top:12px;color:#145c5d;font-weight:700;letter-spacing:.08em;font-size:.78em}
     h1,h2{font:normal 2.45em/1.1 Georgia,serif;margin:.6em 0 .25em}h2{font-size:1.85em;margin-top:1.2em}
@@ -6541,7 +6539,7 @@ function clientReport(f, snapshot, limited) {
     @media print{body{font-size:10pt;padding:0;max-width:none}h2,h3,dt{break-after:avoid}nav{display:none}article,div,li{break-inside:avoid}
     article,div{display:table;width:100%;table-layout:fixed}dt,dd,time,section,article a{display:table-cell;vertical-align:top}
     dt,time{width:31%;padding-right:1em}dt{font-weight:bold}article a{width:4em}dl{break-inside:avoid;margin:.25em 0}footer{margin-top:.65em;padding-top:.45em}h3{margin:.65em 0 .25em}div{padding:.23em 0}#events,#sources{break-before:page}:target{outline:none}}</style>
-    <header>KEELSTRAND &nbsp; / &nbsp; CONFIDENTIAL · PRACTICE MONEY</header>
+    <header>FOLIOALIGN &nbsp; / &nbsp; CONFIDENTIAL · PRACTICE MONEY</header>
     <h1>Client record</h1><nav><a href="#events">Recorded events</a><a href="#sources">Source details</a>Print to save a PDF · Store securely</nav>
     <h3>Account at export</h3><dl>${fields({name:p.name,email:p.email,client_ID:p.id,portfolio_ID:a?.portfolio,plan_status:a?.plan?.status,state:d?.profile?.state,prepared_by:f.made_by,exported_at:f.made_at})}</dl>
     <h2>Coverage</h2><aside>${warnings.length ? `<strong>${esc(warnings.join(". "))}.</strong><br>` : ""}
@@ -7017,9 +7015,9 @@ function route() {
     if (n !== PAGE_N) return;   // another page took over while this one loaded (#330)
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "crews", "talk"].includes(r) || (r === "charge" && !USER) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
-  // one list of page names: "status" was missing from a second copy, so its tab said "undefined · Keelstrand" (#312)
+  // one list of page names: "status" was missing from a second copy, so its tab said "undefined · FolioAlign" (#312)
   const pageName = {welcome: "", reset: "Reset password", newpass: "New password", code: "Two-step sign-in", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", charge: "What should I charge?", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
-  document.title = r === "help" && arg === "safety" ? "Account safety · Keelstrand" : (pageName ? pageName + " · " : "") + "Keelstrand";
+  document.title = r === "help" && arg === "safety" ? "Account safety · FolioAlign" : (pageName ? pageName + " · " : "") + "FolioAlign";
   window.scrollTo(0, 0);
   if (r === "settings" && arg === "notifications") {
     $("#notificationPrefs").focus({preventScroll:true});
@@ -7054,7 +7052,7 @@ window.addEventListener("hashchange", () => fxGo());
     const timer=setTimeout(closeIntro,Math.max(0,delay-(performance.now()-started)));
     document.addEventListener("keydown",closeIntro);
     sp.addEventListener("click",closeIntro,{once:true});
-    try{sessionStorage.setItem("ksIntro","1")}catch{}
+    try{sessionStorage.setItem("faIntro","1")}catch{}
   });
   if (DB) DB.auth.onAuthStateChange((ev, session) => {
     if (ending || sessionBlocked) return;

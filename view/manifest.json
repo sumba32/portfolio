@@ -1,11 +1,11 @@
 {
- "name": "Keelstrand",
- "short_name": "Keelstrand",
+ "name": "FolioAlign",
+ "short_name": "FolioAlign",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#05090E",
- "theme_color": "#05090E",
+ "background_color": "#031020",
+ "theme_color": "#031020",
  "icons": [
   {
    "src": "icon.png",

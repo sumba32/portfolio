@@ -1,6 +1,6 @@
-# Keelstrand: rules for the AIs
+# FolioAlign: rules for the AIs
 
-Keelstrand (called Ballastline until December 2026) is a long-term investing app for everyday people. A client answers
+FolioAlign (previously Keelstrand and Ballastline) is a long-term investing app for everyday people. A client answers
 17 questions, gets a stock/bond mix, and a bot keeps their account on it. It's a **test version with practice money
 only**: prices are real, nothing is bought or sold. Live at https://sumba32.github.io/portfolio/.
 

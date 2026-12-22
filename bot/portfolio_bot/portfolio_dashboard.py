@@ -464,7 +464,7 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, open(os.path.join(HERE, "admin.html"), encoding="utf-8").read(), "text/html; charset=utf-8")
         if u.path == "/admin.webmanifest":
             return self._send(200, json.dumps({"name": "Portfolio Ops", "short_name": "Ops", "start_url": "/admin", "scope": "/",
-                                               "display": "standalone", "background_color": "#05090E", "theme_color": "#05090E",
+                                               "display": "standalone", "background_color": "#031020", "theme_color": "#031020",
                                                "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}]}),
                               "application/manifest+json")
         if u.path == "/api/withdraw":
@@ -487,8 +487,8 @@ class H(BaseHTTPRequestHandler):
         if u.path in ("/", "/index.html"):
             return self._send(200, open(os.path.join(HERE, "dashboard.html"), encoding="utf-8").read(), "text/html; charset=utf-8")
         if u.path == "/manifest.json":
-            return self._send(200, json.dumps({"name": "Keelstrand", "short_name": "Keelstrand", "start_url": "/",
-                                               "display": "standalone", "background_color": "#05090E", "theme_color": "#05090E",
+            return self._send(200, json.dumps({"name": "FolioAlign", "short_name": "FolioAlign", "start_url": "/",
+                                               "display": "standalone", "background_color": "#031020", "theme_color": "#031020",
                                                "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}]}),
                               "application/manifest+json")
         if u.path in ("/icon.png", "/apple-touch-icon.png"):
