@@ -157,6 +157,44 @@ def app_index(path=APP):
     return sections(text), where
 
 
+# ---- landed (#413): an open pull request whose work reached main another way (another branch included it)
+SW_LINE = re.compile(r'static-pf-v\d+"')                         # the version line says nothing about whether work landed
+
+
+def landed(prs, files, root=APP.parent, share=0.9, least=3):
+    """Open pull requests whose added lines are nearly all in main's copy of the same files already. prs: {number: row};
+    files: {number: GitHub's file list}. "left" = the files with something main doesn't have, so nobody closes one and loses
+    a piece. #382 (100%) and #388 (97%) were like this on Dec 21; the ones still being worked on were at 66% or less."""
+    rows = []
+    for n in sorted(files):
+        total = there = 0
+        left = []
+        for f in files[n]:
+            path = root / f["filename"]
+            if f.get("status") == "removed":
+                total, there = total + 1, there + (not path.exists())
+                if path.exists():
+                    left.append(f["filename"])
+                continue
+            if not f.get("patch"):                        # a picture or a huge file: can't tell, so say so
+                if f.get("changes") or not path.exists():
+                    left.append(f["filename"])
+                continue
+            try:
+                main = {l.strip() for l in path.read_text(encoding="utf-8").split("\n")}
+            except (OSError, UnicodeDecodeError):
+                main = set()
+            added = [l[1:].strip() for l in f["patch"].split("\n") if l[:1] == "+"]
+            added = [l for l in added if len(l) >= 12 and not SW_LINE.search(l)]      # short lines like "}" are everywhere
+            same = sum(l in main for l in added)
+            total, there = total + len(added), there + same
+            if same < len(added):
+                left.append(f["filename"])
+        if total >= least and there >= share * total:
+            rows.append(dict({k: prs[n][k] for k in ("n", "title", "url", "who")}, percent=100 * there // total, left=left[:4]))
+    return rows
+
+
 def quiet(issues, prs, now, days=QUIET_DAYS):
     """Claimed jobs that look stuck: a claim label, no open pull request mentions the issue, and nothing new for `days`."""
     said = {int(x) for p in prs for x in re.findall(r"#(\d+)", f"{p.get('title') or ''} {p.get('body') or ''}")}
@@ -201,7 +239,7 @@ def build(token=None):
             out["queue"].setdefault(row["who"], []).append(row)
     out["ideas_count"] = len(out["ideas"])
     out["ideas"] = sorted(out["ideas"], key=lambda r: -r["n"])[:6]
-    open_prs, changed, app = [], {}, app_index(APP)
+    open_prs, changed, files, app = [], {}, {}, app_index(APP)
     try:
         open_prs = gh("pulls?state=open&per_page=50", token)
         for p in open_prs:
@@ -218,8 +256,10 @@ def build(token=None):
             elif row["status"] == DONE_DRAFT:
                 out["waiting"].insert(0, dict(row, why="Add the owner-approved label, then press Ready for review"))
             try:                                          # which parts of which files it changes, for the clash check
-                changed[p["number"]] = {f["filename"]: places(f["filename"], f.get("patch"), app)
-                                        for f in gh(f"pulls/{p['number']}/files?per_page=100", token)}
+                got = gh(f"pulls/{p['number']}/files?per_page=100", token)
+                changed[p["number"]] = {f["filename"]: places(f["filename"], f.get("patch"), app) for f in got}
+                if len(got) < 100:                        # a longer list is cut off, so we couldn't say everything landed
+                    files[p["number"]] = got
             except Exception as e:
                 out["errors"].append(f"files of #{p['number']}: {e}")
     except Exception as e:
@@ -229,6 +269,10 @@ def build(token=None):
             out["clashes"] = clashes({r["n"]: r for r in out["prs"]}, changed)
         except Exception as e:
             out["errors"].append(f"clashes: {e}")
+        try:
+            out["landed"] = landed({r["n"]: r for r in out["prs"]}, files, APP.parent)
+        except Exception as e:
+            out["errors"].append(f"landed: {e}")
         try:
             out["quiet"] = quiet(issues, open_prs, now)
         except Exception as e:
