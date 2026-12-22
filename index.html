@@ -1401,10 +1401,10 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 #view:not(:has(.admin)) b.mono{font-family:var(--display);font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .splitLab #tryPay{margin:8px 0 0;width:100%;font:750 28px var(--head);color:var(--ink);padding:10px 14px;border:1px solid var(--dim)}
 .splitBar{display:flex;gap:3px;height:12px;border-radius:10px;overflow:hidden;margin:20px 0 10px}
-.splitLab :nth-child(1){--slice:#e7ad46}
-.splitLab :nth-child(2){--slice:#8d8ae7}
-.splitLab :nth-child(3){--slice:#379fe2}
-.splitLab :nth-child(4){--slice:#29b688}
+.splitLab :nth-child(1){--slice:#e6b65d}
+.splitLab :nth-child(2){--slice:#b9794a}
+.splitLab :nth-child(3){--slice:#167764}
+.splitLab :nth-child(4){--slice:#73b9a5}
 .splitBar i,#splitResult>div:before{background:var(--slice)}
 #splitResult{min-height:176px;font-variant-numeric:tabular-nums}
 #splitResult>div{display:flex;align-items:center;gap:9px;min-height:44px;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -1415,7 +1415,7 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 .miniProof{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--panel2);padding:12px 14px;border-radius:12px;font-size:14px;margin-top:14px}
 .miniProof b{color:var(--cy)}
 .benefit:first-child .miniProof b{background:var(--panel);padding:3px 10px;border-radius:24px}
-.benefit:nth-child(2) .miniProof:before{content:"";width:100%;height:7px;border-radius:6px;background:linear-gradient(to right,#e7ad46 30%,#8d8ae7 30% 35%,#379fe2 35% 50%,#29b688 50%)}
+.benefit:nth-child(2) .miniProof:before{content:"";width:100%;height:7px;border-radius:6px;background:linear-gradient(to right,#e6b65d 30%,#b9794a 30% 35%,#167764 35% 50%,#73b9a5 50%)}
 .benefit:nth-child(3) .miniProof b{border:1px solid currentColor;padding:3px 9px;border-radius:9px}
 .benefit:nth-child(4) .miniProof{border-left:4px solid var(--cy)}
 .payTrust{padding:clamp(18px,3vw,32px);border-radius:22px;margin:20px 0;gap:20px}
@@ -1759,6 +1759,15 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 #view .mixList>div{overflow-wrap:anywhere}
 #view .mixList b{flex:none}
 #view .coastSteps h2,#view .coastExample h2,#view .stepsTitle,#view .invitation h2{font:400 clamp(32px,3.1vw,48px)/1.1 var(--serif);letter-spacing:-.035em;margin:0 0 22px;text-align:left}
+/* the lower half of the homepage speaks the same way as the top: one heading style, brand-color icons, room between cards (#427) */
+#view:not(:has(.admin)) :is(.whyUs>h2,.card>.stepsTitle,.tour>div>.kicker+h2,.welcomeQuestions>h2){font:400 clamp(30px,3.1vw,46px)/1.12 var(--serif);letter-spacing:-.035em}
+#view .tour>div>.kicker+h2{margin:10px 0 12px;text-wrap:balance}
+.benefit svg :is(rect,circle){fill:var(--wash)}
+.benefit svg g{stroke:var(--cy)}
+#view:has(>.intro) .card .k{--medal:var(--wash);--edge-color:transparent}
+[data-theme=dark] #view:has(>.intro) .card .k{--medal:var(--cy)}
+@media(max-width:999px){#view:has(>.intro)>.tour{margin-bottom:18px}}
+#view .payTrust h2{margin-bottom:8px}
 .wrap:has(.coastHero){--pad:max(6.4vw,(100vw - 1350px)/2);padding:0 var(--pad) 30px;max-width:none}
 .wrap:has(.coastHero) .top{margin:0;min-height:88px;border-bottom:1px solid var(--line)}
 #view:has(>.intro)>.intro{display:block;overflow:visible;margin:0}
@@ -2821,29 +2830,29 @@ function welcome() {
       <div class="benefits">
         <div class="benefit">
           <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="13" fill="#a9dff5"/>
-            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5l5 6 4-3 4 5"/><circle cx="16" cy="15" r="6" fill="#a9dff5"/><path d="M14.5 13v4m3-4v4"/></g>
+            <rect width="40" height="40" rx="13"/>
+            <g transform="translate(8 8)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5l5 6 4-3 4 5"/><circle cx="16" cy="15" r="6"/><path d="M14.5 13v4m3-4v4"/></g>
           </svg>
           <div><h3>A plan that adjusts with age</h3><p>As retirement approaches, your plan gradually shifts toward bonds. Your answers can limit how much goes into stocks.</p><div class="miniProof">Preview before signing up</div></div>
         </div>
         <div class="benefit">
           <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="13" fill="#ffda81"/>
-            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v6M5 20v-6a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v6M12 9v11M2 17l3 3 3-3m8 0 3 3 3-3"/></g>
+            <rect width="40" height="40" rx="13"/>
+            <g transform="translate(8 8)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v6M5 20v-6a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v6M12 9v11M2 17l3 3 3-3m8 0 3 3 3-3"/></g>
           </svg>
           <div><h3>Save on your schedule</h3><p>Plan a fixed monthly amount or a share of each payment. Payday Split shows what you’d have left to spend.</p></div>
         </div>
         <div class="benefit">
           <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="13" fill="#a4ebc7"/>
-            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 7h14v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 7V4h8v3M9 13l2 2 5-5"/></g>
+            <rect width="40" height="40" rx="13"/>
+            <g transform="translate(8 8)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 7h14v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 7V4h8v3M9 13l2 2 5-5"/></g>
           </svg>
           <div><h3>Review trades before they happen</h3><p>Turn on “Ask me first” and each proposed trade waits for your approval.</p><div class="miniProof" aria-hidden="true">Trade setting <b>Ask me first</b></div></div>
         </div>
         <div class="benefit">
           <svg aria-hidden="true" width="48" height="48" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="13" fill="#d8ccff"/>
-            <g transform="translate(8 8)" stroke="#14352e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9h7m-7 4h4"/></g>
+            <rect width="40" height="40" rx="13"/>
+            <g transform="translate(8 8)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9h7m-7 4h4"/></g>
           </svg>
           <div><h3>See why a trade happens</h3><p>When stocks or bonds move too far from your target, Keelstrand can trade to bring them back in line. Each trade comes with an explanation.</p></div>
         </div>
