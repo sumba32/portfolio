@@ -108,7 +108,12 @@ async def main():
         for w in (390, 1440):
             await pg.set_viewport_size({"width": w, "height": 844})
             for part in ("costTitle", "tryTitle", "askTitle", "whyTitle"):
-                await pg.evaluate("id => document.querySelector(`.pageMap [data-to=${id}]`).click()", part); await pg.wait_for_timeout(1100)
+                await pg.evaluate("id => document.querySelector(`.pageMap [data-to=${id}]`).click()", part)
+                was = None   # let the smooth scroll finish
+                for _ in range(30):
+                    await pg.wait_for_timeout(150); at_y = await pg.evaluate("scrollY")
+                    if at_y == was: break
+                    was = at_y
                 seen = await pg.evaluate("""id => { const m = document.querySelector('.pageMap').getBoundingClientRect(), h = document.getElementById(id).getBoundingClientRect();
                     return {menu: Math.round(m.top), clear: h.top >= m.bottom - 1 && h.bottom < innerHeight, on: document.querySelector('.pageMap [aria-current]').dataset.to, focus: document.activeElement.id}; }""", part)
                 assert seen["menu"] == 0 and seen["clear"] and seen["on"] == part and seen["focus"] == part, (w, part, seen)
