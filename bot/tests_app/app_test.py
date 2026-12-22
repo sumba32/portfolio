@@ -243,7 +243,19 @@ async def main():
             await gp.evaluate("t => document.documentElement.dataset.theme = t", th); await gp.wait_for_timeout(400)
             bad = await gp.evaluate(A11Y_JS); assert not bad, ("homepage is hard to read", th, bad)
         await gp.evaluate("localStorage.MOCKDB = JSON.stringify(Object.assign(window.__mockDB(), {sitelock: {locked: true, version: 5, code: 'other26'}}))")
-        await gp.reload(); await gp.wait_for_selector("#gate"); await gx.close()   # a new passcode asks everyone again
+        await gp.reload(); await gp.wait_for_selector("#gate")   # a new passcode asks everyone again
+        # a tester link goes past the passcode screen and carries its code into sign-up (#434)
+        await gp.goto(B+"#test/<b>x"); await gp.wait_for_timeout(500); assert await gp.locator("#gate").count() == 0 and "Help us test Ellesmont" in await gp.inner_text("main")
+        await gp.click("main a[href='#signup']"); await gp.wait_for_selector("#gate")   # a made-up code doesn't open the rest
+        await gp.goto(B+"#test/pc-abc123"); await gp.wait_for_timeout(500); await gp.screenshot(path=os.path.join(HERE, "test_page.png"), full_page=True)
+        await gp.click("main a[href='#signup']"); await gp.wait_for_selector("#inv"); assert await gp.locator("#gate").count() == 0 and await gp.input_value("#inv") == "PC-ABC123", "the link's code should be filled in"
+        assert await gp.locator("#appBrowser").count() == 0, "a normal browser gets no warning"
+        await gx.close()
+        tk = await b.new_context(viewport={"width": 390, "height": 844}, service_workers="block", user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 musical_ly_37 BytedanceWebview"); tp = await tk.new_page()
+        tp.on("pageerror", lambda e: errs.append("tiktok: " + str(e)))
+        await tp.route("**/vendor/supabase-2.119.2.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
+        await tp.route("**/auth/v1/settings", lambda r: r.fulfill(body='{"external":{"email":true}}', content_type="application/json"))
+        await tp.goto(B+"#test/PC-ABC123"); await tp.wait_for_selector("#appBrowser"); assert "TikTok's browser" in await tp.inner_text("#appBrowser"); await tk.close()
         assert (await pg.request.get(B + "el-assets/ridges-dark.svg")).ok and (await pg.request.get(B + "el-assets/ridges-light.svg")).ok
         assert "Practice money" in await pg.text_content(".heroCards"), "the pictures on the homepage must say they're examples"
         assert await pg.locator('.intro .go[href="#quiz/0"]').count() == 1
@@ -411,6 +423,8 @@ async def main():
         await pg.select_option("#smode","invite"); await pg.click("#ssave"); await pg.wait_for_timeout(500)
         await pg.fill("#inote","Jake"); await pg.fill("#iuses","1"); await pg.click("#imake"); await pg.wait_for_timeout(600)
         code = await pg.evaluate("window.__mockDB().invites[0].code"); print("INVITE:", code)
+        assert await pg.locator(f'[data-tlink="{code}"]').count() == 1, "each live invite code needs a tester link"
+        assert await pg.evaluate("c => testLink(c).endsWith('#test/' + c)", code) and "Where testers are" in await pg.inner_text("#betabox"), "staff should see how far testers get"
         print("SIGNUPS:", (await pg.inner_text("#signups"))[:200].replace("\n"," | "))
         await at("clients")
         async with pg.expect_download() as dl: await pg.click("#csv")

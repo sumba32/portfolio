@@ -99,6 +99,21 @@ def ping_owners(title, body):
         return False
 
 
+def room_left(meta, now, ping=ping_owners):
+    """Tell the owners when the bot is nearly full, and every day somebody is left waiting (#434). At most one ping a day."""
+    have, out, day = len(CS.client_profiles()), len(CS.LEFT_OUT), now.date().isoformat()
+    if not out and have < 0.8 * CS.MAX_CLIENTS:
+        meta.pop("room_ping", None)
+        return None
+    if meta.get("room_ping") == (day if out else "nearly"):
+        return None
+    meta["room_ping"] = day if out else "nearly"
+    title = f"{out} new tester(s) are waiting: the bot is full" if out else f"Nearly full: {have} of {CS.MAX_CLIENTS} practice accounts"
+    ping(title, "Pause sign-ups in Admin -> More -> Tools -> Sign-ups, or ask your Claude to make room (MAX_CLIENTS)." if out
+         else "New testers still get an account for now. Ask your Claude to make room before it fills up.")
+    return title
+
+
 def monthly_security(cloud, meta, now, ping=ping_owners):
     """Once a month (first run after 9 AM on or after the 1st): run the database's security self-check and tell the
     owners what it found. Staff accounts are listed so the owners can confirm them; anything else is a problem."""
@@ -276,6 +291,12 @@ def run_once(cloud, log=print, now=None, force=False):
     except Exception as e:
         made = 0
         errors.append(f"client sync: {e}")
+    try:
+        note = room_left(meta, now)
+        if note:
+            lines.append(note)
+    except Exception as e:
+        errors.append(f"room check: {e}")
     answers = []                                          # account changes: marked done once their files are saved (#255)
     try:
         cloud.poll(lambda m: lines.append(m.strip()), cloud_mode=True, later=answers)

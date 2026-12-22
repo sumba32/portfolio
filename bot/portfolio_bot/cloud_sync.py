@@ -276,7 +276,8 @@ class Cloud:
 
 
 # ---------------------------------------------------------------- one practice bot per client
-MAX_CLIENTS = 30
+MAX_CLIENTS = 100                 # the app's Admin counts down to this too (BOT_ROOM in index.html)
+LEFT_OUT = []                     # who is waiting because the bot is full (this run); cloud_run tells the owners
 TEMPLATE = "dad_practice"
 
 
@@ -568,6 +569,7 @@ def sync_clients(cloud, start_bot=None, log=print):
     if code != 200 or not rows:
         return 0
     made = 0
+    LEFT_OUT.clear()
     have = set(client_profiles())
     for r in rows:
         uid = str(r.get("user_id") or "")
@@ -576,10 +578,11 @@ def sync_clients(cloud, start_bot=None, log=print):
         name = "client_" + "".join(ch for ch in uid if ch.isalnum())[:12]
         path = os.path.join(PD.HERE, "profiles", name + ".json")
         existing = json.load(open(path)) if os.path.exists(path) else None
-        if not existing and len(have) >= MAX_CLIENTS:
-            continue
         p = client_profile_from(uid, r.get("data"), existing)
         if not p:
+            continue
+        if not existing and len(have) >= MAX_CLIENTS:     # full: never skip someone silently (#434)
+            LEFT_OUT.append(name)
             continue
         if existing == p:
             continue
