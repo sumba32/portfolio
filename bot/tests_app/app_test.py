@@ -90,11 +90,34 @@ async def main():
                 el.querySelector('canvas').getContext('2d').getImageData(0, 0, el.querySelector('canvas').width, el.querySelector('canvas').height).data.some(v => v > 0);
         }"""), "desktop launch disappeared early on repeat visits"
         await pg.wait_for_selector('#splash', state='detached', timeout=7000)
-        # the homepage photo runs to the screen's edge, uncut, and stays clear of the headline (#426)
-        hero = await pg.evaluate("""() => { const h = document.querySelector('.coastHero'), a = h.querySelector('.coastArt').getBoundingClientRect(), r = document.createRange();
-            r.selectNodeContents(h.querySelector('h1'));
-            return {mask: getComputedStyle(h).maskImage, edge: Math.round(a.right - document.documentElement.clientWidth), over: Math.round((r.getBoundingClientRect().right - a.left) / a.width * 100)}; }""")
-        assert hero["mask"] == "none" and abs(hero["edge"]) <= 1 and hero["over"] <= 12, hero
+        # the homepage's mountains run edge to edge and never touch the headline (#452)
+        for w in (320, 390, 820, 1280, 1920):
+            await pg.set_viewport_size({"width": w, "height": 900}); await pg.wait_for_timeout(120)
+            hero = await pg.evaluate("""() => { const v = document.querySelector('.rangeView').getBoundingClientRect(), pin = document.querySelector('.rangePin b').getBoundingClientRect(), r = document.createRange();
+                r.selectNodeContents(document.querySelector('.coastHero h1')); const c = document.querySelector('.rangeCopy').getBoundingClientRect();
+                return {left: Math.round(v.left), right: Math.round(v.right - document.documentElement.clientWidth), gap: Math.round(pin.top - Math.max(c.bottom, r.getBoundingClientRect().bottom - 12)), wide: document.documentElement.scrollWidth - document.documentElement.clientWidth}; }""")
+            assert abs(hero["left"]) <= 1 and abs(hero["right"]) <= 1 and hero["gap"] >= 0 and hero["wide"] <= 1, (w, hero)
+        await pg.set_viewport_size({"width":1440, "height":900})
+        # every number under the mountains, and the mountains' own height, comes from the plan rules
+        for age in (35, 50, 55, 65, 70, 85):
+            await pg.evaluate("a => { const e = document.querySelector('#rangeAge'); e.value = a; e.dispatchEvent(new Event('input')); }", age)
+            shown = await pg.evaluate("[...document.querySelectorAll('.rangeRead p:not(#rangeWhen) b')].map(b => parseInt(b.textContent))")
+            plan = await pg.evaluate("a => { const m = mixFor({born: new Date().getFullYear() - a, retire: 65, drop: 'buy', swing: 'max', past: 'held'}); return [m['US stocks'], m['World stocks'], m.Bonds]; }", age)
+            assert shown == plan and sum(shown) == 100 and str(shown[2]) + "% Bonds" in await pg.get_attribute("#rangeAge", "aria-valuetext"), (age, shown, plan)
+        # the page's menu goes where it says, stays on screen and marks the part you're in
+        for w in (390, 1440):
+            await pg.set_viewport_size({"width": w, "height": 844})
+            for part in ("costTitle", "tryTitle", "askTitle", "whyTitle"):
+                await pg.evaluate("id => document.querySelector(`.pageMap [data-to=${id}]`).click()", part)
+                was = None   # let the smooth scroll finish
+                for _ in range(30):
+                    await pg.wait_for_timeout(150); at_y = await pg.evaluate("scrollY")
+                    if at_y == was: break
+                    was = at_y
+                seen = await pg.evaluate("""id => { const m = document.querySelector('.pageMap').getBoundingClientRect(), h = document.getElementById(id).getBoundingClientRect();
+                    return {menu: Math.round(m.top), clear: h.top >= m.bottom - 1 && h.bottom < innerHeight, on: document.querySelector('.pageMap [aria-current]').dataset.to, focus: document.activeElement.id}; }""", part)
+                assert seen["menu"] == 0 and seen["clear"] and seen["on"] == part and seen["focus"] == part, (w, part, seen)
+        await pg.evaluate("scrollTo(0, 0)")
         await pg.emulate_media(reduced_motion="reduce")
         for query, film in (("", False), ("?intro=play", True)):
             await pg.goto(B + query, wait_until="domcontentloaded")
@@ -173,15 +196,15 @@ async def main():
                         assert "Why choose Ellesmont?" in await pg.inner_text(".whyUs")
                         assert "How is this different from other investing apps?" in await pg.inner_text(".welcomeQuestions")
                         assert await pg.evaluate("""() => {
-                            if (![...document.querySelectorAll('.saveLab,.tour,.labAges')].every(el =>
+                            if (![...document.querySelectorAll('.saveLab,.tryIt,.climb,.range,.labAges')].every(el =>
                                 el.scrollWidth <= el.clientWidth+1 && el.getBoundingClientRect().right <= innerWidth+1)) return false;
-                            const items = [...document.querySelectorAll('.whyUs .benefit')];
-                            const cols = getComputedStyle(document.querySelector('.benefits')).gridTemplateColumns.split(' ');
-                            return items.length === 4 && cols.length === (innerWidth > 720 ? 2 : 1)
+                            const items = [...document.querySelectorAll('.whyUs .proof')];
+                            const cols = getComputedStyle(items[0]).gridTemplateColumns.split(' ');
+                            return items.length === 4 && items.every(el => /Example/.test(el.querySelector('.show').textContent)) && cols.length === (innerWidth > 740 ? 2 : 1)
                                 && items.every(el => el.scrollWidth <= el.clientWidth+1 &&
                                     el.getBoundingClientRect().right <= innerWidth+1);
                         }"""), ("welcome features", width)
-                        assert await pg.locator(".heroCards .heroCard").count() == 2 and await pg.locator("footer.site a[href='view/']").count() == 1
+                        assert await pg.locator(".range .mixTrack i").count() == 3 and await pg.locator("footer.site a[href='view/']").count() == 1
                         intro = await pg.inner_text(".splitLab")
                         assert intro.index("Just got paid?") < intro.index("Payday Split")
                         assert all(word in intro for word in ["Set aside for taxes", "Save for slow months", "Yours to spend"])
@@ -221,7 +244,7 @@ async def main():
             && !problem({message:'raw backend message'}).includes('raw backend message')""")
         assert "Your plan. Your pace." in await pg.text_content(".intro h1")
         assert "Answer 17 questions" in await pg.inner_text(".intro")
-        assert await pg.locator(".coastSteps li").count() == 3
+        assert await pg.locator(".climb li").count() == 3
         # the passcode screen: covers the public pages, says no to a wrong passcode, stays open once passed, and lets people sign in
         gx = await b.new_context(viewport={"width": 390, "height": 844}, service_workers="block"); gp = await gx.new_page(); gp.on("pageerror", lambda e: errs.append("gate: " + str(e)))
         await gp.route("**/vendor/supabase-2.119.2.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
@@ -257,7 +280,7 @@ async def main():
         await tp.route("**/auth/v1/settings", lambda r: r.fulfill(body='{"external":{"email":true}}', content_type="application/json"))
         await tp.goto(B+"#test/PC-ABC123"); await tp.wait_for_selector("#appBrowser"); assert "TikTok's browser" in await tp.inner_text("#appBrowser"); await tk.close()
         assert (await pg.request.get(B + "el-assets/ridges-dark.svg")).ok and (await pg.request.get(B + "el-assets/ridges-light.svg")).ok
-        assert "Practice money" in await pg.text_content(".heroCards"), "the pictures on the homepage must say they're examples"
+        assert "Example plan, practice money" in await pg.text_content(".range"), "the pictures on the homepage must say they're examples"
         assert await pg.locator('.intro .go[href="#quiz/0"]').count() == 1
         await pg.click('.invitation [href="#payday"]')
         assert await pg.evaluate("document.activeElement.id") == "tryPay"
@@ -296,6 +319,7 @@ async def main():
         await pg.fill("#tryPay", "")
         assert "Enter" in await pg.inner_text("#splitResult")
         await pg.fill("#tryPay", "800")
+        assert not await pg.is_visible("#saveTotal"); await pg.click("#tryPane2"); assert not await pg.is_visible("#tryPay")   # one calculator at a time
         assert await pg.inner_text("#saveTotal") == "$84,000"
         await pg.fill("#saveAge","65")
         assert "later" in await pg.inner_text("#saveBreak")
@@ -305,6 +329,7 @@ async def main():
         await pg.press("#saveGood","ArrowRight")
         assert await pg.inner_text("#saveTotal") == "$2,700"
         await pg.fill("#saveAge","30")
+        await pg.click("#tryPane1"); assert await pg.is_visible("#tryPay") and not await pg.is_visible("#saveTotal")
         await check_appearance(".intro")
         await pg.click("#appearance"); await theme_settled()   # the theme circle has finished
         saved = await pg.evaluate("document.documentElement.dataset.theme")
