@@ -1992,6 +1992,7 @@ body::after{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);back
 #splitResult>div:last-child b,#splitResult>div:last-child{color:var(--up)}
 .pd-inv{background:var(--us)}.pd-spend{background:var(--up)}.pd-tax{background:var(--intl)}
 #view .nextAction.awaiting{align-content:start}
+#view .msbadge{color:var(--on-action)}
 /* the art fades into the page on every side it meets words */
 .coastArt,[data-theme=dark] .coastArt,#view .coastHero .coastArt{background:var(--ridges) 50% 30%/cover no-repeat;filter:none;-webkit-mask-image:linear-gradient(90deg,transparent 2%,#000 46%),linear-gradient(#000 62%,transparent);mask-image:linear-gradient(90deg,transparent 2%,#000 46%),linear-gradient(#000 62%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}
 .heroCards{position:relative;z-index:1;flex:1;display:grid;justify-items:end;align-content:center;gap:16px;padding-left:5vw;pointer-events:none}
@@ -2016,6 +2017,45 @@ body::after{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);back
  .heroCard{width:100%}
  .heroCard.ask{width:84%;margin:0 0 0 auto}
 }
+/* Website lock: the passcode screen. The mountains drift, light runs along each ridge, and a right passcode flies you over them. */
+#gate{position:fixed;inset:0;z-index:90;overflow:hidden auto;display:grid;grid-template-rows:1fr auto;justify-items:center;background:var(--bg);color:var(--ink);padding:calc(24px + var(--safe-top)) 22px calc(18px + env(safe-area-inset-bottom))}
+#gate .sky,#gate .run{position:fixed;inset:-4%;background:var(--ridges) var(--gx,47%) 0/cover no-repeat;transform:translate(calc(var(--mx,0) * -14px),calc(var(--my,0) * -9px)) scale(1.03);transition:transform .9s cubic-bezier(.16,1,.3,1)}
+#gate .sky::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,color-mix(in srgb,var(--bg) 78%,transparent) 88%)}
+/* the same art, brighter, seen only through a band of light that travels across */
+#gate .run{filter:brightness(1.55) saturate(1.2);-webkit-mask:linear-gradient(100deg,transparent 38%,#000 50%,transparent 62%) 120% 0/260% 100% no-repeat;mask:linear-gradient(100deg,transparent 38%,#000 50%,transparent 62%) 120% 0/260% 100% no-repeat;animation:gateRun 7s 1s cubic-bezier(.45,0,.55,1) infinite}
+[data-theme=light] #gate .run{filter:brightness(1.12) saturate(1.5)}
+@keyframes gateRun{0%{-webkit-mask-position:140% 0;mask-position:140% 0}62%,100%{-webkit-mask-position:-40% 0;mask-position:-40% 0}}
+.gateBox{position:relative;align-self:center;width:min(100%,420px);text-align:center;padding:40px 34px 28px;border-radius:30px;background:color-mix(in srgb,var(--panel) 66%,transparent);-webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);border:1px solid color-mix(in srgb,var(--line2) 50%,transparent);box-shadow:inset 0 1px 0 #ffffff24,0 40px 90px -24px #010818a6}
+.gateMark{width:82px;height:82px;margin:0 auto 18px;background:var(--mark) center/contain no-repeat}
+#gate h1{font:760 clamp(32px,8vw,41px)/1.06 var(--head);letter-spacing:-.05em;margin:0 0 9px}
+#gate .gateBox>p{margin:0 auto 24px;color:var(--dim);font:480 16.5px/1.5 var(--head);max-width:31ch}
+#gate form{display:flex;align-items:center;gap:6px;padding:6px;border-radius:18px;background:color-mix(in srgb,var(--bg) 60%,transparent);border:1px solid var(--line2);transition:border-color .25s,box-shadow .25s}
+#gate form:focus-within{border-color:var(--cy);box-shadow:0 0 0 4px color-mix(in srgb,var(--cy) 22%,transparent)}
+#gate input{flex:1;min-width:0;height:50px;margin:0;padding:0 14px;border:0;background:none;box-shadow:none;outline:0;color:var(--ink);font:620 18px var(--head);letter-spacing:.02em}
+#gate input::placeholder{color:var(--dim);font-weight:480;letter-spacing:0;opacity:1}
+#gate form button{flex:none;width:50px;height:50px;padding:0;border:0;border-radius:13px;background:var(--action);color:var(--on-action);cursor:pointer;display:grid;place-items:center;transition:transform .3s cubic-bezier(.3,1.55,.5,1)}
+#gate form button:hover{transform:scale(1.05)}#gate form button:active{transform:scale(.94)}
+#gate form svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#gate form.busy svg{animation:gateNudge .7s ease-in-out infinite alternate}
+@keyframes gateNudge{to{transform:translateX(5px)}}
+#gate form.no{animation:gateNo .45s;border-color:var(--hot)}
+@keyframes gateNo{20%{transform:translateX(-9px)}45%{transform:translateX(7px)}70%{transform:translateX(-4px)}}
+#gateSay{min-height:22px;margin:10px 0 6px;font:560 14.5px/1.5 var(--head);color:var(--hot)}#gateSay.ok{color:var(--up)}
+.gateLinks{display:flex;justify-content:center;gap:4px 22px;flex-wrap:wrap}
+.gateLinks :is(a,button){min-height:44px;display:inline-flex;align-items:center;padding:0;border:0;background:none;cursor:pointer;color:var(--cy);font:620 15px var(--head);text-decoration:none}
+.gateLinks :is(a,button):hover{text-decoration:underline;text-underline-offset:4px}
+#gate small{position:relative;margin-top:22px;text-align:center;color:var(--dim);font:480 13px/1.5 var(--head);max-width:52ch}#gate small a{color:inherit}
+#gate .gateBox>*{animation:gateUp .8s calc(var(--d,0) * 70ms + .1s) cubic-bezier(.16,1,.3,1) both}
+#gate form.no{animation:gateNo .45s}
+@keyframes gateUp{from{opacity:0;transform:translateY(22px)}}
+/* open: the box lifts away and the camera flies over the ridges into the site */
+#gate.open{pointer-events:none;overflow:hidden;animation:gateGone .55s .75s ease-in both}
+#gate.open .sky{transform:scale(2.7) translateY(9%);transition:transform 1.35s cubic-bezier(.6,0,.75,.5)}
+#gate.open .run{display:none}
+#gate.open .gateBox{transition:opacity .4s,transform .7s cubic-bezier(.5,0,.8,.4);opacity:0;transform:translateY(-46px) scale(.95)}#gate.open small{opacity:0;transition:opacity .3s}
+@keyframes gateGone{to{opacity:0}}
+body:has(#gate){overflow:hidden}
+@media(max-width:480px){.gateBox{padding:32px 20px 20px;border-radius:26px}#gate{--gx:24%}}
 /* Ellesmont launch: three lines settle into the logo (drawn by the script under #splash), then the logo's pieces unfold
    into the first mix bar on the page. Reduced motion and repeat phone visits get the finished logo without the film. */
 #splash{--s:clamp(140px,40vw,190px);isolation:isolate;overflow:hidden;z-index:100;display:block;color:var(--ink);background:none;pointer-events:auto}
@@ -2176,9 +2216,9 @@ function elFilm(splash) {
     // finish the film: find where the logo and the mix bar are on the page and fly there. Returns how long that takes.
     land() {
       if (exit || !splash.isConnected) return 0;
-      const logoAt = [...document.querySelectorAll(".top .brand img")].map(e => e.getBoundingClientRect()).find(seen);
+      const logoAt = [...document.querySelectorAll("#gate .gateMark, .top .brand img")].filter(e => !document.querySelector("#gate") || e.closest("#gate")).map(e => e.getBoundingClientRect()).find(seen);
       if (logoAt) home = {x: logoAt.left + logoAt.width / 2, y: logoAt.top + logoAt.height / 2, s: logoAt.width * .94};
-      const bar = [...document.querySelectorAll("#view .mixTrack")].find(e => seen(e.getBoundingClientRect())), bits = bar ? [...bar.children].slice(0, 3) : [];
+      const bar = document.querySelector("#gate") ? null : [...document.querySelectorAll("#view .mixTrack")].find(e => seen(e.getBoundingClientRect())), bits = bar ? [...bar.children].slice(0, 3) : [];
       if (bits.length === 3) {
         bars = bits.map(e => { const r = e.getBoundingClientRect(); return {x: r.left, y: r.top, w: r.width, h: r.height, c: getComputedStyle(e).backgroundColor}; });
         bar.style.opacity = "0"; setTimeout(() => { bar.style.opacity = ""; }, 760);
@@ -2695,7 +2735,7 @@ function lockScreen(message) {
   sessionBlocked = true;
   clearTimeout(saveTimer); clearTimeout(SYNC.retry);
   clearInterval(ADM.timer);
-  document.querySelectorAll(".viewas,dialog,.toast,#splash").forEach(el => el.remove());
+  document.querySelectorAll(".viewas,dialog,.toast,#splash,#gate").forEach(el => el.remove());
   $("#tabs").hidden = true;
   $("#tabs").replaceChildren();
   $("#who").textContent = "";
@@ -6335,6 +6375,7 @@ async function adminData(quiet) {
   $("#signups").innerHTML = upgraded ? `<label class="f" for="smode">Who can create an account</label>
     <div class="row"><select id="smode" style="width:auto">${[["open", "Anyone"], ["invite", "Invite code only"], ["closed", "Nobody (paused)"]].map(([v, t]) => `<option value="${v}" ${mode === v ? "selected" : ""}>${t}</option>`).join("")}</select><button class="btn alt" id="ssave" style="${sm}">Save</button></div>
     <p class="note">The database enforces this, so it can't be skipped. You (the owner) can always sign in.</p>
+    <h3>Website lock</h3><div id="lockBox"><p class="dim">Loading…</p></div>
     <h3>Invite codes</h3>${ADM.invites.length ? `<table><tbody>${ADM.invites.map(i => { const dead = i.uses_left < 1 || (i.expires_at && new Date(i.expires_at) < new Date());
       return `<tr><td class="mono" style="${dead ? "opacity:.5" : ""}"><b>${esc(i.code)}</b><div class="dim" style="font-size:12.5px;font-family:inherit">${esc(i.note || "")}</div></td><td class="dim" style="font-size:13px">${i.uses_left} use${i.uses_left === 1 ? "" : "s"} left${i.expires_at ? "<br>until " + esc(new Date(i.expires_at).toLocaleDateString()) : ""}</td>
         <td class="r"><button class="btn alt" data-del="${esc(i.code)}" style="${sm}">Delete</button></td></tr>`; }).join("")}</tbody></table>` : `<p class="dim">No invite codes yet. Create one above to invite a client.</p>`}
@@ -6342,6 +6383,7 @@ async function adminData(quiet) {
       <div><label class="f" for="iuses">Uses</label><input id="iuses" type="number" min="1" max="1000" value="1"></div>
       <div><label class="f" for="idays">Expires after (days, 0 = never)</label><input id="idays" type="number" min="0" max="365" value="14"></div></div>
     <button class="btn go" id="imake" style="margin-top:10px">Create invite code</button>` : `<p class="dim">Needs the database upgrade.</p>`;
+  if ($("#lockBox")) lockAdmin(sm);
   if ($("#ssave")) $("#ssave").onclick = async () => { const v = $("#smode").value;
     if (!confirmBox(v === "open" ? "Let anyone create an account?" : v === "invite" ? "Require an invite code for new accounts?" : "Stop all new sign-ups?")) return;
     const {error} = await DB.from("app_settings").update({value: v}).eq("key", "signup_mode"); toast(error ? problem(error) : "Saved.", !!error); adminData(true); };
@@ -7179,6 +7221,70 @@ let ROUTED = null;                                   // the hash the page on scr
    number when they start and draw nothing if it changed while they waited, so a slow load can't land on top of the page
    you moved to (and route() doesn't add that page's footer to it). */
 let PAGE_N = 0;
+/* ======================================================= website lock: a passcode screen before the public pages (docs/HOW_IT_WORKS.md)
+   A curtain while we're testing, not security: sign-in and the database's own rules protect accounts. */
+const GATE = {state: 0, key: "ellesmont.pass"};
+async function gateCheck() {
+  if (!DB || USER) return;
+  // before the database has this feature, or if it's slow or down, the site simply stays open
+  const {data} = await Promise.race([Promise.resolve(DB.rpc("site_lock_state")).catch(() => ({})), new Promise(res => setTimeout(() => res({}), 2500))]) || {};
+  GATE.state = Number.isInteger(data) && data > 0 ? data : 0;
+}
+function gateShut() { let had = ""; try { had = localStorage.getItem(GATE.key); } catch {} return !!GATE.state && !USER && had !== String(GATE.state); }
+function gate(r) {
+  const old = $("#gate"), page = [$(".wrap"), $("#tabs"), $(".skipContent")];
+  const show = gateShut() && !["signin", "reset", "newpass", "code"].includes(r);
+  if (!show) { if (old && !old.classList.contains("open")) { old.remove(); page.forEach(e => e.inert = false); } return; }
+  if (old) return;
+  page.forEach(e => e.inert = true);
+  document.body.insertAdjacentHTML("beforeend", `<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle"><div class="sky" aria-hidden="true"></div><div class="run" aria-hidden="true"></div>
+    <div class="gateBox"><div class="gateMark" aria-hidden="true"></div><h1 id="gateTitle" style="--d:1">Opening soon</h1>
+      <p id="gateText" style="--d:2"></p><form id="gateForm" style="--d:3"></form><div id="gateSay" role="status" style="--d:4"></div>
+      <div class="gateLinks" style="--d:5"><button type="button" id="gateSwap"></button><a href="#signin">Sign in</a></div></div>
+    <small>Ellesmont is a test version with practice money only. Not a registered investment adviser. <a href="legal/privacy.html">Privacy</a></small></div>`);
+  const box = $("#gate"), form = $("#gateForm"), say = (t, ok) => { $("#gateSay").textContent = t; $("#gateSay").classList.toggle("ok", !!ok); };
+  let list = false;
+  const no = t => { say(t); form.classList.remove("no"); void form.offsetWidth; form.classList.add("no"); };
+  const draw = () => {
+    $("#gateText").textContent = list ? "Leave your email and we'll tell you when there's room to test." : "We're letting people in a few at a time. Have a passcode? Come on in.";
+    form.innerHTML = `${list ? `<input id="gateIn" type="email" autocomplete="email" maxlength="200" placeholder="Your email" aria-label="Your email" required>`
+      : `<input id="gateIn" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" placeholder="Passcode" aria-label="Passcode" required>`}
+      <button type="submit" aria-label="${list ? "Join the waitlist" : "Enter"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>`;
+    $("#gateSwap").textContent = list ? "I have a passcode" : "Join the waitlist"; say("");
+  };
+  draw();
+  $("#gateSwap").onclick = () => { list = !list; draw(); $("#gateIn").focus(); };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (form.classList.contains("busy")) return;
+    const v = $("#gateIn").value.trim(); if (!v) return;
+    if (list && !/^\S+@\S+\.\S+$/.test(v)) return no("That email doesn't look right.");
+    form.classList.add("busy"); say("");
+    let res; try { res = list ? await DB.from("waitlist").insert({email: v, name: null}) : await DB.rpc("open_site", {p_code: v}); } catch { res = {error: {message: "offline"}}; }
+    form.classList.remove("busy");
+    if (list) { if (res.error && res.error.code !== "23505" && !/duplicate/i.test(res.error.message || "")) return no("That didn't save. Try again in a minute."); form.reset(); return say("You're on the list.", true); }
+    if (res.error) return no("We couldn't check that. Try again in a minute.");
+    if (res.data === -1) return no("Too many tries right now. Wait a minute.");
+    if (!(res.data > 0)) { $("#gateIn").select(); return no("That's not it. Check the passcode and try again."); }
+    GATE.state = res.data; try { localStorage.setItem(GATE.key, String(res.data)); } catch {}
+    say("Welcome in.", true); $("#gateIn").blur(); page.forEach(p => p.inert = false); box.classList.add("open");
+    setTimeout(() => { box.remove(); $("#view").focus({preventScroll: true}); }, CALM.matches ? 0 : 1350);
+  };
+  if (!CALM.matches && matchMedia("(hover:hover)").matches) box.addEventListener("pointermove", e => { box.style.setProperty("--mx", (e.clientX / innerWidth * 2 - 1).toFixed(3)); box.style.setProperty("--my", (e.clientY / innerHeight * 2 - 1).toFixed(3)); });
+  if (matchMedia("(hover:hover)").matches) $("#gateIn").focus({preventScroll: true});
+}
+// Admin → More → Sign-ups: turn the passcode screen on or off, or change the passcode
+async function lockAdmin(sm) {
+  const {data, error} = await DB.rpc("site_lock_state"), box = $("#lockBox"); if (!box) return;
+  if (error) { box.innerHTML = `<p class="dim">Needs a database update (supabase_site_lock.sql).</p>`; return; }
+  const on = data > 0;
+  box.innerHTML = `<p class="dim" style="font-size:14px">${on ? "<b>On.</b> New visitors need the passcode. People with an account can still sign in." : "<b>Off.</b> Anyone can see the site."} It's a curtain while you test, not a security feature.</p>
+    <label class="f" for="lkCode">${on ? "New passcode (empty keeps the one you have)" : "Passcode (6 or more characters)"}</label><input id="lkCode" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64">
+    <div class="row" style="margin-top:8px"><button class="btn go" id="lkOn" style="${sm}">${on ? "Save passcode" : "Turn on"}</button>${on ? `<button class="btn alt" id="lkOff" style="${sm}">Turn off</button>` : ""}</div>`;
+  const set = async (locked, code) => { const {error: er} = await DB.rpc("set_site_lock", {p_locked: locked, p_code: code}); toast(er ? problem(er) : locked ? "The website is locked." : "The website is open.", !!er); if (!er) lockAdmin(sm); };
+  $("#lkOn").onclick = () => { const c = $("#lkCode").value.trim(); if (c ? c.length < 6 : true) return toastError(on && !c ? "Type a new passcode first." : "Use 6 or more characters."); if (confirmBox(on ? "Change the passcode? Everyone will be asked for the new one." : "Lock the website behind this passcode?")) set(true, c); };
+  if ($("#lkOff")) $("#lkOff").onclick = () => { if (confirmBox("Open the website to everyone?")) set(false, null); };
+}
 function route() {
 
   if (sessionBlocked || ending) return;
@@ -7199,7 +7305,7 @@ function route() {
   else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "crews" && r !== "talk" && r !== "rewards" && r !== "charge") r = st;     // clients finish onboarding first
   if (r === "admin" && !(USER && isAdmin())) { location.hash = "#home"; return; }
   if (r === "admin" && (staffLocked() || codeDue())) { location.hash = "#code"; return; }
-  workspaceLink(r);
+  workspaceLink(r); gate(r);
   $("#tabs").hidden = r === "admin" || !inApp.includes(r) || (DB && !USER);
   if ($("#tabs").hidden) $("#tabs").replaceChildren();
   else tabs(["billing","documents","settings","help","status","install","feedback","talk"].includes(r) ? "profile" :
@@ -7237,6 +7343,7 @@ window.addEventListener("hashchange", () => fxGo());
   } catch { return; }
   if (sessionBlocked || ending) return;
   try { if (!DB || USER) ageCheck(); } catch (e) {}
+  await gateCheck();
   await loadLive(); booting = false; route();
   pushSync();                                    // keeps this device's notification address current (does nothing unless switched on here)
   const sp = $("#splash");

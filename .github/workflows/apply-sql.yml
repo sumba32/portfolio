@@ -30,6 +30,7 @@ on:
           - bot/supabase_request_ids.sql
           - bot/supabase_rewards.sql
           - bot/supabase_schedule.sql
+          - bot/supabase_site_lock.sql
           - bot/supabase_waitlist.sql
 
 permissions:

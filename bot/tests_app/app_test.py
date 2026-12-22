@@ -19,6 +19,19 @@ LATER = """(() => { const Real = Date, ms = %d * 864e5;
   window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + ms); } static now() { return Real.now() + ms; } }; })()""" % AHEAD
 SERVER = subprocess.Popen([sys.executable, "-m", "http.server", "8811"], cwd=REPO, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
+# words people read need contrast: 4.5 to 1, or 3 to 1 when large. Words over pictures or gradients are skipped (look at those by eye).
+A11Y_JS = r"""() => { const c = document.createElement('canvas').getContext('2d', {willReadFrequently: true}), out = new Set();
+  const rgb = s => { c.clearRect(0, 0, 1, 1); c.fillStyle = s; c.fillRect(0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const lum = q => { const [r, g, b] = q.slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * r + .7152 * g + .0722 * b; };
+  const root = document.querySelector('#gate') || document.body, walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; n = walk.nextNode();) { const el = n.parentElement, st = getComputedStyle(el); if (!n.data.trim() || el.closest('#splash,script,style,option,[inert],:disabled') || !el.checkVisibility({opacityProperty: true, visibilityProperty: true}) || !el.getClientRects().length) continue;
+    let bg = [0, 0, 0, 0], skip = st.color === 'rgba(0, 0, 0, 0)', layers = [];
+    for (let e = el; e && !skip; e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage !== 'none' && e !== document.body) skip = true; const q = rgb(s.backgroundColor); if (q[3]) layers.push(q); if (q[3] > .99) break; }
+    if (skip) continue; bg = [255, 255, 255, 1]; for (const q of layers.reverse()) bg = over(q, bg);
+    const a = lum(over(rgb(st.color), bg)), b = lum(bg), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), px = parseFloat(st.fontSize), big = px >= 24 || (px >= 18.6 && +st.fontWeight >= 700);
+    if (k < (big ? 3 : 4.5) - .02) out.add(k.toFixed(2) + ' "' + n.data.trim().slice(0, 40) + '" ' + el.tagName + '.' + el.className); }
+  return [...out]; }"""
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); errs=[]
@@ -123,6 +136,11 @@ async def main():
                     });
                 }"""), ("tabs", width)
             await pg.set_viewport_size({"width": 390, "height": 844})
+            was = await pg.evaluate("document.documentElement.dataset.theme")
+            for th in ("dark", "light"):
+                await pg.evaluate("t => document.documentElement.dataset.theme = t", th); await pg.wait_for_timeout(400)
+                bad = await pg.evaluate(A11Y_JS); assert not bad, ("hard to read", th, await pg.evaluate("location.hash"), bad)
+            await pg.evaluate("t => document.documentElement.dataset.theme = t", was)
 
         async def theme_settled():   # dark/light now spreads out in a circle; wait until it's done (the app's CSP blocks wait_for_function)
             for _ in range(60):
@@ -204,6 +222,28 @@ async def main():
         assert "Your plan. Your pace." in await pg.text_content(".intro h1")
         assert "Answer 17 questions" in await pg.inner_text(".intro")
         assert await pg.locator(".coastSteps li").count() == 3
+        # the passcode screen: covers the public pages, says no to a wrong passcode, stays open once passed, and lets people sign in
+        gx = await b.new_context(viewport={"width": 390, "height": 844}, service_workers="block"); gp = await gx.new_page(); gp.on("pageerror", lambda e: errs.append("gate: " + str(e)))
+        await gp.route("**/vendor/supabase-2.119.2.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
+        await gp.route("**/auth/v1/settings", lambda r: r.fulfill(body='{"external":{"email":true}}', content_type="application/json"))
+        await gp.goto(B); await gp.wait_for_timeout(700); assert await gp.locator("#gate").count() == 0, "no lock until staff turn it on"
+        await gp.evaluate("localStorage.MOCKDB = JSON.stringify(Object.assign(window.__mockDB(), {sitelock: {locked: true, version: 4, code: 'summit26'}}))")
+        await gp.reload(); await gp.wait_for_selector("#gate"); await gp.wait_for_selector("#splash", state="detached", timeout=9000)
+        assert await gp.evaluate("document.querySelector('.wrap').inert") and "Not a registered investment adviser" in await gp.inner_text("#gate")
+        for th in ("dark", "light"):
+            await gp.evaluate("t => document.documentElement.dataset.theme = t", th); await gp.wait_for_timeout(200)
+            bad = await gp.evaluate(A11Y_JS); assert not bad, ("passcode screen", th, bad)
+        await gp.fill("#gateIn", "wrong one"); await gp.press("#gateIn", "Enter"); await gp.wait_for_timeout(200); assert "That's not it" in await gp.inner_text("#gateSay")
+        await gp.click("#gateSwap"); await gp.fill("#gateIn", "new@person.com"); await gp.press("#gateIn", "Enter"); await gp.wait_for_timeout(200); assert "on the list" in await gp.inner_text("#gateSay")
+        await gp.click("#gate a[href='#signin']"); await gp.wait_for_timeout(400); assert await gp.locator("#gate").count() == 0 and "Sign in" in await gp.inner_text("main")
+        await gp.evaluate("location.hash = '#welcome'"); await gp.wait_for_selector("#gate"); await gp.fill("#gateIn", " Summit26 "); await gp.press("#gateIn", "Enter")
+        await gp.wait_for_selector("#gate", state="detached", timeout=4000); assert not await gp.evaluate("document.querySelector('.wrap').inert")
+        await gp.reload(); await gp.wait_for_selector("#splash", state="detached", timeout=9000); assert await gp.locator("#gate").count() == 0, "a device that passed isn't asked again"
+        for th in ("dark", "light"):
+            await gp.evaluate("t => document.documentElement.dataset.theme = t", th); await gp.wait_for_timeout(400)
+            bad = await gp.evaluate(A11Y_JS); assert not bad, ("homepage is hard to read", th, bad)
+        await gp.evaluate("localStorage.MOCKDB = JSON.stringify(Object.assign(window.__mockDB(), {sitelock: {locked: true, version: 5, code: 'other26'}}))")
+        await gp.reload(); await gp.wait_for_selector("#gate"); await gx.close()   # a new passcode asks everyone again
         assert (await pg.request.get(B + "el-assets/ridges-dark.svg")).ok and (await pg.request.get(B + "el-assets/ridges-light.svg")).ok
         assert "Practice money" in await pg.text_content(".heroCards"), "the pictures on the homepage must say they're examples"
         assert await pg.locator('.intro .go[href="#quiz/0"]').count() == 1
