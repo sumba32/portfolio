@@ -3015,6 +3015,9 @@ const DOCS = [
   ["fee", "Fee payment authorization", "Lets the brokerage pay our fee from your account each quarter. You get an itemized invoice every time: the formula, your account value and the period.", "fee-authorization"],
   ["edelivery", "Paperless delivery consent", "Statements, invoices, tax forms and notices come in this app and by email instead of by mail. You can ask for paper any time.", "paperless"],
 ];
+// During the practice test people sign only these two (Sam, Dec 22, 2026): the other four are about real money (fees, the
+// brokerage, a registered adviser). Before real accounts open, put all six back here: everyone is then asked to sign the rest.
+const TEST_DOCS = ["agreement", "privacy"], SIGN_DOCS = DOCS.filter(([k]) => TEST_DOCS.includes(k));
 
 function welcome() {
   const f = CFG.fees, P = DEMO && DEMO.d, LIVE = DEMO;
@@ -3601,8 +3604,8 @@ const docName = t => String(t || "").charAt(0).toLowerCase() + String(t || "").s
 function agree() {
   ME.agreed = ME.agreed || {};
   $("#view").innerHTML = `<ol class="journey" aria-label="Plan setup"><li class="past"><span aria-hidden="true">✓</span>Questions</li><li class="past"><span aria-hidden="true">✓</span>Plan</li><li aria-current="step"><span aria-hidden="true">3</span>Agreements</li><li><span aria-hidden="true">4</span>Balance</li><li><span aria-hidden="true">5</span>First check</li></ol>
-    <h1>Agreements</h1><p class="lede">Read each one, check the box, and sign. These are drafts until the business is registered and a lawyer has reviewed them.</p>
-    <div class="card">${DOCS.map(([k, t, s, f]) => `<details><summary>${esc(t)}</summary><p>${esc(s)}</p><p class="note"><a href="legal/${f}.html" target="_blank" rel="noopener">Read the full draft</a>. It will be rewritten with a securities lawyer before any real money.</p></details>
+    <h1>Agreements</h1><p class="lede">Two documents for the practice test. Read each one, check the box, and sign. They're drafts until the business is registered and a lawyer has reviewed them.</p>
+    <div class="card">${SIGN_DOCS.map(([k, t, s, f]) => `<details><summary>${esc(t)}</summary><p>${esc(s)}</p><p class="note"><a href="legal/${f}.html" target="_blank" rel="noopener">Read the full draft</a>. It will be rewritten with a securities lawyer before any real money.</p></details>
       <label class="check"><input type="checkbox" data-k="${k}" ${ME.agreed[k] ? "checked" : ""}> I've read and agree to the ${esc(docName(t))}</label>`).join("")}
       <label class="f" for="sig">Type your full name to sign</label><input id="sig" type="text" autocomplete="name" value="${esc(ME.agreed.signature || "")}">
       <div style="margin-top:14px"><button class="btn go full" id="sign">Sign and continue</button></div></div>`;
@@ -3612,8 +3615,8 @@ function agree() {
     $("#sign").disabled = true;
     all.forEach(x => ME.agreed[x.dataset.k] = today()); ME.agreed.signature = sig; ME.agreed.date = today(); ME.agreed.at = new Date().toISOString();
     docPrints().then(async prints => {
-      ME.agreed.docs = prints;   // which version of each document, and a fingerprint of its exact text
-      if (DB) { const {error} = await DB.from("signatures").insert(DOCS.map(([k]) => Object.assign({doc: k, typed_name: sig, user_agent: navigator.userAgent.slice(0, 400)}, prints[k] ? {version: prints[k].v, sha256: prints[k].sha} : {})));
+      ME.agreed.docs = Object.fromEntries(SIGN_DOCS.filter(([k]) => prints[k]).map(([k]) => [k, prints[k]]));   // which version of each document they signed, and a fingerprint of its exact text
+      if (DB) { const {error} = await DB.from("signatures").insert(SIGN_DOCS.map(([k]) => Object.assign({doc: k, typed_name: sig, user_agent: navigator.userAgent.slice(0, 400)}, prints[k] ? {version: prints[k].v, sha256: prints[k].sha} : {})));
         if (error) ME.agreed.log = "not saved: " + error.message.slice(0, 120); }   // the signing still counts; staff see the gap in Admin
       logChange("Signed agreements"); save(); location.hash = "#fund"; }); };
 }
@@ -4470,7 +4473,7 @@ function documents() {
       <p class="note">The brokerage also sends official statements. Those are the legal record.</p></div>
     <div class="card"><h2 class="ico ico-tax">Tax reports</h2><div class="list">${years.map(y => `<a href="view/tax/${encodeURIComponent(d.name)}-${y}.csv">${esc(y)} gains, losses and dividends<span class="dim">CSV</span></a>`).join("") || `<p class="dim">No tax reports are available. Check back after your first report is generated.</p>`}</div>
       <p class="note">For your tax preparer. Your official 1099 comes from the brokerage each February.</p></div>
-    <div class="card"><h2 class="ico ico-sign">Agreements</h2><div class="list docList">${DOCS.map(([k, t, , f]) => `<a href="legal/${f}.html" target="_blank" rel="noopener" class="${A[k] ? "signed" : "unsigned"}"><i aria-hidden="true"></i><b>${esc(t)}</b><span class="dim">${A[k] ? "Agreed " + esc(niceDate(A[k])) + (A.docs && A.docs[k] && A.docs[k].v ? ` · <span class="nw">version ${esc(A.docs[k].v)}</span>` : "") : "Not signed yet"}</span></a>`).join("")}</div>
+    <div class="card"><h2 class="ico ico-sign">Agreements</h2><div class="list docList">${DOCS.map(([k, t, , f]) => `<a href="legal/${f}.html" target="_blank" rel="noopener" class="${A[k] ? "signed" : "unsigned"}"><i aria-hidden="true"></i><b>${esc(t)}</b><span class="dim">${A[k] ? "Agreed " + esc(niceDate(A[k])) + (A.docs && A.docs[k] && A.docs[k].v ? ` · <span class="nw">version ${esc(A.docs[k].v)}</span>` : "") : TEST_DOCS.includes(k) ? "Not signed yet" : "For real accounts later. Nothing to sign now"}</span></a>`).join("")}</div>
       <p class="note">Drafts for the test version. The final documents are written with a securities lawyer before any real money.</p></div>
     <div class="card"><h2 class="ico ico-inv">Invoices</h2><p class="dim" style="font-size:14px">In <a href="#billing">Billing</a>.</p></div>`;
 }
@@ -5917,7 +5920,7 @@ async function docChanges() {
   if (!DOCCHG) DOCCHG = fetch("legal/changes.json", {cache: "no-store"}).then(r => r.ok ? r.json() : {}).catch(() => ({}));
   const [now, chg] = await Promise.all([DOCNOW, DOCCHG]), ups = (chg && chg.updates) || [];
   const seen = A.noticeSeen = A.noticeSeen || {}; let fresh = false;
-  const out = DOCS.filter(([k]) => now[k] && now[k].sha && (!A.docs[k] || (A.docs[k].sha && A.docs[k].sha !== now[k].sha))).map(([k, t, , f]) => {
+  const out = SIGN_DOCS.filter(([k]) => now[k] && now[k].sha && (!A.docs[k] || (A.docs[k].sha && A.docs[k].sha !== now[k].sha))).map(([k, t, , f]) => {
     const u = ups.find(x => x && x.doc === k && x.version === now[k].v) || {};
     if (!seen[k] || seen[k].sha !== now[k].sha) { seen[k] = {sha: now[k].sha, at: today()}; fresh = true; }
     const eff = /^\d{4}-\d{2}-\d{2}$/.test(u.effective || "") ? u.effective : k === "agreement" ? (() => { const d = new Date(seen[k].at + "T12:00"); d.setDate(d.getDate() + 30); return d.toISOString().slice(0, 10); })() : "";
@@ -6760,10 +6763,10 @@ async function clientLegal(uid) {
   if (ADM.client !== uid || !box.isConnected) return;   // (#330)
   const setup = SG.error || HD.error, hold = (HD.data || []).find(h => !h.released_at);
   const latest = {}; (SG.data || []).forEach(r => { if (!latest[r.doc]) latest[r.doc] = r; });
-  const rows = DOCS.map(([k, t]) => { const r = latest[k], p = (A.docs || {})[k], v = r ? r.version : p && p.v, sha = r ? r.sha256 : p && p.sha, when = r ? r.signed_at : A.at || A[k];
-    const cur = now[k], changed = sha && cur && cur.sha && sha !== cur.sha;
-    return `<tr><td style="font-size:13.5px">${esc(t)}</td><td class="dim" style="font-size:12.5px;white-space:nowrap">${when ? esc(new Date(when).toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"})) : "not signed"}</td>
-      <td class="mono" style="font-size:12px">${v ? esc(v) : "–"}${sha ? ` <span class="dim" title="${esc(sha)}">${esc(sha.slice(0, 10))}…</span>` : ""}<div style="font-size:12.5px;font-family:inherit">${!when ? "" : !sha ? '<span class="dim">no fingerprint (signed before it was recorded)</span>' : changed ? '<span style="color:var(--amber)">changed since; ask them to sign the new version</span>' : '<span class="pos">matches today\'s text</span>'}</div></td></tr>`; }).join("");
+  const rows = DOCS.map(([k, t]) => { const r = latest[k], p = (A.docs || {})[k], v = r ? r.version : p && p.v, sha = r ? r.sha256 : p && p.sha, when = r ? r.signed_at : p || A[k] ? A.at || A[k] : null;
+    const cur = now[k], changed = TEST_DOCS.includes(k) && sha && cur && cur.sha && sha !== cur.sha;
+    return `<tr><td style="font-size:13.5px">${esc(t)}</td><td class="dim" style="font-size:12.5px;white-space:nowrap">${when ? esc(new Date(when).toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"})) : TEST_DOCS.includes(k) ? "not signed" : "not needed in the test"}</td>
+      <td class="mono" style="font-size:12px">${v ? esc(v) : "–"}${sha ? ` <span class="dim" title="${esc(sha)}">${esc(sha.slice(0, 10))}…</span>` : ""}<div style="font-size:12.5px;font-family:inherit">${!when ? "" : !sha ? '<span class="dim">no fingerprint (signed before it was recorded)</span>' : changed ? '<span style="color:var(--amber)">changed since; ask them to sign the new version</span>' : cur && sha === cur.sha ? '<span class="pos">matches today\'s text</span>' : '<span class="dim">an older version</span>'}</div></td></tr>`; }).join("");
   box.innerHTML = `${hold ? `<p class="msg warn" style="font-size:14px"><b>On legal hold</b> since ${esc(niceDate(hold.placed_at.slice(0, 10)))} (${esc(hold.placed_by_email || "staff")}): ${esc(hold.reason)}<br>Keep everything. The database won't delete this client's account or data until the hold is released.</p>` : ""}
     <div tabindex="0" style="overflow-x:auto"><table><thead><tr><th>Document</th><th>Signed</th><th>Version and check</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${A.signature ? `<p class="dim" style="font-size:13px">Typed name: ${esc(A.signature)}${A.log ? ` · signature log ${esc(A.log)}` : ""}</p>` : ""}
