@@ -32,5 +32,5 @@ window (1,511 of them), after inflation:
 
 ## How to judge the Lab
 Give it years, not weeks. Look at how far each one falls in a bad stretch, not only the total. A strategy only moves
-toward clients after the owners decide, with a re-run of the backtest and a plain-words explanation (CLAUDE.md:
+toward clients after the owners decide, with a re-run of the backtest and a plain-words explanation (AGENTS.md:
 plan-rule changes need a backtest).

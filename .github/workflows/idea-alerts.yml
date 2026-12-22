@@ -23,6 +23,6 @@ jobs:
           WHO: ${{ github.event.issue.user.login }}
         run: |
           [ -z "$NTFY" ] && { echo "No PORTFOLIO_NTFY_TOPIC secret: skipping."; exit 0; }
-          code=$(curl -s -m 10 -o /dev/null -w "%{http_code}" -H "Title: New idea for Ballastline" -H "Tags: bulb" -H "Click: $URL" \
+          code=$(curl -s -m 10 -o /dev/null -w "%{http_code}" -H "Title: New idea for Keelstrand" -H "Tags: bulb" -H "Click: $URL" \
             -d "$TITLE" "https://ntfy.sh/$NTFY" || true)
           echo "Phone ping sent: HTTP $code (200 = delivered to the alert service)"
