@@ -6,7 +6,6 @@ Closes #
 ## How it was tested
 - [ ] `cd bot && python -m pytest -q portfolio_bot` passes
 - [ ] `python bot/tests_app/app_test.py` ends with `ERRORS: []`
-- [ ] `sw.js` version bumped (if the app changed)
 - [ ] CLAUDE.md / AGENTS.md updated (if anything in them changed)
 
 ## What the owners need to do

@@ -502,6 +502,7 @@ def build_site(out):
         shutil.copytree(os.path.join(repo, "view"), os.path.join(out, "view"), ignore=skip_notes)
     for note in BS.harden(out):
         print("hardened:", note)
+    print("app version:", BS.stamp_version(out))
     bad = BS.safe_to_publish(out)
     if bad:
         raise SystemExit(f"NOT publishing: safety check failed ({bad})")

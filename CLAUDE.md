@@ -27,7 +27,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | Path | What it is |
 |---|---|
 | `index.html` | The whole client + admin app. One file, no build step. Uses `vendor/supabase-*.js`. |
-| `sw.js` | Offline cache. **Bump `pf-vN` every time you change the app** (`python bot/bump_sw.py` does it safely: main's number + 1, only on the version line), or phones keep the old version. |
+| `sw.js` | Offline copies and phone notifications. **Leave its `pf-vN` number alone:** the site build sets it from the app's files (`build_site.stamp_version`, #414), so a changed app always gets a new number. |
 | `app.webmanifest`, `view/icon*.png` | App name and icon for "Add to Home Screen". |
 | `view/` | Read-only public dashboard of the example practice portfolio. Rebuilt by the bot. |
 | `bot/portfolio_bot/cloud_run.py` | One bot run (the entry point GitHub calls). |
@@ -148,8 +148,8 @@ Whoever didn't write a pull request reviews it: Claude reviews Codex's, and Code
 - **Merging is automatic (practice-money phase).** `auto-merge.yml` turns on auto-merge for every ready pull request,
   so it goes live by itself once the checks are green. **Open it as a draft while you're still working**, and mark
   it "Ready for review" only when it's finished. Never merge with red checks, and never weaken the checks.
-- **Owner check** (`.github/workflows/owner-check.yml`, #4). Design, wording, docs and tests merge by themselves. Anything
-  touching trades, money, emails, notifications, sign-in, roles, plan rules, fees, the database, legal pages, `sw.js`,
+- **Owner check** (`.github/workflows/owner-check.yml`, #4). Docs and tests merge by themselves. Anything
+  touching the app's own files (`index.html`, `learn.json`, `beta.json`), trades, money, emails, notifications, sign-in, roles, plan rules, fees, the database, legal pages, `sw.js`,
   workflows or the vendor library waits until an owner adds the label `owner-approved` (the check reruns when they do).
   **AIs never add, remove or ask to skip that label**, and never weaken that check. If you push new commits to a pull
   request that already has the label, say so in a comment so the owner looks again. Write in the description
@@ -177,8 +177,7 @@ Whoever didn't write a pull request reviews it: Claude reviews Codex's, and Code
 - **Don't pull the rug out.** Before renaming or removing anything (a function, a button id, a database column, a
   setting), search the whole repo for every use and update them in the same pull request. Prefer adding the new
   thing and keeping the old one working over deleting it.
-- **`sw.js` version:** each pull request that changes the app sets `pf-vN` to one more than `main`'s number at
-  the time. If two collide, whoever merges second takes `main`'s number + 1 while fixing the conflict.
+- **`sw.js` version:** nobody edits it any more (#414). It was the most common merge conflict; the site build sets it now.
 - **Database and secrets are shared and live.** Only one SQL change in flight at a time; it runs only after an owner approves it.
   Never change the live database, secrets, or the running bot from an AI session.
 
@@ -189,7 +188,7 @@ The workflow, every time:
 3. **Stay in your lane.** Only change files the issue needs. If you must touch another worker's area, say so in the PR.
 4. **Small pull requests.** One issue per PR. The description says, in plain words: what changed, why, how it was
    tested, what the owners must do (SQL to run, secrets to add), and anything risky. Link the issue ("Closes #12").
-5. **Done means:** the checks are green, the `sw.js` version is bumped if the app changed, this file is updated if
+5. **Done means:** the checks are green, this file is updated if
    anything here became untrue, and screenshots are attached for anything visible.
 6. **Reviewing:** when asked to review a PR, check it against this file's rules (keys, practice-money wording, plain
    words, tests, scope). Leave specific comments; approve only if you'd merge it yourself.
