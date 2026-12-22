@@ -867,15 +867,6 @@ async def main():
                         maps: v.querySelectorAll('.pageMap').length, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth}; }""")
                 assert look["links"] >= least and not look["dead"] and not look["boxed"] and look["maps"] == 1 and look["wide"] <= 1, (page, w, look)
         await pg.set_viewport_size(home_w)
-        # the two lines on the chart must not share a color, and each must be drawn in its key's color
-        was_on = await pg.is_checked("#compare")   # an earlier check can leave the comparison off
-        await pg.set_checked("#compare", True); await pg.wait_for_selector("#marketKey", state="visible"); await pg.wait_for_timeout(1800)
-        lines = await pg.evaluate("""() => { const c = [...document.querySelectorAll('.performance canvas')].find(e => e.width > 50), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-            const key = [...document.querySelectorAll('.performance .legend span')].slice(0, 2).map(s => getComputedStyle(s, '::before').backgroundColor);
-            return key.map(k => { const [r, g, b] = k.match(/\\d+/g).map(Number); let n = 0;
-                for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && Math.abs(d[i] - r) < 14 && Math.abs(d[i + 1] - g) < 14 && Math.abs(d[i + 2] - b) < 14) n++; return [k, n]; }); }""")
-        assert lines[0][0] != lines[1][0] and all(n > 40 for _, n in lines), f"Portfolio and S&P 500 should each be drawn in their own color: {lines}"
-        await pg.set_checked("#compare", was_on)
         # A purchase check uses only typed cash. Try both screen sizes and themes.
         await pg.wait_for_selector("html:not([data-nav])", state="attached")
         for width in (320, 1280):
@@ -1466,6 +1457,13 @@ async def main():
         assert "down on paper" in crash and "No action needed" in crash and "did in past drops" in crash and "back by" in crash, "the crash card should show their own dollars, their mix's history and 'no action needed': " + crash[:300]
         assert await pg.locator(".crashHist li").count() == 3, "three past drops"
         await pg.screenshot(path=os.path.join(HERE, "phone_home_busy.png"), full_page=True)
+        # the two lines on the chart must not share a color, and each must be drawn in its key's color
+        await pg.wait_for_selector("#marketKey", state="visible"); await pg.wait_for_timeout(1800)
+        lines = await pg.evaluate("""() => { const c = [...document.querySelectorAll('.performance canvas')].find(e => e.width > 50), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+            const key = [...document.querySelectorAll('.performance .legend span')].slice(0, 2).map(s => getComputedStyle(s, '::before').backgroundColor);
+            return key.map(k => { const [r, g, b] = k.match(/\\d+/g).map(Number); let n = 0;
+                for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && Math.abs(d[i] - r) < 14 && Math.abs(d[i + 1] - g) < 14 && Math.abs(d[i + 2] - b) < 14) n++; return [k, n]; }); }""")
+        assert lines[0][0] != lines[1][0] and all(n > 40 for _, n in lines), f"Portfolio and S&P 500 should each be drawn in their own color: {lines}"
         guide = pg.locator(".nextAction .practiceGuide")
         assert await guide.count() == 1 and not await guide.locator("ol").is_visible()
         await guide.locator("summary").press("Enter")
