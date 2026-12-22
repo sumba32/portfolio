@@ -1321,7 +1321,7 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 .setupSteps li::before{content:"";position:absolute;left:2px;top:3px;width:18px;height:18px;border-radius:50%;box-sizing:border-box;border:2px solid var(--line2);background:var(--panel)}
 .setupSteps li.done::before{border-color:var(--action);background:var(--action)}
 .setupSteps li.now::before{border-color:var(--cy);background:var(--wash);box-shadow:0 0 0 0 color-mix(in srgb,var(--cy) 50%,transparent);animation:pulse 2.4s ease-out infinite}
-.setupSteps b{font-size:15.5px}.setupSteps span{font-size:14px;color:var(--dim)}
+.testFacts{margin:8px 0 0;padding-left:20px;display:grid;gap:8px}.setupSteps b{font-size:15.5px}.setupSteps span{font-size:14px;color:var(--dim)}
 @media(prefers-reduced-motion:reduce){.setupSteps li.now::before{animation:none}}
 /* Independent benefits, separate from the numbered walkthrough. */
 #view>.whyUs{grid-column:1/-1;margin:0;min-width:0;padding:12px 0 0}
@@ -3336,6 +3336,31 @@ function about() {
     if (first) logChange("Created account" + ((USER && USER.app_metadata && USER.app_metadata.provider) && USER.app_metadata.provider !== "email" ? ` (signed in with ${USER.app_metadata.provider})` : ""));
     save(); location.hash = "#" + stage(); };
 }
+/* ======================================================= the tester page (#434)
+   #test, or #test/PC-ABC123 with an invite code in the link: says what testing is and carries the code into sign-up, so
+   nobody types it. The code is kept on this device until they have an account. */
+const TCODE = "ellesmont.testcode", cleanCode = c => { const v = String(c || "").trim().toUpperCase(); return /^[A-Z0-9][A-Z0-9-]{2,31}$/.test(v) ? v : ""; };
+const testCode = () => { try { return cleanCode(localStorage.getItem(TCODE)); } catch (e) { return ""; } };
+function testLink(c) { return location.origin + location.pathname + "#test/" + encodeURIComponent(c); }
+// TikTok, Instagram and Facebook open links in their own small browser. The email link then opens in the phone's real browser,
+// where the answers aren't saved, so say it before they start.
+const appBrowser = () => { const u = navigator.userAgent; return /BytedanceWebview|musical_ly|TikTok/i.test(u) ? "TikTok" : /Instagram/i.test(u) ? "Instagram" : /FBAN|FBAV/.test(u) ? "Facebook" : ""; };
+const appBrowserNote = () => { const a = appBrowser(); return a ? `<div class="msg warn" id="appBrowser" role="note" style="grid-column:1/-1;margin:0 0 14px"><b>You're in ${a}'s browser.</b> Tap <b>•••</b> at the top, then <b>Open in browser</b>. That way your answers are saved and the email link works.</div>` : ""; };
+function testPage(arg) {
+  let c = ""; try { c = cleanCode(decodeURIComponent(arg || "")); } catch (e) { /* a mangled link still opens the page */ }
+  if (c) try { localStorage.setItem(TCODE, c); } catch (e) { /* they can still type it */ }
+  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Beta testers</div><h1>Help us test ${esc(CFG.firm)}</h1>
+      <p class="lede">It's a long-term investing app two of us are building. You try it with practice money and tell us what's confusing.</p></header>
+    <div class="card"><h2>What you'd do</h2><ol class="setupSteps">
+        <li class="now"><b>Answer 17 questions</b><span>They shape your mix of stocks and bonds.</span></li>
+        <li><b>Start your practice account</b><span>A bot looks after it, at real prices. It can ask you before it trades.</span></li>
+        <li><b>Tell us what's confusing</b><span>Tap Send feedback any time. We read every message.</span></li></ol>
+      <a class="btn go full" href="#signup">Become a tester</a>
+      <p class="note" style="text-align:center"><a href="#quiz/0">See a plan first, no account needed</a></p></div>
+    <div class="card"><h2>Good to know</h2><ul class="testFacts"><li>Practice money only. Nothing real is bought or sold, so you can't lose any.</li>
+      <li>You need to be 18 or older.</li><li>We never ask for your bank login, card or Social Security number. If someone does, it isn't us.</li>
+      <li>${esc(CFG.firm)} isn't a registered investment adviser yet, and this isn't financial advice.</li></ul></div>`;
+}
 function signup() {
   const pr = ME.profile || {};
   const pv = DB && !USER ? readPreview() : {};
@@ -3349,7 +3374,8 @@ function signup() {
       <p class="note">${DB ? "We'll email you a link to confirm it's you. You can add a two-step sign-in code in Settings for extra safety." : "The demo keeps everything in this browser only."}</p>
       <div style="margin-top:14px"><button class="btn go full" type="submit" id="go">Continue</button></div>
       ${DB ? `<p class="note" style="text-align:center">Already have an account? <a href="#signin">Sign in</a></p>` : ""}</form>`;
-  oauthButtons($("#oauthbox"), "Sign up");
+  const tc = DB ? testCode() : "";                    // came from a tester link: the code is filled in (Google can't carry one)
+  if (tc) $("#inv").value = tc; else oauthButtons($("#oauthbox"), "Sign up");
   $("#f").onsubmit = async e => { e.preventDefault();
     const nm = $("#nm").value.trim(), em = $("#em").value.trim(), st = $("#st").value.trim();
     if (!nm || !/^\S+@\S+\.\S+$/.test(em) || !st) { toastError("Fill in your name, a valid email and your state."); return; }
@@ -3359,8 +3385,11 @@ function signup() {
     const inv = ($("#inv").value || "").trim().toUpperCase();
     const {data, error} = await DB.auth.signUp({email: em, password: pw, options: {data: Object.assign({full_name: nm, state: st, invite: inv}, pendingRef() ? {ref: pendingRef()} : {}), emailRedirectTo: location.origin + location.pathname}});
     $("#go").disabled = false;
-    if (error) { toastError(/database error saving new user/i.test(error.message) ? (inv ? "That invite code didn't work. Check it, or ask for a new one." : "Sign-ups need an invite code right now. Enter the code you were given.") : problem(error,"Sign-up didn’t finish. Check your details or try signing in.")); return; }
-    if (!data.session) { $("#view").innerHTML = `<h1>Check your email</h1><p class="lede">We sent a confirmation link to <b>${esc(em)}</b>. Open it on this device to finish signing up.</p><a class="btn alt" href="#signin">Back to sign in</a>`; return; }
+    if (error) { toastError(/database error saving new user/i.test(error.message) ? (inv ? "That invite code didn't work, or its group is full. Check it, or join the waitlist." : "Sign-ups need an invite code right now. Enter the code you were given.") : /email rate limit|over_email_send_rate/i.test((error.code || "") + " " + error.message) ? "A lot of people are signing up right now, so we can't send your email yet. Try again in an hour." : problem(error,"Sign-up didn’t finish. Check your details or try signing in."));
+      if (inv && /database error saving new user/i.test(error.message) && !$("#wlhint")) $("#go").insertAdjacentHTML("afterend", `<p class="note" id="wlhint" style="text-align:center">Group full? <a href="#waitlist">Join the waitlist</a></p>`);
+      return; }
+    try { localStorage.removeItem(TCODE); } catch (e) { /* nothing to clear */ }
+    if (!data.session) { $("#view").innerHTML = `<h1>Check your email</h1><p class="lede">We sent a confirmation link to <b>${esc(em)}</b>. Open it on this device to finish signing up.</p><p class="msg">Can't find it? Look in <b>Junk</b> or <b>Spam</b>. It can take a few minutes.</p><a class="btn alt" href="#signin">Back to sign in</a>`; return; }
     await afterSignIn(); if (sessionBlocked || !USER) return; ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); location.hash = "#" + stage(); };
 }
 function signin() {
@@ -3636,7 +3665,7 @@ const P = () => LIVE && LIVE.d;
 function settingUp() {
   const f = ME.funded || {}, mix = (ME.plan || {}).mix || {};
   const amt = f.amount >= 100 ? f.amount : +(ME.quiz || {}).amount >= 100 ? +ME.quiz.amount : 10000;
-  $("#view").innerHTML = `<p class="dim" style="margin:0">Hi ${esc(((ME.profile || {}).name || "").split(" ")[0])}</p>
+  $("#view").innerHTML = `<p class="dim" style="margin:0 0 10px">Hi ${esc(((ME.profile || {}).name || "").split(" ")[0])}</p>
     <ol class="journey" aria-label="Plan setup"><li class="past"><span aria-hidden="true">✓</span>Questions</li><li class="past"><span aria-hidden="true">✓</span>Plan</li><li class="past"><span aria-hidden="true">✓</span>Agreements</li><li class="past"><span aria-hidden="true">✓</span>Balance</li><li aria-current="step"><span aria-hidden="true">5</span>First check</li></ol>
     <h1>Your account is being set up</h1>${notice()}${betaCards()}
     <div class="card"><h2>${usd(Math.min(amt, 1e7))} starting balance</h2>${mix.stocks ? stripHtml(mix) : ""}
@@ -4593,7 +4622,7 @@ function iconOld() {
   return true;
 }
 function iconCard() {
-  return `<div class="card" id="iconcard"><h2>New app icon</h2><p style="font-size:15px">Keelstrand is now Ellesmont. iPhones keep the old icon until the app is added again. Your account is safe online.</p>
+  return `<div class="card" id="iconcard"><h2>New app icon</h2><p style="font-size:15px">We have a new name and icon. iPhones keep the old icon until the app is added again. Your account is safe online.</p>
     <ol style="font-size:14.5px;padding-left:20px;margin:0 0 12px"><li>Press and hold the Ellesmont icon, tap <b>Remove App</b>, then <b>Delete from Home Screen</b>.</li>
     <li>Open <b>${esc(location.host + location.pathname)}</b> in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</li><li>Open it and sign in again.</li></ol>
     <div class="row"><a class="btn alt" href="#install">Show me how</a><button class="btn alt" id="iconok" type="button">Hide</button></div></div>`;
@@ -4810,6 +4839,15 @@ function feedback() {
     b.feedback = [{at: new Date().toISOString(), answers: ans}].concat(b.feedback || []).slice(0, 30);
     save(); toast("Thanks! The team reads every message."); feedback(); };
 }
+// Admin: how far each tester has got, so we can see where people stop (#434). Pretend clients have no login, so they aren't here.
+const TSTEPS = [["Signed up", () => true], ["Answered the questions", (p, d) => !!d.plan], ["Signed the agreements", (p, d) => !!(d.agreed && d.agreed.date)],
+  ["Added practice money", (p, d) => !!d.funded], ["Account is running", p => (ADM.ports || []).some(x => x.client === p.id)], ["Sent feedback", (p, d) => !!((d.beta || {}).feedback || []).length]];
+function testerSteps() {
+  const ppl = (ADM.people || []).filter(p => p.role === "client"), n = TSTEPS.map(([, f]) => ppl.filter(p => f(p, (ADM.cdata || {})[p.id] || {})).length), room = BOT_ROOM - n[4];
+  return `<h3>Where testers are</h3><table class="tsteps"><tbody>${TSTEPS.map(([t], i) => `<tr><td>${t}</td><td class="r"><b>${n[i]}</b></td></tr>`).join("")}</tbody></table>
+    ${room <= 20 ? `<p class="msg warn">Room for ${Math.max(0, room)} more account${room === 1 ? "" : "s"}. The bot looks after ${BOT_ROOM} at most.</p>` : ""}`;
+}
+const BOT_ROOM = 100;                                  // keep the same as MAX_CLIENTS in bot/portfolio_bot/cloud_sync.py
 // Admin: every tester's feedback in one list (newest first), with a way to log one as a complaint
 function renderBeta() {
   const box = $("#betabox"); if (!box) return;
@@ -4823,6 +4861,7 @@ function renderBeta() {
   if ($("#ovb-s")) $("#ovb-s").textContent = all.length ? `${all.length} message${all.length === 1 ? "" : "s"}, ${month} this month` : "what testers told us";
   box.innerHTML = `<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-bottom:12px">${[["Testers", testers], ["Messages", all.length], ["This month", month], ["Ease (avg)", ease.length ? (ease.reduce((s, v) => s + v, 0) / ease.length).toFixed(1) + " / 5" : "–"]]
       .map(([t, v]) => `<div class="msg" style="margin:0"><div class="dim" style="font-size:12px">${t}</div><b style="font-size:20px">${v}</b></div>`).join("")}</div>
+    ${testerSteps()}<h3>Messages</h3>
     ${all.length ? all.slice(0, 60).map((f, i) => `<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b style="font-size:14px">${esc(nm(f.uid))}</b><span class="dim" style="font-size:12px">${esc(niceDate(f.at))}</span></div>
       <p style="margin:4px 0 6px;font-size:14px;white-space:pre-line">${esc(feedbackText(f, "\n"))}</p><button class="btn alt" data-cpl="${i}" type="button" style="${sm}">Log as a complaint</button></div>`).join("")
       : `<p class="dim">No feedback yet. Testers send it from Home (the welcome card) or Settings, then Send feedback.</p>`}
@@ -6403,7 +6442,7 @@ async function adminData(quiet) {
     <p class="note">The database enforces this, so it can't be skipped. You (the owner) can always sign in.</p>
     <h3>Invite codes</h3>${ADM.invites.length ? `<table><tbody>${ADM.invites.map(i => { const dead = i.uses_left < 1 || (i.expires_at && new Date(i.expires_at) < new Date());
       return `<tr><td class="mono" style="${dead ? "opacity:.5" : ""}"><b>${esc(i.code)}</b><div class="dim" style="font-size:12.5px;font-family:inherit">${esc(i.note || "")}</div></td><td class="dim" style="font-size:13px">${i.uses_left} use${i.uses_left === 1 ? "" : "s"} left${i.expires_at ? "<br>until " + esc(new Date(i.expires_at).toLocaleDateString()) : ""}</td>
-        <td class="r"><button class="btn alt" data-del="${esc(i.code)}" style="${sm}">Delete</button></td></tr>`; }).join("")}</tbody></table>` : `<p class="dim">No invite codes yet. Create one above to invite a client.</p>`}
+        <td class="r">${dead ? "" : `<button class="btn alt" data-tlink="${esc(i.code)}" style="${sm}">Copy link</button> `}<button class="btn alt" data-del="${esc(i.code)}" style="${sm}">Delete</button></td></tr>`; }).join("")}</tbody></table>` : `<p class="dim">No invite codes yet. Create one above to invite a client.</p>`}
     <div class="grid2" style="margin-top:8px"><div><label class="f" for="inote">Who it's for</label><input id="inote" type="text" maxlength="80" placeholder="e.g. Jake from work"></div>
       <div><label class="f" for="iuses">Uses</label><input id="iuses" type="number" min="1" max="1000" value="1"></div>
       <div><label class="f" for="idays">Expires after (days, 0 = never)</label><input id="idays" type="number" min="0" max="365" value="14"></div></div>
@@ -6419,6 +6458,8 @@ async function adminData(quiet) {
     if (error) { toastError(problem(error)); return; }
     try { await navigator.clipboard.writeText(code); toast(code + " created and copied."); } catch (e) { toast(code + " created."); }
     adminData(true); };
+  document.querySelectorAll("[data-tlink]").forEach(b => b.onclick = async () => { const l = testLink(b.dataset.tlink);
+    try { await navigator.clipboard.writeText(l); toast("Tester link copied."); } catch (e) { toast(l); } });
   document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (!confirmBox(`Delete invite ${b.dataset.del}?`)) return;
     const {error} = await DB.from("invites").delete().eq("code", b.dataset.del); toast(error ? problem(error) : "Deleted.", !!error); adminData(true); });
   // team + audit
@@ -7236,6 +7277,7 @@ function showPage(page, arg) {
     case "payday": return payday(arg);
     case "charge": return charge();
     case "about": return about(arg);
+    case "test": return testPage(arg);
     default: return welcome();
   }
 }
@@ -7255,10 +7297,10 @@ async function gateCheck() {
   const {data} = await Promise.race([Promise.resolve(DB.rpc("site_lock_state")).catch(() => ({})), new Promise(res => setTimeout(() => res({}), 2500))]) || {};
   GATE.state = Number.isInteger(data) && data > 0 ? data : 0;
 }
-function gateShut() { let had = ""; try { had = localStorage.getItem(GATE.key); } catch {} return !!GATE.state && !USER && had !== String(GATE.state); }
+function gateShut() { if (testCode()) return false; let had = ""; try { had = localStorage.getItem(GATE.key); } catch {} return !!GATE.state && !USER && had !== String(GATE.state); }
 function gate(r) {
   const old = $("#gate"), page = [$(".wrap"), $("#tabs"), $(".skipContent")];
-  const show = gateShut() && !["signin", "reset", "newpass", "code"].includes(r);
+  const show = gateShut() && !["signin", "reset", "newpass", "code", "test"].includes(r);
   if (!show) { if (old && !old.classList.contains("open") && !old.dataset.done) { old.remove(); page.forEach(e => e.inert = false); } return; }
   if (old) return;
   page.forEach(e => e.inert = true);
@@ -7320,9 +7362,9 @@ function route() {
   if (h === "earn" || h.startsWith("earn/")) h = "goals";
   const [name, arg] = h.split("/");
   const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about", "payday", "crews", "charge"];
-  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk", "rewards", "crews", "charge"];
+  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk", "rewards", "crews", "charge", "test"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
-  if (USER && (name === "signin" || name === "signup")) r = st;
+  if (USER && (name === "signin" || name === "signup" || name === "test")) r = st;
   if (USER && needsCode && name !== "newpass") r = "code";
   if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;
@@ -7343,10 +7385,11 @@ function route() {
   $("#coastTry").href = DB ? "#quiz/0" : "#signup";
   const shown = Promise.resolve(showPage(r, arg)).then(() => {
     if (n !== PAGE_N) return;   // another page took over while this one loaded (#330)
-    if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "crews", "talk"].includes(r) || (r === "charge" && !USER) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
+    if (!USER && ["welcome", "test", "signup"].includes(r) && !$("#appBrowser")) $("#view").insertAdjacentHTML("afterbegin", appBrowserNote());
+    if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "crews", "talk", "test"].includes(r) || (r === "charge" && !USER) || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
   // one list of page names: "status" was missing from a second copy, so its tab said "undefined · Ellesmont" (#312)
-  const pageName = {welcome: "", reset: "Reset password", newpass: "New password", code: "Two-step sign-in", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", charge: "What should I charge?", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
+  const pageName = {welcome: "", test: "Beta testers", reset: "Reset password", newpass: "New password", code: "Two-step sign-in", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", charge: "What should I charge?", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
   document.title = r === "help" && arg === "safety" ? "Account safety · Ellesmont" : (pageName ? pageName + " · " : "") + "Ellesmont";
   window.scrollTo(0, 0);
   if (r === "settings" && arg === "notifications") {

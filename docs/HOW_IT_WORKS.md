@@ -46,7 +46,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `docs/BRAND.md` | Brand and launch kit (#49): bios, colors, social account setup, what we post and never post, the waitlist. |
 | `REWARDS` in `index.html`, `bot/supabase_rewards.sql`, `legal/rewards.html` | Rewards (#145): 1 fee-free month each when an invited friend finishes setting up (max 6 a year from invites; at launch only once the friend funds a real account), 1 for finishing every Learn lesson with its quick check right. Smaller from 2027-01-15; anything finished earlier keeps the old 6/12/3 (`REWARDS.before`). Kept for when real accounts open. The database works out what's earned (`my_rewards`, `rewards_for`); invites are recorded only by `claim_referral`. Keep the three in step; changing the amounts is an owner decision. |
 | `learn.json` | The Learn tab's lessons (#48), in plain words: Ethan picks topics and tone. Education only, no promises about returns. Each lesson: `id`, `title`, `minutes`, `summary`, `parts` (heading + paragraphs; `**bold**`, lines starting `- ` become a list) and an optional one-question `check`. |
-| `beta.json`, `docs/TESTERS.md` | Tester program (#51): the welcome card, feedback questions and monthly "what we changed because of you" note (words only, Ethan owns them), and how to run the test group. |
+| `testPage()` in `index.html`, `beta.json`, `docs/TESTERS.md` | Tester program (#51): the `#test/CODE` page that carries an invite code into sign-up (#434), the welcome card, feedback questions and monthly "what we changed because of you" note (words only, Ethan owns them), and how to run the test group. |
 | `docs/NOTIFICATIONS.md` | Phone notifications (web push): what gets one, the wording, where devices are saved, what the bot sends. |
 | `docs/PLAYBOOK.md`, `docs/ETHAN_SETUP.md` | The owners' plain-words team playbook and Ethan's setup guide. Keep them true when the process changes. |
 | `DECISIONS.md`, `SECURITY.md` | Owners' decisions (don't undo without asking); how to report a security problem. |
@@ -69,7 +69,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
   (snapshot per bot), `commands` (app → bot), `alerts`, `requests`, `bot_runs`, `app_settings`, `invites`, `audit`; records that can't be edited: `client_notes`,
   `signatures` (what each client signed: version + SHA-256 of the exact text), `legal_holds` (while on, the database refuses to delete that client).
   Row-level security everywhere: clients see only their own rows. Admin powers need a two-step code (aal2).
-- **Client bots:** made automatically when a client funds their practice account (`client_<id>` profiles, max 30).
+- **Client bots:** made automatically when a client funds their practice account (`client_<id>` profiles, max 100: `MAX_CLIENTS`, and `BOT_ROOM` in the app).
   Admin → Bots → Test clients makes/removes 10 pretend clients (`test_*`, no logins, no emails).
 - **Plan rules** (in `mixFor` in `index.html`): need from the timeline (90% stocks until 20 years out, 60% at
   retirement, rising to 80% over the first 10 retired years), lowered by capacity caps (money needed soon, no
