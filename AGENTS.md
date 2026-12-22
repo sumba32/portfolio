@@ -40,7 +40,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `bot/research/plan_rules_test.py` | The backtest that chose the plan rules. |
 | `bot/tests_app/app_test.py` | Browser test of the whole app against a fake database. |
 | `.github/workflows/bots.yml` | Schedule, secrets, and site deploy. |
-| `.github/workflows/checks.yml` | Runs both tests on every pull request and after every merge. |
+| `.github/workflows/checks.yml` | Runs both tests on every pull request and after every merge. If main goes red it opens one issue, and closes it once main is green again (`.github/scripts/main_red.py`, #412). |
 | `.github/workflows/auto-merge.yml` | Turns on auto-merge for every ready (non-draft) pull request, and turns it back on after each new push (#115). To hold one back, mark it as a draft. |
 | `.github/workflows/claude.yml`, `claude-review.yml` | `@claude` in issues/pull requests, and Claude reviewing Codex's pull requests (secret `CLAUDE_CODE_OAUTH_TOKEN`, Ethan's plan). |
 | `.github/workflows/idea-alerts.yml` | Phone ping for every new `idea` issue. |
