@@ -40,7 +40,7 @@ if (window.top !== window.self) { document.documentElement.style.display = "none
 <style>
 :root{color-scheme:dark;--bg:#0d211f;--panel:rgba(11,19,27,.92);--panel2:#0E1922;--line:rgba(70,220,210,.16);--line2:rgba(70,220,210,.34);
   --ink:#E6F3F2;--dim:#93A9AC;--faint:#61777B;--cy:#3BE3D4;--up:#3DDC97;--amber:#F2B84B;--hot:#FF5C7A;--violet:#9A8CFF;
-  --head:"Bahnschrift","DIN Alternate","Segoe UI",system-ui,sans-serif;--mono:"Cascadia Mono","Consolas","SFMono-Regular",ui-monospace,monospace}
+  --head:"Bahnschrift","DIN Alternate","Segoe UI",system-ui,sans-serif;--mono:"Cascadia Mono","Consolas","SFMono-Regular",ui-monospace,"Menlo",monospace}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif;min-height:100vh;overflow-x:clip;
@@ -917,10 +917,9 @@ dialog.stay.shut::backdrop{animation:fadeout .2s ease-in forwards}
   dialog.stay[open],dialog.stay[open]::backdrop,dialog.stay.shut,dialog.stay.shut::backdrop,.faq details[open] summary::after,.journey li::before,.journey li span,.journey li span::after,.opt{animation:none!important}
   #view details>summary::before{transition:none}
 }
-/* shapes, round 3: fewer plain boxes. The portfolio card ends in a wave, client cards get one tight "sail" corner,
+/* shapes, round 3: fewer plain boxes. Client cards get one tight "sail" corner,
    stat boxes inside cards open up into plain numbers, lesson numbers sit in blobs, and a few cards carry a light
    drawing (a compass on "What's next", swells on "Markets are down", confetti on milestones). Decoration only. */
-#view>.balance,#view>.intro>div:first-child{-webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 13px) no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2772%27%20height%3D%2714%27%20viewBox%3D%270%200%2072%2014%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M0%200H72V5Q54%2016%2036%205Q18%20-6%200%205Z%27%2F%3E%3C%2Fsvg%3E") left bottom/72px 14px repeat-x;mask:linear-gradient(#000 0 0) top/100% calc(100% - 13px) no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2772%27%20height%3D%2714%27%20viewBox%3D%270%200%2072%2014%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M0%200H72V5Q54%2016%2036%205Q18%20-6%200%205Z%27%2F%3E%3C%2Fsvg%3E") left bottom/72px 14px repeat-x}
 #view .card:not(.admin,.admin .card,.profileLinks){border-radius:24px 24px 24px 7px}
 /* numbers inside a card: no box around each one, just a rule with a short green lead */
 #view>.card .grid2{column-gap:24px;row-gap:14px}
@@ -1747,6 +1746,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 .wrap:not(:has(.admin)) .btn.alt{background:transparent;color:var(--cy);border:1px solid var(--line2)}
 #view:not(:has(.admin)) :is(h2,h3){letter-spacing:-.025em;font-weight:650}
 #view:not(:has(.admin)) h2.ico::before{display:none}
+#view:not(:has(.admin)) h2.ico{padding-left:0;min-height:0}
 #view:not(:has(.admin)) :is(.card,.sample,.opt,.k){box-shadow:none}
 #view:not(:has(.admin)) .card{border-radius:16px}
 #view:not(:has(.admin))>h1,#view .accessIntro h1,#view .profilePage>h1{font:400 clamp(34px,4vw,46px)/1.09 var(--serif);letter-spacing:-.037em;margin:0 0 22px}
@@ -1781,7 +1781,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 #view .coastHero .note{font-size:14px;color:var(--dim);margin-top:13px}
 .coastLabel{font:720 12px var(--head);color:var(--cy);letter-spacing:.16em;text-transform:uppercase}
 .coastLabel::before{content:"";display:inline-block;background:currentColor;width:29px;height:2px;margin-right:12px;vertical-align:middle}
-.coastArt{position:absolute;right:calc(-1 * var(--pad));top:0;height:100%;width:62vw;max-width:none;object-fit:cover;object-position:55% 48%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 34%);mask-image:linear-gradient(90deg,transparent,#000 34%);pointer-events:none}
+.coastArt{position:absolute;right:calc(-1 * var(--pad));top:0;height:100%;width:58vw;max-width:none;object-fit:cover;object-position:55% 48%;-webkit-mask-image:linear-gradient(90deg,transparent 6%,rgba(0,0,0,.14) 14%,rgba(0,0,0,.55) 27%,rgba(0,0,0,.88) 39%,#000 52%);mask-image:linear-gradient(90deg,transparent 6%,rgba(0,0,0,.14) 14%,rgba(0,0,0,.55) 27%,rgba(0,0,0,.88) 39%,#000 52%);pointer-events:none}
 [data-theme=dark] .coastArt{filter:brightness(.72) saturate(.95);mask-image:linear-gradient(90deg,transparent 1%,#000 36%)}
 .coastSteps{background:var(--panel);box-shadow:0 0 0 100vmax var(--panel);clip-path:inset(0 -100vmax);padding:42px 0}
 .coastSteps ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));counter-reset:steps}
@@ -1905,7 +1905,6 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
  #view .balance .mixWheel{width:29%;max-width:130px}
  #view .balance .mixWheel b span{font-size:clamp(14px,4vw,22px)}
  #view .balance .mixList>div{padding:6px 0;gap:5px;font-size:14px}
- #view .balance .performance .chartBar{align-items:flex-start}
  #view .balance .performance .chartBar>*{max-width:100%}
  #view .balance .performance #ranges{flex-wrap:wrap;display:flex}
  #view .balance .performance #ranges button{min-width:36px;padding-inline:5px}
@@ -1919,6 +1918,41 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
  #view .nextAction:not(.awaiting)>:is(p,h2),.nextAction:not(.awaiting) .practiceGuide:not([open]){max-width:100%;width:100%}
 }
 
+/* Tidy-up after the coastal redesign (#426): client screens use the app's own font for numbers, fold-out titles
+   sit in the middle of their box with wrapped lines clear of the arrow, and neighbors get room. */
+#view:not(:has(.admin)){--mono:var(--head)}
+#view:not(:has(.admin)) :is(.mono,.r,th,td,.k b){font-variant-numeric:tabular-nums}
+#view details:not(.trade,.card,.practiceGuide,.faq details)>summary,#view details.card.pdest>summary{position:relative;padding-left:26px}
+#view details:not(.trade,.card,.practiceGuide,.faq details)>summary::before,#view details.card.pdest>summary::before{position:absolute;left:4px;top:calc(50% - 5px);margin:0}
+#view details.practiceGuide:not(.card)>summary::before{content:none}
+#view details.card.pdest{margin-bottom:14px}
+#view .pdest+.row{margin-top:12px}
+#view #smlab{margin-top:16px}
+#view .card>.grid2+p.dim{margin-top:12px}
+#view .card>.chWay:first-child{margin-top:0}
+#view .settingHelp+.settingHelp{margin-top:12px}
+#view :is(#ppResult,#ppCompare){margin-top:12px}
+#view .practiceGuide progress{appearance:none;-webkit-appearance:none;display:block;background:var(--line)}
+#view .practiceGuide progress::-webkit-progress-bar{background:var(--line)}
+#view .practiceGuide progress::-webkit-progress-value{background:var(--cy);border-radius:12px}
+#view .practiceGuide progress::-moz-progress-bar{background:var(--cy)}
+#view>.balance>.valuePanel .performance{border-radius:0}
+#view .ring>div{align-content:center;row-gap:3px}
+#view .ring.sm span{line-height:1.2;max-width:56px;margin:0;text-wrap:balance}
+#view .pdrm{justify-self:end;text-align:right}
+@media(max-width:760px){
+ #view details:not(.trade,.card,.practiceGuide,.homeDetail,.settingHelp,.faq details){padding-block:2px}
+ #view details:not(.trade,.card,.practiceGuide,.homeDetail,.settingHelp,.faq details)[open]{padding-bottom:12px}
+ #view details:not(.trade,.card,.practiceGuide,.homeDetail,.settingHelp,.faq details)>summary{padding-block:10px;line-height:1.4}
+}
+@media(min-width:1000px){
+ #view .balance .mixCompare{gap:20px}
+ #view .balance .mixTrack{height:14px}
+ #view .balance .mixReadout{flex:1 1 auto;max-height:430px}
+ #view .balance .mixReadout tbody :is(th,td){vertical-align:middle;font-size:16px}
+ #view .balance .mixReadout tbody td:nth-child(2){font-size:21px;letter-spacing:-.02em}
+}
+
 /* The installed app extends behind the status bar. Reserve the inset once,
    outside the page-specific header and hero padding. */
 :root{--safe-top:env(safe-area-inset-top,0px);scroll-padding-top:var(--safe-top)}
@@ -1927,7 +1961,7 @@ body::after{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);back
 #splash{padding-block:var(--safe-top) env(safe-area-inset-bottom,0px)}
 
 /* Funded accounts: compare the current snapshot to the plan in one place. */
-#view .balance .mixCompare{display:flex;flex-direction:column;justify-content:center;gap:14px}
+#view .balance .mixCompare{display:flex;flex-direction:column;justify-content:flex-start;gap:14px}
 #view .mixCompare .chartBar{margin:0;gap:8px;flex-wrap:wrap}
 .mixTrack{display:flex;gap:2px;height:10px;border-radius:8px;overflow:hidden}
 .mixTrack i{background:var(--part);flex:var(--weight) 1 0}
@@ -1968,7 +2002,7 @@ body::after{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);back
 #splash.fast *,#splash.fast:before,#splash.fast:after,#splash.fast .ksDial:before{animation:none}
 #splash.fast:after,#splash.fast .ksDial:before{display:none}
 #view .coastHero .coastArt{filter:none;object-position:64% center}
-@media(min-width:901px){#view .coastHero .coastArt{mask-image:linear-gradient(90deg,transparent,#000 34%)}}
+@media(min-width:901px){#view .coastHero .coastArt{mask-image:linear-gradient(90deg,transparent 6%,rgba(0,0,0,.14) 14%,rgba(0,0,0,.55) 27%,rgba(0,0,0,.88) 39%,#000 52%)}}
 #splash.waiting,#splash.waiting *,#splash.waiting:before,#splash.waiting:after,#splash.waiting .ksDial:before{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){
   #splash:not(.play),#splash:not(.play) *,#splash:not(.play):before,#splash:not(.play):after,#splash:not(.play) .ksDial:before{animation:none!important;transition:none!important}
@@ -6902,7 +6936,7 @@ function drawReturns(g, selected) {
   const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
   c.width = W * dpr; c.height = H * dpr;
   const x = c.getContext("2d"); x.scale(dpr, dpr);
-  x.font = `12px ${getComputedStyle(document.documentElement).getPropertyValue("--mono").trim() || "ui-monospace, monospace"}`; x.fillStyle = tone("dim");   // the app's number font (#333)
+  x.font = `12.5px ${getComputedStyle(document.documentElement).getPropertyValue("--head").trim() || "system-ui, sans-serif"}`; x.fillStyle = tone("dim");   // the app's own font (#333, #426)
   if (g.length < 2) { x.fillText("Waiting for a second data point", 0, 24); return; }
   const all = g.flatMap(p => [p.bot, p.spy].filter(v => v != null).concat(p.tdf != null ? [p.tdf] : []));
   let lo = Math.min(...all, 1), hi = Math.max(...all, 1); const pad = (hi - lo) * 0.12 || 0.01; lo -= pad; hi += pad;
@@ -6917,9 +6951,9 @@ function drawReturns(g, selected) {
   x.fillText(f(g[0].date), L, H - 4); const e = f(g[g.length - 1].date); x.fillText(e, W - R - x.measureText(e).width, H - 4);
   const grad = x.createLinearGradient(0, T, 0, H - B); grad.addColorStop(0, tone("chartWash")); grad.addColorStop(1, "rgba(59,227,212,0)");
   x.beginPath(); g.forEach((p, i) => i ? x.lineTo(X(i), Y(p.bot)) : x.moveTo(X(i), Y(p.bot))); x.lineTo(X(g.length - 1), H - B); x.lineTo(X(0), H - B); x.closePath(); x.fillStyle = grad; x.fill();
-  [["tdf", tone("amber"), 1.5, 0], ["spy", tone("violet"), 1.5, 0], ["bot", tone("cy"), 2.6, document.documentElement.dataset.theme === "light" ? 0 : 10]].forEach(([k, col, w, glow]) => {
+  [["tdf", tone("amber"), 1.5], ["spy", tone("violet"), 1.5], ["bot", tone("cy"), 2.6]].forEach(([k, col, w]) => {
     const pts = g.map((p, i) => [i, p[k]]).filter(q => q[1] != null); if (pts.length < 2) return;
-    x.save(); x.strokeStyle = col; x.lineWidth = w; x.shadowColor = col; x.shadowBlur = glow; x.lineJoin = "round"; x.beginPath();
+    x.save(); x.strokeStyle = col; x.lineWidth = w; x.lineJoin = "round"; x.beginPath();
     pts.forEach(([i, v], j) => j ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); x.stroke(); x.restore();
   });
   const px = X(selected), py = Y(g[selected].bot);

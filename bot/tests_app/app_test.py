@@ -77,6 +77,11 @@ async def main():
                 getComputedStyle(el.querySelector('.fin')).animationName === 'ksRise';
         }"""), "desktop launch disappeared early on repeat visits"
         await pg.wait_for_selector('#splash', state='detached', timeout=7000)
+        # the homepage photo runs to the screen's edge, uncut, and stays clear of the headline (#426)
+        hero = await pg.evaluate("""() => { const h = document.querySelector('.coastHero'), a = h.querySelector('.coastArt').getBoundingClientRect(), r = document.createRange();
+            r.selectNodeContents(h.querySelector('h1'));
+            return {mask: getComputedStyle(h).maskImage, edge: Math.round(a.right - document.documentElement.clientWidth), over: Math.round((r.getBoundingClientRect().right - a.left) / a.width * 100)}; }""")
+        assert hero["mask"] == "none" and abs(hero["edge"]) <= 1 and hero["over"] <= 12, hero
         await pg.emulate_media(reduced_motion="reduce")
         for query, animation in (("", "none"), ("?intro=play", "ksRise")):
             await pg.goto(B + query, wait_until="domcontentloaded")
@@ -753,6 +758,13 @@ async def main():
         assert all(flips) and len(errs) == n_err, f"theme flips {flips}, new page errors {errs[n_err:]}"
         # five flips leave the other theme on: one more puts it back for the checks below
         await pg.click("#appearance"); await theme_settled()
+        # card titles start where their card's text starts, in the app's own font (#426)
+        off = await pg.evaluate("""() => [...document.querySelectorAll('#view .card h2.ico')].filter(h => h.offsetWidth).map(h => {
+            const c = h.closest('.card'), r = document.createRange(); r.selectNodeContents(h);
+            return [h.textContent.trim(), Math.round(r.getBoundingClientRect().left - c.getBoundingClientRect().left - parseFloat(getComputedStyle(c).paddingLeft))]; })""")
+        assert len(off) >= 3 and all(abs(x) <= 3 for _, x in off), f"card titles should line up with their card: {off}"
+        face = await pg.evaluate("getComputedStyle(document.querySelector('#view .mixReadout th')).fontFamily")
+        assert "Figtree" in face.split(",")[0], f"the mix table should use the app's font, not {face}"
         await pg.screenshot(path=os.path.join(HERE, "home.png"), full_page=True)
         # A purchase check uses only typed cash. Try both screen sizes and themes.
         await pg.wait_for_selector("html:not([data-nav])", state="attached")
