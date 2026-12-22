@@ -97,4 +97,4 @@ jobs:
         run: |
           [ -z "$NTFY" ] && exit 0
           title=$(printf '%s\n' "$MSG" | sed -n '3p'); [ -z "$title" ] && title=$(printf '%s\n' "$MSG" | head -1)
-          curl -s -m 10 -H "Title: Ballastline update is live" -H "Tags: rocket" -d "$title" "https://ntfy.sh/$NTFY" >/dev/null || true
+          curl -s -m 10 -H "Title: Keelstrand update is live" -H "Tags: rocket" -d "$title" "https://ntfy.sh/$NTFY" >/dev/null || true
