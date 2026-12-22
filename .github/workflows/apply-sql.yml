@@ -19,6 +19,7 @@ on:
         required: true
         type: choice
         options:
+          - bot/supabase_app_errors.sql
           - bot/supabase_cloud_upgrade.sql
           - bot/supabase_crews.sql
           - bot/supabase_instant.sql
