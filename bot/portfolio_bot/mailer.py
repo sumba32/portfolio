@@ -13,7 +13,7 @@ from email.message import EmailMessage
 from email.utils import formataddr, make_msgid, formatdate
 
 BRAND = "Ellesmont"
-APP_URL = "https://sumba32.github.io/portfolio/"
+APP_URL = "https://ellesmont.com/"
 FOOT = ("Practice account: pretend money with real prices. Nothing real is bought or sold. "
         "Ellesmont is not yet registered as an investment adviser. "
         "Unsure about this email? Open Ellesmont yourself and look for ‘Is this really us?’ in Help.")

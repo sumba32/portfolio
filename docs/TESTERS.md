@@ -11,7 +11,7 @@ Admin → More → Tools → **Sign-ups and invite codes**:
 - Send them the code with the link. Here's a message you can copy:
 
 > Hi! You're invited to test Ellesmont, a long-term investing app we're building. It uses practice money only, so
-> nothing real is bought or sold and it can't cost you anything. Sign up at https://sumba32.github.io/portfolio/
+> nothing real is bought or sold and it can't cost you anything. Sign up at https://ellesmont.com/
 > with the invite code **XXXX-XXXX**. Once you're in, tap **Send feedback** any time. We read every message.
 
 ## 2. The welcome, the questions and the monthly note: `beta.json`

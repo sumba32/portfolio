@@ -9,8 +9,8 @@ The look itself lives in `index.html` (the colors at "Coastal client interface",
 - **What it is, in one line:** Long-term investing on autopilot: a plan that fits your age and comfort with risk,
   low-cost index funds, and a bot that keeps you on track.
 - **Right now:** a test version with practice money and real prices. Not a registered investment adviser yet.
-- **Links:** app https://sumba32.github.io/portfolio/ · waitlist https://sumba32.github.io/portfolio/#waitlist ·
-  lessons https://sumba32.github.io/portfolio/#learn
+- **Links:** app https://ellesmont.com/ · waitlist https://ellesmont.com/#waitlist ·
+  lessons https://ellesmont.com/#learn
 
 ## Logo and colors
 - **Logo:** Three Ridges, three folded ridges that make an E. Each is a part of a plan: US stocks (blue, bottom),
