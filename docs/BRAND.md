@@ -31,7 +31,7 @@ The look itself lives in `index.html` (the colors at "Coastal client interface",
 | Gains | `#63d79e` | `#0f6b42` |
 
 - **Type:** Bricolage Grotesque, narrow and bold, for headlines and big numbers. Figtree for everything else.
-- **Shape:** pages are open sections split by thin lines, with the title beside the content on wide screens. Only something that needs you gets a box. Slanted edges follow the logo's ridges. The homepage mountains are drawn from the real plan rules, so never swap them for made-up shapes.
+- **Shape:** pages are open sections split by thin lines, with the title beside the content on wide screens. Only something that needs you gets a box. Slanted edges follow the logo's ridges. The homepage mountains are drawn from the real plan rules, so never swap them for made-up shapes. They're folded paper: flat facets, a flat sun with flat rings, no glow or blur. Every number in a homepage scene is a labeled example.
 
 ## Bios, ready to paste
 Character limits change, so check each platform before pasting.

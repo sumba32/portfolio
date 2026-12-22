@@ -105,8 +105,8 @@ async def main():
             plan = await pg.evaluate("a => { const m = mixFor({born: new Date().getFullYear() - a, retire: 65, drop: 'buy', swing: 'max', past: 'held'}); return [m['US stocks'], m['World stocks'], m.Bonds]; }", age)
             assert shown == plan and sum(shown) == 100 and str(shown[2]) + "% Bonds" in await pg.get_attribute("#rangeAge", "aria-valuetext"), (age, shown, plan)
         # the 3D mountains (#458): every peak is the plan's own number, they really are drawn, and the flag stands on the chosen age's peak
-        peaks = await pg.evaluate("""() => { const mesh = rangeMesh(), out = {us: 'US stocks', intl: 'World stocks', bond: 'Bonds'};
-            return mesh.every(r => r.crest.filter(p => Number.isInteger(p[0]) && p[0] >= 0 && p[0] <= 10 && Math.abs(p[1] / PEAK - exampleMix(35 + p[0] * 5)[out[r.part]]) < .001).length === 11); }""")
+        peaks = await pg.evaluate("""() => { const plan = a => mixFor({born: new Date().getFullYear() - a, retire: 65, drop: 'buy', swing: 'max', past: 'held'}), mesh = rangeMesh(), out = {us: 'US stocks', intl: 'World stocks', bond: 'Bonds'};
+            return mesh.every(r => r.crest.filter(p => Number.isInteger(p[0]) && p[0] >= 0 && p[0] <= 10 && Math.abs(p[1] / r.percent - plan(35 + p[0] * 5)[out[r.part]]) < .001).length === 11); }""")
         assert peaks, "a peak doesn't match the plan rules"
         flags = []
         for age in (35, 65, 85):
@@ -120,7 +120,7 @@ async def main():
         assert await pg.evaluate("+document.querySelector('#rangeAge').value") < 50
         # the example that follows your scroll shows the plan's own numbers, and the practice trade answers both ways without sending anything
         await pg.evaluate("document.querySelector('.sAge').scrollIntoView({block: 'center', behavior: 'instant'})"); await pg.wait_for_timeout(400)
-        assert await pg.evaluate("""() => { const s = document.querySelector('.sAge'), a = +s.querySelector('.ageNow').textContent, m = exampleMix(a);
+        assert await pg.evaluate("""() => { const s = document.querySelector('.sAge'), a = +s.querySelector('.ageNow').textContent, m = mixFor({born: new Date().getFullYear() - a, retire: 65, drop: 'buy', swing: 'max', past: 'held'});
             return a >= 40 && a <= 65 && s.querySelector('.ageStocks').textContent === m.stocks + '%' && [...s.querySelectorAll('.pk b')].map(b => b.textContent).join() === ['US stocks', 'World stocks', 'Bonds'].map(k => m[k] + '%').join(); }""")
         for say, words in (("yes", "while the market is open"), ("no", "nothing would trade")):
             await pg.click(f".sAsk [data-say={say}]"); assert words in await pg.inner_text(".askSaid") and not await pg.is_visible(".sAsk .asks")

@@ -2212,7 +2212,7 @@ body:has(#gate){overflow:hidden}
 .rangePick input::-moz-range-track{height:6px;background:linear-gradient(90deg,var(--action) calc(var(--x) * 100%),var(--line2) 0)}
 .rangePick input::-webkit-slider-thumb{-webkit-appearance:none;width:var(--thumb);height:32px;margin-top:-14px;border:0;border-radius:0;background:var(--action);clip-path:polygon(50% 0,100% 100%,0 100%)}
 .rangePick input::-moz-range-thumb{width:var(--thumb);height:32px;border:0;border-radius:0;background:var(--action);clip-path:polygon(50% 0,100% 100%,0 100%)}
-.rangePick input:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+.rangePick input:focus-visible{outline:3px solid var(--cy);outline-offset:-3px}
 .rangeTicks{display:flex;justify-content:space-between;padding:0 19px;font:560 15px/1.3 var(--head);color:var(--dim);font-variant-numeric:tabular-nums}
 .rangeTicks span{width:0;display:flex;justify-content:center;white-space:nowrap;position:relative}
 .rangeTicks .goal{color:var(--cy)}.rangeTicks em{font-style:normal;position:absolute;left:14px}
@@ -3534,7 +3534,7 @@ function rangeMesh() {
         tris.push({t, n: n.map(e => e / len)});
       }
     }
-    return {part, tris, crest: grid.map(g => g[0])};
+    return {part, tris, percent: PEAK, crest: grid.map(g => g[0])};
   });
 }
 /* Draws the range on a canvas. look: {age: 0-10, sun: -1 to 1, grow: 0-1, side, drop, trail}. Returns where the flag stands. */
