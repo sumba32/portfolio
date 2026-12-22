@@ -114,6 +114,22 @@ def room_left(meta, now, ping=ping_owners):
     return title
 
 
+def app_problems(cloud, ping=ping_owners):
+    """New kinds of errors the app hit on someone's phone (#435): one ping for all of them, then marked as told."""
+    code, rows = cloud._req("GET", "app_errors?select=id,message,page,device,times&told=is.false&fixed=is.false&order=id&limit=50")
+    if code != 200 or not rows:                     # nothing new, or the database doesn't have this yet
+        return None
+    ids = ",".join(str(int(r["id"])) for r in rows)
+    code, _ = cloud._req("PATCH", f"app_errors?id=in.({ids})", {"told": True}, prefer="return=minimal")
+    if code not in (200, 204):
+        return None                                 # couldn't mark them, so don't ping about them every run
+    first = rows[0]
+    more = f" And {len(rows) - 1} more." if len(rows) > 1 else ""
+    ping("The app hit a new problem", f"On {first.get('page') or 'a page'} ({first.get('device') or 'unknown device'}): "
+         f"{str(first.get('message'))[:200]}.{more} See Admin -> Tools -> App problems.")
+    return f"{len(rows)} new app problem(s)"
+
+
 def monthly_security(cloud, meta, now, ping=ping_owners):
     """Once a month (first run after 9 AM on or after the 1st): run the database's security self-check and tell the
     owners what it found. Staff accounts are listed so the owners can confirm them; anything else is a problem."""
@@ -225,6 +241,25 @@ def push_failures(meta, now, pushed, ping=None):
     return note
 
 
+def email_failures(meta, now, mailer, ping=None):
+    """Client emails that failed used to show only in Admin. Now the owners get one ping a day, in plain words (#295)."""
+    fails = list(mailer.fails)
+    if not fails:
+        return None
+    common = max(set(fails), key=fails.count)
+    low = common.lower()
+    why = ("The email service refused the saved password or key: check the PORTFOLIO_SMTP_PASSWORD secret." if any(w in low for w in ("535", "authentication", "api key", "not accepted")) else
+           "Today's sending limit is used up. It starts again tomorrow, or move to a bigger plan." if any(w in low for w in ("quota", "limit", "too many", "429", "450")) else
+           "The address we send from isn't verified with the email service: check Resend -> Domains." if any(w in low for w in ("not verified", "verify", "domain")) else
+           f"The email service said: {common[:160]}")
+    note = f"{len(fails)} email(s) failed"
+    day = now.strftime("%Y-%m-%d")
+    if meta.get("email_fail_day") != day:
+        meta["email_fail_day"] = day
+        (ping or ping_owners)("Client emails are failing", f"{note}. {why} Each one is listed in Admin -> Oversight -> Emails.")
+    return note
+
+
 def trades_count(store):
     p = store.p("trades.csv")
     if not os.path.exists(p):
@@ -253,6 +288,13 @@ def deposit_due(profile, store, now):
         return 0.0
     new = float(st.get("deposits") or 0) - float(st.get("deposits_at_check") or 0)
     return round(new, 2) if new >= float((profile.get("rules") or {}).get("min_trade", 25)) else 0.0
+
+
+def still_waiting(store):
+    try:
+        return json.load(open(store.plan_path)).get("status") == "pending approval"
+    except (OSError, ValueError, AttributeError):
+        return False
 
 
 def plan_waiting(store, day):
@@ -355,6 +397,9 @@ def run_once(cloud, log=print, now=None, force=False):
             emailed = send_emails(cloud, mailer, hook.sent, meta, now)
             if emailed:
                 lines.append(f"{emailed} email(s) sent")
+            bad = email_failures(meta, now, mailer)
+            if bad:
+                lines.append(bad)
         except Exception as e:
             errors.append(f"email: {e}")
         finally:
@@ -384,6 +429,12 @@ def run_once(cloud, log=print, now=None, force=False):
             lines.append(note)
     except Exception as e:
         errors.append(f"report card: {e}")
+    try:
+        note = app_problems(cloud)
+        if note:
+            lines.append(note)
+    except Exception as e:
+        errors.append(f"app problems: {e}")
     try:
         note = monthly_security(cloud, meta, now)
         if note:
@@ -445,7 +496,11 @@ def send_emails(cloud, mailer, alerts, meta, now):
     """Client emails: alerts from this run (if their settings allow) and last month's statement (once)."""
     people = cloud.contacts()
     sent = 0
-    for pid, lvl, title, body, client in alerts:
+    # "Trades are waiting for your OK" that didn't go out last time: try again while that same plan is still waiting (#295)
+    fresh = {a[0] for a in alerts if a[2] == "Plan ready"}
+    again = [a for a in meta.pop("email_again", []) if a[0] not in fresh and still_waiting(RP.Store(a[0]))]
+    for alert in list(alerts) + again:
+        pid, lvl, title, body, client = alert
         who = people.get(client or "")
         if not who:
             continue
@@ -454,6 +509,8 @@ def send_emails(cloud, mailer, alerts, meta, now):
             ok = mailer.send(who["email"], e[0], e[1], e[2])
             _log_email(cloud, mailer, client, who["email"], "alert", e[0], ok)
             sent += ok
+            if not ok and title == "Plan ready":
+                meta.setdefault("email_again", []).append(list(alert))
     last = (now.replace(day=1) - __import__("datetime").timedelta(days=1)).strftime("%Y-%m")
     label = datetime.strptime(last, "%Y-%m").strftime("%B %Y")
     done = meta.setdefault("statements", {})

@@ -452,6 +452,18 @@ async def main():
         assert await pg.evaluate("c => testLink(c).endsWith('#test/' + c)", code) and "Where testers are" in await pg.inner_text("#betabox"), "staff should see how far testers get"
         print("SIGNUPS:", (await pg.inner_text("#signups"))[:200].replace("\n"," | "))
         await at("clients")
+        # errors on someone's phone reach Admin without anything personal, once per page load, and add-ons are ignored (#435)
+        await pg.evaluate("""() => { const e = new TypeError("bad value for jake@x.com \\"Jake Client\\" 12,345.67"); for (let i = 0; i < 3; i++) reportError(e);
+          reportError(new Error("Failed to fetch")); reportError("from an add-on", "chrome-extension://abc/x.js", 3); }""")
+        await pg.evaluate("Promise.reject(new RangeError('<b>late</b> problem')) && null"); await pg.wait_for_timeout(300)
+        ae = await pg.evaluate("window.__mockDB().app_errors"); assert len(ae) == 2 and ae[0]["times"] == 1 and ae[0]["message"] == 'TypeError: bad value for [email] "..." #' and ae[0]["page"] == "admin", ae
+        await pg.evaluate("renderProblems()"); await at("tools"); await pg.evaluate("document.querySelector('#apbox').closest('details').open = true"); await pg.wait_for_timeout(200)
+        pt = await pg.inner_text("#apbox"); assert "<b>late</b> problem" in pt and "1 time" in pt and await pg.inner_text("#apb-s") == "2 to look at", pt
+        await pg.locator("#apbox").screenshot(path=os.path.join(HERE, "admin_problems.png"))
+        for n in (1, 2): await pg.click(f'[data-apfix="{n}"]'); await pg.wait_for_timeout(300)
+        assert "No problems reported" in await pg.inner_text("#apbox"), "fixed problems leave the list"
+        errs[:] = [x for x in errs if "late</b> problem" not in x]   # that one was on purpose
+        await at("clients")
         async with pg.expect_download() as dl: await pg.click("#csv")
         d = await dl.value; path = await d.path(); print("CSV:", open(path).read().splitlines()[:2])
         await at("bots"); await pg.click("#tmake"); await pg.wait_for_timeout(500)
@@ -709,11 +721,12 @@ async def main():
         assert "before signing up" in await pg.evaluate("JSON.stringify(window.__mockDB().client_data)"), "the preview plan should be saved to the new account"
         for cb in await pg.query_selector_all("[data-k]"): await cb.check()
         agree_text = await pg.inner_text("main")
-        assert "relationship summary (Form CRS)" in agree_text and "(Form ADV Part 2)" in agree_text, "official form names should stay capitalized in the agree labels"
+        assert "client agreement" in agree_text and "privacy notice" in agree_text and "Form CRS" not in agree_text and "Fee payment" not in agree_text, "the practice test asks for two documents, not six"
+        await pg.screenshot(path=os.path.join(HERE, "phone_agree.png"), full_page=True)
         await pg.fill("#sig","Jake Client"); await pg.click("#sign"); await pg.wait_for_timeout(1200)
         # proof of signing: one log row per document, with its version and a SHA-256 fingerprint of the exact text
         sg = await pg.evaluate("window.__mockDB().signatures")
-        assert len(sg) == 6 and all(len(r.get("sha256") or "") == 64 and r.get("version") == "2026-12-21" and r.get("typed_name") == "Jake Client" for r in sg), "each signed document should be logged with its version and fingerprint: " + str(sg[:1])
+        assert sorted(r["doc"] for r in sg) == ["agreement", "privacy"] and all(len(r.get("sha256") or "") == 64 and r.get("version") == "2026-12-21" and r.get("typed_name") == "Jake Client" for r in sg), "each signed document should be logged with its version and fingerprint: " + str(sg[:1])
         assert "required for every client" not in await pg.content()
         fund_text = await pg.inner_text("main"); print("FUND:", fund_text[:120].replace("\n"," | ")); assert "no real account is opened" in fund_text and "opened in your name" not in fund_text
         await pg.click('[data-m="bank"]'); await pg.wait_for_timeout(200); await pg.fill("#amt","20000"); await pg.click("#done"); await pg.wait_for_timeout(900)
@@ -784,7 +797,7 @@ async def main():
         await pg.click('#tabs a[href="#home"]')
         await pg.wait_for_selector("#owncard")
         own = await pg.inner_text("#owncard"); print("WHAT YOU OWN:", own[:160].replace("\n", " | "))
-        assert "What you own" in own and "VTI" in own and "Vanguard Total Stock Market ETF" in own and "BND" in own and "of your account" in own and "target" in own, "Home should list the funds they own"
+        assert "What you own" in own and "VTI" in own and "Vanguard Total Stock Market ETF" in own and "BND" in own and "of your account" in own and "your plan:" in own, "Home should list the funds they own"
         await pg.locator("#owncard").screenshot(path=os.path.join(HERE, "phone_what_you_own.png"))
         assert not await pg.locator("#workspaceLink").count()
         await pg.goto(B+"#admin")
@@ -1427,10 +1440,15 @@ async def main():
         t = await pg.inner_text("main")
         assert "Add Ellesmont to your home screen" in t and "Add to Home Screen" in t and "Install app" in t, "the guide should have iPhone and Android steps"
         await pg.screenshot(path=os.path.join(HERE, "phone_install.png"), full_page=True)
+        # every reason the bot can give reads in everyday words, and text we don't know is shown as it is
+        why = await pg.evaluate("""() => ["Invest cash: US stocks is underweight", "Rebalance: World stocks is overweight", "Rebalance: Bonds is overweight (netted)", "Raise cash: Bonds is the most overweight after the withdrawal",
+            "Tax-loss harvest: down $1,600, swap to IXUS", "Tax-loss harvest: replaces VXUS (same kind of fund)", "Something new", null].map(plainReason)""")
+        assert not any(w in " ".join(why) for w in ("weight", "harvest", "Rebalance", "World", "netted")) and why[0].startswith("You have less in US stocks") and "international stocks" in why[1] and why[6:] == ["Something new", ""], why
         await pg.goto(B+"#documents"); await pg.wait_for_timeout(500)
         # every agreement in Documents opens its draft page, and every page loads
         links = await pg.eval_on_selector_all('main a[href^="legal/"]', "els => els.map(e => e.getAttribute('href'))")
         assert len(links) == 6, f"Documents should link all 6 agreement drafts, found {links}"
+        dt = await pg.inner_text("main"); assert dt.count("Nothing to sign now") == 4 and "Not signed yet" not in dt, "the other four are listed for later"
         for href in links + ["legal/"]:
             r = await pg.request.get(B.split("#")[0] + href)
             assert r.ok and "Draft for the test version" in await r.text(), f"{href} should load and say it's a draft"
@@ -1971,7 +1989,7 @@ async def main():
         assert "jake@x.com" in html and "Recorded events" in html and "Hold placed" in html and "<script" not in html.lower()
         assert "Coverage" in html and "Source details" in html and 'href="#R001"' in html and 'id="R001"' in html
         assert (await report.value).suggested_filename.startswith("client-report-" + cf["person"]["id"] + "-")
-        assert cf["person"]["email"] == "jake@x.com" and len(cf["signatures"]) >= 6 and cf["staff_notes"] and cf["legal_holds"], "the client file should hold everything about them"
+        assert cf["person"]["email"] == "jake@x.com" and len(cf["signatures"]) >= 2 and cf["staff_notes"] and cf["legal_holds"], "the client file should hold everything about them"
         print("CLIENT FILE:", {k: (len(v) if isinstance(v, list) else type(v).__name__) for k, v in cf.items()})
         # account tools: sign-in info, lock with a reason, unlock; "see what they see" is read-only and saves nothing
         await pg.wait_for_timeout(300); ac = await pg.inner_text("#cacct"); assert "Signed in on" in ac and "iPhone" in ac, "account tools should show devices: " + ac[:200]
