@@ -10,7 +10,7 @@ on:
 
 permissions:
   contents: read
-  issues: write                          # to open an issue if main itself goes red
+  issues: write                          # to open an issue if main itself goes red, and close it again
 
 concurrency:
   group: checks-${{ github.event.pull_request.number || github.ref }}
@@ -63,11 +63,11 @@ jobs:
           # real secret keys look like sb_secret_ followed by a long code; the Supabase library only mentions the prefix
           ! grep -RInE "sb_secret_[A-Za-z0-9_-]{16,}|ntfy\.sh/[A-Za-z0-9_-]{12,}" \
             --include=*.html --include=*.js --include=*.json --include=*.webmanifest . --exclude-dir=.git --exclude-dir=vendor
-      - name: If main broke after a merge, open an issue
-        if: failure() && github.event_name == 'push'
+      - name: If main broke, open an issue; once it's green again, close it
+        # a run replaced by a newer push is "cancelled": it says nothing about main, so it changes nothing
+        if: always() && (job.status == 'failure' || job.status == 'success') && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api repos/${{ github.repository }}/issues -f title="Tests failed on main after a merge (${GITHUB_SHA::7})" \
-            -f body="Two changes probably broke each other. See ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Fix this before anything else: revert the last merge or fix forward."
-
+          GITHUB_TOKEN: ${{ github.token }}
+          RESULT: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 .github/scripts/main_red.py "$RESULT"
