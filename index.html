@@ -3411,7 +3411,7 @@ function rangeOn() {
     age.setAttribute("aria-valuetext", `Age ${a}: ` + MIXPARTS.map(([k, label]) => `${m[k]}% ${label}`).join(", "));
   }
   let touched = false; const stop = () => { touched = true; };
-  ["pointerdown", "keydown", "input"].forEach(ev => age.addEventListener(ev, e => { if (e.isTrusted) stop(); if (ev === "input") show(); }));
+  ["pointerdown", "keydown", "input"].forEach(ev => age.addEventListener(ev, () => { stop(); if (ev === "input") show(); }));
   show();
   // once, the pin walks a few years along the ridge, so it's clear it moves
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) [40, 45, 50, 55].forEach((a, i) => setTimeout(() => { if (!touched && age.isConnected) { age.value = a; show(); } }, 3600 + i * 420));
