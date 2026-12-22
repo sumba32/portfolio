@@ -33,6 +33,6 @@ jobs:
           if gh api "repos/$REPO/issues/$NUM/labels" --jq '.[].name' | grep -qx "owner-action"; then echo "Already labeled owner-action: no second ping."; exit 0; fi
           gh api "repos/$REPO/issues/$NUM/labels" -f "labels[]=owner-action" >/dev/null
           [ -z "$NTFY" ] && { echo "No PORTFOLIO_NTFY_TOPIC secret: no ping."; exit 0; }
-          code=$(curl -s -m 10 -o /dev/null -w "%{http_code}" -H "Title: Keelstrand needs you (PR #$NUM)" -H "Tags: raising_hand" -H "Click: https://github.com/$REPO/pull/$NUM" \
+          code=$(curl -s -m 10 -o /dev/null -w "%{http_code}" -H "Title: Ellesmont needs you (PR #$NUM)" -H "Tags: raising_hand" -H "Click: https://github.com/$REPO/pull/$NUM" \
             -d "$TITLE" "https://ntfy.sh/$NTFY" || true)
           echo "Phone ping sent: HTTP $code (200 = delivered to the alert service)"

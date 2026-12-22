@@ -116,7 +116,7 @@ class RealMessage(unittest.TestCase):
             self.assertEqual(P.send_one(dev, P.message(P.TEST)), "ok")
         self.assertTrue(seen["headers"]["Authorization"].startswith("vapid "))
         self.assertEqual(seen["headers"]["content-encoding"], "aes128gcm")
-        self.assertNotIn(b"Keelstrand test", seen["body"])          # encrypted, not plain text
+        self.assertNotIn(b"Ellesmont test", seen["body"])          # encrypted, not plain text
 
 
 if __name__ == "__main__":

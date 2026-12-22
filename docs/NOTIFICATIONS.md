@@ -1,6 +1,6 @@
 # Phone notifications (issue #53)
 
-Clients can get real phone notifications from Keelstrand without an App Store app ("web push"). Phones allow this
+Clients can get real phone notifications from Ellesmont without an App Store app ("web push"). Phones allow this
 for web apps added to the home screen (iPhone and iPad need iOS 16.4 or newer; Android and computers work in the
 browser too).
 
@@ -65,6 +65,6 @@ so an old "waiting for your OK" doesn't arrive days later.
 Settings → Notifications → **Send a test notification** asks the bot to send a real one through the same path as
 every other notification (needs `bot/supabase_push_test.sql`; staff can always do it). The app then shows what
 happened on each device, for example "iPhone: sent; Windows computer: no longer connected". "Sent" means the
-phone's push service accepted it: if nothing appears, check that notifications for Keelstrand are allowed and that
+phone's push service accepted it: if nothing appears, check that notifications for Ellesmont are allowed and that
 Focus or Do Not Disturb is off. On iPhone, notifications only work from the home-screen app (iOS 16.4+), not a
 Safari tab. Failed sends on our side are also listed in the run log, and the owners get one ping a day about them.

@@ -32,10 +32,10 @@ self.addEventListener("fetch", e => {
 self.addEventListener("push", e => {
   let m = {};
   try { m = e.data ? e.data.json() : {}; } catch (err) { m = {}; }
-  const title = String(m.title || "Keelstrand").slice(0, 80);
+  const title = String(m.title || "Ellesmont").slice(0, 80);
   e.waitUntil(self.registration.showNotification(title, {
-    body: String(m.body || "You have an update in Keelstrand.").slice(0, 240),
-    icon: "ks-assets/ks-icon-192.png", badge: "ks-assets/ks-icon-192.png",
+    body: String(m.body || "You have an update in Ellesmont.").slice(0, 240),
+    icon: "el-assets/icon-192.png", badge: "el-assets/icon-192.png",
     tag: String(m.tag || "ballastline"),                 // a newer one with the same tag replaces the older one
     data: {url: safeUrl(m.url)},
   }));

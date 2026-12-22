@@ -1,11 +1,11 @@
-# Keelstrand: rules for the AIs
+# Ellesmont: rules for the AIs
 
-Keelstrand (called Ballastline until December 2026) is a long-term investing app for everyday people. A client answers
+Ellesmont (called Ballastline, then Keelstrand, until December 2026) is a long-term investing app for everyday people. A client answers
 17 questions, gets a stock/bond mix, and a bot keeps their account on it. It's a **test version with practice money
 only**: prices are real, nothing is bought or sold. Live at https://sumba32.github.io/portfolio/.
 
 The owners are Sam and Ethan. They don't code, so use plain words, give exact clicks for anything they must do, and do
-the rest yourself. Some addresses and saved-setting names still say `ballastline`; they're in use, so leave them.
+the rest yourself. Some addresses and saved-setting names still say `ballastline` or `ks`; they're in use, so leave them.
 
 Look things up when you need them:
 - [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md): each file and feature, and the traps in it. Read the parts for what you're changing.
