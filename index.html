@@ -2101,7 +2101,8 @@ body:has(#gate){overflow:hidden}
 #splash.waiting,#splash.waiting *{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){#splash:not(.play),#splash:not(.play) *{animation:none!important;transition:none!important}}
 /* The website: the homepage and every page you can open before signing in (#466). Plain on purpose: flat colors, real screens
-   from the app, headlines in Newsreader (a newspaper typeface), and no glows, gradients or scenery. */
+   from the app, headlines in Newsreader (a newspaper typeface), and no glows, gradients or scenery.
+   The big shapes are the logo's own folded ribbons (el-assets/ribbons-*.svg). */
 :root{--title:"Bricolage Grotesque",var(--head)}
 .wrap:is(:has(.coastHero),.site){--title:var(--head);--news:Newsreader,Georgia,serif;--pad:max(6.4vw,(100vw - 1240px)/2);padding:0 var(--pad) 30px;max-width:none}
 :root[data-theme=light]:has(.wrap.site,.coastHero){--bg:#fff;--hero:#fff;--panel:#f4f6fa;--soft:#f4f6fa}
@@ -2122,16 +2123,17 @@ body:has(#gate){overflow:hidden}
 #view .coastHero h1{font-size:clamp(54px,7.3vw,104px);line-height:.98;letter-spacing:-.032em;margin:0 0 26px;color:var(--ink)}
 #view .coastHero .lede{font-size:clamp(18px,1.45vw,21px);line-height:1.5;margin:0 0 28px;max-width:34em;color:var(--dim)}
 #view .coastHero .note{margin:14px 0 0;color:var(--dim)}
-.heroShot{margin:0;height:clamp(440px,41vw,590px);overflow:hidden;background:#174fb0;border-radius:6px;position:relative;padding:44px 0 0}
-.heroShot img{width:min(66%,330px);height:auto;margin:0 auto;border-radius:22px 22px 0 0;box-shadow:0 0 0 7px #0a1838}
+.heroShot{margin:0;height:clamp(440px,41vw,590px);overflow:hidden;background:url("el-assets/ribbons-dark.svg") 50% 50%/cover no-repeat #174fb0;border-radius:6px;position:relative;padding:44px 0 0}
+.heroShot img{width:min(66%,330px);height:auto;margin:0 auto;border-radius:22px 22px 0 0;box-shadow:0 0 0 8px #0a1838}
 .heroShot figcaption{position:absolute;left:0;right:0;bottom:0;padding:11px 18px;background:#0a1838;color:#f6f2e6;font:500 14px/1.35 var(--head)}
 [data-theme=light] .darkOnly,[data-theme=dark] .lightOnly{display:none!important}
 .lightOnly,.darkOnly{display:block}
 #view :is(.climb h2,.openSec>h2,.tryHead h2,.invitation h2){font-size:clamp(34px,3.7vw,54px);line-height:1.04;margin:0}
 .climb{padding:clamp(60px,7.4vw,112px) 0 clamp(30px,4vw,56px)}
 .climb ol{list-style:none;margin:clamp(24px,2.6vw,38px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px clamp(20px,2.6vw,40px)}
-.stepShow{border:1px solid var(--line);border-radius:6px;overflow:hidden;height:clamp(300px,26vw,360px);background:var(--soft)}
-.stepShow img{width:100%;height:auto}
+.stepShow{border-radius:6px;overflow:hidden;height:clamp(300px,26vw,370px);background:#174fb0;padding:30px clamp(20px,2.2vw,34px) 0;box-sizing:border-box}
+.climb li:nth-child(2) .stepShow{background:#e3a332}.climb li:nth-child(3) .stepShow{background:#1c377c}
+.stepShow img{width:100%;height:auto;border-radius:12px 12px 0 0}
 #view .climb h3,#view .openSec h3{font-size:clamp(24px,2vw,29px);line-height:1.14;margin:20px 0 8px}
 .climb li p{margin:0;font-size:17px;line-height:1.5;color:var(--dim);max-width:36ch}
 #view .climb>.note{margin:22px 0 0}
@@ -2176,15 +2178,18 @@ body:has(#gate){overflow:hidden}
 .rangeTicks span{width:var(--bw);display:flex;justify-content:center}
 .rangeTicks .goal{color:var(--ink);font-weight:700}
 #view .range .note{margin:18px 0 0;font-size:14px;text-align:left;max-width:62ch}
-/* the example paycheck */
-.payBar{display:flex;gap:2px;height:52px;margin:12px 0 16px}.payBar i{background:var(--c)}
+/* the example paycheck, torn into its four parts */
+.cheque{position:relative;height:clamp(104px,12vw,168px);margin:26px 14px 26px}
+.cheque i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--c);color:#0a1838;font:700 clamp(58px,8.6vw,120px)/1 var(--head);letter-spacing:-.05em;clip-path:polygon(calc(var(--a) + var(--sa)) 0,calc(var(--b) + var(--sb)) 0,calc(var(--b) - var(--sb)) 100%,calc(var(--a) - var(--sa)) 100%);translate:var(--dx) var(--dy);rotate:var(--rot)}
+[data-theme=light] .cheque{filter:drop-shadow(0 0 .6px #0a1838b3)}
 .show>p:first-child{font-size:17px;color:var(--ink)}
 .parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .parts div{font:500 15px/1.3 var(--head);color:var(--dim)}
 .parts b{display:flex;align-items:center;gap:8px;font:640 clamp(22px,2vw,28px)/1.2 var(--head);letter-spacing:-.035em;color:var(--ink)}
 .parts b::before{content:"";width:11px;height:11px;background:var(--c)}
+[data-theme=light] .parts b::before{box-shadow:0 0 0 1px #0a183859}
 /* a practice trade you can answer */
-.ask{border:1px solid var(--line2);border-radius:6px;padding:clamp(20px,2.2vw,30px);max-width:560px;box-sizing:border-box}
+.ask{position:relative;border:1px solid var(--line2);border-radius:6px;padding:clamp(20px,2.2vw,30px);max-width:560px;box-sizing:border-box}
 .ask .askTag{font-size:15px;margin-bottom:8px}
 .ask strong{display:block;font-size:clamp(30px,2.9vw,42px);line-height:1.06;color:var(--ink)}
 .ask .because{margin:10px 0 0}
@@ -2193,6 +2198,9 @@ body:has(#gate){overflow:hidden}
 .asks button:first-child{background:var(--action);border-color:var(--action);color:var(--on-action)}
 .askAgain{margin-top:16px}
 .ask .askSaid{font-weight:600;color:var(--ink);margin-top:16px}.ask .askSaid:empty{display:none}
+.stamp{position:absolute;right:26px;bottom:26px;padding:7px 12px 6px;border:3px solid currentColor;border-radius:4px;color:var(--up);font:750 22px/1 var(--head);letter-spacing:-.01em;rotate:-8deg;visibility:hidden}
+[data-said] .stamp{visibility:visible}[data-said=no] .stamp{color:var(--dim)}
+.ask .askSaid{max-width:30ch}
 /* before and after a trade */
 .sWhy table{border-collapse:collapse;width:100%;max-width:560px;font:500 17px/1.3 var(--head);font-variant-numeric:tabular-nums}
 .sWhy tbody :is(th,td){font-size:17px;font-family:var(--head);text-transform:none;letter-spacing:0}
@@ -2226,13 +2234,18 @@ body:has(#gate){overflow:hidden}
 #view .openSec .faq{border-top:1px solid var(--line2);padding:0}
 .costs .note{font-size:15px;margin:8px 0 0}.costs>div>p:first-child{margin-top:0}
 .safeNote{padding-top:10px}.safeNote p{margin:0 0 6px}.safeNote a{display:inline-flex;align-items:center;min-height:44px;margin-right:26px}
-#view>.invitation{display:flex;flex-wrap:wrap;grid-column:1/-1;align-items:center;justify-content:flex-start;gap:16px 12px;margin:clamp(56px,7vw,110px) 0 0;padding:clamp(34px,4vw,60px) 0;border:0;border-top:1px solid var(--line2);border-radius:0;background:none}
-#view .invitation h2{flex:1 1 320px;margin:0;color:var(--ink)}
+#view>.invitation{display:flex;flex-wrap:wrap;grid-column:1/-1;align-items:center;justify-content:flex-start;gap:16px 12px;margin:clamp(56px,7vw,110px) calc(-1 * var(--pad)) 0;padding:clamp(70px,9vw,140px) var(--pad);border:0;border-radius:0;background:#0a1838;position:relative;overflow:hidden;isolation:isolate}
+#view>.invitation::before{content:"";position:absolute;z-index:-1;right:0;top:0;bottom:0;width:44%;background:url("el-assets/ribbons-dark.svg") 60% 50%/cover no-repeat;clip-path:polygon(22% 0,100% 0,100% 100%,0 100%)}
+#view .invitation h2{flex:0 0 100%;box-sizing:border-box;padding-right:46%;margin:0 0 12px;color:#f6f2e6;font-size:clamp(42px,5.6vw,80px);line-height:1}
+.wrap #view .invitation .btn.go{background:#f0c36b;color:#0a1838}.wrap #view .invitation .btn.alt{color:#f6f2e6;border-color:#8ea3d3;background:#0a1838}
 #view .invitation .btn{min-height:54px;padding-inline:24px;font-size:17px}
 #view:has(>.intro)>footer.site{margin-top:0;padding-top:36px}
 /* the other pages: the title, then the page */
 .wrap.site #view .accessIntro{margin-top:clamp(28px,4vw,44px)}
-.pageBand{grid-column:1/-1;padding:clamp(30px,4vw,62px) 0 clamp(20px,2.4vw,34px)}
+.pageBand{position:relative;grid-column:1/-1;padding:clamp(30px,4vw,62px) 0 clamp(20px,2.4vw,34px)}
+.pageBand::after{content:"";position:absolute;z-index:-1;right:calc(-1 * var(--pad));top:0;bottom:0;width:min(36vw,600px);background:var(--ribbons) var(--at,0%) 50%/150% 106% no-repeat;clip-path:polygon(16% 0,100% 0,100% 100%,0 100%)}
+:root{--ribbons:url("el-assets/ribbons-dark.svg")}:root[data-theme=light]{--ribbons:url("el-assets/ribbons-light.svg")}
+[data-page=help] .pageBand,[data-page=crews] .pageBand{--at:55%}[data-page=status] .pageBand,[data-page=charge] .pageBand,[data-page=talk] .pageBand{--at:100%}[data-page=install] .pageBand,[data-page=reset] .pageBand{--at:28%}
 #view .pageBand h1,.wrap.site #view .accessIntro h1{font-size:clamp(42px,5.2vw,74px);line-height:1;letter-spacing:-.03em;margin:0;max-width:18ch;color:var(--ink)}
 .wrap.site #view .accessIntro h1{font-size:clamp(42px,4.4vw,60px);margin:0 0 12px}
 .pageBand p{font-size:18px;line-height:1.5;color:var(--dim);max-width:58ch;margin:16px 0 0}
@@ -2245,7 +2258,7 @@ body:has(#gate){overflow:hidden}
   #view:is([data-page=waitlist],[data-page=crews]):has(>.pageBand){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 clamp(24px,3vw,48px);align-items:start}
   #view:is([data-page=waitlist],[data-page=crews]):has(>.pageBand)>.card{margin:0;padding:clamp(24px,2.4vw,36px)}
   #view:is([data-page=waitlist],[data-page=crews]):has(>.pageBand)>:is(footer,.pageBand){grid-column:1/-1}
-  .wrap.site>#view:has(>.accessForm)::after{min-height:560px;margin-top:28px;border-radius:6px;background:var(--signShot) 50% 44px/330px auto no-repeat #174fb0}
+  .wrap.site>#view:has(>.accessForm)::after{min-height:560px;margin-top:28px;border-radius:6px;background:var(--signShot) 50% 44px/330px auto no-repeat,url("el-assets/ribbons-dark.svg") 50% 50%/cover no-repeat #174fb0}
 }
 :root{--signShot:url("el-assets/screen-plan-dark.webp")}:root[data-theme=light]{--signShot:url("el-assets/screen-plan-light.webp")}
 @media(max-width:999px){
@@ -2273,11 +2286,23 @@ body:has(#gate){overflow:hidden}
   .rangeRead p{font-size:14px}.rangeTicks{font-size:13px}
   .parts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .asks button{flex:1;padding:0 12px}
+  .pageBand::after{display:none}
+  .wrap.site.wrap .pageBand{padding-top:88px}.wrap.site .pageBand::before{content:"";position:absolute;left:calc(-1 * var(--pad));right:calc(-1 * var(--pad));top:0;height:64px;background:var(--ribbons) var(--at,0%) 50%/130% 108% no-repeat}
+  #view>.invitation{padding-bottom:250px}#view>.invitation::before{width:auto;left:0;top:auto;height:210px;clip-path:none}#view .invitation h2{padding-right:0}
   .pageMap>div{gap:22px}
   #view>:is(.openSec,.tryIt){padding-top:46px}
   .trySwitch{width:100%}.trySwitch button{flex:1;padding:0 8px;font-size:15px}
   #view .saveLab{grid-template-columns:minmax(0,1fr)}
   #view .invitation .btn{width:100%}
+}
+@media(prefers-reduced-motion:no-preference){
+  .heroShot img{animation:shotUp .9s .1s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes shotUp{from{transform:translateY(90px)}}
+  .climb li:not(.on) .stepShow img{transform:translateY(46px)}.climb li.on .stepShow img{transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+  .show:not(.on) .ageBars>div{transform:scaleY(.04)}.ageBars>div{transform-origin:50% 100%;transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .15s}
+  .sPay:not(.on) .cheque i{translate:none;rotate:none}.sPay.on .cheque i{transition:translate .7s .45s cubic-bezier(.2,1.2,.35,1),rotate .7s .45s cubic-bezier(.2,1.2,.35,1)}
+  [data-said] .stamp{animation:stampIn .3s cubic-bezier(.3,0,.2,1) both}
+  @keyframes stampIn{from{scale:2;opacity:0}60%{scale:.94;opacity:1}}
 }
 /* Signed-in pages (#453): open sections with the title beside them, a menu that follows, and a filled box only when
    something needs you. The view gets data-page and .openPage from route(). Admin, sign-in and the questions stay as they were. */
@@ -3297,7 +3322,9 @@ const TEST_DOCS = ["agreement", "privacy"], SIGN_DOCS = DOCS.filter(([k]) => TES
 
 function welcome() {
   const f = CFG.fees, split0 = payDefaults({}, false, {});
-  const payParts = [["Taxes", split0.tax, "var(--intl)"], ["Slow months", split0.cush, "#8f6fd6"], ["Invest", split0.inv, "var(--us)"], ["Yours to spend", 100 - split0.tax - split0.cush - split0.inv, "var(--up)"]].map(([label, pct, c]) => ({label, pct, c}));
+  // the example paycheck, torn where the app's own starting split cuts it
+  const payParts = [["Taxes", split0.tax, "#ecbd66", [-10, 5, -2.2]], ["Slow months", split0.cush, "#c9b6ff", [-5, -9, 2]], ["Invest", split0.inv, "#8fc0ff", [2, 10, -1.6]], ["Yours to spend", 100 - split0.tax - split0.cush - split0.inv, "#fbeecb", [10, -4, 1.3]]]
+    .reduce((all, [label, pct, c, [dx, dy, rot]]) => { const a = all.length ? all[all.length - 1].b : 0; return [...all, {label, pct, c, a, b: a + pct, dx, dy, rot}]; }, []);
   $("#view").innerHTML = `
     <section class="intro">
       <div class="coastHero">
@@ -3331,13 +3358,13 @@ function welcome() {
         <div class="proof" style="--n:2">
           <div><h3>Save on your schedule</h3><p>Plan a fixed monthly amount or a share of each payment. Payday Split shows what you’d have left to spend.</p></div>
           <div class="show sPay"><p>You got paid $800.</p>
-            <div class="payBar" aria-hidden="true">${payParts.map(p => `<i style="--c:${p.c};flex:${p.pct}"></i>`).join("")}</div>
+            <div class="cheque" aria-hidden="true">${payParts.map(p => `<i style="--c:${p.c};--a:${p.a}%;--b:${p.b}%;--sa:${p.a ? "1.6%" : "0%"};--sb:${p.b < 100 ? "1.6%" : "0%"};--dx:${p.dx}px;--dy:${p.dy}px;--rot:${p.rot}deg">$800.00</i>`).join("")}</div>
             <div class="parts">${payParts.map(p => `<div style="--c:${p.c}"><b>${usd(8 * p.pct)}</b>${p.label}</div>`).join("")}</div><small>Example split</small></div>
         </div>
         <div class="proof" style="--n:3">
           <div><h3>Review trades before they happen</h3><p>Turn on “Ask me first” and each proposed trade waits for your approval.</p></div>
           <div class="show sAsk"><div class="ask"><p class="askTag">Example trade. Try it.</p><strong>Buy $120 of US stocks?</strong><p class="because">You have less in US stocks than your plan calls for, so this buys some.</p>
-            <div class="asks"><button type="button" data-say="yes">Approve</button><button type="button" data-say="no">Not today</button></div><p class="askSaid" role="status"></p><button type="button" class="askAgain" hidden>Try again</button></div></div>
+            <div class="asks"><button type="button" data-say="yes">Approve</button><button type="button" data-say="no">Not today</button></div><p class="askSaid" role="status"></p><button type="button" class="askAgain" hidden>Try again</button><i class="stamp" aria-hidden="true"></i></div></div>
         </div>
         <div class="proof" style="--n:4">
           <div><h3>See why a trade happens</h3><p>When stocks or bonds move too far from your target, Ellesmont can trade to bring them back in line. Each trade comes with an explanation.</p></div>
@@ -3473,9 +3500,12 @@ function rangeOn() {
 }
 /* The practice trade on the homepage: you can answer it, and nothing is sent or saved. */
 function homeScenes() {
+  // each picture plays its small move once, when you reach it
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("on"); io.unobserve(e.target); } }), {threshold: .3});
+  document.querySelectorAll("#view :is(.show,.climb li)").forEach(e => io.observe(e));
   const card = $(".sAsk"), said = card.querySelector(".askSaid"), pick = card.querySelector(".asks"), again = card.querySelector(".askAgain");
   pick.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const yes = b.dataset.say === "yes";
-    card.dataset.said = yes ? "yes" : "no"; pick.hidden = true; again.hidden = false; said.textContent = yes ? "Approved. In the app, your bot would place this while the market is open." : "Not today. In the app, nothing would trade today."; again.focus({preventScroll: true}); });
+    card.dataset.said = yes ? "yes" : "no"; card.querySelector(".stamp").textContent = yes ? "Approved" : "Not today"; pick.hidden = true; again.hidden = false; said.textContent = yes ? "In the app, your bot would place this while the market is open." : "In the app, nothing would trade today."; again.focus({preventScroll: true}); });
   again.addEventListener("click", () => { delete card.dataset.said; pick.hidden = false; again.hidden = true; said.textContent = ""; pick.firstElementChild.focus({preventScroll: true}); });
 }
 /* A page's own menu: stays at the top while you scroll and marks the part you're in. */
