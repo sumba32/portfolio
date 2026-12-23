@@ -85,7 +85,8 @@ def build(out, profiles=None):
     html = html.replace('href="/manifest.json"', 'href="manifest.json"').replace('href="/apple-touch-icon.png"', 'href="apple-touch-icon.png"')
     html = html.replace("<script>\nconst COLORS", "<script>window.STATIC_DATA=" + blob + ";</script>\n<script>\nconst COLORS", 1)
     html = html.replace("</body>", '<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>\n</body>', 1)
-    html = html.replace('\n    <a class="viewbtn" id="opslink" href="/admin" style="text-decoration:none">Ops terminal</a>', "")
+    html = html.replace('\n    <a class="viewbtn" id="opslink" href="/admin" style="text-decoration:none">Ops terminal</a>',
+                        '\n    <a class="viewbtn" href="../" style="text-decoration:none;display:inline-flex;align-items:center">Back to Ellesmont</a>')
     assert "window.STATIC_DATA=" in html
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as f:
