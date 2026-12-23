@@ -76,7 +76,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
   emergency fund, unsteady income, "keep what I have") and comfort caps (crash answers). The lowest wins. A third of
   stocks are international. Re-figured from the client's age each time they open the app. Chosen by testing 84 paths
   on 1871–2026 data; **re-run the backtest before changing them** and explain the result in plain numbers.
-- **Fees (planned, not charged; decided Dec 15, 2026, #192):** $3 a month or 0.25% a year, whichever is more, never more than $1,400 a year, billed quarterly. No deposit conditions (uneven pay is who we serve). The app and legal pages still show the old wording until launch.
+- **Fees (planned, not charged; decided Dec 23, 2026, #267):** $4 a month or 0.25% a year, whichever is more, never more than $1,400 a year, billed quarterly. No deposit conditions (uneven pay is who we serve). The app and legal pages still show the old wording until launch.
 - **Secrets** (names only; values live in GitHub → Settings → Secrets → Actions, never in the repo):
   `PORTFOLIO_SUPABASE_SECRET`, `PORTFOLIO_SMTP_USER`, `PORTFOLIO_SMTP_PASSWORD`, optional `PORTFOLIO_NTFY_TOPIC`,
   `PORTFOLIO_ALPACA_KEY_ID`, `PORTFOLIO_ALPACA_SECRET_KEY`, `PORTFOLIO_PUSH_PRIVATE_KEY` (phone notifications, private half), `CLAUDE_CODE_OAUTH_TOKEN` (Ethan's Claude plan, for @claude; renew with `claude setup-token` when it expires), `PORTFOLIO_DB_URL` (Supabase → Connect → Session pooler connection string with the database password; used by `apply-sql.yml`, and tried daily by `token-check.yml`), `PORTFOLIO_GH_TOKEN` (GitHub token, this repo only:
