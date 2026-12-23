@@ -343,7 +343,7 @@ def test_profiles():
     return sorted(f[:-5] for f in os.listdir(d) if f.startswith(TEST_PREFIX) and f.endswith(".json")) if os.path.isdir(d) else []
 
 
-# Strategy Lab (admins only): same practice money, same 90% stocks, three ways of running it. Named test_lab_* so they
+# Strategy Lab (admins only): same practice money, different ways of running it. Named test_lab_* so they
 # stay staff-only like test clients (and "Remove all test clients" removes them too). See bot/portfolio_bot/lab.py.
 LAB = [
     ("control", "Lab: standard (the plan clients get)", {"US stocks": (60, ["VTI", "ITOT"]), "World stocks": (30, ["VXUS", "IXUS"]),
@@ -360,6 +360,7 @@ LAB = [
                                                                        "Commodities": (7.5, ["PDBC", "DBC"])}, None),
     ("bitcoin", "Lab: standard + 5% bitcoin", {"US stocks": (57, ["VTI", "ITOT"]), "World stocks": (28, ["VXUS", "IXUS"]),
                                                "Bonds": (10, ["BND", "AGG"]), "Bitcoin": (5, ["IBIT", "FBTC"])}, None),
+    ("sp500", "Lab: S&P 500 fund only (how Trump Accounts invest)", {"US stocks": (100, ["SPYM", "IVV"])}, None),
 ]
 LAB_CASH = 100000
 # The trend and momentum rules move most of an account in one day by design; the normal safety limits (35% a day,
