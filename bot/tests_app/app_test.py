@@ -1195,6 +1195,10 @@ async def main():
         assert await pg.input_value("#pnFed") == "360.00" and await pg.locator("#pnSt").count() == 0
         links = await pg.eval_on_selector_all("#pdpaynow a[href^='http']", "els => els.map(a => [a.getAttribute('href'), a.target, a.rel])")
         assert links == [["https://www.irs.gov/payments/pay-personal-taxes-from-your-bank-account", "_blank", "noopener noreferrer"]], links
+        # and for someone in California: its own button too (#470: a comment had swallowed the address, so it opened "undefined")
+        links = await pg.evaluate("""() => { const d = document.createElement('div'), t = {due: '2027-01-15', from: '2026-09-01', to: '2026-12-31'};
+          d.innerHTML = payNowBox({log: [], paid: {}, est: {state: 'ca', status: 'single', se: 40000, y: 2026}}, {t, tax: 1000}); return [...d.querySelectorAll('a')].map(a => a.getAttribute('href')); }""")
+        assert links == ["https://www.irs.gov/payments/pay-personal-taxes-from-your-bank-account", "https://www.ftb.ca.gov/pay/bank-account/index.asp"], links
         await pg.click("[data-pncopy='pnFed']"); await pg.wait_for_timeout(200)
         assert await pg.evaluate("navigator.clipboard.readText()") == "360.00", "Copy should put the plain amount on the clipboard"
         await pg.fill("#pnConf", "abc 123-XYZ<b>"); await pg.click("#pnConfSave"); await pg.wait_for_timeout(500)
