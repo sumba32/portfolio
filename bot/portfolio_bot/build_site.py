@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 
 from portfolio_bot import portfolio_dashboard as PD  # noqa: E402
 
-NAME = "Keelstrand"
+NAME = "Ellesmont"
 BG = "#05090E"
 
 SW = r"""const C = self.registration.scope + "static-pf-v3";
@@ -91,7 +91,7 @@ def build(out, profiles=None):
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as f:
         f.write(html)
     with open(os.path.join(out, "manifest.json"), "w") as f:
-        json.dump({"name": NAME, "short_name": "Keelstrand", "start_url": "./", "scope": "./", "display": "standalone",
+        json.dump({"name": NAME, "short_name": "Ellesmont", "start_url": "./", "scope": "./", "display": "standalone",
                    "background_color": BG, "theme_color": BG,
                    "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
                              {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}, f, indent=1)
@@ -225,6 +225,38 @@ def harden(folder):
             open(view, "w", encoding="utf-8").write(html)
             notes.append("view/index.html: content security policy added")
     return notes
+
+
+SW_LINE = _re.compile(r'(?m)^(const C = self\.registration\.scope \+ "static-pf-v)\d+(";)')
+NOT_THE_APP = {"team.json"}          # rewritten on every publish, and the app reads it fresh
+
+
+def stamp_version(folder):
+    """Give the built sw.js a version number made from the app's own files (#414), so nobody edits it by hand: the same
+    app always gets the same number, and any change to it gets a new one, which clears the old offline copies. view/ is left
+    out: its numbers change with every bot run, and that isn't an app update. Returns the number, or None without a sw.js."""
+    sw = os.path.join(folder, "sw.js")
+    if not os.path.exists(sw):
+        return None
+    text = open(sw, encoding="utf-8").read()
+    plain, n = SW_LINE.subn(r"\g<1>0\2", text)
+    if n != 1:
+        raise SystemExit("NOT publishing: couldn't find the version line in sw.js")
+    h = _hl.sha256(plain.encode("utf-8"))
+    for r, ds, fs in os.walk(folder):
+        ds[:] = sorted(d for d in ds if not (r == folder and d == "view"))
+        for fn in sorted(fs):
+            path = os.path.join(r, fn)
+            rel = os.path.relpath(path, folder).replace(os.sep, "/")
+            if rel == "sw.js" or rel in NOT_THE_APP:
+                continue
+            data = open(path, "rb").read()
+            h.update(f"\0{rel}\0{len(data)}\0".encode("utf-8"))
+            h.update(data)
+    version = 10 ** 9 + int(h.hexdigest(), 16) % (9 * 10 ** 9)      # always 10 digits: never a number from the hand-set days
+    with open(sw, "w", encoding="utf-8", newline="") as f:
+        f.write(SW_LINE.sub(rf"\g<1>{version}\2", text))
+    return version
 
 
 def safe_to_publish(folder):

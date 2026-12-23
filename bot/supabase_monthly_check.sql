@@ -38,7 +38,7 @@ definer_exec as (      -- powerful functions anyone signed out can call
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')
     and p.prorettype <> 'trigger'::regtype
-    and p.proname not in ('is_admin')),   -- is_admin only answers yes/no for the person asking: safe to share
+    and p.proname not in ('is_admin', 'site_lock_state', 'open_site', 'report_app_error')),   -- is_admin only answers yes/no for the person asking; the passcode screen; error reports (write-only)
 staff as (             -- who has staff powers right now (check it's only people you expect)
   select 'STAFF ACCOUNT (check you expect it)' as problem, coalesce(email, id::text) || ' = ' || role as item, 'Remove in Admin -> Tools -> Team if not' as fix
   from public.profiles where role in ('admin', 'owner')),

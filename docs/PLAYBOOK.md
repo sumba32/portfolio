@@ -1,21 +1,6 @@
-# Ballastline team playbook
+# Ellesmont team playbook
 
 How Sam, Ethan and the AIs work together. New here? Start with [Ethan's setup guide](ETHAN_SETUP.md).
-
-## T3 Code
-
-Use **ballastline-team** for one issue at a time. Each person runs it on their own computer with their own eligible providers. Choose one builder for a mixed request so two agents don't edit the same file.
-
-| Operator | Work | Builder and GitHub label | Local reviewer |
-|---|---|---|---|
-| Sam | Layout and wording | Codex (`codex`) | Claude |
-| Sam | Logic or mixed changes | Claude (`claude-sam`) | Codex |
-| Ethan | Features and fixes | Claude (`claude-partner`) | Gemini |
-
-1. Check the proposed scope and public issue text before confirming the claim. Look at open PRs and the issue again after claiming. Pause if someone else is working there. If you abandon a run, release your own claim.
-2. Check the local tests and review report. Record any fallback. A fresh thread on the same model counts as a self-check. Keep the existing GitHub reviews and owner checks.
-3. **Publish draft** shares a branch and draft PR. Send the number to your teammate for another look. They enter `review #123` with the actual number in the task field. No new claim, public comment or approval is needed for that read-only run.
-4. Compare the reviewed commit with the latest PR head. After updates, including automated branch updates, inspect the new diff and repeat affected checks. Only a person marks a T3 draft ready. That can start automatic merging and deployment.
 
 ## The team
 
@@ -47,12 +32,12 @@ You ask, the AI builds, a robot checks, it goes live. You don't click anything.
 
 1. **You ask.** Tell an AI what you want, in plain words.
 2. **The AI builds it on the side.** Clients can't see it yet. (GitHub calls this a "pull request": a proposed change.)
-3. **A robot tests it.** About 2 minutes. If anything breaks, nothing goes live.
+3. **A robot tests it.** About 8 minutes. If anything breaks, nothing goes live.
 4. **It goes live by itself.** About 3 minutes later. Your phone pings "update is live."
 
 **The only time you act:** your phone pings that a change *needs you* (for example: paste something into Supabase).
 
-**Risky changes wait for you (Owner check).** Anything that touches money, trades, fees, emails, notifications,
+**Most changes wait for you (Owner check).** Anything that touches the app, money, trades, fees, emails, notifications,
 sign-in, the database or legal pages doesn't go live by itself. Both owners get a loud "Approve PR #__?" ping
 (ntfy) plus a GitHub notification that mentions you, once per pull request. It shows a red **Owner check**, and the
 description says what it does. Either owner can approve. To let it go live:
@@ -63,6 +48,27 @@ description says what it does. Either owner can approve. To let it go live:
 Not sure? Ask your Claude "explain PR #__ in plain words" before you add the label. The AIs never add it themselves.
 
 **Didn't like what went live?** Tell your Claude "undo the last change."
+
+## T3 Code
+
+Use **ballastline-team** for one issue at a time. Each person runs it on their own computer with their own eligible providers. Choose one builder for a mixed request so two agents don't edit the same file.
+
+| Operator | Work | Builder and GitHub label | Local reviewer |
+|---|---|---|---|
+| Sam | Layout and wording | Codex (`codex`) | Claude |
+| Sam | Logic or mixed changes | Claude (`claude-sam`) | Codex |
+| Ethan | Features and fixes | Claude (`claude-partner`) | Gemini |
+
+1. Check the proposed scope and public issue text before confirming the claim. Look at open PRs and the issue again after claiming. Pause if someone else is working there. If you abandon a run, release your own claim.
+2. Check the local tests and review report. Record any fallback. A fresh thread on the same model counts as a self-check. Keep the existing GitHub reviews and owner checks.
+3. **Publish draft** shares a branch and draft PR. Send the number to your teammate for another look. They enter `review #123` with the actual number in the task field. No new claim, public comment or approval is needed for that read-only run.
+4. Compare the reviewed commit with the latest PR head. After updates, including automated branch updates, inspect the new diff and repeat affected checks. Only a person marks a T3 draft ready. That can start automatic merging and deployment.
+
+For the AIs in a T3 run:
+- The operator is the person at the keyboard. Use the assigned builder's branch prefix and label, even if the operator usually uses a different one.
+- A reviewer never claims the issue. For `review #123`, look only at that pull request and report privately, with the commit ID you read. Never turn a review into an edit or a GitHub approval.
+- Get a yes before claiming, check again for overlapping work, then let one builder edit. Ask the operator before publishing, and publish as a draft only.
+- Record the reviewed commit ID, the tests and any same-model fallback in the pull request.
 
 ## Weekly routine
 
@@ -76,7 +82,7 @@ Not sure? Ask your Claude "explain PR #__ in plain words" before you add the lab
 - [ ] With Ethan: paste his `@claude` key into **Settings** → **Secrets and variables** → **Actions** as `CLAUDE_CODE_OAUTH_TOKEN`.
 - [ ] Codex: chatgpt.com/codex → **Settings** → **Code review** → on for portfolio → **Automatic reviews** on.
 - [ ] Phone: GitHub app + ntfy app. Add the ntfy topic as secret `PORTFOLIO_NTFY_TOPIC`.
-- [ ] In the Ballastline app: make Ethan an admin (**Admin** → **Tools** → **Team**).
+- [ ] In the Ellesmont app: make Ethan an admin (**Admin** → **Tools** → **Team**).
 - [ ] Calendar reminders for when the 2 GitHub tokens expire.
 - [ ] Let approved database changes run by themselves: in Supabase click **Connect** (top of the project) → **Session pooler** →
   copy the connection string and put your database password where it says `[YOUR-PASSWORD]`. Then GitHub → **Settings** →
@@ -94,7 +100,7 @@ His to own, with his Claude doing the building. Pick one to start.
 | Brand and launch | Logo polish, socials, a waitlist page | [#49](https://github.com/sumba32/portfolio/issues/49) |
 | Goals and milestones | Progress rings, milestone moments, a yearly recap | [#50](https://github.com/sumba32/portfolio/issues/50) |
 | Tester program | Who gets in, welcome message, feedback | [#51](https://github.com/sumba32/portfolio/issues/51) |
-| Path A: Ballastline for advisers | Gate 0 first: lawyer answer, adviser calls, first price ([kit](PATH_A.md)) | [#78](https://github.com/sumba32/portfolio/issues/78) |
+| Path A: Ellesmont for advisers | Gate 0 first: lawyer answer, adviser calls, first price ([kit](PATH_A.md)) | [#78](https://github.com/sumba32/portfolio/issues/78) |
 
 All follow the same rules: no return promises, and money or legal calls are made together.
 
@@ -104,7 +110,7 @@ All follow the same rules: no return promises, and money or legal calls are made
 |---|---|
 | App looks wrong after an update | Tell your Claude "undo the last change", or open the last merged pull request → **Revert**. |
 | "This branch is out-of-date" | Click **Update branch**. |
-| Not sure, something's urgent | Ballastline app: **Admin** → **Pause all trading**. |
+| Not sure, something's urgent | Ellesmont app: **Admin** → **Pause all trading**. |
 
 ## Rules
 
@@ -122,12 +128,12 @@ A personal repo can't have two owners. Moving it into a free GitHub organization
 - App: https://sumba32.github.io/portfolio/
 - Project: https://github.com/sumba32/portfolio
 - Changes waiting or live: https://github.com/sumba32/portfolio/pulls
-- Rules every AI follows: [CLAUDE.md](../CLAUDE.md)
+- Rules every AI follows: [AGENTS.md](../AGENTS.md)
 
 ## Your team board
 Open the app → **Admin → More → Team**. It shows what's waiting on you, every change in progress and where it stands, what each
 worker (Sam's Claude, Ethan's Claude, Codex) has queued, the three milestones with progress bars, and what shipped
 lately. **Worth a look** flags two workers changing the same part of a file at once (merge one, then the other
 updates) and claimed jobs with nothing new for 2 days. It refreshes every time a change goes live. On Mondays, pick the week's work by adding the `this-week` label to
-issues; the nightly check posts a "Week of …" update issue every Monday morning.
+issues; the weekly check posts a "Week of …" update issue every Monday morning.
 

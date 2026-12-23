@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Keelstrand</title>
+<title>Ellesmont</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
 <script>
 function applyAppearance(theme) {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f7f7f2" : "#0b1620";
+  document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f6f8fd" : "#050b1c";
 }
 let appearance = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
 try {
@@ -30,7 +30,7 @@ applyAppearance(appearance);
     --ink:#E6F3F2; --dim:#8CA3A6; --faint:#5E7478;
     --cy:#3BE3D4; --up:#3DDC97; --amber:#F2B84B; --hot:#FF5C7A; --violet:#9A8CFF;
     --well:rgba(59,227,212,.06); --track:#14232C;
-    --c1:#3BE3D4; --c2:#9A8CFF; --c3:#F2B84B; --c4:#FF8FB0; --c5:#7DE08A;
+    --c1:#3b8bf5; --c2:#e6b04f; --c3:#f7e6bb; --c4:#FF8FB0; --c5:#7DE08A;
     --head:"Bahnschrift","DIN Alternate","Segoe UI",system-ui,sans-serif;
     --mono:"Cascadia Mono","Consolas","SFMono-Regular",ui-monospace,monospace;
   }
@@ -256,7 +256,7 @@ body:has(.tape[style*="none"]) .tabs{top:0}
 :root[data-theme=light]{
  color-scheme:light;--bg:#f3f7fb;--panel:#fff;--panel2:#eef4fa;--ink:#0c213c;--dim:#425871;--faint:#526780;
  --line:#d6e1ed;--line2:#b5c9db;--track:#dce7f2;--well:#e4f3f8;--cy:#006e81;--up:#00704c;--hot:#b62547;
- --amber:#935000;--violet:#6246c7;--c1:#00869a;--c2:#7053cf;--c3:#d68613;--c4:#ce4274;--c5:#218456;
+ --amber:#935000;--violet:#6246c7;--c1:#1f72e6;--c2:#dd9a26;--c3:#152b63;--c4:#ce4274;--c5:#218456;
  --range:#cee8f1;--wash:rgba(0,113,145,.17)
 }
 [data-theme=light] body{background-image:radial-gradient(ellipse at 78% 0%,#deedf9,transparent 58%)}
@@ -289,12 +289,12 @@ body,[data-theme=light] body{background:var(--bg);color:var(--ink);font-family:v
 body :focus-visible{outline:3px solid var(--cy);outline-offset:2px}
 @media(max-width:560px){.summary{padding:18px}.top{align-items:center}.summary .allocation{gap:14px}.top .viewbtn{padding-inline:12px}.summary .amt{font-size:clamp(28px,8vw,40px)}}
 /* type, texture and motion matching the app (Ethan): Bricolage Grotesque for headlines and big numbers (self-hosted,
-   SIL Open Font License), the sea-chart lines behind the page, readable status chips, and cards that rise in on load */
+   SIL Open Font License), the map lines behind the page, readable status chips, and cards that rise in on load */
 @font-face{font-family:"Bricolage Grotesque";src:url("../vendor/fonts/bricolage-grotesque-latin.woff2") format("woff2");font-weight:200 800;font-stretch:75% 100%;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Bricolage Grotesque";src:url("../vendor/fonts/bricolage-grotesque-latin-ext.woff2") format("woff2");font-weight:200 800;font-stretch:75% 100%;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 :root{--display:"Bricolage Grotesque",var(--head);--spring:cubic-bezier(.2,.8,.2,1)}
-body{background:url("../sea-chart-dark.svg") right -140px top -90px/1400px auto no-repeat fixed,var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
-:root[data-theme=light] body{background:url("../sea-chart-light.svg") right -140px top -90px/1400px auto no-repeat fixed,var(--bg)}
+body{background:url("../el-assets/map-dark.svg") right -140px top -90px/1400px auto no-repeat fixed,var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+:root[data-theme=light] body{background:url("../el-assets/map-light.svg") right -140px top -90px/1400px auto no-repeat fixed,var(--bg)}
 h1,h2,.brand,.summary .amt,.headline,.tabs button,.viewbtn,.stat b{font-family:var(--display);font-optical-sizing:auto}
 h2{font-weight:760;letter-spacing:-.03em}
 .brand{font-weight:800;font-stretch:92%;letter-spacing:-.05em}
@@ -327,13 +327,16 @@ main .card:nth-child(2){animation-delay:.06s} main .card:nth-child(3){animation-
  .top:has(#checked:not(:empty)) ~ .sys .chip:last-child{grid-column:1/-1;grid-template-columns:7px auto 1fr;align-items:center}
  .top:has(#checked:not(:empty)) ~ .sys .chip:last-child b{grid-column:3;text-align:right}
 }
+/* Ellesmont colors (#438), same values as index.html */
+:root[data-theme]{--bg:#050b1c;--ink:#f6f2e6;--panel:#0c1630;--panel2:#132043;--soft:#0a1329;--line:#22315a;--line2:#5570ab;--wash:#15254e;--dim:#aebbd8;--faint:#9cabca;--cy:#f2ca7e;--up:#63d79e;--display:Figtree,var(--head)}
+:root[data-theme=light]{--bg:#f6f8fd;--ink:#0a1838;--panel:#fff;--panel2:#eef3fd;--soft:#f0f4fd;--line:#dbe3f3;--line2:#8499c4;--wash:#e4edfe;--dim:#4d5b7a;--faint:#56648a;--cy:#1a57b8;--up:#0f6b42}
 </style>
 </head>
 <body>
 <div class="tape" aria-label="Live prices"><div class="run" id="tape">Loading prices…</div></div>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span class="pulse"></span>Keelstrand</div>
+    <div class="brand"><span class="pulse"></span>Ellesmont</div>
     <div class="who" id="who" role="tablist" aria-label="Portfolio"></div>
     <span class="checked" id="checked"></span>
     <button type="button" class="viewbtn" id="themeSwitch">

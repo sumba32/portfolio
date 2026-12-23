@@ -1,6 +1,8 @@
-"""AGENTS.md (read by Codex) and CLAUDE.md (read by Claude) are the same guide under two names. On Dec 15 one was
-updated without the other, so Codex was missing the accessibility and escaping notes and nothing caught it."""
+"""Claude reads CLAUDE.md and Codex reads AGENTS.md. They were two copies of one guide, and on Dec 15 one was updated
+without the other. Now CLAUDE.md only points to AGENTS.md, so there is one guide. It's also read in full at the start of
+every session, so it stays short: background goes in docs/HOW_IT_WORKS.md."""
 import os
+import re
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 
@@ -10,6 +12,13 @@ def _read(name):
         return f.read()
 
 
-def test_both_guides_say_the_same_thing():
-    assert _read("AGENTS.md") == _read("CLAUDE.md"), (
-        "AGENTS.md and CLAUDE.md must match: make the change in CLAUDE.md, then copy it over (cp CLAUDE.md AGENTS.md)")
+def test_claude_reads_the_same_guide_as_codex():
+    text = re.sub(r"<!--.*?-->", "", _read("CLAUDE.md"), flags=re.S).split()
+    assert text == ["@AGENTS.md"], "put the change in AGENTS.md: CLAUDE.md only points to it"
+
+
+def test_the_guide_stays_short_and_its_links_work():
+    guide = _read("AGENTS.md")
+    assert len(guide.encode("utf-8")) < 12000, "AGENTS.md is getting long: move background to docs/HOW_IT_WORKS.md"
+    for path in re.findall(r"\]\((?!http)([^)#]+)", guide):
+        assert os.path.exists(os.path.join(ROOT, path)), path

@@ -19,6 +19,19 @@ LATER = """(() => { const Real = Date, ms = %d * 864e5;
   window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + ms); } static now() { return Real.now() + ms; } }; })()""" % AHEAD
 SERVER = subprocess.Popen([sys.executable, "-m", "http.server", "8811"], cwd=REPO, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
+# words people read need contrast: 4.5 to 1, or 3 to 1 when large. Words over pictures or gradients are skipped (look at those by eye).
+A11Y_JS = r"""() => { const c = document.createElement('canvas').getContext('2d', {willReadFrequently: true}), out = new Set();
+  const rgb = s => { c.clearRect(0, 0, 1, 1); c.fillStyle = s; c.fillRect(0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const lum = q => { const [r, g, b] = q.slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * r + .7152 * g + .0722 * b; };
+  const root = document.querySelector('#gate') || document.body, walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; n = walk.nextNode();) { const el = n.parentElement, st = getComputedStyle(el); if (!n.data.trim() || el.closest('#splash,script,style,option,[inert],:disabled') || !el.checkVisibility({opacityProperty: true, visibilityProperty: true}) || !el.getClientRects().length) continue;
+    let bg = [0, 0, 0, 0], skip = st.color === 'rgba(0, 0, 0, 0)', layers = [];
+    for (let e = el; e && !skip; e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage !== 'none' && e !== document.body) skip = true; const q = rgb(s.backgroundColor); if (q[3]) layers.push(q); if (q[3] > .99) break; }
+    if (skip) continue; bg = [255, 255, 255, 1]; for (const q of layers.reverse()) bg = over(q, bg);
+    const a = lum(over(rgb(st.color), bg)), b = lum(bg), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), px = parseFloat(st.fontSize), big = px >= 24 || (px >= 18.6 && +st.fontWeight >= 700);
+    if (k < (big ? 3 : 4.5) - .02) out.add(k.toFixed(2) + ' "' + n.data.trim().slice(0, 40) + '" ' + el.tagName + '.' + el.className); }
+  return [...out]; }"""
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); errs=[]
@@ -33,17 +46,17 @@ async def main():
         assert await pg.evaluate("""async () => {
             const html = await (await fetch(location.pathname)).text();
             const initial = new DOMParser().parseFromString(html, 'text/html');
-            const launch = initial.querySelector('#splash .ksDial svg');
-            const logo = new DOMParser().parseFromString(await (await fetch('keelstrand.svg')).text(), 'image/svg+xml');
+            const launch = initial.querySelector('#splash .elMark svg');
+            const logo = new DOMParser().parseFromString(await (await fetch('el-assets/mark-dark.svg')).text(), 'image/svg+xml');
             const paths = nodes => JSON.stringify(Array.from(nodes, el => [el.getAttribute('d'), el.getAttribute('fill')]));
             const brand = document.querySelector('.brand img');
-            return launch && launch.querySelectorAll('.fin').length === 3 && paths(launch.querySelectorAll('.fin')) === paths(logo.querySelectorAll('path')) && initial.querySelector('#splash strong').textContent === 'Keelstrand' &&
-                brand.src === document.querySelector('link[rel="icon"]').href && brand.naturalWidth === 192;
+            return launch && launch.querySelectorAll('path').length === 6 && paths(launch.querySelectorAll('path')) === paths(logo.querySelectorAll('path')) && initial.querySelector('#splash strong').textContent === 'Ellesmont' &&
+                brand.src.endsWith('el-assets/mark-dark.svg') && brand.naturalWidth === 192 && (await fetch(document.querySelector('link[rel="icon"]').href)).ok;
         }""")
         await pg.wait_for_selector('#splash', state='detached', timeout=5000)
         assert await pg.evaluate("""async () => {
             const m = await (await fetch('app.webmanifest')).json();
-            return m.name === 'Keelstrand' && m.short_name === 'Keelstrand' &&
+            return m.name === 'Ellesmont' && m.short_name === 'Ellesmont' &&
                 document.querySelector('meta[name="apple-mobile-web-app-title"]').content === m.name &&
                 (await Promise.all([...m.icons, {src: document.querySelector('link[rel="apple-touch-icon"]').href, sizes:'180x180'}].map(async icon => {
                     const img = new Image(); img.src = icon.src; await img.decode();
@@ -73,19 +86,47 @@ async def main():
         assert await pg.evaluate("""() => {
             const el = document.querySelector('#splash');
             return el && !el.matches('.fast,.done') && getComputedStyle(el).opacity === '1' &&
-                getComputedStyle(el, '::after').animationName === 'ksBeam' &&
-                getComputedStyle(el.querySelector('.fin')).animationName === 'ksRise';
+                el.matches('.film') && getComputedStyle(el.querySelector('strong')).animationName === 'elRise' &&
+                el.querySelector('canvas').getContext('2d').getImageData(0, 0, el.querySelector('canvas').width, el.querySelector('canvas').height).data.some(v => v > 0);
         }"""), "desktop launch disappeared early on repeat visits"
         await pg.wait_for_selector('#splash', state='detached', timeout=7000)
+        # the homepage's mountains run edge to edge and never touch the headline (#452)
+        for w in (320, 390, 820, 1280, 1920):
+            await pg.set_viewport_size({"width": w, "height": 900}); await pg.wait_for_timeout(120)
+            hero = await pg.evaluate("""() => { const v = document.querySelector('.rangeView').getBoundingClientRect(), pin = document.querySelector('.rangePin b').getBoundingClientRect(), r = document.createRange();
+                r.selectNodeContents(document.querySelector('.coastHero h1')); const c = document.querySelector('.rangeCopy').getBoundingClientRect();
+                return {left: Math.round(v.left), right: Math.round(v.right - document.documentElement.clientWidth), gap: Math.round(pin.top - Math.max(c.bottom, r.getBoundingClientRect().bottom - 12)), wide: document.documentElement.scrollWidth - document.documentElement.clientWidth}; }""")
+            assert abs(hero["left"]) <= 1 and abs(hero["right"]) <= 1 and hero["gap"] >= 0 and hero["wide"] <= 1, (w, hero)
+        await pg.set_viewport_size({"width":1440, "height":900})
+        # every number under the mountains, and the mountains' own height, comes from the plan rules
+        for age in (35, 50, 55, 65, 70, 85):
+            await pg.evaluate("a => { const e = document.querySelector('#rangeAge'); e.value = a; e.dispatchEvent(new Event('input')); }", age)
+            shown = await pg.evaluate("[...document.querySelectorAll('.rangeRead p:not(#rangeWhen) b')].map(b => parseInt(b.textContent))")
+            plan = await pg.evaluate("a => { const m = mixFor({born: new Date().getFullYear() - a, retire: 65, drop: 'buy', swing: 'max', past: 'held'}); return [m['US stocks'], m['World stocks'], m.Bonds]; }", age)
+            assert shown == plan and sum(shown) == 100 and str(shown[2]) + "% Bonds" in await pg.get_attribute("#rangeAge", "aria-valuetext"), (age, shown, plan)
+        # the page's menu goes where it says, stays on screen and marks the part you're in
+        for w in (390, 1440):
+            await pg.set_viewport_size({"width": w, "height": 844})
+            for part in ("costTitle", "tryTitle", "askTitle", "whyTitle"):
+                await pg.evaluate("id => document.querySelector(`.pageMap [data-to=${id}]`).click()", part)
+                was = None   # let the smooth scroll finish
+                for _ in range(30):
+                    await pg.wait_for_timeout(150); at_y = await pg.evaluate("scrollY")
+                    if at_y == was: break
+                    was = at_y
+                seen = await pg.evaluate("""id => { const m = document.querySelector('.pageMap').getBoundingClientRect(), h = document.getElementById(id).getBoundingClientRect();
+                    return {menu: Math.round(m.top), clear: h.top >= m.bottom - 1 && h.bottom < innerHeight, on: document.querySelector('.pageMap [aria-current]').dataset.to, focus: document.activeElement.id}; }""", part)
+                assert seen["menu"] == 0 and seen["clear"] and seen["on"] == part and seen["focus"] == part, (w, part, seen)
+        await pg.evaluate("scrollTo(0, 0)")
         await pg.emulate_media(reduced_motion="reduce")
-        for query, animation in (("", "none"), ("?intro=play", "ksRise")):
+        for query, film in (("", False), ("?intro=play", True)):
             await pg.goto(B + query, wait_until="domcontentloaded")
             await pg.wait_for_timeout(500)
             assert await pg.evaluate("""expected => {
                 const el = document.querySelector('#splash');
                 return el && !el.matches('.waiting,.done') &&
-                    getComputedStyle(el.querySelector('.fin')).animationName === expected;
-            }""", animation), ("desktop launch", query)
+                    el.matches('.film') === expected && !!el.querySelector('canvas') === expected;
+            }""", film), ("desktop launch", query)
             await pg.wait_for_selector('#splash', state='detached', timeout=7000)
         await pg.emulate_media(reduced_motion="no-preference")
         await pg.evaluate("history.replaceState(null, '', location.pathname + location.hash)")
@@ -118,6 +159,11 @@ async def main():
                     });
                 }"""), ("tabs", width)
             await pg.set_viewport_size({"width": 390, "height": 844})
+            was = await pg.evaluate("document.documentElement.dataset.theme")
+            for th in ("dark", "light"):
+                await pg.evaluate("t => document.documentElement.dataset.theme = t", th); await pg.wait_for_timeout(400)
+                bad = await pg.evaluate(A11Y_JS); assert not bad, ("hard to read", th, await pg.evaluate("location.hash"), bad)
+            await pg.evaluate("t => document.documentElement.dataset.theme = t", was)
 
         async def theme_settled():   # dark/light now spreads out in a circle; wait until it's done (the app's CSP blocks wait_for_function)
             for _ in range(60):
@@ -147,22 +193,22 @@ async def main():
                             el.getBoundingClientRect().right <= innerWidth + 1);
                     }""", selector), (selector, width)
                     if selector == ".intro":
-                        assert "Why choose Keelstrand?" in await pg.inner_text(".whyUs")
+                        assert "Why choose Ellesmont?" in await pg.inner_text(".whyUs")
                         assert "How is this different from other investing apps?" in await pg.inner_text(".welcomeQuestions")
                         assert await pg.evaluate("""() => {
-                            if (![...document.querySelectorAll('.saveLab,.tour,.labAges')].every(el =>
+                            if (![...document.querySelectorAll('.saveLab,.tryIt,.climb,.range,.labAges')].every(el =>
                                 el.scrollWidth <= el.clientWidth+1 && el.getBoundingClientRect().right <= innerWidth+1)) return false;
-                            const items = [...document.querySelectorAll('.whyUs .benefit')];
-                            const cols = getComputedStyle(document.querySelector('.benefits')).gridTemplateColumns.split(' ');
-                            return items.length === 4 && cols.length === (innerWidth > 720 ? 2 : 1)
+                            const items = [...document.querySelectorAll('.whyUs .proof')];
+                            const cols = getComputedStyle(items[0]).gridTemplateColumns.split(' ');
+                            return items.length === 4 && items.every(el => /Example/.test(el.querySelector('.show').textContent)) && cols.length === (innerWidth > 740 ? 2 : 1)
                                 && items.every(el => el.scrollWidth <= el.clientWidth+1 &&
                                     el.getBoundingClientRect().right <= innerWidth+1);
                         }"""), ("welcome features", width)
-                        assert await pg.locator(".intro .sample").count() == 1
+                        assert await pg.locator(".range .mixTrack i").count() == 3 and await pg.locator("footer.site a[href='view/']").count() == 1
                         intro = await pg.inner_text(".splitLab")
                         assert intro.index("Just got paid?") < intro.index("Payday Split")
                         assert all(word in intro for word in ["Set aside for taxes", "Save for slow months", "Yours to spend"])
-                        assert await pg.locator('.intro a[href="#payday"], .invitation a[href="#payday"]').all_text_contents() == ["Split a payment"] * 2
+                        assert await pg.locator('.intro a[href="#payday"], .invitation a[href="#payday"]').all_text_contents() == ["Split a payment"]
                         if width in (375,390,1440):
                             await pg.locator(".intro").screenshot(path=os.path.join(HERE, f"preview_{width}_{before}.png"))
                             await pg.locator(".whyUs").screenshot(path=os.path.join(HERE, f"welcome_{width}_{before}.png"))
@@ -196,14 +242,49 @@ async def main():
         assert await pg.evaluate("""() => problem({message: 'invalid login credentials'}).includes('reset')
             && problem({message:'failed to fetch'}).includes('Reconnect')
             && !problem({message:'raw backend message'}).includes('raw backend message')""")
-        assert "Your retirement, in plain sight." in await pg.text_content(".intro h1")
+        assert "Your plan. Your pace." in await pg.text_content(".intro h1")
         assert "Answer 17 questions" in await pg.inner_text(".intro")
-        assert await pg.locator(".coastSteps li").count() == 3
-        await pg.wait_for_function("() => document.querySelector('.coastArt')?.naturalWidth > 0")
+        assert await pg.locator(".climb li").count() == 3
+        # the passcode screen: covers the public pages, says no to a wrong passcode, stays open once passed, and lets people sign in
+        gx = await b.new_context(viewport={"width": 390, "height": 844}, service_workers="block"); gp = await gx.new_page(); gp.on("pageerror", lambda e: errs.append("gate: " + str(e)))
+        await gp.route("**/vendor/supabase-2.119.2.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
+        await gp.route("**/auth/v1/settings", lambda r: r.fulfill(body='{"external":{"email":true}}', content_type="application/json"))
+        await gp.goto(B); await gp.wait_for_timeout(700); assert await gp.locator("#gate").count() == 0, "no lock until staff turn it on"
+        await gp.evaluate("localStorage.MOCKDB = JSON.stringify(Object.assign(window.__mockDB(), {sitelock: {locked: true, version: 4, code: 'summit26'}}))")
+        await gp.reload(); await gp.wait_for_selector("#gate"); await gp.wait_for_selector("#splash", state="detached", timeout=9000)
+        assert await gp.evaluate("document.querySelector('.wrap').inert") and "Not a registered investment adviser" in await gp.inner_text("#gate")
+        for th in ("dark", "light"):
+            await gp.evaluate("t => document.documentElement.dataset.theme = t", th); await gp.wait_for_timeout(200)
+            bad = await gp.evaluate(A11Y_JS); assert not bad, ("passcode screen", th, bad)
+        await gp.fill("#gateIn", "wrong one"); await gp.press("#gateIn", "Enter"); await gp.wait_for_timeout(200); assert "That's not it" in await gp.inner_text("#gateSay")
+        await gp.click("#gateSwap"); await gp.fill("#gateIn", "new@person.com"); await gp.press("#gateIn", "Enter"); await gp.wait_for_timeout(200); assert "on the list" in await gp.inner_text("#gateSay")
+        await gp.click("#gate a[href='#signin']"); await gp.wait_for_timeout(400); assert await gp.locator("#gate").count() == 0 and "Sign in" in await gp.inner_text("main")
+        await gp.evaluate("location.hash = '#welcome'"); await gp.wait_for_selector("#gate"); await gp.fill("#gateIn", " Summit26 "); await gp.press("#gateIn", "Enter")
+        await gp.wait_for_selector("#gate", state="detached", timeout=4000); assert not await gp.evaluate("document.querySelector('.wrap').inert")
+        await gp.reload(); await gp.wait_for_selector("#splash", state="detached", timeout=9000); assert await gp.locator("#gate").count() == 0, "a device that passed isn't asked again"
+        for th in ("dark", "light"):
+            await gp.evaluate("t => document.documentElement.dataset.theme = t", th); await gp.wait_for_timeout(400)
+            bad = await gp.evaluate(A11Y_JS); assert not bad, ("homepage is hard to read", th, bad)
+        await gp.evaluate("localStorage.MOCKDB = JSON.stringify(Object.assign(window.__mockDB(), {sitelock: {locked: true, version: 5, code: 'other26'}}))")
+        await gp.reload(); await gp.wait_for_selector("#gate")   # a new passcode asks everyone again
+        # a tester link goes past the passcode screen and carries its code into sign-up (#434)
+        await gp.goto(B+"#test/<b>x"); await gp.wait_for_timeout(500); assert await gp.locator("#gate").count() == 0 and "Help us test Ellesmont" in await gp.inner_text("main")
+        await gp.click("main a[href='#signup']"); await gp.wait_for_selector("#gate")   # a made-up code doesn't open the rest
+        await gp.goto(B+"#test/pc-abc123"); await gp.wait_for_timeout(500); await gp.screenshot(path=os.path.join(HERE, "test_page.png"), full_page=True)
+        await gp.click("main a[href='#signup']"); await gp.wait_for_selector("#inv"); assert await gp.locator("#gate").count() == 0 and await gp.input_value("#inv") == "PC-ABC123", "the link's code should be filled in"
+        assert await gp.locator("#appBrowser").count() == 0, "a normal browser gets no warning"
+        await gx.close()
+        tk = await b.new_context(viewport={"width": 390, "height": 844}, service_workers="block", user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 musical_ly_37 BytedanceWebview"); tp = await tk.new_page()
+        tp.on("pageerror", lambda e: errs.append("tiktok: " + str(e)))
+        await tp.route("**/vendor/supabase-2.119.2.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
+        await tp.route("**/auth/v1/settings", lambda r: r.fulfill(body='{"external":{"email":true}}', content_type="application/json"))
+        await tp.goto(B+"#test/PC-ABC123"); await tp.wait_for_selector("#appBrowser"); assert "TikTok's browser" in await tp.inner_text("#appBrowser"); await tk.close()
+        assert (await pg.request.get(B + "el-assets/ridges-dark.svg")).ok and (await pg.request.get(B + "el-assets/ridges-light.svg")).ok
+        assert "Example plan, practice money" in await pg.text_content(".range"), "the pictures on the homepage must say they're examples"
         assert await pg.locator('.intro .go[href="#quiz/0"]').count() == 1
         await pg.click('.invitation [href="#payday"]')
         assert await pg.evaluate("document.activeElement.id") == "tryPay"
-        await pg.click('.intro [href="#payday"]')
+        await pg.click('.invitation [href="#payday"]')
         assert await pg.evaluate("document.activeElement.id") == "tryPay"
         await pg.fill("#tryPay", "1200")
         assert await pg.locator("#splitResult b").all_text_contents() == ["$360.00", "$60.00", "$180.00", "$600.00"]
@@ -221,6 +302,13 @@ async def main():
             await pg.click("#tryEstimate summary")
             await pg.select_option("#tryState", "ca")
             await pg.fill("#tryProfit", "40000")
+            # tips in the profit lower the share the same way they do in Payday Split, and can't be more than it (#361)
+            before = await pg.inner_text("#taxExample")
+            await pg.fill("#tryTips", "50000"); assert "can’t be more" in await pg.inner_text("#taxExample") and not await pg.is_enabled("#useRate")
+            await pg.fill("#tryTips", "15000")
+            share = await pg.evaluate("[taxShare({state:'ca', se:40000}).pct, taxShare({state:'ca', se:40000, tips:15000}).pct]")
+            assert share[1] < share[0] and f"reserve: {share[1]}%" in await pg.inner_text("#taxExample") and "deduction for tips" in await pg.inner_text("#taxExample"), share
+            await pg.fill("#tryTips", "0"); assert await pg.inner_text("#taxExample") == before
             if await pg.is_enabled("#useRate"):
                 await pg.click("#useRate")
                 assert await pg.input_value("#tryTax") == await pg.evaluate("String(taxShare({state:'ca', se:40000}).pct)")
@@ -231,6 +319,7 @@ async def main():
         await pg.fill("#tryPay", "")
         assert "Enter" in await pg.inner_text("#splitResult")
         await pg.fill("#tryPay", "800")
+        assert not await pg.is_visible("#saveTotal"); await pg.click("#tryPane2"); assert not await pg.is_visible("#tryPay")   # one calculator at a time
         assert await pg.inner_text("#saveTotal") == "$84,000"
         await pg.fill("#saveAge","65")
         assert "later" in await pg.inner_text("#saveBreak")
@@ -240,6 +329,7 @@ async def main():
         await pg.press("#saveGood","ArrowRight")
         assert await pg.inner_text("#saveTotal") == "$2,700"
         await pg.fill("#saveAge","30")
+        await pg.click("#tryPane1"); assert await pg.is_visible("#tryPay") and not await pg.is_visible("#saveTotal")
         await check_appearance(".intro")
         await pg.click("#appearance"); await theme_settled()   # the theme circle has finished
         saved = await pg.evaluate("document.documentElement.dataset.theme")
@@ -358,7 +448,21 @@ async def main():
         await pg.select_option("#smode","invite"); await pg.click("#ssave"); await pg.wait_for_timeout(500)
         await pg.fill("#inote","Jake"); await pg.fill("#iuses","1"); await pg.click("#imake"); await pg.wait_for_timeout(600)
         code = await pg.evaluate("window.__mockDB().invites[0].code"); print("INVITE:", code)
+        assert await pg.locator(f'[data-tlink="{code}"]').count() == 1, "each live invite code needs a tester link"
+        assert await pg.evaluate("c => testLink(c).endsWith('#test/' + c)", code) and "Where testers are" in await pg.inner_text("#betabox"), "staff should see how far testers get"
         print("SIGNUPS:", (await pg.inner_text("#signups"))[:200].replace("\n"," | "))
+        await at("clients")
+        # errors on someone's phone reach Admin without anything personal, once per page load, and add-ons are ignored (#435)
+        await pg.evaluate("""() => { const e = new TypeError("bad value for jake@x.com \\"Jake Client\\" 12,345.67"); for (let i = 0; i < 3; i++) reportError(e);
+          reportError(new Error("Failed to fetch")); reportError("from an add-on", "chrome-extension://abc/x.js", 3); }""")
+        await pg.evaluate("Promise.reject(new RangeError('<b>late</b> problem')) && null"); await pg.wait_for_timeout(300)
+        ae = await pg.evaluate("window.__mockDB().app_errors"); assert len(ae) == 2 and ae[0]["times"] == 1 and ae[0]["message"] == 'TypeError: bad value for [email] "..." #' and ae[0]["page"] == "admin", ae
+        await pg.evaluate("renderProblems()"); await at("tools"); await pg.evaluate("document.querySelector('#apbox').closest('details').open = true"); await pg.wait_for_timeout(200)
+        pt = await pg.inner_text("#apbox"); assert "<b>late</b> problem" in pt and "1 time" in pt and await pg.inner_text("#apb-s") == "2 to look at", pt
+        await pg.locator("#apbox").screenshot(path=os.path.join(HERE, "admin_problems.png"))
+        for n in (1, 2): await pg.click(f'[data-apfix="{n}"]'); await pg.wait_for_timeout(300)
+        assert "No problems reported" in await pg.inner_text("#apbox"), "fixed problems leave the list"
+        errs[:] = [x for x in errs if "late</b> problem" not in x]   # that one was on purpose
         await at("clients")
         async with pg.expect_download() as dl: await pg.click("#csv")
         d = await dl.value; path = await d.path(); print("CSV:", open(path).read().splitlines()[:2])
@@ -375,6 +479,7 @@ async def main():
                 "clashes": [{"a": {"n": 237, "title": "Homepage preview <i>", "url": "https://github.com/x/pull/237", "who": "Codex"},
                              "b": {"n": 241, "title": "Steady paycheck", "url": "https://github.com/x/pull/241", "who": "Ethan's Claude"},
                              "file": "index.html", "where": ["payday()"]}],
+                "landed": [{"n": 388, "title": "Theme switch <i>", "url": "https://github.com/x/pull/388", "who": "Ethan's Claude", "percent": 97, "left": ["bot/tests_app/app_test.py"]}],
                 "quiet": [{"n": 239, "title": "Polish layouts", "url": "https://github.com/x/issues/239", "who": "Codex", "days": 3}]}
         await pg.route("**/team.json*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(TEAM)))
         await pg.select_option("#aJump",label="Owner approvals")
@@ -386,6 +491,8 @@ async def main():
         # worth a look (#152): two workers in the same part of a file, and a claimed job that went quiet
         assert "Worth a look" in tb and "both change payday() in index.html" in tb and "#237 Homepage preview <i>" in tb, tb[:900]
         assert "Polish layouts" in tb and "nothing new for 3 days" in tb, tb[:900]
+        assert "Probably already live" in tb and "#388 Theme switch <i>" in tb and "97% of it is on main already. Check before closing: bot/tests_app/app_test.py" in tb, tb[:1200]   # (#413)
+        await pg.locator("#teamb").screenshot(path=os.path.join(HERE, "admin_team.png"))
         assert await pg.evaluate("!document.querySelector('#teamb i')"), "clash titles must be escaped too"
         bot = await pg.inner_text("#teambot")
         assert "Trading bot:" in bot and ("last run" in bot or "a run is going now" in bot), bot
@@ -513,10 +620,18 @@ async def main():
         await pg.goto(B+"#welcome"); await pg.wait_for_timeout(800)
         await pg.goto(B+"#status"); await pg.wait_for_timeout(500)
         assert "Example practice portfolio" in await pg.inner_text("main"), "status page should work signed out"
-        assert await pg.title() == "Status · Keelstrand", "the Status tab title: " + await pg.title()
+        assert await pg.title() == "Status · Ellesmont", "the Status tab title: " + await pg.title()
+        from datetime import datetime as DT, timedelta as TD, timezone as TZ
+        for hours, words in ((-6, "Running normally"), (2, "Running normally"), (40, "Running late")):   # how long ago the next check named on the page was
+            demo = {"updated": "today", "data": [dict(json.load(open(os.path.join(REPO, "view", "data.json")))["data"][0], system={"alive": False, "next_check": (DT.now(TZ.utc) - TD(hours=hours)).isoformat()})]}
+            await pg.route("**/view/data.json", lambda r, *, body=json.dumps(demo): r.fulfill(body=body, content_type="application/json"))
+            await pg.reload(); await pg.wait_for_function("() => document.querySelector('main').innerText.includes('Example practice portfolio')")
+            assert words in await pg.inner_text("main"), (hours, await pg.inner_text("main"))
+            await pg.unroute("**/view/data.json")
+        await pg.reload(); await pg.wait_for_timeout(500)
         for page in ("welcome", "help", "learn", "waitlist", "crews", "signin", "signup", "quiz/0"):
             await pg.goto(B+"#"+page); await pg.wait_for_timeout(250)
-            assert "undefined" not in await pg.title() and (await pg.title()).endswith("Keelstrand"), (page, await pg.title())
+            assert "undefined" not in await pg.title() and (await pg.title()).endswith("Ellesmont"), (page, await pg.title())
         # --- plan preview: answer the questions and see the plan with no account
         await pg.goto(B+"#welcome")
         await pg.click('.intro [href="#quiz/0"]')
@@ -606,11 +721,12 @@ async def main():
         assert "before signing up" in await pg.evaluate("JSON.stringify(window.__mockDB().client_data)"), "the preview plan should be saved to the new account"
         for cb in await pg.query_selector_all("[data-k]"): await cb.check()
         agree_text = await pg.inner_text("main")
-        assert "relationship summary (Form CRS)" in agree_text and "(Form ADV Part 2)" in agree_text, "official form names should stay capitalized in the agree labels"
+        assert "client agreement" in agree_text and "privacy notice" in agree_text and "Form CRS" not in agree_text and "Fee payment" not in agree_text, "the practice test asks for two documents, not six"
+        await pg.screenshot(path=os.path.join(HERE, "phone_agree.png"), full_page=True)
         await pg.fill("#sig","Jake Client"); await pg.click("#sign"); await pg.wait_for_timeout(1200)
         # proof of signing: one log row per document, with its version and a SHA-256 fingerprint of the exact text
         sg = await pg.evaluate("window.__mockDB().signatures")
-        assert len(sg) == 6 and all(len(r.get("sha256") or "") == 64 and r.get("version") == "2026-12-15" and r.get("typed_name") == "Jake Client" for r in sg), "each signed document should be logged with its version and fingerprint: " + str(sg[:1])
+        assert sorted(r["doc"] for r in sg) == ["agreement", "privacy"] and all(len(r.get("sha256") or "") == 64 and r.get("version") == "2026-12-21" and r.get("typed_name") == "Jake Client" for r in sg), "each signed document should be logged with its version and fingerprint: " + str(sg[:1])
         assert "required for every client" not in await pg.content()
         fund_text = await pg.inner_text("main"); print("FUND:", fund_text[:120].replace("\n"," | ")); assert "no real account is opened" in fund_text and "opened in your name" not in fund_text
         await pg.click('[data-m="bank"]'); await pg.wait_for_timeout(200); await pg.fill("#amt","20000"); await pg.click("#done"); await pg.wait_for_timeout(900)
@@ -681,7 +797,7 @@ async def main():
         await pg.click('#tabs a[href="#home"]')
         await pg.wait_for_selector("#owncard")
         own = await pg.inner_text("#owncard"); print("WHAT YOU OWN:", own[:160].replace("\n", " | "))
-        assert "What you own" in own and "VTI" in own and "Vanguard Total Stock Market ETF" in own and "BND" in own and "of your account" in own and "target" in own, "Home should list the funds they own"
+        assert "What you own" in own and "VTI" in own and "Vanguard Total Stock Market ETF" in own and "BND" in own and "of your account" in own and "your plan:" in own, "Home should list the funds they own"
         await pg.locator("#owncard").screenshot(path=os.path.join(HERE, "phone_what_you_own.png"))
         assert not await pg.locator("#workspaceLink").count()
         await pg.goto(B+"#admin")
@@ -727,7 +843,43 @@ async def main():
         assert any("Plan lowered to 60% stocks (was 70%): your answers allow at most 60%" in h["what"] for h in d.get("history", [])), d.get("history", [])[:3]
         await pg.evaluate(f"""(saved) => {{ const S = window.__mockDB(), r = {jake}; r.data = JSON.parse(saved); r.updated_at = new Date(Date.now() + 4000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}""", saved)
         await pg.reload(); await pg.wait_for_timeout(1500)
+        # a theme switch cut short flips the theme without a page error (#364): first stopped on purpose, which shows a missing
+        # catch every time, then by the window resizing mid-circle, the way a turned phone does it
+        n_err, flips = len(errs), []
+        for cut in ("skip", 700, 390, 700, 390):
+            before = await pg.evaluate("document.documentElement.dataset.theme")
+            ran = await pg.evaluate("""cut => { let vt; const real = document.startViewTransition;
+                document.startViewTransition = f => vt = real.call(document, f);   // to get hold of the circle
+                try { document.querySelector('#appearance').click(); } finally { delete document.startViewTransition; }
+                if (vt && cut === 'skip') vt.skipTransition(); return !!vt; }""", cut)
+            assert ran, "the theme circle should have started, or this checks nothing"
+            if cut != "skip": await pg.set_viewport_size({"width": cut, "height": 844})
+            await pg.wait_for_timeout(200); await theme_settled()
+            flips.append(before != await pg.evaluate("document.documentElement.dataset.theme"))
+        assert all(flips) and len(errs) == n_err, f"theme flips {flips}, new page errors {errs[n_err:]}"
+        # five flips leave the other theme on: one more puts it back for the checks below
+        await pg.click("#appearance"); await theme_settled()
+        # card titles start where their card's text starts, in the app's own font (#426)
+        off = await pg.evaluate("""() => [...document.querySelectorAll('#view .card h2.ico')].filter(h => h.offsetWidth).map(h => {
+            const c = h.closest('.card'), r = document.createRange(); r.selectNodeContents(h);
+            const beside = getComputedStyle(h).float === 'left' ? parseFloat(getComputedStyle(h).marginLeft) : 0, slide = parseFloat(getComputedStyle(h).translate) || 0;   // titles beside their section, and ones still waiting to slide in
+            return [h.textContent.trim(), Math.round(r.getBoundingClientRect().left - slide - beside - c.getBoundingClientRect().left - parseFloat(getComputedStyle(c).paddingLeft))]; })""")
+        assert len(off) >= 3 and all(abs(x) <= 3 for _, x in off), f"card titles should line up with their card: {off}"
+        face = await pg.evaluate("getComputedStyle(document.querySelector('#view .mixReadout th')).fontFamily")
+        assert "Figtree" in face.split(",")[0], f"the mix table should use the app's font, not {face}"
         await pg.screenshot(path=os.path.join(HERE, "home.png"), full_page=True)
+        # long pages are open sections with a menu that follows; a box means it needs you (#453)
+        home_w = pg.viewport_size
+        for page, least in (("home", 4), ("goals", 6), ("settings", 5), ("home", 4)):
+            await pg.goto(B + "#" + page); await pg.wait_for_selector(f"#view[data-page={page}].openPage > .pageMap", timeout=6000)
+            for w in (320, 390, 1280):
+                await pg.set_viewport_size({"width": w, "height": 844}); await pg.wait_for_timeout(250)
+                look = await pg.evaluate("""() => { const v = document.querySelector('#view'), links = [...v.querySelectorAll('.pageMap [data-to]')];
+                    const plain = [...v.querySelectorAll(':scope > .card')].filter(c => !c.matches('.nextAction,.milestone,.beta,.crash,[style*=border-color],a'));
+                    return {links: links.length, dead: links.filter(l => !document.getElementById(l.dataset.to)).length, boxed: plain.filter(c => getComputedStyle(c).borderLeftWidth !== '0px').length,
+                        maps: v.querySelectorAll('.pageMap').length, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth}; }""")
+                assert look["links"] >= least and not look["dead"] and not look["boxed"] and look["maps"] == 1 and look["wide"] <= 1, (page, w, look)
+        await pg.set_viewport_size(home_w)
         # A purchase check uses only typed cash. Try both screen sizes and themes.
         await pg.wait_for_selector("html:not([data-nav])", state="attached")
         for width in (320, 1280):
@@ -1286,12 +1438,17 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.goto(B+"#install"); await pg.wait_for_timeout(400)
         t = await pg.inner_text("main")
-        assert "Add Keelstrand to your home screen" in t and "Add to Home Screen" in t and "Install app" in t, "the guide should have iPhone and Android steps"
+        assert "Add Ellesmont to your home screen" in t and "Add to Home Screen" in t and "Install app" in t, "the guide should have iPhone and Android steps"
         await pg.screenshot(path=os.path.join(HERE, "phone_install.png"), full_page=True)
+        # every reason the bot can give reads in everyday words, and text we don't know is shown as it is
+        why = await pg.evaluate("""() => ["Invest cash: US stocks is underweight", "Rebalance: World stocks is overweight", "Rebalance: Bonds is overweight (netted)", "Raise cash: Bonds is the most overweight after the withdrawal",
+            "Tax-loss harvest: down $1,600, swap to IXUS", "Tax-loss harvest: replaces VXUS (same kind of fund)", "Something new", null].map(plainReason)""")
+        assert not any(w in " ".join(why) for w in ("weight", "harvest", "Rebalance", "World", "netted")) and why[0].startswith("You have less in US stocks") and "international stocks" in why[1] and why[6:] == ["Something new", ""], why
         await pg.goto(B+"#documents"); await pg.wait_for_timeout(500)
         # every agreement in Documents opens its draft page, and every page loads
         links = await pg.eval_on_selector_all('main a[href^="legal/"]', "els => els.map(e => e.getAttribute('href'))")
         assert len(links) == 6, f"Documents should link all 6 agreement drafts, found {links}"
+        dt = await pg.inner_text("main"); assert dt.count("Nothing to sign now") == 4 and "Not signed yet" not in dt, "the other four are listed for later"
         for href in links + ["legal/"]:
             r = await pg.request.get(B.split("#")[0] + href)
             assert r.ok and "Draft for the test version" in await r.text(), f"{href} should load and say it's a draft"
@@ -1318,6 +1475,13 @@ async def main():
         assert "down on paper" in crash and "No action needed" in crash and "did in past drops" in crash and "back by" in crash, "the crash card should show their own dollars, their mix's history and 'no action needed': " + crash[:300]
         assert await pg.locator(".crashHist li").count() == 3, "three past drops"
         await pg.screenshot(path=os.path.join(HERE, "phone_home_busy.png"), full_page=True)
+        # the two lines on the chart must not share a color, and each must be drawn in its key's color
+        await pg.wait_for_selector("#marketKey", state="visible"); await pg.wait_for_timeout(1800)
+        lines = await pg.evaluate("""() => { const c = [...document.querySelectorAll('.performance canvas')].find(e => e.width > 50), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+            const key = [...document.querySelectorAll('.performance .legend span')].slice(0, 2).map(s => getComputedStyle(s, '::before').backgroundColor);
+            return key.map(k => { const [r, g, b] = k.match(/\\d+/g).map(Number); let n = 0;
+                for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && Math.abs(d[i] - r) < 14 && Math.abs(d[i + 1] - g) < 14 && Math.abs(d[i + 2] - b) < 14) n++; return [k, n]; }); }""")
+        assert lines[0][0] != lines[1][0] and all(n > 40 for _, n in lines), f"Portfolio and S&P 500 should each be drawn in their own color: {lines}"
         guide = pg.locator(".nextAction .practiceGuide")
         assert await guide.count() == 1 and not await guide.locator("ol").is_visible()
         await guide.locator("summary").press("Enter")
@@ -1345,7 +1509,7 @@ async def main():
         await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.goto(B+"#recap/2026"); await pg.wait_for_timeout(500)
         rc = await pg.inner_text("main"); print("RECAP:", rc[:300].replace("\n"," | "))
-        assert "Your 2026 with Keelstrand" in rc and "Kept on plan" in rc and "Milestones you reached" in rc, "the yearly recap should show"
+        assert "Your 2026 with Ellesmont" in rc and "Kept on plan" in rc and "Milestones you reached" in rc, "the yearly recap should show"
         assert "%" not in rc.split("Milestones you reached")[0], "the recap shouldn't show returns"
         await pg.screenshot(path=os.path.join(HERE, "phone_recap.png"), full_page=True)
         await pg.goto(B+"#home"); await pg.wait_for_timeout(800)
@@ -1526,9 +1690,9 @@ async def main():
         lp = await ctx.new_page(); await lp.goto(B.split("#")[0] + "legal/brochure.html"); await lp.screenshot(path=os.path.join(HERE, "phone_legal.png"), full_page=False); await lp.close()
         # --- tester program (#51): welcome card, feedback form (an empty one is refused), saved to their own data
         await pg.goto(B+"#home"); await pg.wait_for_timeout(600)
-        assert "Welcome to the Keelstrand test group" in await pg.inner_text("main"), "testers should see the welcome card"
+        assert "Welcome to the Ellesmont test group" in await pg.inner_text("main"), "testers should see the welcome card"
         await pg.click("#bw"); await pg.wait_for_timeout(500)
-        assert "Welcome to the Keelstrand test group" not in await pg.inner_text("main"), "'Got it' should hide the welcome card"
+        assert "Welcome to the Ellesmont test group" not in await pg.inner_text("main"), "'Got it' should hide the welcome card"
         await pg.goto(B+"#feedback"); await pg.wait_for_timeout(500)
         await pg.click("#ff button[type=submit]"); await pg.wait_for_timeout(300)
         assert await pg.evaluate("window.__mockDB().client_data.every(r => !(r.data && r.data.beta && r.data.beta.feedback))"), "empty feedback shouldn't be saved"
@@ -1814,7 +1978,7 @@ async def main():
         await at("clients")
         # legal and records: what they signed matches today's documents; a legal hold; their complete file
         await pg.wait_for_timeout(400); lg = await pg.inner_text("#clegal"); print("LEGAL:", lg[:200].replace("\n", " | "))
-        assert "matches today's text" in lg and "2026-12-15" in lg, "Admin should show what the client signed and that it matches"
+        assert "matches today's text" in lg and "2026-12-21" in lg, "Admin should show what the client signed and that it matches"
         pg.remove_listener("dialog", accept_dialog); pg.once("dialog", lambda d: asyncio.ensure_future(d.accept("Says he'll sue over a trade")))
         await pg.click("#hput"); await pg.wait_for_timeout(700); pg.on("dialog", accept_dialog)
         assert "On legal hold" in await pg.inner_text("#clegal"), "placing a hold should show on the client"
@@ -1825,7 +1989,7 @@ async def main():
         assert "jake@x.com" in html and "Recorded events" in html and "Hold placed" in html and "<script" not in html.lower()
         assert "Coverage" in html and "Source details" in html and 'href="#R001"' in html and 'id="R001"' in html
         assert (await report.value).suggested_filename.startswith("client-report-" + cf["person"]["id"] + "-")
-        assert cf["person"]["email"] == "jake@x.com" and len(cf["signatures"]) >= 6 and cf["staff_notes"] and cf["legal_holds"], "the client file should hold everything about them"
+        assert cf["person"]["email"] == "jake@x.com" and len(cf["signatures"]) >= 2 and cf["staff_notes"] and cf["legal_holds"], "the client file should hold everything about them"
         print("CLIENT FILE:", {k: (len(v) if isinstance(v, list) else type(v).__name__) for k, v in cf.items()})
         # account tools: sign-in info, lock with a reason, unlock; "see what they see" is read-only and saves nothing
         await pg.wait_for_timeout(300); ac = await pg.inner_text("#cacct"); assert "Signed in on" in ac and "iPhone" in ac, "account tools should show devices: " + ac[:200]

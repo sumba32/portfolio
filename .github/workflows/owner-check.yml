@@ -1,6 +1,6 @@
 # "Owner check": lets low-risk pull requests merge themselves, but holds anything that touches money, trades,
 # emails, the database, security or these workflows until an owner adds the label "owner-approved".
-# Design, wording, docs and tests pass straight away. Owners: add the label only after reading the description.
+# Docs and tests pass straight away. Owners: add the label only after reading the description.
 name: Owner check
 
 on:
@@ -25,8 +25,9 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
           APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'owner-approved') }}
         run: |
+          # index.html, learn.json and beta.json: app changes were always held because each one edited sw.js; since #414 none do
           # files that decide trades, money, emails, logins, the database, or how things get published
-          SENSITIVE='^(bot/portfolio_bot/(engine|run_portfolio|cloud_run|cloud_sync|brokers|mailer|push|lab|move_to_cloud|move_to_pc|run_all|build_site)\.py|bot/.*\.sql|bot/requirements\.txt|\.github/|vendor/|legal/|app\.webmanifest|sw\.js)'
+          SENSITIVE='^(bot/portfolio_bot/(engine|run_portfolio|cloud_run|cloud_sync|brokers|mailer|push|lab|move_to_cloud|move_to_pc|run_all|build_site)\.py|bot/.*\.sql|bot/requirements\.txt|\.github/|vendor/|legal/|app\.webmanifest|sw\.js|index\.html$|learn\.json$|beta\.json$)'
           # inside the app file, lines that touch plan rules, fees, sign-in or roles
           APP_WORDS='mixFor|WORLD|finalMix|ageCheck|fee|Fee|auth\.|signUp|signIn|signInWith|mfa|aal|role|owner|admin_|invite|rpc\(|add_cash|REWARDS|pushKey|CFG\.'
           files=$(git diff --name-only "$BASE" "$HEAD")
@@ -36,7 +37,7 @@ jobs:
           index.html (plan rules, fees, sign-in or roles)"
           fi
           if [ -z "$(echo "$hits" | tr -d '[:space:]')" ]; then
-            echo "Low-risk change (design, wording, docs or tests): no owner OK needed."
+            echo "Low-risk change (docs or tests): no owner OK needed."
             exit 0
           fi
           echo "This change touches:"; echo "$hits"

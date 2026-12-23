@@ -1,6 +1,9 @@
 # Runs approved database changes by itself. When a pull request that adds or changes a bot/supabase_*.sql file
 # merges into main, this runs that file against the live database, but ONLY if the pull request carried the
 # owner's "owner-approved" label. Every SQL file in this repo is written to be safe to run twice.
+# An owner can also run one file by hand (#411), for example after a failed run: Actions -> Apply approved SQL -> Run
+# workflow -> pick the file. Same rule: the pull request that last changed that file must have "owner-approved".
+# AIs never start it. A new SQL file must be added to the list below (test_apply_sql.py checks).
 # Needs the secret PORTFOLIO_DB_URL (Supabase → Connect → Session pooler connection string, with the password in it).
 # Without it, the owners get a ping saying which file to run by hand.
 name: Apply approved SQL
@@ -9,6 +12,27 @@ on:
   push:
     branches: [main]
     paths: ["bot/supabase_*.sql"]
+  workflow_dispatch:
+    inputs:
+      file:
+        description: "Which approved file to run on the live database"
+        required: true
+        type: choice
+        options:
+          - bot/supabase_app_errors.sql
+          - bot/supabase_cloud_upgrade.sql
+          - bot/supabase_crews.sql
+          - bot/supabase_instant.sql
+          - bot/supabase_monthly_check.sql
+          - bot/supabase_oversight.sql
+          - bot/supabase_payday.sql
+          - bot/supabase_push_test.sql
+          - bot/supabase_records.sql
+          - bot/supabase_request_ids.sql
+          - bot/supabase_rewards.sql
+          - bot/supabase_schedule.sql
+          - bot/supabase_site_lock.sql
+          - bot/supabase_waitlist.sql
 
 permissions:
   contents: read
@@ -34,19 +58,38 @@ jobs:
           SHA: ${{ github.sha }}
           DB_URL: ${{ secrets.PORTFOLIO_DB_URL }}
           NTFY: ${{ secrets.PORTFOLIO_NTFY_TOPIC }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          ACTOR: ${{ github.triggering_actor }}      # who pressed the button (or pressed "re-run")
+          FILE: ${{ inputs.file }}
+          OWNERS: "sumba32 ethangbell1"
         run: |
           ping() {  # title, message
             [ -z "$NTFY" ] && return 0
             curl -s -m 10 -o /dev/null -H "Title: $1" -H "Tags: floppy_disk" \
               -H "Click: https://github.com/$REPO/actions/runs/$GITHUB_RUN_ID" -d "$2" "https://ntfy.sh/$NTFY" || true
           }
-          files=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'bot/supabase_*.sql' | sort)
-          [ -z "$files" ] && { echo "No SQL files changed."; exit 0; }
-          echo "Changed SQL files:"; echo "$files"
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            case " $OWNERS " in *" $ACTOR "*) ;; *) echo "::error::Only an owner can run a database file by hand."; exit 1;; esac
+            [ "$REF" = "refs/heads/main" ] || { echo "::error::Pick the main branch: only files on main can run."; exit 1; }
+            printf '%s' "$FILE" | grep -qxE 'bot/supabase_[a-z_]+\.sql' && [ -f "$FILE" ] || { echo "::error::That file isn't on main."; exit 1; }
+            files="$FILE"
+            # the pull request that brought the file's latest version to main
+            last=$(gh api "repos/$REPO/commits?path=$FILE&sha=$SHA&per_page=1" --jq '.[0].sha // empty')
+            pr=""
+            [ -n "$last" ] && pr=$(gh api "repos/$REPO/commits/$last/pulls" --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0].number // empty')
+          else
+            files=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'bot/supabase_*.sql' | sort)
+            [ -z "$files" ] && { echo "No SQL files changed."; exit 0; }
+            pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].number // empty')
+          fi
+          echo "SQL files to run:"; echo "$files"
 
           # Only run what an owner approved: the merged pull request must carry "owner-approved".
-          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].number // empty')
           if [ -z "$pr" ] || ! gh api "repos/$REPO/issues/$pr/labels" --jq '.[].name' | grep -qx "owner-approved"; then
+            if [ "$EVENT" = "workflow_dispatch" ]; then
+              echo "::error::Not run: the pull request that last changed $FILE (#${pr:-none}) has no owner-approved label."; exit 1
+            fi
             echo "::warning::Not run: the pull request (#${pr:-none}) has no owner-approved label."
             ping "SQL not run (needs approval)" "$(echo $files) merged without owner-approved. Ask your Claude to check it, then run it by hand if it's right."
             exit 0
