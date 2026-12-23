@@ -330,6 +330,8 @@ main .card:nth-child(2){animation-delay:.06s} main .card:nth-child(3){animation-
 /* Ellesmont colors (#438), same values as index.html */
 :root[data-theme]{--bg:#050b1c;--ink:#f6f2e6;--panel:#0c1630;--panel2:#132043;--soft:#0a1329;--line:#22315a;--line2:#5570ab;--wash:#15254e;--dim:#aebbd8;--faint:#9cabca;--cy:#f2ca7e;--up:#63d79e;--display:Figtree,var(--head)}
 :root[data-theme=light]{--bg:#f6f8fd;--ink:#0a1838;--panel:#fff;--panel2:#eef3fd;--soft:#f0f4fd;--line:#dbe3f3;--line2:#8499c4;--wash:#e4edfe;--dim:#4d5b7a;--faint:#56648a;--cy:#1a57b8;--up:#0f6b42}
+:root[data-theme] #periods button:is(:hover,[aria-pressed=true]){background:var(--wash);border-color:transparent;color:var(--cy)}
+:root[data-theme]{--well:var(--panel2)}
 </style>
 </head>
 <body>
@@ -908,7 +910,7 @@ function drawReturns(g, selected) {
   for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(W - R, Y(v)); x.stroke(); x.fillText(pct(v - 1, dg), 2, Y(v) + 4); }
   const f = s => new Date(s + "T12:00").toLocaleDateString([], {month: "short", day: "numeric"});
   x.fillText(f(g[0].date), L, H - 4); const e = f(g[g.length - 1].date); x.fillText(e, W - R - x.measureText(e).width, H - 4);
-  const grad = x.createLinearGradient(0, T, 0, H - B); grad.addColorStop(0, tone("wash")); grad.addColorStop(1, "rgba(59,227,212,0)");
+  const grad = x.createLinearGradient(0, T, 0, H - B); grad.addColorStop(0, tone("wash")); grad.addColorStop(1, "rgba(31,114,230,0)");
   x.beginPath(); g.forEach((p, i) => i ? x.lineTo(X(i), Y(p.bot)) : x.moveTo(X(i), Y(p.bot))); x.lineTo(X(g.length - 1), H - B); x.lineTo(X(0), H - B); x.closePath(); x.fillStyle = grad; x.fill();
   [["tdf", tone("amber"), 1.5, 0], ["spy", tone("violet"), 1.5, 0], ["bot", tone("cy"), 2.6, appearance === "light" ? 0 : 10]].forEach(([k, col, w, glow]) => {
     const pts = g.map((p, i) => [i, p[k]]).filter(q => q[1] != null); if (pts.length < 2) return;
