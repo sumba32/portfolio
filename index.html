@@ -721,6 +721,7 @@ body:has(.admin) .demo{position:static}
    Bricolage Grotesque for headlines, big numbers and buttons (Figtree stays for reading text), a big bold portfolio
    value, scroll reveals, page-change motion and tap feedback. Builds on the harbor design above; switches the motion
    off when the device asks for reduced motion. Font: vendor/fonts (SIL Open Font License, OFL-bricolage-grotesque.txt). */
+@font-face{font-family:Newsreader;src:url("vendor/fonts/newsreader-latin.woff2") format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Bricolage Grotesque";src:url("vendor/fonts/bricolage-grotesque-latin.woff2") format("woff2");font-weight:200 800;font-stretch:75% 100%;font-display:swap;
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Bricolage Grotesque";src:url("vendor/fonts/bricolage-grotesque-latin-ext.woff2") format("woff2");font-weight:200 800;font-stretch:75% 100%;font-display:swap;
@@ -2275,6 +2276,7 @@ body:has(#gate){overflow:hidden}
 .ask{background:#fffffff2;color:#0a1838;padding:clamp(20px,2.4vw,34px);max-width:540px;width:100%;box-sizing:border-box;align-self:center;border-radius:24px;box-shadow:0 34px 70px -20px #030818c7}
 .ask .askTag{font:600 15px/1.2 var(--head);color:#4d5b7a;margin-bottom:10px}
 .ask strong{display:block;font:700 clamp(38px,4.2vw,62px)/.94 var(--title);font-stretch:81%;letter-spacing:-.02em}
+.wrap:has(.coastHero) .ask strong{line-height:1.02}
 .ask .because{margin:12px 0 0;font-size:17px;color:#33415f}
 .asks{display:flex;gap:10px;margin-top:20px;min-height:52px}.asks[hidden]{display:none}
 .asks button,.askAgain{min-height:52px;padding:0 24px;border-radius:9px;border:1.5px solid #7485ab;background:none;box-shadow:none;color:#0a1838;font:640 17px/1 var(--head);white-space:nowrap;cursor:pointer}
@@ -2371,6 +2373,16 @@ body:has(#gate){overflow:hidden}
   .pageBand{background-image:linear-gradient(transparent calc(100% - 120px),var(--page)),linear-gradient(#050b1ce6 40%,#050b1cc7 calc(100% - 165px),#050b1c00 calc(100% - 60px)),var(--shot);background-size:auto,auto,auto max(430px,116%);background-position:0 0,0 0,var(--at,34%) calc(100% + 42px)}
   .wrap.site #view .accessIntro::before{content:"";display:block;height:170px;margin:4px 0 24px;border-radius:22px;background:url("el-assets/mtn-dawn.webp") 12% 100%/auto 300px no-repeat}
 }
+/* The website's headlines are in Newsreader, a newspaper typeface, and its numbers in Figtree. The signed-in app keeps its own. */
+.wrap:is(:has(.coastHero),.site){--title:var(--head);--news:Newsreader,Georgia,serif}
+.wrap.wrap:is(:has(.coastHero),.site) #view :is(h1,h2:not(.footLinks *),h3,.said,.ask strong,.lesson b){font-family:var(--news);font-weight:500;font-stretch:normal;font-optical-sizing:auto;letter-spacing:-.022em}
+.wrap.wrap:has(.coastHero) #view .coastHero h1{font-size:clamp(58px,8vw,126px);line-height:.96;letter-spacing:-.035em}
+#view .coastHero h1 em{color:inherit!important}
+.wrap.wrap.site #view :is(.pageBand,.accessIntro) h1{font-size:clamp(46px,5.8vw,86px);line-height:.98;letter-spacing:-.03em;max-width:17ch}
+.wrap.wrap.site #view .accessIntro h1{font-size:clamp(46px,4.8vw,68px)}
+.wrap.wrap:has(.coastHero) #view .invitation h2{font-size:clamp(46px,6.8vw,108px);line-height:.96}
+.wrap.wrap:has(.coastHero) #view :is(.cheque i,.rangeRead b,.ageLine b,.parts b,.pk b,.feeBig,.labSummary strong,#splitResult b){letter-spacing:-.045em;font-stretch:normal}
+@media(max-width:740px){.wrap.wrap:has(.coastHero) #view .coastHero h1{font-size:clamp(58px,20vw,116px)}}
 /* the questions: the same mountains, quietly, behind the card */
 body:has(#view[data-page=quiz])::before{content:"";position:fixed;inset:0;z-index:-1;background:url("el-assets/mtn-dawn.webp") 20% 100%/max(100%,1300px) auto no-repeat;-webkit-mask:linear-gradient(transparent 30%,#000 82%);mask:linear-gradient(transparent 30%,#000 82%)}
 /* Signed-in pages (#453): open sections with the title beside them, a menu that follows, and a filled box only when
