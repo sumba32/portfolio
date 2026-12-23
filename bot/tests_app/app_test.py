@@ -1428,6 +1428,65 @@ async def main():
         await pg.click("[data-chpaid='0']"); await pg.wait_for_timeout(900)
         assert (await pg.input_value("#pda"), await pg.input_value("#pdcost")) == ("480.00", "80.00"), "Got paid should open Payday Split filled in"
         assert await pg.evaluate("document.activeElement.matches('#pdf button[type=submit]')"), "Save is next"
+        # "Miles and costs" (#471). The math first: the 2026 rate changed on July 1, a year counts miles or car costs and never
+        # both, meals count half, a split's work expenses are added in, a paycheck's never, and the tax saved is the tax with
+        # and without them. A 2027 drive uses the newest rate until the IRS's is added.
+        wk = await pg.evaluate("""() => { const pd = {miles: [{id: 'a', d: '2026-06-30', mi: 100, why: 'x'}, {id: 'b', d: '2026-07-01', mi: 100, why: 'y'}, {id: 'c', d: '2025-12-31', mi: 100, why: 'z'}],
+            costs: [{id: 'd', d: '2026-03-01', amt: 60, cat: 'car'}, {id: 'e', d: '2026-03-01', amt: 41, cat: 'meals'}, {id: 'f', d: '2026-03-02', amt: 10.1, cat: 'park'}, {id: 'g', d: '2026-03-02', amt: 5, cat: 'nope'}],
+            log: [{d: '2026-04-01', amt: 1000, cost: 80}, {d: '2026-04-02', amt: 1000, cost: 999, w: true}]};
+          const m = workYear(pd, '2026'), c = workYear(Object.assign({}, pd, {carWay: {2026: 'car'}}), '2026'), est = {se: 30000, status: 'single', state: 'none'};
+          const T = se => taxShare({status: 'single', state: 'none', se, year: 2026}).dollars, sv = workSaved({est, log: []}, '2026', 1000);
+          return {rates: ['2024-05-01', '2025-05-01', '2026-06-30', '2026-07-01', '2027-02-01', '2023-12-31'].map(mileRate), miles: m.miles, total: m.total, way: m.way, car: c.total, last: workYear(pd, '2025').total,
+            saved: Math.abs(sv.amt - (T(31000) - T(30000))) < 1e-6 && sv.amt > 141, none: workSaved({log: []}, '2026', 100), zero: workSaved({est}, '2026', 0),
+            paid: workSaved({log: [{d: '2026-02-01', amt: 20000}]}, '2026', 1000).amt > 141, csv: workCsv(pd, '2026')}; }""")
+        assert wk["rates"] == [.67, .70, .725, .76, .76, 0], wk["rates"]
+        assert (wk["miles"], wk["way"], wk["last"]) == (148.5, "miles", 70), wk
+        assert wk["total"] == round(148.5 + 20.5 + 10.1 + 5 + 80, 2) and wk["car"] == round(60 + 20.5 + 10.1 + 5 + 80, 2), wk
+        assert wk["saved"] and wk["paid"] and wk["none"] is None and wk["zero"] is None, wk
+        assert '"2026-06-30","Drive","x","9","100","0.725","72.50","yes"' in wk["csv"] and '"Gas, repairs and other car costs","","9","","","60.00","no"' in wk["csv"] and '"41.00","half"' in wk["csv"] and '"Total","","264.10",""' in wk["csv"], wk["csv"]
+        # then the page: a drive counted both ways, a double tap saves one, what's missing is asked for, words are shown as
+        # typed, one tap repeats a usual drive, only one of miles and gas counts, Remove and Undo, the file, and the question
+        keepW = await pg.evaluate(f"JSON.stringify({rec}.data.settings)")
+        wset = f"{rec}.data.settings.payday"
+        await pg.goto(B+"#home"); await pg.wait_for_timeout(500); await pg.click('.payday [href="#miles"]'); await pg.wait_for_timeout(600)
+        assert "Nothing logged" in await pg.inner_text("#mcYear") or "off your taxable profit" in await pg.inner_text("#mcYear")
+        await pg.fill("#mcMi", "18"); await pg.click('#mcf button[type="submit"]'); await pg.wait_for_timeout(200)
+        assert "Add where you went" in await pg.inner_text(".toast") and not await pg.evaluate(f"({wset}.miles || []).length")
+        await pg.check("#mcRound"); await pg.fill("#mcWhy", "Long Beach <b>Lopez</b> job"); rate = await pg.evaluate("mileRate(document.querySelector('#mcD').value)")
+        assert "36 miles" in await pg.inner_text("#mcNow") and f"${36 * rate:.2f}" in await pg.inner_text("#mcNow")
+        await pg.evaluate("() => { const b = document.querySelector('#mcf button[type=submit]'); b.click(); b.click(); }"); await pg.wait_for_timeout(900)
+        got = await pg.evaluate(f"{wset}.miles")
+        assert len(got) == 1 and got[0]["mi"] == 36 and got[0]["why"] == "Long Beach <b>Lopez</b> job" and got[0]["id"], got
+        assert "Long Beach <b>Lopez</b> job" in await pg.inner_text("#mcList"), "shown as typed, never as page code"
+        await pg.click("[data-mcu='0']"); assert (await pg.input_value("#mcMi"), await pg.is_checked("#mcRound")) == ("36", False), "a usual drive fills in as it was counted"
+        await pg.click('#mcf button[type="submit"]'); await pg.wait_for_timeout(900)
+        await pg.click('[data-mc="cost"]'); await pg.fill("#mcAmt", "40"); await pg.click('#mcf button[type="submit"]'); await pg.wait_for_timeout(200)
+        assert "Choose what kind" in await pg.inner_text(".toast")
+        await pg.select_option("#mcCat", "car"); assert "only one of them counts" in await pg.inner_text("#mcHint")
+        await pg.click('#mcf button[type="submit"]'); await pg.wait_for_timeout(900)
+        assert await pg.locator("#mcCost").is_visible(), "still on costs after saving one"
+        t = await pg.inner_text("#mcYear")
+        assert "not counted: your miles already cover it" in t and "72 miles" not in t and "Miles (72)" in t, t
+        await pg.check('[name="mcw"][value="car"]'); await pg.wait_for_timeout(600)
+        assert "not counted: you chose car costs" in await pg.inner_text("#mcYear") and await pg.evaluate(f"Object.values({wset}.carWay)[0]") == "car"
+        await pg.check('[name="mcw"][value="miles"]'); await pg.wait_for_timeout(600)
+        await pg.click('[data-key="costs"]'); await pg.wait_for_timeout(600)
+        assert not await pg.evaluate(f"{wset}.costs.length") and await pg.evaluate("document.activeElement.id") == "mcundo"
+        await pg.click("#mcundo"); await pg.wait_for_timeout(700); assert await pg.evaluate(f"{wset}.costs.length") == 1
+        async with pg.expect_download() as dl: await pg.click("#mccsv")
+        assert "miles-and-costs" in (await dl.value).suggested_filename and "Total by type" in open(await (await dl.value).path()).read()
+        assert "won't be charged" in await pg.inner_text("#mcAsk"); await pg.click('[data-plus="7"]'); await pg.wait_for_timeout(700)
+        assert await pg.evaluate(f"{rec}.data.settings.plusAsk.v") == "7" and not await pg.inner_text("#mcAsk")
+        await pg.goto(B+"#home"); await pg.goto(B+"#miles"); await pg.wait_for_timeout(600); assert not await pg.inner_text("#mcAsk"), "asked once"
+        await pg.screenshot(path=os.path.join(HERE, "phone_miles.png"), full_page=True)
+        was = await pg.evaluate("document.documentElement.dataset.theme")
+        for th in ("dark", "light"):
+            await pg.evaluate("t => document.documentElement.dataset.theme = t", th); await pg.wait_for_timeout(400)
+            bad = await pg.evaluate(A11Y_JS); assert not bad, ("miles and costs is hard to read", th, bad)
+        await pg.evaluate("t => document.documentElement.dataset.theme = t", was)
+        assert "$7 a month: 1" in await pg.evaluate(f"(() => {{ const d = document.createElement('div'); d.innerHTML = plusAnswers({{u: {rec}.data}}); return d.textContent; }})()"), "Admin counts the answers"
+        await pg.evaluate(f"(p) => {{ const S = window.__mockDB(), r = {rec}; r.data.settings = JSON.parse(p); r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}", keepW)
+        await pg.reload(); await pg.wait_for_timeout(1200)
         # "Got paid?" on Home (#265 step 1): after a first split, Home splits the next payment like the last one at the usual
         # percentages, with the last amounts one tap away, and saves it the way the Payday Split page does: a double tap is
         # one split and one deposit, sharing an ID number. A lean month skips investing this time, like the page.

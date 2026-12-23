@@ -5,6 +5,7 @@ its own (format: date, decision, why, who decided). Changing one of these needs 
 
 | Date | Decision | Why | Decided by |
 |---|---|---|---|
+| 2026-12-23 | Build tax tools for self-employed people first as the way to earn beyond the investing fee, starting with Miles and costs (#471). Free during the test; no charge until a lawyer says it can be sold and both owners pick a price | People already pay $70 to $240 a year for this elsewhere, and it may not need the adviser registration | Sam (Ethan to confirm) |
 | 2026-12-22 | During the practice test people sign two documents (client agreement, privacy notice), not six | The other four are about fees, a brokerage and a registered adviser, which the test doesn't have. All six come back before real accounts (`TEST_DOCS` in `index.html`) | Sam (Ethan to confirm) |
 | 2026-12-21 | Name: Ellesmont, slogan "Your plan. Your pace.", the Three Ridges logo, midnight blue and gold; gains stay green; address ellesmont.com | Sam wanted something fancier than the sail, with a .com that costs about $11 a year. A trademark check is still to do (#438) | Sam (Ethan to confirm) |
 | 2026-12-21 | Name: Keelstrand (was Ballastline), with a sail logo | Released in #396 (#395). The support email and saved-setting names keep the old name | Owners |
