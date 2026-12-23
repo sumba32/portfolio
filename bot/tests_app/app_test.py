@@ -4,7 +4,7 @@ It serves the repo on localhost, swaps the Supabase library for tests_app/sbmock
 owner sign-up + two-step code, Admin (notice, invite-only sign-ups, invite code, CSV export, test clients, pause-all,
 terminal), a client blocked without an invite then signing up with one, the 17 questions, funding, Home, updates,
 approving trades, and the admin client view + practice cash. It prints ERRORS: [] when the page threw nothing."""
-import asyncio, datetime, json, os, subprocess, sys, time, base64
+import asyncio, datetime, json, os, subprocess, sys, time
 from playwright.async_api import async_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.environ.get("APP_ROOT") or os.path.dirname(os.path.dirname(HERE))   # APP_ROOT: test the built, hardened site
 B = "http://localhost:8811/"
@@ -32,16 +32,6 @@ A11Y_JS = r"""() => { const c = document.createElement('canvas').getContext('2d'
     const a = lum(over(rgb(st.color), bg)), b = lum(bg), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), px = parseFloat(st.fontSize), big = px >= 24 || (px >= 18.6 && +st.fontWeight >= 700);
     if (k < (big ? 3 : 4.5) - .02) out.add(k.toFixed(2) + ' "' + n.data.trim().slice(0, 40) + '" ' + el.tagName + '.' + el.className); }
   return [...out]; }"""
-async def over_picture(pg, sel):
-    """Words on top of a picture (#466): hides the words, takes a screenshot, and compares their color with the brightest or closest bit of picture behind them."""
-    boxes = await pg.evaluate("""s => [...document.querySelectorAll(s)].filter(e => e.checkVisibility()).map(e => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(), c = getComputedStyle(e);
-        return {t: e.textContent.trim().slice(0, 30), x: b.x, y: b.y, w: b.width, h: b.height, c: c.color.match(/[\\d.]+/g).slice(0, 3).map(Number), need: parseFloat(c.fontSize) >= 24 ? 3 : 4.5}; })""", sel)
-    hide = await pg.add_style_tag(content="".join(f"{s.strip()}, {s.strip()} * {{color: transparent !important; text-decoration: none !important; transition: none !important}}" for s in sel.split(",")))
-    await pg.wait_for_timeout(120); shot = base64.b64encode(await pg.screenshot(type="png")).decode(); await hide.evaluate("e => e.remove()")
-    return await pg.evaluate("""async ([src, boxes]) => { const im = new Image(); im.src = 'data:image/png;base64,' + src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
-        const lum = q => { const [r, g, b] = [q[0], q[1], q[2]].map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
-        return boxes.map(b => { const x = Math.max(0, b.x | 0), y = Math.max(0, b.y | 0), w = Math.min(c.width - x, b.w | 0), h = Math.min(c.height - y, b.h | 0); if (w < 3 || h < 3) return null; const d = g.getImageData(x, y, w, h).data, t = lum(b.c); let k = 99;
-            for (let i = 0; i < d.length; i += 28) { const p = lum([d[i], d[i + 1], d[i + 2]]); k = Math.min(k, (Math.max(t, p) + .05) / (Math.min(t, p) + .05)); } return k < b.need ? [b.t, +k.toFixed(2)] : null; }).filter(Boolean); }""", [shot, boxes])
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); errs=[]
@@ -100,53 +90,34 @@ async def main():
                 el.querySelector('canvas').getContext('2d').getImageData(0, 0, el.querySelector('canvas').width, el.querySelector('canvas').height).data.some(v => v > 0);
         }"""), "desktop launch disappeared early on repeat visits"
         await pg.wait_for_selector('#splash', state='detached', timeout=7000)
-        # the homepage's mountains run edge to edge and never touch the headline (#452)
+        # the homepage's top: the words, then a real screen from the app, side by side or stacked and never on top of each other (#466)
         for w in (320, 390, 820, 1280, 1920):
             await pg.set_viewport_size({"width": w, "height": 900}); await pg.wait_for_timeout(120)
-            hero = await pg.evaluate("""() => { const v = document.querySelector('.rangeView').getBoundingClientRect(), pin = document.querySelector('.rangePin b').getBoundingClientRect(), r = document.createRange();
-                r.selectNodeContents(document.querySelector('.coastHero h1')); const c = document.querySelector('.rangeCopy').getBoundingClientRect();
-                return {left: Math.round(v.left), right: Math.round(v.right - document.documentElement.clientWidth), gap: Math.round(pin.top - Math.max(c.bottom, r.getBoundingClientRect().bottom - 12)), wide: document.documentElement.scrollWidth - document.documentElement.clientWidth}; }""")
-            assert abs(hero["left"]) <= 1 and abs(hero["right"]) <= 1 and hero["gap"] >= 0 and hero["wide"] <= 1, (w, hero)
+            hero = await pg.evaluate("""() => { const c = document.querySelector('.heroCopy').getBoundingClientRect(), f = document.querySelector('.heroShot').getBoundingClientRect();
+                return {apart: f.left >= c.right - 1 || f.top >= c.bottom - 1, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth}; }""")
+            assert hero["apart"] and hero["wide"] <= 1, (w, hero)
         await pg.set_viewport_size({"width":1440, "height":900})
-        # every number under the mountains, and the mountains' own height, comes from the plan rules
+        # the pictures are there, in the theme you're using, and every one is described
+        shots = await pg.evaluate("""async () => { const all = [...document.querySelectorAll('.heroShot img, .stepShow img')], seen = all.filter(i => i.checkVisibility()); for (const i of seen) { i.loading = 'eager'; await i.decode(); }
+            return {seen: seen.length, theme: seen.every(i => i.src.includes('-' + document.documentElement.dataset.theme + '.')), size: seen.every(i => i.naturalWidth === +i.getAttribute('width') && i.naturalHeight === +i.getAttribute('height')), alt: all.every(i => i.alt.length > 20)}; }""")
+        assert shots == {"seen": 4, "theme": True, "size": True, "alt": True}, shots
+        # every number and every bar in the age chart comes from the plan rules
+        plan_of = "a => { const m = mixFor({born: new Date().getFullYear() - a, retire: 65, drop: 'buy', swing: 'max', past: 'held'}); return [m['US stocks'], m['World stocks'], m.Bonds]; }"
         for age in (35, 50, 55, 65, 70, 85):
             await pg.evaluate("a => { const e = document.querySelector('#rangeAge'); e.value = a; e.dispatchEvent(new Event('input')); }", age)
-            shown = await pg.evaluate("[...document.querySelectorAll('.rangeRead p:not(#rangeWhen) b')].map(b => parseInt(b.textContent))")
-            plan = await pg.evaluate("a => { const m = mixFor({born: new Date().getFullYear() - a, retire: 65, drop: 'buy', swing: 'max', past: 'held'}); return [m['US stocks'], m['World stocks'], m.Bonds]; }", age)
+            shown = await pg.evaluate("[...document.querySelectorAll('.rangeRead p:not(#rangeWhen) b')].map(b => parseInt(b.textContent))"); plan = await pg.evaluate(plan_of, age)
             assert shown == plan and sum(shown) == 100 and str(shown[2]) + "% Bonds" in await pg.get_attribute("#rangeAge", "aria-valuetext"), (age, shown, plan)
-        # the mountain pictures (#466): every summit is the plan's own number and stands that tall, the picture really has rock there and sky above, and the marker stands on it
-        peaks = await pg.evaluate("""async () => { const plan = a => mixFor({born: new Date().getFullYear() - a, retire: 65, drop: 'buy', swing: 'max', past: 'held'}), P = rangePeaks(), names = {us: 'US stocks', intl: 'World stocks', bond: 'Bonds'}, bad = [];
-            for (const k in names) { const [lo, hi] = [P[k].reduce((a, b) => a[2] <= b[2] ? a : b), P[k].reduce((a, b) => a[2] >= b[2] ? a : b)], per = (lo[1] - hi[1]) / (hi[2] - lo[2]);
-                if (P[k].length !== 11 || !(per > .002)) bad.push(k);
-                P[k].forEach((p, i) => { if (p[2] !== plan(35 + i * 5)[names[k]]) bad.push([k, 35 + i * 5, p[2]]); if (Math.abs(hi[1] + (hi[2] - p[2]) * per - p[1]) > .012) bad.push([k, 'height', i]); }); }
-            const im = new Image(); im.src = 'el-assets/mtn-day.webp'; await im.decode(); const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
-            const at = (x, y) => { const d = g.getImageData(Math.round(x * c.width) - 3, Math.round(y * c.height), 7, 3).data; return [0, 1, 2].map(n => d.filter((v, i) => i % 4 === n).reduce((a, b) => a + b) / 21); };
-            P.us.forEach(([x, y], i) => { const sky = at(x, y - .014), far = at(x, y - .03), rock = at(x, y + .012), gap = (a, b) => Math.hypot(...a.map((v, n) => v - b[n])); if (gap(sky, far) > 14 || gap(sky, rock) < 25) bad.push(['picture', i, sky, rock]); });
-            return bad; }""")
-        assert peaks == [], ("the mountain pictures don't match the plan rules: make them again", peaks)
-        flags = []
-        for age in (35, 65, 85):
-            await pg.evaluate("a => { const e = document.querySelector('#rangeAge'); e.value = a; e.dispatchEvent(new Event('input')); }", age); await pg.wait_for_timeout(1900)
-            flags.append(await pg.evaluate("""a => { const s = document.querySelector('.rangeShot').getBoundingClientRect(), b = document.querySelector('.rangePin').getBoundingClientRect(), p = rangePeaks().us[(a - 35) / 5];
-                return {x: b.left, off: Math.round(Math.hypot(b.left - s.left - p[0] * s.width, b.top - s.top - p[1] * s.height)), inside: b.left > 0 && b.left < innerWidth, age: document.querySelector('.rangePin b').textContent,
-                    lit: [...document.querySelectorAll('.rangeShot img')].filter(i => i.naturalWidth === 2560 && getComputedStyle(i).visibility === 'visible' && +getComputedStyle(i).opacity > .5).map(i => i.src.split('mtn-')[1])}; }""", age))
-            low = await over_picture(pg, ".coastHero h1, .coastHero h1 em, .coastHero .lede, .rangeStart .note"); assert not low, ("words over the mountains are hard to read", age, low)
-        assert [f["age"] for f in flags] == ["35", "65", "85"] and all(f["off"] <= 3 and f["inside"] for f in flags) and flags[0]["x"] < flags[1]["x"] < flags[2]["x"] and [f["lit"][-1] for f in flags] == ["dawn.webp", "gold.webp", "dusk.webp"], flags
-        # tapping the mountains picks an age too
-        box = await pg.locator(".rangeView").bounding_box(); await pg.mouse.click(box["x"] + 200, box["y"] + box["height"] - 40)
-        assert await pg.evaluate("+document.querySelector('#rangeAge').value") < 50
-        # the example that follows your scroll shows the plan's own numbers, and the practice trade answers both ways without sending anything
-        await pg.evaluate("document.querySelector('.sAge').scrollIntoView({block: 'center', behavior: 'instant'})"); await pg.wait_for_timeout(400)
-        assert await pg.evaluate("""() => { const s = document.querySelector('.sAge'), a = +s.querySelector('.ageNow').textContent, m = mixFor({born: new Date().getFullYear() - a, retire: 65, drop: 'buy', swing: 'max', past: 'held'});
-            return a >= 40 && a <= 65 && s.querySelector('.ageStocks').textContent === m.stocks + '%' && [...s.querySelectorAll('.pk b')].map(b => b.textContent).join() === ['US stocks', 'World stocks', 'Bonds'].map(k => m[k] + '%').join(); }""")
-        await pg.evaluate("scrollTo({top: scrollY + document.querySelector('.sAsk').closest('.proof').firstElementChild.getBoundingClientRect().top - 74, behavior: 'instant'})"); await pg.wait_for_timeout(500)   # let the scene settle: a click that lands mid-scroll makes the browser tool scroll further, under the next scene
+            assert await pg.evaluate("[...document.querySelectorAll('.ageBars .on')].map(b => +b.dataset.age)") == [age]
+        bars = await pg.evaluate("""() => [...document.querySelectorAll('.ageBars > div')].map(b => { const h = b.getBoundingClientRect().height, m = mixFor({born: new Date().getFullYear() - b.dataset.age, retire: 65, drop: 'buy', swing: 'max', past: 'held'}), p = [m['US stocks'], m['World stocks'], m.Bonds];
+            return [...b.children].every((c, i) => Math.abs(c.getBoundingClientRect().height / h * 100 - p[i]) < .6); })""")
+        assert bars == [True] * 11, ("a bar doesn't match the plan rules", bars)
+        # tapping a bar picks that age
+        await pg.locator('.ageBars [data-age="40"]').scroll_into_view_if_needed(); await pg.click('.ageBars [data-age="40"]'); assert await pg.evaluate("+document.querySelector('#rangeAge').value") == 40
+        # the practice trade answers both ways without sending anything
+        await pg.locator(".sAsk").scroll_into_view_if_needed()
         for say, words in (("yes", "while the market is open"), ("no", "nothing would trade")):
             await pg.click(f".sAsk [data-say={say}]"); assert words in await pg.inner_text(".askSaid") and not await pg.is_visible(".sAsk .asks")
             await pg.click(".askAgain"); assert await pg.is_visible(".sAsk .asks") and await pg.inner_text(".askSaid") == ""
-        # a button under the next scene comes back into view when the keyboard reaches it
-        await pg.evaluate("document.querySelector('.tryIt').scrollIntoView({block: 'end', behavior: 'instant'})"); await pg.wait_for_timeout(200)
-        await pg.focus(".sAsk [data-say=no]"); await pg.wait_for_timeout(200)
-        assert await pg.evaluate("() => { const r = document.activeElement.getBoundingClientRect(); return document.activeElement.dataset.say === 'no' && document.elementFromPoint(r.left + 9, r.top + 9) === document.activeElement; }"), "the focused button is covered"
         # the page's menu goes where it says, stays on screen and marks the part you're in
         for w in (390, 1440):
             await pg.set_viewport_size({"width": w, "height": 844})
@@ -247,7 +218,7 @@ async def main():
                                 return /Example/.test(show.textContent) && (innerWidth > 740 ? b.left >= a.right - 1 : b.top >= a.bottom - 1)
                                     && show.scrollWidth <= show.clientWidth+1 && show.scrollHeight <= show.clientHeight+1 && b.right <= innerWidth+1 && a.right <= innerWidth+1; });
                         }"""), ("welcome features", width)
-                        assert await pg.locator(".range .mixTrack i").count() == 3 and await pg.locator("footer.site a[href='view/']").count() == 1
+                        assert await pg.locator("footer.site a[href='view/']").count() == 1
                         intro = await pg.inner_text(".splitLab")
                         assert intro.index("Just got paid?") < intro.index("Payday Split")
                         assert all(word in intro for word in ["Set aside for taxes", "Save for slow months", "Yours to spend"])
@@ -308,7 +279,7 @@ async def main():
         for th in ("dark", "light"):
             await gp.evaluate("t => document.documentElement.dataset.theme = t", th); await gp.wait_for_timeout(400)
             bad = await gp.evaluate(A11Y_JS); assert not bad, ("homepage is hard to read", th, bad)
-        # every page you can open before signing in has the website's menu, one title over a picture (sign-in: beside one), and fits (#466)
+        # every page you can open before signing in has the website's menu, one title and a footer, and fits (#466)
         for w, h in ((1440, 900), (390, 844), (320, 640)):
             await gp.set_viewport_size({"width": w, "height": h})
             for th in ("dark", "light"):
@@ -320,8 +291,6 @@ async def main():
                             out: [...document.querySelectorAll('.top > *')].filter(e => e.checkVisibility() && e.getBoundingClientRect().right > innerWidth + 1).length}; }""")
                     assert got == {"menu": True, "band": 0 if page in ("signin", "signup") else 1, "h1": 1, "foot": True, "wide": 0, "out": 0}, (page, w, th, got)
                     bad = await gp.evaluate(A11Y_JS); assert not bad, ("hard to read", page, w, th, bad)
-                    if page in ("learn", "status", "crews", "help/safety"):   # one page per picture: measure the title's words against the picture itself
-                        low = await over_picture(gp, ".pageBand h1, .pageBand p"); assert not low, ("words over the picture are hard to read", page, w, th, low)
         # on a phone the Menu button opens it, Escape closes it, and a homepage section opens from any page
         await gp.click("#coastMenu"); assert await gp.is_visible("#coastNav") and await gp.get_attribute("#coastMenu", "aria-expanded") == "true"
         await gp.keyboard.press("Escape"); assert not await gp.is_visible("#coastNav") and await gp.evaluate("document.activeElement.id") == "coastMenu"
