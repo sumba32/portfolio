@@ -6025,7 +6025,8 @@ function removedMsg(rm) {
    Links are fixed .gov addresses, never built from anything typed. What's set aside is split between the IRS and
    California in proportion to what each asks for on that date: last year's numbers (pd.safe) if they gave them, else
    their tax share estimate (pd.est). People can change both amounts before copying. */
-const PAY_LINKS = {irs: "https://www.irs.gov/payments/pay-personal-taxes-from-your-bank-account",   // its "Make a payment" button opens Direct Pay ca: "https://www.ftb.ca.gov/pay/bank-account/index.asp",
+const PAY_LINKS = {irs: "https://www.irs.gov/payments/pay-personal-taxes-from-your-bank-account",   // its "Make a payment" button opens Direct Pay
+  ca: "https://www.ftb.ca.gov/pay/bank-account/index.asp",
   states: "https://www.irs.gov/businesses/small-businesses-self-employed/state-government-websites"};
 function payNow(pd, s, kind) {   // {year, i, kind, fed, st, how}: what's set aside for s.t, for the IRS and for the state
   const A = Math.max(0, Math.round((+s.tax || 0) * 100) / 100), i = taxPeriod(s.t), year = +String(s.t.from).slice(0, 4);
