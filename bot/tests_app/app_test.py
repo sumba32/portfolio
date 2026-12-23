@@ -879,6 +879,12 @@ async def main():
                     return {links: links.length, dead: links.filter(l => !document.getElementById(l.dataset.to)).length, boxed: plain.filter(c => getComputedStyle(c).borderLeftWidth !== '0px').length,
                         maps: v.querySelectorAll('.pageMap').length, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth}; }""")
                 assert look["links"] >= least and not look["dead"] and not look["boxed"] and look["maps"] == 1 and look["wide"] <= 1, (page, w, look)
+                if page == "settings":   # the picked answer's bounce, held at its biggest, stays on the screen (#459)
+                    big = await pg.evaluate("""() => { const opts = [...document.querySelectorAll('#view .opt[aria-pressed=true]')].filter(b => b.offsetParent), held = [];
+                        for (const b of opts) { b.style.animation = 'none'; b.offsetWidth; b.style.animation = '';
+                            for (const a of b.getAnimations()) if (a.animationName) { a.pause(); a.currentTime = a.effect.getTiming().duration / 2; held.push(a); } }
+                        const D = document.documentElement, out = {held: held.length, wide: D.scrollWidth - D.clientWidth}; held.forEach(a => a.finish()); return out; }""")
+                    assert big["held"] >= 1 and big["wide"] <= 0, ("picked answer", w, big)
         await pg.set_viewport_size(home_w)
         # A purchase check uses only typed cash. Try both screen sizes and themes.
         await pg.wait_for_selector("html:not([data-nav])", state="attached")

@@ -901,7 +901,8 @@ dialog.stay.shut::backdrop{animation:fadeout .2s ease-in forwards}
 @keyframes linegrow{from{transform:scaleX(0)}}
 @keyframes stepon{from{transform:scale(.55)}}
 @keyframes stepring{from{opacity:.75;transform:scale(.8)}to{opacity:0;transform:scale(1.55)}}
-.opt[aria-pressed=true]{animation:tick .35s var(--bounce)}
+.opt[aria-pressed=true]{animation:picked .35s var(--bounce)}
+@keyframes picked{50%{transform:scale(1.02)}}   /* full-width buttons: tick's 1.25 pushed them past the edge of a small phone (#459) */
 @media(prefers-reduced-motion:reduce){
   dialog.stay[open],dialog.stay[open]::backdrop,dialog.stay.shut,dialog.stay.shut::backdrop,.faq details[open] summary::after,.journey li::before,.journey li span,.journey li span::after,.opt{animation:none!important}
   #view details>summary::before{transition:none}
