@@ -104,7 +104,7 @@ A personal repo can't have two owners. Moving it into a free GitHub organization
 
 ## Links
 
-- App: https://sumba32.github.io/portfolio/
+- App: https://ellesmont.com/
 - Project: https://github.com/sumba32/portfolio
 - Changes waiting or live: https://github.com/sumba32/portfolio/pulls
 - Rules every AI follows: [AGENTS.md](../AGENTS.md)

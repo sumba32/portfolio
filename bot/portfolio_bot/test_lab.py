@@ -33,9 +33,11 @@ def test_lab_accounts_are_made_once(tmp_path, monkeypatch):
     (tmp_path / "profiles" / "dad_practice.json").write_text(json.dumps(tpl))
     monkeypatch.setattr(PD, "HERE", str(tmp_path)); monkeypatch.setattr(PD, "ROOT", str(tmp_path))
     monkeypatch.setattr(PD, "save_profile", lambda n, p: (tmp_path / "profiles" / (n + ".json")).write_text(json.dumps(p)))
-    assert CS.make_lab() == len(CS.LAB) == 6 and CS.make_lab() == 0
+    assert CS.make_lab() == len(CS.LAB) == 7 and CS.make_lab() == 0
     t = json.loads((tmp_path / "profiles" / "test_lab_trend.json").read_text())
     v = json.loads((tmp_path / "profiles" / "test_lab_value.json").read_text())
+    sp = json.loads((tmp_path / "profiles" / "test_lab_sp500.json").read_text())
+    assert sp["classes"] == {"US stocks": {"target": 100, "funds": ["SPYM", "IVV"]}} and "trend" not in sp
     assert t["trend"]["months"] == 10 and t["sim_start_cash"] == 100000 and t["test"] and t["account_type"] == "ira"
     assert sum(c["target"] for c in v["classes"].values()) == 100 and v["classes"]["US small value"]["funds"][0] == "AVUV"
     for key, *_ in CS.LAB:

@@ -11,20 +11,20 @@ in Supabase**: the app reads Supabase's public settings, so nothing half-set-up 
    - **App name:** `Ellesmont`. **Support email:** the Ellesmont Gmail.
    - **Audience:** External.
    - **Contact email:** the Ellesmont Gmail → Create.
-3. **Branding:** add the logo (`view/icon.png`, 512×512), home page `https://sumba32.github.io/portfolio/`, privacy policy
+3. **Branding:** add the logo (`view/icon.png`, 512×512), home page `https://ellesmont.com/`, privacy policy
    `https://ellesmont.com/legal/privacy.html`, terms `https://ellesmont.com/legal/agreement.html` → Save.
 4. **Data Access** → Add or remove scopes → tick `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile` → Update → Save.
    These are basic scopes, so Google doesn't need to review the app.
 5. **Audience** → **Publish app** (otherwise only listed test users can sign in).
 6. **Clients** → **Create client** → type **Web application** → name `Ellesmont web`:
-   - **Authorized JavaScript origins:** `https://sumba32.github.io`
+   - **Authorized JavaScript origins:** `https://ellesmont.com`
    - **Authorized redirect URIs:** `https://auuejxbdlpokmjyirtzc.supabase.co/auth/v1/callback`
    - Create → keep the window with the **Client ID** and **Client secret** open.
 
 **2. Supabase**
 1. Authentication → **Sign In / Providers** → **Google** → turn it on → paste the Client ID and Client secret → Save.
    (Never paste the secret anywhere else: not in chat, not in the repo.)
-2. Authentication → **URL Configuration**: Site URL `https://sumba32.github.io/portfolio/`, and the same address under
+2. Authentication → **URL Configuration**: Site URL `https://ellesmont.com/`, and the same address under
    Redirect URLs (it's probably already there for the email links).
 
 That's it: reload the app and "Sign in with Google" appears on the sign-in and sign-up pages.
@@ -39,7 +39,7 @@ That's it: reload the app and "Sign in with Google" appears on the sign-in and s
   same account (Supabase links them once Google confirms the email).
 - **Staff** still need their two-step code after Google.
 - **Google's screen** shows `auuejxbdlpokmjyirtzc.supabase.co` as where you're signing in. A custom sign-in domain
-  (like `auth.keelstrand.com`) needs our own domain and Supabase's paid custom-domain add-on; worth it before launch.
+  (like `auth.ellesmont.com`) needs our own domain and Supabase's paid custom-domain add-on; worth it before launch.
 
 ## Apple and Microsoft (later)
 - **Apple** needs an Apple Developer account ($99 a year) and a "Services ID". If we ever ship an iPhone app that
