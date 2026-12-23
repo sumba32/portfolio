@@ -84,6 +84,7 @@ p{margin:0 0 12px} .lede{color:var(--dim);font-size:15px;max-width:62ch}
 .pdbar i{display:block;height:100%}.pd-tax{background:var(--amber)}.pd-cush{background:var(--violet)}.pd-inv{background:var(--cy)}.pd-spend{background:var(--line2)}.pd-cost{background:var(--dim)}
 .chWay{grid-template-columns:1fr}@media(min-width:560px){.chWay{grid-template-columns:1fr 1fr}}
 .chBig{font:800 26px var(--display);margin:16px 0 4px}.chBig b{color:var(--cy)}
+#mcf input:not([type=checkbox]),#mcf select{font-size:17px;min-height:46px;min-width:0;max-width:100%}#mcf #mcMi,#mcf #mcAmt{font:750 25px var(--head)}#mcf #mcD{padding:0 12px;width:100%;max-width:240px}#mcf .check,#mcWay .check{min-height:44px;align-items:center}#mcWay{margin-top:16px}#mcList .pdrow b{text-align:right}.mcUsual button{max-width:100%;overflow-wrap:anywhere;text-align:left;white-space:normal}
 #chJobs .pdrow{grid-template-columns:1fr;gap:8px}#chJobs .pdrow .row{gap:8px}
 .hpf{margin-top:12px}.hpf label.f{margin-top:0}.hpRow{display:flex;gap:8px;align-items:stretch;max-width:560px}.hpRow input{flex:1;min-width:0}.hpRow .btn{margin:0;white-space:nowrap}
 .hpAmts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -3530,7 +3531,7 @@ function pageMap(parts) {
   return `<nav class="pageMap" aria-label="On this page"><div>${parts.map(([id, label]) => `<button type="button" data-to="${esc(id)}">${esc(label)}</button>`).join("")}</div></nav>`;
 }
 // The long signed-in pages get one too, from their own section titles. Short names, so it fits a phone; a title that isn't listed is left out.
-const OPENPAGES = ["home", "goals", "payday", "learn", "activity", "profile", "settings", "help", "documents", "billing", "rewards", "recap", "install", "feedback", "status", "charge", "approve", "about"];
+const OPENPAGES = ["home", "goals", "payday", "learn", "activity", "profile", "settings", "help", "documents", "billing", "rewards", "recap", "install", "feedback", "status", "charge", "miles", "approve", "about"];
 const MAPNAMES = {
   home: [["What’s next", "Next"], ["Retirement goal", "Goal"], ["Some documents", "To sign"], ["What you own", "What you own"], ["Yearly check-in", "Check-in"], ["Plan your next payment", "Payday"], ["Updates", "Updates"]],
   goals: [["Retirement goal", "Goal"], ["Explore retirement", "What if"], ["Milestones", "Milestones"], ["Right now", "Right now"], ["Save a little more", "Save more"], ["Free money at work", "Match"], ["Will the money last", "Will it last"], ["How long did recovery", "Past drops"], ["Retirement paycheck", "Paycheck"], ["Take money out", "Take out"]],
@@ -5309,6 +5310,13 @@ async function loadProblems() {
   box.querySelectorAll("[data-apfix]").forEach(b => b.onclick = () => once(`[data-apfix="${+b.dataset.apfix}"]`, async () => { const {error: er} = await DB.rpc("fix_app_error", {p_id: +b.dataset.apfix});
     toast(er ? problem(er) : "Marked fixed. If it happens again, it comes back.", !!er); if (!er) await loadProblems(); }));
 }
+// Admin: what testers said "Miles and costs" would be worth to them (#471), and how many use it
+function plusAnswers(cdata = ADM.cdata) {
+  const D = Object.values(cdata || {}).map(d => (d && d.settings) || {}), A = D.map(s => s.plusAsk).filter(Boolean), use = D.filter(s => s.payday && ((s.payday.miles || []).length || (s.payday.costs || []).length)).length;
+  if (!A.length && !use) return "";
+  return `<h3>Miles and costs</h3><p style="margin:0 0 6px;font-size:14px">${use} ${use === 1 ? "person has" : "people have"} logged something. ${A.length ? `${A.length} answered "what would it be worth?"` : "Nobody has answered the price question yet."}</p>
+    ${A.length ? `<ul style="margin:0 0 12px;padding-left:18px;font-size:14px">${PLUS_ASK.map(([v, label]) => `<li>${esc(label)}: <b>${A.filter(a => a.v === v).length}</b></li>`).join("")}</ul>` : ""}`;
+}
 // Admin: every tester's feedback in one list (newest first), with a way to log one as a complaint
 function renderBeta() {
   const box = $("#betabox"); if (!box) return;
@@ -5322,7 +5330,7 @@ function renderBeta() {
   if ($("#ovb-s")) $("#ovb-s").textContent = all.length ? `${all.length} message${all.length === 1 ? "" : "s"}, ${month} this month` : "what testers told us";
   box.innerHTML = `<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-bottom:12px">${[["Testers", testers], ["Messages", all.length], ["This month", month], ["Ease (avg)", ease.length ? (ease.reduce((s, v) => s + v, 0) / ease.length).toFixed(1) + " / 5" : "–"]]
       .map(([t, v]) => `<div class="msg" style="margin:0"><div class="dim" style="font-size:12px">${t}</div><b style="font-size:20px">${v}</b></div>`).join("")}</div>
-    ${testerSteps()}<h3>Messages</h3>
+    ${testerSteps()}${plusAnswers()}<h3>Messages</h3>
     ${all.length ? all.slice(0, 60).map((f, i) => `<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b style="font-size:14px">${esc(nm(f.uid))}</b><span class="dim" style="font-size:12px">${esc(niceDate(f.at))}</span></div>
       <p style="margin:4px 0 6px;font-size:14px;white-space:pre-line">${esc(feedbackText(f, "\n"))}</p><button class="btn alt" data-cpl="${i}" type="button" style="${sm}">Log as a complaint</button></div>`).join("")
       : `<p class="dim">No feedback yet. Testers send it from Home (the welcome card) or Settings, then Send feedback.</p>`}
@@ -5996,7 +6004,8 @@ function paydayCard() {
   return `<div class="card payday"><h2>Plan your next payment</h2>
     ${s.n ? `<p style="margin:0">${s.paid ? `Tax payment due <b>${esc(niceDate(s.t.due))}</b>: paid${s.tax > 0 ? `, and <b class="mono">${usd(s.tax)}</b> set aside since` : ""}` : `Set aside for the tax payment due <b>${esc(niceDate(s.t.due))}</b>: <b class="mono">${usd(s.tax)}</b>`}${s.next && s.next.tax > 0 ? ` · <b class="mono">${usd(s.next.tax)}</b> for ${esc(niceDate(s.next.t.due))}` : ""}${+pd.cushGoal ? ` · Cushion <b class="mono">${usd(s.cush)}</b> of ${usd(+pd.cushGoal)}` : ""}</p>`
       : `<p style="margin:0">See how much of a payment you could invest while covering your other expenses.</p>`}
-    ${s.n ? homePayForm(pd) : `<a class="btn go" href="#payday" style="margin-top:12px">Split a payment</a>`}</div>`;
+    ${s.n ? homePayForm(pd) : `<a class="btn go" href="#payday" style="margin-top:12px">Split a payment</a>`}
+    <p style="margin:12px 0 0;font-size:15px"><a href="#miles">Log work miles or a cost</a></p></div>`;
 }
 /* A payment typed wrong (#247): "Remove" on each row of Your splits, a "Removed. Undo" message for ten minutes, and a
    line in the client's history either way. Removing doesn't take back practice money already added (clients can only
@@ -6142,6 +6151,151 @@ function wirePayPlanner(pd, saved, defaults) {
   const draw = () => { $("#ppResult").innerHTML = forecast(); $("#ppCompare").innerHTML = compare(); };
   panel.addEventListener("input", draw); draw();
 }
+/* Miles and costs (#471): a log of work drives and work costs, a year total, about how much less tax that means, and
+   one spreadsheet for a tax preparer. Saved in settings.payday: miles [{id, d, mi, why}], costs [{id, d, amt, cat, what}],
+   carWay {year: "miles" | "car"}. Checked on irs.gov on Dec 23, 2026:
+   - business mileage rates: irs.gov/tax-professionals/standard-mileage-rates (2026 changed on July 1). Add 2027's when
+     it's posted (it wasn't yet); until then a 2027 drive uses the newest rate and the page says so.
+   - the mileage rate already covers gas, repairs, insurance, registration and wear, so a year counts EITHER miles OR car
+     costs, never both. Parking and tolls count either way (Publication 463). What to write down: date, miles, where, why.
+   - Schedule C lines and "generally 50%" for meals: irs.gov/instructions/i1040sc.
+   Work expenses typed into a split (e.cost, #257) are added in, and shown on their own row so nobody logs them twice.
+   Rules of thumb, not tax advice. */
+const MILE_RATES = [["2026-07-01", .76], ["2026-01-01", .725], ["2025-01-01", .70], ["2024-01-01", .67]];   // newest first
+const MILE_LAST = 2026, WORK_MAX = 1500;       // the last year with a posted rate; how many drives, and costs, one account keeps
+const WORK_COSTS = [["supplies", "Supplies and materials", "22"], ["tools", "Tools and equipment", "13 or 22"], ["fees", "App, card and platform fees", "10"], ["phone", "Phone and internet (work share)", "25"],
+  ["park", "Parking and tolls", "9"], ["car", "Gas, repairs and other car costs", "9"], ["ads", "Ads and marketing", "8"], ["help", "Paying a helper", "11"], ["ins", "Business insurance", "15"],
+  ["office", "Office costs", "18"], ["rent", "Rent for a shop or gear", "20"], ["lic", "Licenses and permits", "23"], ["pro", "Accountant or lawyer", "17"], ["travel", "Hotels and flights", "24a"], ["meals", "Work meals (half counts)", "24b"], ["other", "Something else", "Part V"]];
+const cents2 = x => Math.round((+x || 0) * 100) / 100;
+function mileRate(d) { return (MILE_RATES.find(([from]) => String(d) >= from) || [0, 0])[1]; }
+const mileAmt = e => cents2((+e.mi || 0) * mileRate(e.d));
+function costCat(k) { return WORK_COSTS.find(([v]) => v === k) || WORK_COSTS[WORK_COSTS.length - 1]; }
+function workYear(pd, y) {   // one calendar year: {n, mi, miles$, car$, park.., way, both, split$, rows: [[label, amount, note]], total}
+  const inY = e => String(e.d).slice(0, 4) === String(y), M = (pd.miles || []).filter(inY), C = (pd.costs || []).filter(inY), sum = {};
+  C.forEach(e => { const k = costCat(e.cat)[0]; sum[k] = cents2((sum[k] || 0) + (+e.amt || 0)); });
+  const mi = Math.round(M.reduce((a, e) => a + (+e.mi || 0), 0) * 10) / 10, miles = cents2(M.reduce((a, e) => a + mileAmt(e), 0)), car = sum.car || 0;
+  const pick = (pd.carWay || {})[y], way = miles && car ? (pick === "car" ? "car" : "miles") : car ? "car" : "miles";
+  const split = cents2((pd.log || []).filter(e => inY(e) && !e.w).reduce((a, e) => a + (+e.cost || 0), 0)), rows = [];
+  if (miles) rows.push(["miles", `Miles (${mi.toLocaleString()})`, way === "miles" ? miles : 0, way === "miles" ? "" : "not counted: you chose car costs"]);
+  WORK_COSTS.forEach(([k, label]) => { if (!sum[k]) return; const off = k === "car" && way === "miles";
+    rows.push([k, k === "meals" ? "Work meals" : label, off ? 0 : k === "meals" ? cents2(sum[k] / 2) : sum[k], off ? "not counted: your miles already cover it" : k === "meals" ? `half of ${usd(sum[k], 2)}` : ""]); });
+  if (split) rows.push(["split", "Typed in when you split a payment", split, ""]);
+  return {n: M.length + C.length, M, C, mi, miles, car, way, both: !!(miles && car), split, sum, rows, total: cents2(rows.reduce((a, r) => a + r[2], 0))};
+}
+/* About how much less tax those costs mean: this year's tax with them and without them, using taxShare(). It starts from
+   the profit in their tax estimate (which is after costs), else from the pay they've split this year. null: nothing to go on. */
+function workSaved(pd, y, total) {
+  if (!(total > 0)) return null;
+  const e = pd.est || {}, est = +e.se > 0, paid = (pd.log || []).filter(x => !x.w && String(x.d).slice(0, 4) === String(y)).reduce((a, x) => a + (+x.amt || 0), 0);
+  const after = est ? +e.se : paid - total; if (!est && !(after >= 0 && paid > 0)) return null;
+  const at = se => taxShare({status: e.status || "single", state: ["ca", "none", "other"].includes(e.state) ? e.state : stateKind((ME.profile || {}).state), se, w2: +e.w2 || 0, kids: +e.kids || 0, statePct: +e.statePct || 0, year: +y}).dollars;
+  return {amt: Math.max(0, at(after + total) - at(after)), est};
+}
+function workCsv(pd, y) {   // the year for a tax preparer: totals by Schedule C line, then every drive and cost, oldest first
+  const W = workYear(pd, y), m = x => cents2(x).toFixed(2), off = k => k === "car" && W.way === "miles";
+  const line = k => k === "miles" ? "9" : k === "split" ? "" : costCat(k)[2];
+  const list = W.M.map(e => [e.d, "Drive", e.why, "9", String(+e.mi), mileRate(e.d).toFixed(3), m(mileAmt(e)), W.way === "miles" ? "yes" : "no"])
+    .concat(W.C.map(e => { const c = costCat(e.cat); return [e.d, c[1], e.what || "", c[2], "", "", m(e.amt), off(c[0]) ? "no" : c[0] === "meals" ? "half" : "yes"]; }))
+    .concat((pd.log || []).filter(e => !e.w && +e.cost > 0 && String(e.d).slice(0, 4) === String(y)).map(e => [e.d, "Typed in with a payment", srcName(e.src), "", "", "", m(e.cost), "yes"]))
+    .sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+  return [[`Ellesmont: work miles and costs, ${y}`], ["As typed in by the account holder. Not tax advice."], [], ["Total by type", "Schedule C line", "Amount counted", "Note"]]
+    .concat(W.rows.map(([k, label, amt, note]) => [label, line(k), m(amt), note]), [["Total", "", m(W.total), ""], [], ["Date", "Type", "What for", "Schedule C line", "Miles", "Rate per mile", "Amount", "Counted"]], list)
+    .map(r => r.map(csvCell).join(",")).join("\n");
+}
+// "What would this be worth?" (#471): asked once, after a few entries. Nothing is charged; staff see the answers in Admin.
+const PLUS_ASK = [["0", "I'd only use it free"], ["4", "$4 a month"], ["7", "$7 a month"], ["10", "$10 a month"]];
+let WORK_RM = null, WORK_MODE = "drive";
+function miles() {
+  WORK_RM = null;
+  const pd = payData(), S = ME.settings, now = today(), mine = (pd.miles || []).concat(pd.costs || []);
+  const years = [...new Set(mine.map(e => String(e.d).slice(0, 4)).concat((pd.log || []).filter(e => +e.cost > 0).map(e => String(e.d).slice(0, 4)), now.slice(0, 4)))].sort().reverse();
+  let yr = now.slice(0, 4), all = false;
+  if (!workYear(pd, yr).total && years.length > 1 && now.slice(5, 7) < "05") yr = years.find(y => y < yr) || yr;   // tax season: open last year if this one is still empty
+  const usual = []; for (const e of pd.miles || []) { if (e.why && !usual.some(x => x.why === e.why && x.mi === e.mi)) usual.push(e); if (usual.length === 3) break; }
+  $("#view").innerHTML = `<h1>Miles and costs</h1>
+    <p class="lede">Work miles and work costs lower the profit you're taxed on. Log them as they happen, then give your tax preparer one file.</p>
+    <form class="card" id="mcf" novalidate>
+      <div class="opts c2 chWay" role="group" aria-label="What are you logging?"><button class="opt" type="button" data-mc="drive" aria-pressed="true"><span><b>I drove for work</b></span></button><button class="opt" type="button" data-mc="cost" aria-pressed="false"><span><b>I paid for something</b></span></button></div>
+      <div id="mcDrive">
+        ${usual.length ? `<p class="f" style="margin:14px 0 0">Same drive as before?</p><div class="hpAmts mcUsual">${usual.map((e, i) => `<button type="button" data-mcu="${i}">${esc(e.why.length > 34 ? e.why.slice(0, 33) + "…" : e.why)} · ${esc(String(+e.mi))} mi</button>`).join("")}</div>` : ""}
+        <label class="f" for="mcMi">Miles</label><input id="mcMi" type="number" inputmode="decimal" min="0.1" max="3000" step="0.1" placeholder="Example: 18">
+        <label class="check"><input type="checkbox" id="mcRound"> That's one way. Count it both ways.</label>
+        <label class="f" for="mcWhy">Where did you go, and what for?</label><input id="mcWhy" type="text" maxlength="140" placeholder="Example: Long Beach, Lopez job">
+        <p class="note">Driving from home to a regular workplace usually doesn't count. Driving between jobs, to customers and for supplies does.</p>
+      </div>
+      <div id="mcCost" hidden>
+        <label class="f" for="mcAmt">How much was it ($)?</label><input id="mcAmt" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01" placeholder="Example: 45.20">
+        <label class="f" for="mcCat">What kind of cost?</label><select id="mcCat"><option value="">Choose one</option>${WORK_COSTS.map(([v, label]) => `<option value="${v}">${label}</option>`).join("")}</select>
+        <label class="f" for="mcWhat">What was it? (optional)</label><input id="mcWhat" type="text" maxlength="140" placeholder="Example: microfiber towels">
+        <p class="note" id="mcHint">Only the work part. Keep the receipt. Already typed it in when you split a payment? Don't add it again.</p>
+      </div>
+      <label class="f" for="mcD">Date</label><input id="mcD" type="date" min="2024-01-01" max="${now}" value="${now}">
+      <p id="mcNow" class="note" aria-live="polite"></p>
+      <button class="btn go full" type="submit" style="margin-top:12px">Save</button>
+    </form>
+    <div class="card" id="mcYear"></div><div id="mcAsk"></div><div class="card" id="mcList"></div>
+    <p class="note">Rules of thumb, not tax advice. The mileage rate is the IRS's. If you lease your car, or used the car's real costs before, check with a tax preparer first. <a href="https://www.irs.gov/publications/p463" target="_blank" rel="noopener">IRS rules on car costs</a></p>`;
+  const val = (id, max) => Math.min(Math.max(0, +$(id).value || 0), max), m2 = x => esc(usd(x, 2)), rateTxt = r => `${(r * 100).toFixed(1).replace(/\.0$/, "")}¢`;
+  const typed = () => {
+    const d = $("#mcD").value, okD = /^\d{4}-\d\d-\d\d$/.test(d) && d >= "2024-01-01" && d <= now;
+    if (WORK_MODE === "drive") { const mi = Math.round(val("#mcMi", 3000) * ($("#mcRound").checked ? 2 : 1) * 10) / 10; return {okD, d, mi, why: $("#mcWhy").value.trim().slice(0, 140)}; }
+    return {okD, d, amt: cents2(val("#mcAmt", 1e6)), cat: $("#mcCat").value, what: $("#mcWhat").value.trim().slice(0, 140)};
+  };
+  const live = () => { const x = typed();
+    $("#mcNow").innerHTML = WORK_MODE === "drive" && x.okD && x.mi > 0 ? `<b>${esc(x.mi.toLocaleString())} miles × ${rateTxt(mileRate(x.d))} = ${m2(x.mi * mileRate(x.d))}</b> off your taxable profit.${+x.d.slice(0, 4) > MILE_LAST ? ` That's the newest IRS rate we have. We'll switch to the ${esc(x.d.slice(0, 4))} rate once it's added.` : ""}` : "";
+    $("#mcHint").textContent = x.cat === "car" ? "The mileage rate already covers gas and repairs. If you log miles too, only one of them counts." : x.cat === "meals" ? "Type the full amount. We count half, which is the usual rule." : x.cat === "phone" ? "Only the share you use for work. Half for work? Type half the bill." : "Only the work part. Keep the receipt. Already typed it in when you split a payment? Don't add it again."; };
+  const mode = k => { WORK_MODE = k; document.querySelectorAll("[data-mc]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mc === k))); $("#mcDrive").hidden = k !== "drive"; $("#mcCost").hidden = k !== "cost"; live(); };
+  document.querySelectorAll("[data-mc]").forEach(b => b.onclick = () => { mode(b.dataset.mc); $(b.dataset.mc === "drive" ? "#mcMi" : "#mcAmt").focus(); });
+  document.querySelectorAll("[data-mcu]").forEach(b => b.onclick = () => { const e = usual[+b.dataset.mcu]; $("#mcMi").value = +e.mi; $("#mcRound").checked = false; $("#mcWhy").value = e.why; live(); $('#mcf button[type="submit"]').focus(); });
+  $("#mcf").addEventListener("input", live); $("#mcf").addEventListener("change", live);
+  const kept = async (done, history) => { logChange(history); WORK_RM = null;
+    if (await saveNow(true)) toastError("That isn’t saved yet: we couldn’t reach the server. Keep the app open and we’ll try again."); else toast(done); };
+  $("#mcf").onsubmit = e => { e.preventDefault(); return once('#mcf button[type="submit"]', async () => {
+    const x = typed(), key = WORK_MODE === "drive" ? "miles" : "costs";
+    if (!x.okD) { toastError("Pick a date from 2024 to today."); return; }
+    if (key === "miles" && !(x.mi > 0)) { toastError("Enter how many miles you drove."); $("#mcMi").focus(); return; }
+    if (key === "miles" && !x.why) { toastError("Add where you went and what for. The IRS asks for it."); $("#mcWhy").focus(); return; }
+    if (key === "costs" && !(x.amt > 0)) { toastError("Enter how much it was."); $("#mcAmt").focus(); return; }
+    if (key === "costs" && !x.cat) { toastError("Choose what kind of cost it was."); $("#mcCat").focus(); return; }
+    if ((pd[key] || []).length >= WORK_MAX) { toastError(`This list is full at ${WORK_MAX.toLocaleString()}. Download an old year, then remove some of its entries.`); return; }   // tax records: never drop one quietly
+    const row = key === "miles" ? {id: newId(), d: x.d, mi: x.mi, why: x.why} : Object.assign({id: newId(), d: x.d, amt: x.amt, cat: x.cat}, x.what ? {what: x.what} : {});
+    pd[key] = [row].concat(pd[key] || []);
+    await kept("Saved.", key === "miles" ? `Miles and costs: ${x.mi} miles on ${niceDate(x.d)}` : `Miles and costs: ${usd(x.amt, 2)} for ${costCat(x.cat)[1].toLowerCase()} on ${niceDate(x.d)}`);
+    if ($("#mcf")) { miles(); $(WORK_MODE === "drive" ? "#mcMi" : "#mcAmt").focus({preventScroll: true}); }
+  }); };
+  const year = () => { const W = workYear(pd, yr), s = workSaved(pd, yr, W.total);
+    $("#mcYear").innerHTML = `<h2 class="ico ico-tax">Your ${esc(yr)} total</h2>
+      ${years.length > 1 ? `<label class="f" for="mcyr">Year</label><select id="mcyr">${years.map(y => `<option${y === yr ? " selected" : ""}>${esc(y)}</option>`).join("")}</select>` : ""}
+      ${W.total > 0 ? `<p class="chBig"><b>${m2(W.total)}</b> off your taxable profit</p>
+        <p style="margin:0">${s ? s.amt >= 1 ? `That's about <b>${esc(usd(s.amt))}</b> less tax${s.est ? "" : ", going by the payments you've split this year"}.` : "At this profit it doesn't change your tax much yet." : `<a href="#payday">Split a payment</a> or work out your tax share to see about how much tax this saves.`}</p>
+        <dl class="pdReview">${W.rows.map(([k, label, amt, note]) => `<div><dt><span>${esc(label)}${note ? `<br><small class="dim">${esc(note)}</small>` : ""}</span></dt><dd>${m2(amt)}</dd></div>`).join("")}<div><dt>Total</dt><dd>${m2(W.total)}</dd></div></dl>
+        ${W.both ? `<fieldset class="fq" id="mcWay"><legend class="f">Your miles already cover gas and repairs, so only one counts.</legend>
+          <label class="check"><input type="radio" name="mcw" value="miles"${W.way === "miles" ? " checked" : ""}> Count my miles: ${m2(W.miles)}</label>
+          <label class="check"><input type="radio" name="mcw" value="car"${W.way === "car" ? " checked" : ""}> Count my car costs: ${m2(W.car)}</label></fieldset>` : ""}
+        <button class="btn alt" id="mccsv" type="button" style="margin-top:14px">Download ${esc(yr)} for my taxes</button>
+        <p class="note" style="margin-bottom:0">A spreadsheet with your totals, then every drive and cost, with the tax form line for each.</p>`
+      : `<p class="dim" style="margin:0">Nothing logged for ${esc(yr)} yet. Your first drive or cost shows up here.</p>`}`;
+    if ($("#mcyr")) $("#mcyr").onchange = () => { yr = $("#mcyr").value; year(); list(); };
+    document.querySelectorAll('[name="mcw"]').forEach(r => r.onchange = () => { pd.carWay = Object.assign({}, pd.carWay, {[yr]: r.value}); logChange(`Miles and costs: ${yr} counts ${r.value === "car" ? "car costs" : "miles"}`); year(); });
+    if ($("#mccsv")) $("#mccsv").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([workCsv(pd, yr)], {type: "text/csv"}));
+      a.download = `ellesmont-miles-and-costs-${yr}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast("Downloaded."); };
+  };
+  const list = () => { const W = workYear(pd, yr), L = W.M.map(e => ["miles", e]).concat(W.C.map(e => ["costs", e])).sort((a, b) => a[1].d < b[1].d ? 1 : a[1].d > b[1].d ? -1 : 0), el = $("#mcList"), shown = all ? L : L.slice(0, 10), name = (k, e) => k === "miles" ? `${(+e.mi).toLocaleString()} miles` : usd(+e.amt, 2);
+    el.hidden = !L.length && !WORK_RM; if (el.hidden) return;
+    el.innerHTML = `<h2 class="ico ico-own">What you've logged</h2>${WORK_RM ? `<div class="msg" role="status">Removed ${esc(name(WORK_RM.key, WORK_RM.e))} from ${esc(niceDate(WORK_RM.e.d))}. <button class="pdrm" type="button" id="mcundo" style="padding-left:2px">Undo</button></div>` : ""}
+      ${shown.map(([k, e]) => `<div class="pdrow"><span>${esc(niceDate(e.d))}</span><b class="mono">${k === "miles" ? m2(mileAmt(e)) : m2(+e.amt)}</b><small class="dim">${k === "miles" ? `${esc((+e.mi).toLocaleString())} miles · ${esc(e.why)}` : `${esc(costCat(e.cat)[1])}${e.what ? ` · ${esc(e.what)}` : ""}`}</small><button class="pdrm" type="button" data-mcrm="${esc(e.id)}" data-key="${k}" aria-label="Remove ${esc(name(k, e))} from ${esc(niceDate(e.d))}">Remove</button></div>`).join("")}
+      ${L.length > shown.length ? `<button class="btn alt" id="mcall" type="button" style="margin-top:12px">Show all ${L.length}</button>` : ""}`;
+    if ($("#mcall")) $("#mcall").onclick = () => { all = true; list(); };
+    if ($("#mcundo")) $("#mcundo").onclick = () => { const r = WORK_RM; pd[r.key].splice(Math.min(r.i, pd[r.key].length), 0, r.e); kept("Put back.", `Miles and costs: put back ${name(r.key, r.e)} from ${niceDate(r.e.d)}`); year(); list(); };
+    el.querySelectorAll("[data-mcrm]").forEach(b => b.onclick = () => { const k = b.dataset.key, i = (pd[k] || []).findIndex(e => e.id === b.dataset.mcrm); if (i < 0) return;
+      const [e] = pd[k].splice(i, 1); WORK_RM = {key: k, i, e}; logChange(`Miles and costs: removed ${name(k, e)} from ${niceDate(e.d)}`); year(); list(); if ($("#mcundo")) $("#mcundo").focus(); }); };
+  const ask = () => { const el = $("#mcAsk"); if (S.plusAsk || mine.length < 3 || CFG.mode === "demo") { el.innerHTML = ""; return; }
+    el.innerHTML = `<div class="card"><h2 class="ico ico-chat">One quick question</h2><p style="margin-top:0">This is free while we test. If it was a paid extra one day, what would it be worth to you?</p>
+      <div class="hpAmts" role="group" aria-label="What it would be worth">${PLUS_ASK.map(([v, label]) => `<button type="button" data-plus="${v}">${label}</button>`).join("")}</div>
+      <p class="note" style="margin-bottom:0">Only a question. You won't be charged or signed up for anything.</p></div>`;
+    el.querySelectorAll("[data-plus]").forEach(b => b.onclick = () => { S.plusAsk = {v: b.dataset.plus, d: today()}; save(); toast("Thanks, that helps."); ask(); }); };
+  mode(WORK_MODE); year(); list(); ask();
+}
 function payday() {
   const rm = PAY_RM && Date.now() - PAY_RM.at < 10 * 60e3 ? PAY_RM : null;
   const pd = payData(), q = ME.quiz || {}, s = paySums(pd), ca = pd.est && pd.est.state ? pd.est.state === "ca" : isCA((ME.profile || {}).state), practice = CFG.mode !== "live";   // where they live: the tax estimate's answer, else their profile
@@ -6150,7 +6304,7 @@ function payday() {
   let yr = years.includes(today().slice(0, 4)) ? today().slice(0, 4) : years[0];
   const yearSel = years.length > 1 ? `<label class="f" for="pdyr">Year</label><select id="pdyr">${years.map(y => `<option${y === yr ? " selected" : ""}>${esc(y)}</option>`).join("")}</select>` : "";
   $("#view").innerHTML = `<h1>Split a payment</h1>
-    <p class="lede">Enter one payment to see what’s left after taxes, savings and investing. You can change the amounts before saving. Pricing a job first? <a href="#charge">What should I charge?</a></p>
+    <p class="lede">Enter one payment to see what’s left after taxes, savings and investing. You can change the amounts before saving. Pricing a job first? <a href="#charge">What should I charge?</a> Drove or bought something for work? <a href="#miles">Miles and costs</a></p>
     ${q.debt === "yes" ? `<div class="msg warn">You said you carry credit card or other high-interest debt. Paying that off usually comes before investing: card interest tends to cost more than investing earns.</div>` : ""}
     <form id="pdf" class="card" novalidate>
       <h2 class="pdStage"><span>1</span>Your payment</h2>
@@ -6163,7 +6317,7 @@ function payday() {
         <label class="check"><input type="radio" name="pdw" value="yes"> Yes: a regular paycheck with taxes taken out</label></fieldset>
       <div id="pdcostBox"><label class="f" for="pdcost">Work expenses for this payment ($)</label>
         <input id="pdcost" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" placeholder="Optional">
-        <p class="note">What this job cost you, like supplies, tools, platform fees or gas. Taxes, the cushion and investing come out of what's left. Driving for work? Count your gas and car costs or the IRS mileage rate for your miles, not both. Parking and tolls count either way.</p></div>
+        <p class="note">What this job cost you, like supplies, tools, platform fees or gas. Taxes, the cushion and investing come out of what's left. Driving for work? Count your gas and car costs or the IRS mileage rate for your miles, not both. Parking and tolls count either way. Costs that aren't for one payment go in <a href="#miles">Miles and costs</a>.</p></div>
       <h2 class="pdStage"><span>2</span>Choose your percentages</h2>
       <p class="note">The cushion is money for slow months. Change any percentage to see the new amounts.${d0.full ? ` Your cushion has reached its goal, so it's 0% for now. It goes back to ${Number(d0.usualCush)}% if it runs low.` : ""}</p>
       <div class="grid2 pdpct">
@@ -7754,6 +7908,7 @@ function showPage(page, arg) {
     case "rewards": return rewards(arg);
     case "payday": return payday(arg);
     case "charge": return charge();
+    case "miles": return miles();
     case "about": return about(arg);
     case "test": return testPage(arg);
     default: return welcome();
@@ -7839,7 +7994,7 @@ function route() {
   // Retired job-preview bookmarks return to Plan through the usual sign-in and setup checks.
   if (h === "earn" || h.startsWith("earn/")) h = "goals";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about", "payday", "crews", "charge"];
+  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about", "payday", "crews", "charge", "miles"];
   const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk", "rewards", "crews", "charge", "test"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (USER && (name === "signin" || name === "signup" || name === "test")) r = st;
@@ -7854,7 +8009,7 @@ function route() {
   $("#tabs").hidden = r === "admin" || !inApp.includes(r) || (DB && !USER);
   if ($("#tabs").hidden) $("#tabs").replaceChildren();
   else tabs(["billing","documents","settings","help","status","install","feedback","talk"].includes(r) ? "profile" :
-    ({recap:"goals",waitlist:"home",crews:"home",resign:"home",approve:"home",payday:"goals",charge:"goals"}[r] || r));
+    ({recap:"goals",waitlist:"home",crews:"home",resign:"home",approve:"home",payday:"goals",charge:"goals",miles:"goals"}[r] || r));
   $("#who").textContent = ME.profile && ME.profile.name ? `${["Good morning", "Good afternoon", "Good evening"][new Date().getHours() < 12 ? 0 : new Date().getHours() < 18 ? 1 : 2]}, ${ME.profile.name.split(" ")[0]}` : "";
   const site = !USER && SITEPAGES.includes(r) && (!!DB || !ME.profile), front = site || r === "welcome";   // the website, not the app
   $("#demo").hidden = CFG.mode === "live" || front;
@@ -7875,7 +8030,7 @@ function route() {
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "crews", "talk", "test"].includes(r) || site || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
   // one list of page names: "status" was missing from a second copy, so its tab said "undefined · Ellesmont" (#312)
-  const pageName = {welcome: "", test: "Beta testers", reset: "Reset password", newpass: "New password", code: "Two-step sign-in", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", charge: "What should I charge?", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
+  const pageName = {welcome: "", test: "Beta testers", reset: "Reset password", newpass: "New password", code: "Two-step sign-in", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", charge: "What should I charge?", miles: "Miles and costs", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
   document.title = r === "help" && arg === "safety" ? "Account safety · Ellesmont" : (pageName ? pageName + " · " : "") + "Ellesmont";
   window.scrollTo(0, 0);
   if (r === "settings" && arg === "notifications") {
