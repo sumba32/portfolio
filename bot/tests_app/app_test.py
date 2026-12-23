@@ -797,6 +797,10 @@ async def main():
         await pg.click('#tabs a[href="#home"]')
         await pg.wait_for_selector("#owncard")
         own = await pg.inner_text("#owncard"); print("WHAT YOU OWN:", own[:160].replace("\n", " | "))
+        assert "You put in" in own and "Apple, Microsoft and Walmart" in own, f"What you own should show what went in, how it grew and names people know: {own[:400]}"   # (#464)
+        grew = await pg.evaluate("""() => { const t = (put, now) => { const e = document.createElement('div'); e.innerHTML = grewBox({last: {deposits: put}}, now); return [e.textContent, [...e.querySelectorAll('.grewBar span')].map(x => x.style.width)]; }; return [t(1000, 1250), t(1000, 900), t(1000, 1000), t(0, 500)]; }""")
+        assert "It grew $250.00" in grew[0][0] and grew[0][1] == ["80%", "20%"] and "It’s down $100.00" in grew[1][0] and grew[1][1] == ["90%", "10%"], grew[:2]
+        assert "exactly what you put in" in grew[2][0] and len(grew[2][1]) == 1 and grew[3] == ["", []], grew[2:]
         assert "What you own" in own and "VTI" in own and "Vanguard Total Stock Market ETF" in own and "BND" in own and "of your account" in own and "your plan:" in own, "Home should list the funds they own"
         await pg.locator("#owncard").screenshot(path=os.path.join(HERE, "phone_what_you_own.png"))
         assert not await pg.locator("#workspaceLink").count()
