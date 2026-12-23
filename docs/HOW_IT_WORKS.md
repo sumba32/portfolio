@@ -96,6 +96,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
   own token doesn't deploy, which is why the workflow uploads the site itself.
 - `README.md` mentions secret names, so it is deliberately not published with the site.
 - Supabase free plan: built-in email allows 2/hour; that's why custom Gmail SMTP is set up.
+- **The address is ellesmont.com** (#442; bought at Porkbun December 21, 2026). The site is still hosted by GitHub Pages: repo Settings → Pages → Custom domain. Because the site is built by a workflow, no `CNAME` file is needed. Records at Porkbun: four `A` records on the bare domain (185.199.108.153, .109.153, .110.153, .111.153) and `www` as a `CNAME` to `sumba32.github.io`. Leave the `MX` and `TXT` records alone: they carry the email. Supabase → Authentication → URL Configuration must list `https://ellesmont.com/`, or confirmation and reset links go to the old address. Passkeys, sign-ins, notifications and home-screen icons belong to an address, so moving it means setting those up again.
 - **App problems** (`reportError()` / `renderProblems()` in `index.html`, `bot/supabase_app_errors.sql`, `cloud_run.app_problems`, #435): when the
   app hits an error on someone's phone, one short anonymous note goes to Admin → Tools → App problems (what broke, page, kind of device,
   how many times) and the owners get a ping for each new kind. Emails, numbers and quoted text are removed twice. Never add who it happened to.
