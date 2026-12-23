@@ -2109,18 +2109,6 @@ body:has(#gate){overflow:hidden}
 #view .coastHero h1 em{font-weight:inherit;color:var(--cy)}
 #view .coastHero .lede{font-size:clamp(17px,1.3vw,20px);margin:0 0 22px;max-width:44ch}
 #view .coastHero .note{margin:12px 0 0;color:var(--dim)}
-.range{--x:0;--under:#1b2f63;margin-top:clamp(46px,4.6vw,78px)}
-.rangeView{position:relative;height:clamp(240px,31vw,430px)}
-.rangeView svg{position:absolute;inset:0 var(--pad);width:calc(100% - 2 * var(--pad));height:100%;overflow:visible}
-.rangeView path{fill:var(--part)}
-.rangeView .fold{fill:color-mix(in srgb,var(--part) 80%,var(--under))}
-.rangeView input{position:absolute;inset:0 calc(var(--pad) - 24px);width:calc(100% - 2 * var(--pad) + 48px);height:100%;margin:0;padding:0;border:0;background:none;opacity:0;cursor:ew-resize;touch-action:pan-y;z-index:2}
-.rangeView input::-webkit-slider-thumb{width:48px;height:clamp(240px,31vw,430px)}
-.rangePin{position:absolute;top:-6px;bottom:0;left:calc(var(--pad) + (100% - 2 * var(--pad)) * var(--x));width:3px;margin-left:-1.5px;background:var(--ink);transition:left .38s cubic-bezier(.3,1.2,.4,1);pointer-events:none}
-.rangePin b{position:absolute;left:50%;top:0;translate:-50% -50%;min-width:58px;padding:9px 10px;text-align:center;background:var(--ink);color:var(--bg);font:700 21px/1 var(--title);font-stretch:84%;border-radius:6px}
-.rangeView input:focus-visible~.rangePin b{outline:3px solid var(--cy);outline-offset:3px}
-.range .mixTrack{height:14px;gap:0;border-radius:0}
-.range .mixTrack i{transition:flex-grow .38s cubic-bezier(.3,1.2,.4,1)}
 .rangeRead{display:grid;grid-template-columns:1.35fr repeat(3,1fr);gap:12px clamp(14px,3vw,44px);padding:clamp(18px,2vw,30px) var(--pad) 0}
 .rangeRead p{margin:0;font:500 15px/1.35 var(--head);color:var(--dim)}
 .rangeRead b{display:block;font:660 clamp(34px,4.3vw,64px)/1 var(--title);font-stretch:82%;letter-spacing:-.015em;color:var(--part,var(--ink));font-variant-numeric:tabular-nums}
@@ -2130,11 +2118,11 @@ body:has(#gate){overflow:hidden}
 .climb{margin-inline:calc(-1 * var(--pad));padding:clamp(44px,5vw,84px) 0 0;background:var(--bg)}
 .climb h2{padding-inline:var(--pad)}
 #view :is(.climb h2,.openSec>h2,.tryHead h2,.invitation h2){font:680 clamp(36px,4.5vw,68px)/.95 var(--title);font-stretch:82%;letter-spacing:-.022em;margin:0;text-wrap:balance}
-.climb ol{list-style:none;margin:clamp(-70px,-4vw,0px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
-.climb li{--cut:64px;padding:calc(var(--cut) + 24px) clamp(18px,2.6vw,44px) 40px;clip-path:polygon(0 var(--cut),100% 0,100% 100%,0 100%);background:#174fb0;color:#fff;box-sizing:border-box;min-height:254px;margin-right:-1px}
+.climb ol{list-style:none;margin:clamp(-70px,-4vw,0px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.climb li{--cut:64px;padding:calc(var(--cut) + 24px) clamp(18px,2.6vw,44px) 40px;clip-path:polygon(0 var(--cut),100% 0,100% 100%,0 100%);background:#174fb0;color:#fff;box-sizing:border-box;margin-right:-1px}
 .climb li:first-child{padding-left:var(--pad)}
-.climb li:nth-child(2){min-height:318px;background:#e6b45a;color:#0a1838}
-.climb li:nth-child(3){min-height:382px;background:#1c377c;padding-right:var(--pad);margin:0}
+.climb li:nth-child(2){background:#e6b45a;color:#0a1838}
+.climb li:nth-child(3){background:#1c377c;padding-right:var(--pad);margin:0}
 #view .climb h3{font:660 clamp(24px,2.3vw,34px)/1.05 var(--title);font-stretch:84%;letter-spacing:-.025em;margin:0 0 10px;color:inherit}
 .climb p{margin:0;font-size:17px;line-height:1.5;max-width:34ch}
 /* the page's own menu */
@@ -2151,22 +2139,9 @@ body:has(#gate){overflow:hidden}
 #view>:is(.openSec,.tryIt){grid-column:1/-1;margin:0;padding:clamp(52px,7vw,112px) 0 0;min-width:0}
 .openSec{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:24px clamp(30px,6vw,110px);align-items:start}
 .openSec>h2{position:sticky;top:calc(var(--safe-top) + 92px)}
-.proof{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px clamp(24px,4vw,64px);padding:30px 0;border-top:2px solid var(--ink)}
-.proof+.proof{border-top:1px solid var(--line2)}
-.proof:last-child{padding-bottom:0}
+.proof{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px clamp(24px,4vw,64px)}
 #view .openSec h3{font:640 clamp(22px,2vw,29px)/1.1 var(--title);font-stretch:86%;letter-spacing:-.02em;margin:0 0 9px;text-wrap:balance}
 .proof p{margin:0;font-size:17px;line-height:1.5;color:var(--dim);text-wrap:pretty}
-.show{display:grid;gap:8px;align-content:start}
-.show p{display:flex;justify-content:space-between;gap:12px;align-items:baseline;color:var(--ink)}
-.show p b{font:660 22px/1.1 var(--title);font-stretch:86%;letter-spacing:-.02em}
-.show .up{color:var(--up)}
-.show .said{font:560 20px/1.35 var(--title);font-stretch:88%}
-.show small{color:var(--dim);font-size:13.5px}
-.miniMix{display:flex;height:16px;margin-bottom:8px}
-.miniMix i{background:var(--part);flex-basis:0}
-.asks{display:flex;gap:8px}
-.asks i{font:640 15px/1 var(--head);padding:13px 18px;border-radius:8px;border:1px solid var(--line2);color:var(--ink)}
-.asks i:first-child{background:var(--action);border-color:var(--action);color:var(--on-action)}
 /* try it: one calculator at a time, inputs left and the answer right */
 .tryHead{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:end;justify-content:space-between;padding-bottom:20px;border-bottom:2px solid var(--ink)}
 .trySwitch{display:flex;gap:8px}
@@ -2195,11 +2170,6 @@ body:has(#gate){overflow:hidden}
 #view .invitation h2{flex:0 0 100%;color:var(--ink);font-size:clamp(44px,7.4vw,118px);line-height:.92;padding-right:max(0px,100% - 12ch);box-sizing:border-box;margin-bottom:10px}
 #view .invitation .btn{min-height:56px;padding-inline:26px;font-size:18px}
 #view:has(>.intro)>footer.site{margin-top:0;padding-top:36px}
-@media(prefers-reduced-motion:no-preference){
-  .rangeView g{animation:foldUp .8s calc(var(--i) * 65ms + .15s) cubic-bezier(.16,1,.3,1) both}
-  @keyframes foldUp{from{opacity:0;transform:translateY(46%)}}
-  .climb li{transition:clip-path .7s var(--spring)}
-}
 @media(max-width:999px){
   .openSec{grid-template-columns:minmax(0,1fr)}
   .openSec>h2{position:static}
@@ -2209,8 +2179,6 @@ body:has(#gate){overflow:hidden}
   #view>.intro>.coastHero:first-child{padding-top:22px}
   #view .coastHero h1{font-size:clamp(64px,21.5vw,120px);margin:0}
   #view .coastHero .note{text-align:left}
-  .range{margin-top:44px}
-  .rangeView{height:250px}.rangeView input::-webkit-slider-thumb{height:250px}
   .rangeRead{grid-template-columns:repeat(3,1fr)}
   .rangeRead #rangeWhen{grid-column:1/-1;display:flex;align-items:baseline;gap:12px}
   .rangeRead p{font-size:14px}
@@ -2218,13 +2186,171 @@ body:has(#gate){overflow:hidden}
   .climb li,.climb li:nth-child(n){--cut:26px;min-height:0;padding:calc(var(--cut) + 20px) var(--pad) 46px;margin-bottom:-26px}
   .climb li:last-child{margin-bottom:0}
   .pageMap>div{gap:22px}
-  .proof{grid-template-columns:minmax(0,1fr);padding:24px 0}
+  .proof{grid-template-columns:minmax(0,1fr)}
   #view>:is(.openSec,.tryIt){padding-top:46px}
   .trySwitch{width:100%}.trySwitch button{flex:1;padding:0 8px;font-size:15px}
   #view .saveLab{grid-template-columns:minmax(0,1fr)}
   #view .labOut{padding:24px 0;box-shadow:0 0 0 100px var(--panel);clip-path:inset(0 -100px)}
   #view .invitation .btn{width:100%}
 }
+/* The top of the homepage (#458): folded paper mountains in 3D, with a flat sun that moves with the age. */
+.coastHero{overflow:clip}
+.range{--x:0;margin-top:clamp(40px,3.6vw,66px)}
+.rangeView{position:relative;height:clamp(310px,min(34vw,100svh - 474px),540px);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.rangeView:active{cursor:grabbing}
+.rangeView canvas{position:absolute;inset:0;width:100%;height:100%}
+.rangeSky{position:absolute;inset:-40vh 0 0;overflow:clip;pointer-events:none}
+.rangeSky .sun{--eve:0;--r:clamp(25px,2.9vw,46px);--sky:color-mix(in srgb,#2b62c9,#e09a3c calc(var(--eve) * 100%));position:absolute;left:calc(-1 * var(--r));top:calc(40vh - var(--r));width:calc(2 * var(--r));height:calc(2 * var(--r));border-radius:50%;background:color-mix(in srgb,#fff0c4,#f0b34c calc(var(--eve) * 100%));
+  box-shadow:0 0 0 calc(var(--r) * .8) color-mix(in srgb,var(--sky) 40%,var(--bg)),0 0 0 calc(var(--r) * 2) color-mix(in srgb,var(--sky) 27%,var(--bg)),0 0 0 calc(var(--r) * 3.7) color-mix(in srgb,var(--sky) 17%,var(--bg)),0 0 0 calc(var(--r) * 6) color-mix(in srgb,var(--sky) 9%,var(--bg))}
+.rangeSky .cloud{position:absolute;top:calc(40vh + var(--y));left:var(--l);width:var(--w);height:calc(var(--w) * .11);background:#2a4382;clip-path:polygon(0 100%,16% 34%,34% 52%,52% 0,71% 46%,86% 24%,100% 100%)}
+.rangeSky .cloud:nth-child(2){--y:2%;--l:24%;--w:clamp(110px,15vw,230px)}
+.rangeSky .cloud:nth-child(3){--y:-5%;--l:44%;--w:clamp(80px,10vw,150px);background:#223870}
+.rangeSky .cloud:nth-child(4){--y:7%;--l:62%;--w:clamp(120px,17vw,260px);background:#223870}
+.rangePin{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+.rangePin::before{content:"";position:absolute;left:-1.5px;bottom:-3px;width:3px;height:66px;background:var(--ink)}
+.rangePin b{position:absolute;left:1px;bottom:25px;height:38px;width:76px;padding-left:12px;box-sizing:border-box;display:flex;align-items:center;background:var(--action);color:#0a1838;font:720 23px/1 var(--title);font-stretch:84%;clip-path:polygon(0 0,100% 0,82% 50%,100% 100%,0 100%);font-variant-numeric:tabular-nums}
+.rangePin.back b{left:auto;right:1px;padding:0 12px 0 0;justify-content:flex-end;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,18% 50%)}
+.rangePick{padding:18px var(--pad) 0;position:relative;background:var(--bg)}
+.rangePick input{--thumb:38px;appearance:none;-webkit-appearance:none;display:block;width:100%;height:44px;margin:0;padding:0;border:0;background:none;cursor:grab;touch-action:pan-y}
+.rangePick input::-webkit-slider-runnable-track{height:6px;background:linear-gradient(90deg,var(--action) calc(var(--x) * 100%),var(--line2) 0)}
+.rangePick input::-moz-range-track{height:6px;background:linear-gradient(90deg,var(--action) calc(var(--x) * 100%),var(--line2) 0)}
+.rangePick input::-webkit-slider-thumb{-webkit-appearance:none;width:var(--thumb);height:32px;margin-top:-14px;border:0;border-radius:0;background:var(--action);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.rangePick input::-moz-range-thumb{width:var(--thumb);height:32px;border:0;border-radius:0;background:var(--action);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.rangePick input:focus-visible{outline:3px solid var(--cy);outline-offset:-3px}
+.rangeTicks{display:flex;justify-content:space-between;padding:0 19px;font:560 15px/1.3 var(--head);color:var(--dim);font-variant-numeric:tabular-nums}
+.rangeTicks span{width:0;display:flex;justify-content:center;white-space:nowrap;position:relative}
+.rangeTicks .goal{color:var(--cy)}.rangeTicks em{font-style:normal;position:absolute;left:14px}
+.range .mixTrack{height:16px;gap:0;border-radius:0;margin-top:clamp(18px,2vw,28px)}
+.range .mixTrack i{transition:flex-grow .5s cubic-bezier(.3,1.2,.4,1)}
+/* how it works: a small example in each step, and the trail up the slope */
+.climb ol{position:relative}
+.climb li,.climb li:nth-child(n){min-height:clamp(420px,34vw,480px);position:relative;display:flex;flex-direction:column}
+.climb li:first-child{margin-top:128px}
+.climb li:nth-child(2){margin-top:64px}
+.climb li::after{content:"";position:absolute;inset:0;background:#0a1838;opacity:.13;clip-path:polygon(100% 0,100% 100%,38% 100%);pointer-events:none}
+.climb li>*{position:relative;z-index:1}
+.climb .trail{position:absolute;inset:0;width:100%;height:192px;z-index:2;pointer-events:none;overflow:visible}
+.climb .trail path{fill:none;stroke:var(--cy);stroke-width:4;stroke-dasharray:2 11;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.stepShow{margin-top:auto;padding-top:26px;display:grid;gap:9px;font:600 16px/1.25 var(--head)}
+.stepShow small{font:500 14px/1.3 var(--head);opacity:.92}
+.pickRow{display:flex;align-items:center;gap:11px;padding:11px 14px;background:#ffffff1f;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.pickRow svg,.week svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:square}
+.pickRow path,.week path{stroke-dasharray:24}
+.peaks{--unit:2.6px;display:flex;align-items:flex-end}
+.pk{--h:10;flex:1 1 0;min-width:0;text-align:center;position:relative}
+.pk::before{content:"";display:block;height:calc(var(--h) * var(--unit));margin-inline:-9%;clip-path:polygon(50% 0,100% 100%,0 100%);background:linear-gradient(90deg,var(--part) 50%,color-mix(in srgb,var(--part) 72%,#0d1b46) 0)}
+.climb .pk span,.sAge .pk span{min-height:calc(2.5em + 12px);box-sizing:border-box}
+.pk b{display:block;font:680 clamp(22px,2vw,28px)/1.1 var(--title);font-stretch:84%;margin-bottom:6px;font-variant-numeric:tabular-nums}
+.climb .peaks{--unit:1.75px;--us:#174fb0;--intl:#fff6dd;--bond:#1c377c}
+.climb .pk span{display:block;padding-top:8px;font:600 14px/1.25 var(--head)}
+.week{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.week span{display:grid;justify-items:center;gap:7px;padding:11px 0 13px;background:#ffffff1a;font-size:15px}
+.week span:nth-child(4){background:#e6b45a;color:#0a1838}
+/* why Ellesmont: each scene slides up over the last one, like the next ridge */
+#view .whyUs.openSec{display:block}
+.whyUs>h2{position:static!important;margin-bottom:clamp(20px,3vw,44px)!important}
+.proof,.proof+.proof,.proof:last-child{border:0;padding:0}
+#view .proof h3{font:680 clamp(32px,3.5vw,54px)/1 var(--title);font-stretch:82%;letter-spacing:-.02em;margin:0 0 14px}
+.proof p{font-size:18px}
+.show{--cut:42px;--panel-ink:#f6f2e6;box-sizing:border-box;position:relative;display:flex;flex-direction:column;justify-content:center;gap:16px;min-width:0;padding:calc(var(--cut) + 26px) clamp(22px,4vw,64px) 30px;color:var(--panel-ink);background:var(--fill);clip-path:polygon(0 var(--cut),var(--top,30%) 0,100% calc(var(--cut) * .8),100% 100%,0 100%)}
+.show::before{content:"";position:absolute;inset:0;background:#050b1c;opacity:.16;clip-path:polygon(var(--top,30%) 0,100% calc(var(--cut) * .8),100% 100%,calc(var(--top,30%) + 26%) 100%)}
+.show>*{position:relative}
+.show p{display:block;color:inherit;margin:0}
+.show small{color:inherit;opacity:.92;font-size:14.5px}
+.sAge{--fill:#0b1c4d;--top:62%;--us:#5ea4ff;--intl:#e6b45a;--bond:#fbeecb}
+.sPay{--fill:#174fb0;--top:26%}
+.sAsk{--fill:#e6b45a;--panel-ink:#0a1838;--top:74%}
+.sWhy{--fill:#1c377c;--top:40%}
+.show .ageLine{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;font:560 17px/1.2 var(--head)}
+.ageLine b{display:block;font:700 clamp(58px,8vw,124px)/.86 var(--title);font-stretch:80%;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ageLine span:last-child{text-align:right}
+.sAge .ageLine span:last-child b{color:var(--us)}
+.sAge .peaks{--unit:clamp(2.2px,.34vw,4.6px);height:calc(66 * var(--unit) + 44px)}
+.sAge .pk span{display:block;border-top:3px solid #f6f2e6;margin-inline:-9%;padding-top:9px;font:560 15px/1.25 var(--head)}
+.sAge .pk::before{margin-inline:-14%}
+.ageRail{height:4px;background:#ffffff3a}.ageRail i{display:block;height:100%;background:#f0c36b;transform-origin:0 0;transform:scaleX(var(--t,0))}
+/* a paycheck that gets cut into its four parts */
+.cheque{position:relative;height:clamp(118px,14vw,210px);margin:8px 0 14px}
+.cheque i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--c);color:#0a1838;font:720 clamp(76px,10.5vw,160px)/1 var(--title);font-stretch:84%;letter-spacing:-.01em;clip-path:polygon(calc(var(--a) + var(--sa)) 0,calc(var(--b) + var(--sb)) 0,calc(var(--b) - var(--sb)) 100%,calc(var(--a) - var(--sa)) 100%)}
+.parts{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:12px 18px;margin:0}
+.parts div{display:flex;flex-direction:column;gap:3px;font:560 15px/1.25 var(--head)}
+.parts b{font:690 clamp(24px,2.5vw,38px)/1 var(--title);font-stretch:83%;display:flex;align-items:center;gap:8px}
+.parts b::before{content:"";width:13px;height:13px;background:var(--c)}
+/* a practice trade you can answer */
+.ask{background:#fffaf0;color:#0a1838;padding:clamp(20px,2.4vw,34px);max-width:540px;width:100%;box-sizing:border-box;align-self:center;clip-path:polygon(0 0,100% 0,100% calc(100% - 26px),calc(100% - 34px) 100%,0 100%)}
+.ask .askTag{font:600 15px/1.2 var(--head);color:#4d5b7a;margin-bottom:10px}
+.ask strong{display:block;font:700 clamp(38px,4.2vw,62px)/.94 var(--title);font-stretch:81%;letter-spacing:-.02em}
+.ask .because{margin:12px 0 0;font-size:17px;color:#33415f}
+.asks{display:flex;gap:10px;margin-top:20px;min-height:52px}.asks[hidden]{display:none}
+.asks button,.askAgain{min-height:52px;padding:0 24px;border-radius:9px;border:1.5px solid #7485ab;background:none;box-shadow:none;color:#0a1838;font:640 17px/1 var(--head);white-space:nowrap;cursor:pointer}
+.asks button:first-child{background:#174fb0;border-color:#174fb0;color:#fff}
+.askAgain{margin-top:20px}.askAgain[hidden]{display:none}
+.ask .askSaid{font:600 17px/1.4 var(--head);margin-top:14px}.ask .askSaid:empty{display:none}
+.ask .stamp{position:absolute;right:30px;bottom:36px;padding:7px 12px 5px;border:4px solid currentColor;color:#0f6b42;font:760 25px/1 var(--title);font-stretch:80%;rotate:-9deg;visibility:hidden}
+[data-said] .stamp{visibility:visible}[data-said=no] .stamp{color:#56648a}
+/* the mix tips over, and the bot levels it */
+.scale{height:clamp(170px,19vw,280px);position:relative;margin:6px 0 8px}
+.scale .beam{position:absolute;left:4%;right:4%;bottom:34%;height:10px;background:#f6f2e6}
+.scale .beam i{position:absolute;bottom:10px;background:linear-gradient(90deg,var(--c) 50%,color-mix(in srgb,var(--c) 74%,#0d1b46) 0);clip-path:polygon(50% 0,100% 100%,0 100%);transform-origin:50% 100%}
+.scale .beam i:nth-child(1){--c:#5ea4ff;left:2%;width:42%;height:clamp(98px,11.5vw,166px)}
+.scale .beam i:nth-child(2){--c:#fbeecb;right:2%;width:42%;height:clamp(98px,11.5vw,166px)}
+.scale::after{content:"";position:absolute;left:calc(50% - 44px);bottom:0;width:88px;height:34%;background:#e6b45a;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.scale span{position:absolute;bottom:4px;font:600 16px/1.2 var(--head)}.scale span:nth-of-type(1){left:4%}.scale span:nth-of-type(2){right:4%}
+.show .said{font:640 clamp(23px,2.2vw,33px)/1.16 var(--title);font-stretch:86%;letter-spacing:-.012em;text-wrap:balance}
+#view .splitBar{height:clamp(54px,5vw,76px)}
+.splitBar i{background:linear-gradient(to bottom right,transparent 50%,#0a183829 50.3%),var(--slice)}
+/* the closing band: the same mountains at night */
+#view>.invitation{position:relative;padding-bottom:0;overflow:hidden}
+.invitation>:is(h2,.btn){position:relative;z-index:1}
+.nightRange{flex:0 0 calc(100% + 2 * var(--pad));width:calc(100% + 2 * var(--pad));margin:0 calc(-1 * var(--pad));height:clamp(240px,29vw,440px);display:block}
+.moon{position:absolute;right:max(var(--pad),9vw);top:calc(6vw + 60px);width:clamp(64px,10vw,150px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 40%,#e2d3a8 0 9%,transparent 9.6%),radial-gradient(circle at 62% 66%,#e2d3a8 0 13%,transparent 13.6%),radial-gradient(circle at 66% 28%,#e2d3a8 0 6%,transparent 6.6%),#fbeecb}
+.invitation::before{content:"";position:absolute;left:0;top:7vw;width:3px;height:3px;color:#aebbd8;box-shadow:47vw 3vw,55vw 12vw,60vw 1vw,66vw 17vw,72vw 7vw,79vw 22vw,93vw 3vw,95vw 19vw,51vw 22vw,85vw 27vw,40vw 9vw}
+@media(min-width:1000px) and (min-height:600px){
+  .proofs{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);column-gap:clamp(36px,5vw,90px)}
+  .proof{display:contents}
+  .proof>div:first-child{grid-column:1;grid-row:var(--n);min-height:calc(min(82vh,700px) - 44px);display:flex;flex-direction:column;justify-content:center}
+  .proof:last-child>div:first-child{min-height:min(82vh,700px)}
+  .proof>.show{grid-column:2;grid-row:var(--n)/5;position:sticky;top:calc(var(--safe-top) + 70px);height:min(82vh,700px);align-self:start}
+}
+@media(min-width:741px) and (max-width:999px),(min-width:741px) and (max-height:599px){.proof{align-items:center;padding:20px 0!important}}
+@media(max-width:740px){
+  .range{margin-top:26px}.rangeView{height:316px}
+  .rangeSky .cloud:nth-child(3){--y:3%}
+  .rangePin::before{height:56px}.rangePin b{bottom:19px;height:34px;width:68px;font-size:21px;padding-left:10px}
+  .climb li,.climb li:nth-child(n){min-height:0;padding-bottom:60px;margin-top:0}
+  .climb .trail{display:none}
+  .stepShow{padding-top:22px}
+  .proof,.proof+.proof{padding:0 0 40px;gap:22px}.proof:last-child{padding-bottom:0}
+  .show{margin-inline:calc(-1 * var(--pad));padding-inline:var(--pad);--cut:28px}
+  .sAge .peaks{--unit:2.7px}
+  .parts{grid-template-columns:repeat(2,1fr)}
+  .asks button{flex:1;padding:0 12px}
+  .moon{top:calc(6vw + 44px)}
+  .rangeTicks em{left:0;right:0;top:100%;display:flex;justify-content:center}.rangeTicks{padding-bottom:20px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .rangeSky .cloud{animation:cloudGo 46s ease-in-out infinite alternate}
+  .rangeSky .cloud:nth-child(3){animation-duration:70s;animation-direction:alternate-reverse}
+  @keyframes cloudGo{from{transform:translateX(-5vw)}to{transform:translateX(7vw)}}
+  .climb .trail{clip-path:inset(-10px 100% -10px 0);animation:none}
+  .climb:has(li.on) .trail{clip-path:inset(-10px 0 -10px 0);transition:clip-path 2.4s .2s cubic-bezier(.45,0,.2,1)}
+  .climb li :is(.pickRow,.week) path{stroke-dashoffset:24}
+  .climb li.on :is(.pickRow,.week) path{stroke-dashoffset:0;transition:stroke-dashoffset .35s calc(.5s + var(--i) * .28s) ease-out}
+  .climb li .pk::before{transform:scaleY(.02);transform-origin:50% 100%}
+  .climb li.on .pk::before{transform:none;transition:transform .8s calc(.4s + var(--i) * .13s) cubic-bezier(.2,1.25,.4,1)}
+  .sAge .pk::before{transition:height .25s linear}
+  .sPay.on .cheque i{translate:var(--dx) var(--dy);rotate:var(--rot);transition:translate .8s .7s cubic-bezier(.2,1.2,.35,1),rotate .8s .7s cubic-bezier(.2,1.2,.35,1)}
+  .sPay .parts div{opacity:0}.sPay.on .parts div{opacity:1;transition:opacity .3s calc(1s + var(--i) * .12s)}
+  [data-said] .stamp{animation:stampIn .32s cubic-bezier(.3,0,.2,1) both}
+  @keyframes stampIn{from{scale:2.1;opacity:0}60%{scale:.94;opacity:1}}
+  .sWhy.on .beam{animation:beamTip 5.2s .4s cubic-bezier(.5,0,.3,1) both}
+  .sWhy.on .beam i:nth-child(1){animation:stockUp 5.2s .4s cubic-bezier(.5,0,.3,1) both}
+  .sWhy.on .beam i:nth-child(2){animation:bondUp 5.2s .4s cubic-bezier(.5,0,.3,1) both}
+  @keyframes beamTip{0%,8%{transform:none}38%,56%{transform:rotate(-7deg)}78%{transform:rotate(1.4deg)}88%,to{transform:none}}
+  @keyframes stockUp{0%,8%{transform:none}38%,56%{transform:scale(1.13,1.3)}78%,to{transform:none}}
+  @keyframes bondUp{0%,8%{transform:none}38%,56%{transform:scale(.92,.86)}78%,to{transform:none}}
+}
+@media(prefers-reduced-motion:reduce){.sPay .cheque i{translate:var(--dx) var(--dy);rotate:var(--rot)}}
 /* Signed-in pages (#453): open sections with the title beside them, a menu that follows, and a filled box only when
    something needs you. The view gets data-page and .openPage from route(). Admin, sign-in and the questions stay as they were. */
 #view.openPage{display:block}
@@ -3242,6 +3368,9 @@ const TEST_DOCS = ["agreement", "privacy"], SIGN_DOCS = DOCS.filter(([k]) => TES
 
 function welcome() {
   const f = CFG.fees, split0 = payDefaults({}, false, {});
+  // the example paycheck, cut where the app's own starting split cuts it
+  const payParts = [["Taxes", split0.tax, "#f0c36b", [-13, 5, -2.2]], ["Slow months", split0.cush, "#c9b6ff", [-6, -9, 2]], ["Invest", split0.inv, "#9cc7ff", [2, 11, -1.6]], ["Yours to spend", 100 - split0.tax - split0.cush - split0.inv, "#fff6dd", [12, -4, 1.3]]]
+    .reduce((all, [label, pct, c, [dx, dy, rot]]) => { const a = all.length ? all[all.length - 1].b : 0; return [...all, {label, pct, c, a, b: a + pct, dx, dy, rot}]; }, []);
   $("#view").innerHTML = `
     <section class="intro">
       <div class="coastHero">
@@ -3259,9 +3388,13 @@ function welcome() {
       <section class="climb" aria-labelledby="coastHow">
         <h2 id="coastHow" tabindex="-1">How it works</h2>
         <ol>
-          <li><h3>Tell us your goals</h3><p>Start with your retirement age, monthly savings and comfort with risk.</p></li>
-          <li><h3>See your investments</h3><p>See a mix of stocks and bonds and why it fits your answers.</p></li>
-          <li><h3>Follow your plan</h3><p>Ellesmont checks your portfolio and proposes trades when your mix needs adjusting.</p></li>
+          <li><h3>Tell us your goals</h3><p>Start with your retirement age, monthly savings and comfort with risk.</p>
+            <div class="stepShow" aria-hidden="true">${["Retire at 65", "$300 a month", "OK with big drops"].map((t, i) => `<div class="pickRow" style="--i:${i}"><svg viewBox="0 0 20 20"><path d="M3 10.5 8 15.5 17 5"/></svg>${t}</div>`).join("")}<small>Example answers</small></div></li>
+          <li><h3>See your investments</h3><p>See a mix of stocks and bonds and why it fits your answers.</p>
+            <div class="stepShow" aria-hidden="true"><div class="peaks">${MIXPARTS.map(([k, label, c], i) => `<div class="pk" style="--part:var(--${c});--h:${exampleMix(40)[k]};--i:${i}"><b>${exampleMix(40)[k]}%</b><span>${label}</span></div>`).join("")}</div><small>Example mix at age 40</small></div></li>
+          <li><h3>Follow your plan</h3><p>Ellesmont checks your portfolio and proposes trades when your mix needs adjusting.</p>
+            <div class="stepShow" aria-hidden="true"><div class="week">${["Mon", "Tue", "Wed", "Thu", "Fri"].map((t, i) => `<span style="--i:${i}">${t}<svg viewBox="0 0 20 20"><path d="M3 10.5 8 15.5 17 5"/></svg></span>`).join("")}</div><small>Example week: checked every weekday, one trade proposed on Thursday</small></div></li>
+          <svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100L100 0"/></svg>
         </ol>
       </section>
     </section>
@@ -3269,21 +3402,26 @@ function welcome() {
     <section class="whyUs openSec" aria-labelledby="whyTitle">
       <h2 id="whyTitle" tabindex="-1">Why choose Ellesmont?</h2>
       <div class="proofs">
-        <div class="proof">
+        <div class="proof" style="--n:1">
           <div><h3>A plan that adjusts with age</h3><p>As retirement approaches, your plan gradually shifts toward bonds. Your answers can limit how much goes into stocks.</p></div>
-          <div class="show">${[40, 65].map(age => { const m = exampleMix(age); return `<p>At ${age} <b>${m.stocks}% stocks</b></p><div class="miniMix" aria-hidden="true">${MIXPARTS.map(([k, , c]) => `<i style="--part:var(--${c});flex:${m[k]}"></i>`).join("")}</div>`; }).join("")}<small>Example plan</small></div>
+          <div class="show sAge"><p class="ageLine"><span>Age<b class="ageNow">40</b></span><span><b class="ageStocks">${exampleMix(40).stocks}%</b>in stocks</span></p>
+            <div class="peaks">${MIXPARTS.map(([k, label, c]) => `<div class="pk" style="--part:var(--${c});--h:${exampleMix(40)[k]}"><b>${exampleMix(40)[k]}%</b><span>${label}</span></div>`).join("")}</div>
+            <div class="ageRail" aria-hidden="true"><i></i></div><small>Example plan from age 40 to retirement at 65</small></div>
         </div>
-        <div class="proof">
+        <div class="proof" style="--n:2">
           <div><h3>Save on your schedule</h3><p>Plan a fixed monthly amount or a share of each payment. Payday Split shows what you’d have left to spend.</p></div>
-          <div class="show"><p>Got paid <b>$800</b></p><p>Yours to spend <b class="up">${usd(800 * (100 - split0.tax - split0.cush - split0.inv) / 100)}</b></p><small>Example, after taxes, savings and investing</small></div>
+          <div class="show sPay"><p>You got paid $800.</p>
+            <div class="cheque" aria-hidden="true">${payParts.map(p => `<i style="--c:${p.c};--a:${p.a}%;--b:${p.b}%;--sa:${p.a ? "1.6%" : "0%"};--sb:${p.b < 100 ? "1.6%" : "0%"};--dx:${p.dx}px;--dy:${p.dy}px;--rot:${p.rot}deg">$800.00</i>`).join("")}</div>
+            <div class="parts">${payParts.map((p, i) => `<div style="--c:${p.c};--i:${i}"><b>${usd(8 * p.pct)}</b>${p.label}</div>`).join("")}</div><small>Example split</small></div>
         </div>
-        <div class="proof">
+        <div class="proof" style="--n:3">
           <div><h3>Review trades before they happen</h3><p>Turn on “Ask me first” and each proposed trade waits for your approval.</p></div>
-          <div class="show"><p><b>Buy $120 of US stocks?</b></p><div class="asks" aria-hidden="true"><i>Approve</i><i>Not today</i></div><small>Example trade</small></div>
+          <div class="show sAsk"><div class="ask"><p class="askTag">Example trade. Try it.</p><strong>Buy $120 of US stocks?</strong><p class="because">You have less in US stocks than your plan calls for, so this buys some.</p>
+            <div class="asks"><button type="button" data-say="yes">Approve</button><button type="button" data-say="no">Not today</button></div><p class="askSaid" role="status"></p><button type="button" class="askAgain" hidden>Try again</button><i class="stamp" aria-hidden="true"></i></div></div>
         </div>
-        <div class="proof">
+        <div class="proof" style="--n:4">
           <div><h3>See why a trade happens</h3><p>When stocks or bonds move too far from your target, Ellesmont can trade to bring them back in line. Each trade comes with an explanation.</p></div>
-          <div class="show"><p class="said">“Stocks grew past their target, so your bot sold a little and bought bonds.”</p><small>Example explanation</small></div>
+          <div class="show sWhy"><div class="scale" aria-hidden="true"><div class="beam"><i></i><i></i></div><span>Stocks</span><span>Bonds</span></div><p class="said">“Stocks grew past their target, so your bot sold a little and bought bonds.”</p><small>Example explanation</small></div>
         </div>
       </div>
     </section>
@@ -3368,60 +3506,157 @@ function welcome() {
       <p>Two-step sign-in is available. You can leave the test at any time. Ellesmont is not a registered adviser.</p>
       <p><a href="#help/safety">How we protect your account</a> <a href="#crews">Own a shop? Explore the crew plan</a></p></div></div>
     </section>
-    <section class="invitation"><h2>${DB ? "See your plan before you sign up." : "Start with a practice plan."}</h2><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a> <a class="btn alt" href="#payday">Split a payment</a></section>`;
+    <section class="invitation"><h2>${DB ? "See your plan before you sign up." : "Start with a practice plan."}</h2><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a> <a class="btn alt" href="#payday">Split a payment</a><i class="moon" aria-hidden="true"></i><canvas class="nightRange" aria-hidden="true"></canvas></section>`;
   $("#coastNav").onclick = e => jumpTo(e.target.dataset.jump);
   rangeOn();
+  homeScenes();
   welcomePreview();
 }
 
 /* The homepage's mountains are the example plan itself: how much is in US stocks, international stocks and bonds at each
-   age, straight from mixFor(), so they can never disagree with the plan rules. */
+   age, straight from mixFor(), so they can never disagree with the plan rules. Every peak is one five-year step. */
 const MIXPARTS = [["US stocks", "US stocks", "us"], ["World stocks", "International stocks", "intl"], ["Bonds", "Bonds", "bond"]];
 const RANGE = {from: 35, to: 85, step: 5, retire: 65};
 const exampleMix = age => mixFor({born: new Date().getFullYear() - age, retire: RANGE.retire, drop: "buy", swing: "max", past: "held"});
-function rangeArt() {
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const PEAK = 1.9 / 64;   // height of one percent
+/* Folded paper in 3D: x is the age, z how far away, y the share. US stocks stand at the back, bonds in the middle, international in front. */
+function rangeMesh() {
   const ages = []; for (let a = RANGE.from; a <= RANGE.to; a += RANGE.step) ages.push(a);
-  const mixes = ages.map(exampleMix), W = 1000, H = 400, X = i => i / (ages.length - 1) * W, Y = v => H - v / 64 * H;
-  let art = "";
-  // one fold per five years, tallest ridge first so none is hidden. The first and last folds run off the screen.
-  for (let i = -1; i < ages.length; i++) {
-    const a = mixes[Math.max(0, i)], b = mixes[Math.min(ages.length - 1, i + 1)], x0 = i < 0 ? -W : X(i), x1 = i + 1 >= ages.length ? 2 * W : X(i + 1);
-    const ridges = MIXPARTS.map(([k, , c]) => ({c, l: a[k], r: b[k]})), at = (l, r, t) => (l + (r - l) * t);
-    // where two ridges cross inside this fold, split it there, so whichever is lower always stands in front
-    const cuts = [0, 1];
-    ridges.forEach((p, m) => ridges.slice(m + 1).forEach(q => { const t = (p.l - q.l) / ((p.l - q.l) - (p.r - q.r)); if (t > .001 && t < .999) cuts.push(t); }));
-    cuts.sort((m, n) => m - n);
-    const slab = (t, u, top, foot) => `M${at(x0, x1, t)} ${top}L${at(x0, x1, u) + .6} ${foot}V${H + 2}H${at(x0, x1, t)}Z`;
-    art += `<g style="--i:${i + 1}">${cuts.slice(1).map((u, n) => { const t = cuts[n], mid = (t + u) / 2;
-      return ridges.slice().sort((p, q) => at(q.l, q.r, mid) - at(p.l, p.r, mid)).map(p => { const l = Y(p.l), r = Y(p.r), [f0, f1] = i % 2 ? [H, r] : [l, H];
-        return `<g style="--part:var(--${p.c})"><path d="${slab(t, u, at(l, r, t), at(l, r, u))}"/><path class="fold" d="${slab(t, u, at(f0, f1, t), at(f0, f1, u))}"/></g>`; }).join(""); }).join("")}</g>`;
-  }
+  const mixes = ages.map(exampleMix), last = ages.length - 1, rows = [0, .3, .63, 1];
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647 - .5;
+  return [["US stocks", "us", 5, 2.1], ["Bonds", "bond", 2.7, 1.6], ["World stocks", "intl", .9, 1.5]].map(([k, part, z, deep]) => {
+    const at = i => mixes[Math.max(0, Math.min(last, i))][k], grid = [], tris = [];
+    for (let c = -10; c <= last * 2 + 10; c++) {   // even columns are peaks (the real number), odd ones the dips between
+      const peak = c % 2 === 0, h = PEAK * (peak ? at(c / 2) : (at((c - 1) / 2) + at((c + 1) / 2)) / 2 * (.66 + rnd() * .3));
+      grid.push(rows.map((t, r) => [c / 2 + (r % 3 ? rnd() * .3 : peak ? 0 : rnd() * .2), r === 3 ? 0 : h * Math.pow(1 - t, 1.12) * (r ? 1 + rnd() * .22 : 1), z - deep * t + (r % 3 ? rnd() * .3 : 0)]));
+    }
+    for (let r = 0; r < 3; r++) for (let c = 0; c < grid.length - 1; c++) {
+      const [p, q, s, u] = [grid[c][r], grid[c + 1][r], grid[c][r + 1], grid[c + 1][r + 1]];
+      for (const t of c % 2 ? [[p, q, s], [q, u, s]] : [[p, q, u], [p, u, s]]) {
+        const [a, b, d] = t, v = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+        let n = [v[1] * w[2] - v[2] * w[1], v[2] * w[0] - v[0] * w[2], v[0] * w[1] - v[1] * w[0]]; const len = Math.hypot(...n) * (n[1] < 0 ? -1 : 1) || 1;
+        tris.push({t, n: n.map(e => e / len)});
+      }
+    }
+    return {part, tris, percent: PEAK, crest: grid.map(g => g[0])};
+  });
+}
+/* Draws the range on a canvas. look: {age: 0-10, sun: -1 to 1, grow: 0-1, side, drop, trail}. Returns where the flag stands. */
+function drawRange(cv, mesh, colors, look) {
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1), g = cv.getContext("2d"); if (!g || !W || !H) return null;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.lineJoin = "round";
+  const tall = H * 1.66, f = Math.max(tall, W * .69), far = 8.4, pan = Math.max(.1, 1 - (W / 2 - 48) * far / (5 * f)), cx = 5 + (look.age - 5) * pan + look.side, cy = 2.5 - look.drop * .75, cz = -3.4;
+  const sky = H - tall * .5, P = ([x, y, z]) => [W / 2 + (x - cx) * f / (z - cz), sky + (cy - y) * tall / (z - cz)];
+  const l = [look.sun * 1.3 + (look.sun < 0 ? -.35 : .35), .5 + (1 - Math.abs(look.sun)) * .25, -.3], ll = Math.hypot(...l), under = colors.under, over = colors.over;
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const rise = (x, ridge) => { const t = Math.max(0, Math.min(1, look.grow * 1.9 - ridge * .22 - Math.abs(x - 5) * .05)); return 1 - Math.pow(1 - t, 4); };
+  mesh.forEach((ridge, m) => {
+    for (const {t, n} of ridge.tris) {
+      const pts = t.map(p => P([p[0], p[1] * rise(p[0], m), p[2]]));
+      if (pts.every(p => p[0] < -20) || pts.every(p => p[0] > W + 20)) continue;
+      const d = (n[0] * l[0] + n[1] * l[1] + n[2] * l[2]) / ll, s = .4 + Math.max(0, d) * .84 + Math.min(0, d) * .34, base = colors[ridge.part];
+      const c = s <= 1 ? mix(under, base, s) : mix(base, over, Math.min(.4, (s - 1) * 1.7));
+      g.fillStyle = g.strokeStyle = `rgb(${c})`; g.lineWidth = .8;
+      g.beginPath(); g.moveTo(...pts[0]); g.lineTo(...pts[1]); g.lineTo(...pts[2]); g.closePath(); g.fill(); g.stroke();
+    }
+    if (m === 0 && look.trail) {   // the way walked so far, along the top of the back ridge
+      const way = ridge.crest.filter(p => p[0] >= 0 && p[0] <= look.age), i = ridge.crest.findIndex(p => p[0] > look.age), a = ridge.crest[i - 1], b = ridge.crest[i], u = (look.age - a[0]) / (b[0] - a[0]);
+      way.push([look.age, a[1] + (b[1] - a[1]) * u, a[2]]);
+      g.strokeStyle = `rgb(${colors.over})`; g.lineWidth = 3; g.setLineDash([2, 8]); g.lineCap = "round"; g.beginPath();
+      way.forEach((p, j) => { const [x, y] = P([p[0], p[1] * rise(p[0], 0) + .035, p[2]]); j ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]);
+    }
+  });
+  const r = mesh[0].crest, i = Math.max(1, r.findIndex(p => p[0] >= look.age)), a = r[i - 1], b = r[i], y = a[1] + (b[1] - a[1]) * (look.age - a[0]) / (b[0] - a[0]);
+  return P([look.age, y * rise(look.age, 0), a[2]]);
+}
+// the same three parts by moonlight
+const NIGHT = {us: [47, 101, 199], bond: [168, 184, 226], intl: [222, 166, 76], under: [6, 13, 38], over: [255, 248, 228]};
+const rangeColors = el => { const s = getComputedStyle(el), hex = v => { const h = s.getPropertyValue(v).trim().slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); }; return {us: hex("--us"), intl: hex("--intl"), bond: hex("--bond"), under: [13, 27, 70], over: [255, 248, 228]}; };
+function rangeArt() {
   return `<div class="range" role="group" aria-label="Example plan by age">
           <div class="rangeView">
-            <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${art}</svg>
-            <input type="range" id="rangeAge" min="${RANGE.from}" max="${RANGE.to}" step="${RANGE.step}" value="${RANGE.from}" aria-label="Age in the example plan">
+            <div class="rangeSky" aria-hidden="true"><i class="sun"></i><i class="cloud"></i><i class="cloud"></i><i class="cloud"></i></div>
+            <canvas aria-hidden="true"></canvas>
             <div class="rangePin" aria-hidden="true"><b></b></div>
           </div>
-          <div class="mixTrack" aria-hidden="true">${MIXPARTS.map(([k, , c]) => `<i style="--part:var(--${c});--weight:${mixes[0][k] / 100}"></i>`).join("")}</div>
+          <div class="rangePick"><input type="range" id="rangeAge" min="${RANGE.from}" max="${RANGE.to}" step="${RANGE.step}" value="${RANGE.from}" aria-label="Age in the example plan">
+            <div class="rangeTicks" aria-hidden="true">${[35, 45, 55, 65, 75, 85].map(a => `<span${a === RANGE.retire ? ' class="goal"' : ""}>${a}${a === RANGE.retire ? "<em> retire</em>" : ""}</span>`).join("")}</div></div>
           <div class="rangeRead" aria-hidden="true"><p id="rangeWhen"></p>${MIXPARTS.map(([, label, c]) => `<p style="--part:var(--${c})"><b></b>${label}</p>`).join("")}</div>
+          <div class="mixTrack" aria-hidden="true">${MIXPARTS.map(([k, , c]) => `<i style="--part:var(--${c});--weight:${exampleMix(RANGE.from)[k] / 100}"></i>`).join("")}</div>
           <p class="note">Drag to see a different age. Example plan, practice money: someone retiring at ${RANGE.retire} who is comfortable with big drops. Your answers can lower the share in stocks.</p>
         </div>`;
 }
 function rangeOn() {
   const box = $(".range"), age = $("#rangeAge"); if (!box) return;
+  const cv = box.querySelector("canvas"), view = box.querySelector(".rangeView"), pin = box.querySelector(".rangePin"), sun = box.querySelector(".sun"), mesh = rangeMesh(), colors = rangeColors(box), still = calm();
+  const steps = (RANGE.to - RANGE.from) / RANGE.step, spot = () => (+age.value - RANGE.from) / RANGE.step;
+  const now = {age: spot(), side: 0, drop: 0, grow: still ? 1 : 0}, want = {side: 0}; let raf = 0, then = 0;
   function show() {
     const a = +age.value, m = exampleMix(a), left = RANGE.retire - a;
     box.style.setProperty("--x", (a - RANGE.from) / (RANGE.to - RANGE.from));
-    box.querySelector(".rangePin b").textContent = a;
+    pin.firstElementChild.textContent = a;
     $("#rangeWhen").innerHTML = `<b>Age ${a}</b>${left > 0 ? left + " years to retirement" : left < 0 ? -left + " years retired" : "Retirement"}`;
     MIXPARTS.forEach(([k], i) => { box.querySelectorAll(".mixTrack i")[i].style.setProperty("--weight", m[k] / 100); box.querySelectorAll(".rangeRead p:not(#rangeWhen) b")[i].textContent = m[k] + "%"; });
     age.setAttribute("aria-valuetext", `Age ${a}: ` + MIXPARTS.map(([k, label]) => `${m[k]}% ${label}`).join(", "));
+    wake();
   }
+  // one frame: everything eases toward where it should be, and drawing stops as soon as nothing moves
+  function frame(t) {
+    raf = 0; if (!cv.isConnected) return;
+    const dt = Math.min(50, t - then || 16); then = t;
+    const seen = view.getBoundingClientRect(), hidden = document.querySelector("#splash:not(.done)"), go = (k, to, speed) => { const d = to - now[k]; now[k] = still || Math.abs(d) < .002 ? to : now[k] + d * (1 - Math.exp(-dt / speed)); return now[k] !== to; };
+    if (seen.bottom < 0) return;
+    let more = go("age", spot(), 150); more = go("side", want.side, 260) || more; more = go("drop", still ? 0 : Math.max(0, Math.min(1, -seen.top / seen.height + .1)), 110) || more;
+    if (now.grow < 1) { if (!hidden) now.grow = Math.min(1, now.grow + dt / 1500); more = true; }
+    // the sun climbs until retirement, then eases down into a golden evening
+    const u = now.age / steps, W = cv.clientWidth, H = cv.clientHeight, up = Math.sin(Math.PI * (.1 + u * .78)), at = drawRange(cv, mesh, colors, {...now, sun: (u - .5) * 1.7, trail: true});
+    if (at) { pin.style.transform = `translate(${at[0].toFixed(1)}px,${at[1].toFixed(1)}px)`; pin.classList.toggle("back", at[0] > W - 90); }
+    sun.style.transform = `translate(${(W * (.1 + u * .8)).toFixed(1)}px,${(H * (.36 - up * .2) + (1 - now.grow) * H * .4).toFixed(1)}px)`; sun.style.setProperty("--eve", Math.max(0, (u - .55) / .45).toFixed(2));
+    if (more) wake();
+  }
+  function wake() { if (!raf) { if (!then || performance.now() - then > 200) then = performance.now(); raf = requestAnimationFrame(frame); } }
   let touched = false; const stop = () => { touched = true; };
   ["pointerdown", "keydown", "input"].forEach(ev => age.addEventListener(ev, () => { stop(); if (ev === "input") show(); }));
+  // the mountains can be dragged or tapped too
+  const drag = e => { const r = age.getBoundingClientRect(), t = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), v = RANGE.from + Math.round(t * steps) * RANGE.step; if (v !== +age.value) { age.value = v; show(); } };
+  view.addEventListener("pointerdown", e => { stop(); drag(e); view.setPointerCapture(e.pointerId); });
+  view.addEventListener("pointermove", e => { if (view.hasPointerCapture(e.pointerId)) drag(e); else if (e.pointerType === "mouse" && !still) { want.side = (e.clientX / innerWidth - .5) * .7; wake(); } });
+  new ResizeObserver(wake).observe(cv);
+  const onScroll = () => { if (!cv.isConnected) return removeEventListener("scroll", onScroll); wake(); };
+  addEventListener("scroll", onScroll, {passive: true});
   show();
-  // once, the pin walks a few years along the ridge, so it's clear it moves
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) [40, 45, 50, 55].forEach((a, i) => setTimeout(() => { if (!touched && age.isConnected) { age.value = a; show(); } }, 3600 + i * 420));
+  // once, the flag walks a few years along the ridge, so it's clear it moves
+  if (!still) [40, 45, 50, 55].forEach((a, i) => setTimeout(() => { if (!touched && age.isConnected) { age.value = a; show(); } }, 3600 + i * 420));
+}
+/* The rest of the homepage's moving parts: the night range at the bottom, the example that follows your scroll, the practice trade. */
+function homeScenes() {
+  const night = $(".nightRange"), mesh = night && rangeMesh(), years = $(".sAge"), still = calm();
+  let raf = 0;
+  function paint() {
+    raf = 0; if (!$(".sAge")) return;
+    const r = night.getBoundingClientRect();
+    if (r.top < innerHeight && r.bottom > 0) { const t = 1 - (r.top + r.height - innerHeight * .4) / innerHeight; drawRange(night, mesh, NIGHT, {age: 5, side: still ? 0 : (t - .5) * 1.1, drop: .25, grow: 1, sun: .75}); }
+    const y = years.getBoundingClientRect(), part = years.closest(".proof").firstElementChild.getBoundingClientRect(), wide = getComputedStyle(years).position === "sticky";
+    const go = wide ? (innerHeight * .42 - part.top) / (innerHeight * .62) : (innerHeight * .72 - y.top) / (innerHeight * .5), a = Math.round(40 + 25 * Math.max(0, Math.min(1, go)));
+    if (years.dataset.age !== String(a)) {
+      years.dataset.age = a; const m = exampleMix(a);
+      years.style.setProperty("--t", (a - 40) / 25); years.querySelector(".ageNow").textContent = a; years.querySelector(".ageStocks").textContent = m.stocks + "%";
+      MIXPARTS.forEach(([k], i) => { const p = years.querySelectorAll(".pk")[i]; p.style.setProperty("--h", m[k]); p.querySelector("b").textContent = m[k] + "%"; });
+    }
+  }
+  const wake = () => { if (!years.isConnected) { removeEventListener("scroll", wake); removeEventListener("resize", wake); return; } if (!raf) raf = requestAnimationFrame(paint); };
+  addEventListener("scroll", wake, {passive: true}); addEventListener("resize", wake); wake();
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("on"); io.unobserve(e.target); } }), {threshold: .35});
+  document.querySelectorAll("#view :is(.show,.climb li)").forEach(e => io.observe(e));
+  const card = $(".sAsk"), said = card.querySelector(".askSaid"), pick = card.querySelector(".asks"), again = card.querySelector(".askAgain");
+  pick.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const yes = b.dataset.say === "yes";
+    card.dataset.said = yes ? "yes" : "no"; card.querySelector(".stamp").textContent = yes ? "Approved" : "Not today"; pick.hidden = true; again.hidden = false; said.textContent = yes ? "In the app, your bot would place this while the market is open." : "In the app, nothing would trade today."; again.focus({preventScroll: true}); });
+  // on wide screens the next scene slides over this one: reaching a covered button with the keyboard brings its scene back
+  card.addEventListener("focusin", e => { const r = e.target.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (top && !card.contains(top)) scrollTo({top: scrollY + card.closest(".proof").firstElementChild.getBoundingClientRect().top - 74, behavior: "instant"}); });
+  again.addEventListener("click", () => { delete card.dataset.said; pick.hidden = false; again.hidden = true; said.textContent = ""; pick.firstElementChild.focus({preventScroll: true}); });
 }
 /* A page's own menu: stays at the top while you scroll and marks the part you're in. */
 function pageMap(parts) {
