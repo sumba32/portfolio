@@ -72,6 +72,7 @@ it's fixed: what happened and how to prevent it, never who.
 `gh api repos/sumba32/portfolio/...`. That can't turn a draft into a ready pull request, so open finished work as ready.
 
 ## Not decided yet
-- **Price:** $3 a month or 0.25% a year, whichever is more, up to $1,400 a year (#192). A $4 minimum is being discussed in
-  #267; use $3 until that's settled. Nothing is charged today.
+- **Price:** $4 a month or 0.25% a year, whichever is more, up to $1,400 a year (Sam, Dec 23, 2026, #267; Ethan to
+  confirm). A limit on the minimum for very small accounts still needs the compliance consultant. Nothing is charged
+  today, and the app and legal pages change once, in #219.
 - **Earn, the side-job pay tracker:** its preview was retired (#378). Ask Sam before building it (#353).
