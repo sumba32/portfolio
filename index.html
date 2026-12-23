@@ -13,8 +13,8 @@
 <meta property="og:site_name" content="Ellesmont">
 <meta property="og:title" content="Ellesmont: long-term investing on autopilot">
 <meta property="og:description" content="A plan that fits your age and comfort with risk, low-cost index funds, and a bot that keeps you on track. Test version: practice money only.">
-<meta property="og:url" content="https://sumba32.github.io/portfolio/">
-<meta property="og:image" content="https://sumba32.github.io/portfolio/el-assets/icon-512.png">
+<meta property="og:url" content="https://ellesmont.com/">
+<meta property="og:image" content="https://ellesmont.com/el-assets/icon-512.png">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
 <meta property="og:image:alt" content="The Ellesmont icon">
@@ -901,7 +901,8 @@ dialog.stay.shut::backdrop{animation:fadeout .2s ease-in forwards}
 @keyframes linegrow{from{transform:scaleX(0)}}
 @keyframes stepon{from{transform:scale(.55)}}
 @keyframes stepring{from{opacity:.75;transform:scale(.8)}to{opacity:0;transform:scale(1.55)}}
-.opt[aria-pressed=true]{animation:tick .35s var(--bounce)}
+.opt[aria-pressed=true]{animation:picked .35s var(--bounce)}
+@keyframes picked{50%{transform:scale(1.02)}}   /* full-width buttons: tick's 1.25 pushed them past the edge of a small phone (#459) */
 @media(prefers-reduced-motion:reduce){
   dialog.stay[open],dialog.stay[open]::backdrop,dialog.stay.shut,dialog.stay.shut::backdrop,.faq details[open] summary::after,.journey li::before,.journey li span,.journey li span::after,.opt{animation:none!important}
   #view details>summary::before{transition:none}
@@ -1104,6 +1105,9 @@ h2.ico::before{content:"";position:absolute;left:0;top:50%;width:38px;height:38p
 h2.ico::after{content:"";position:absolute;left:9px;top:50%;width:20px;height:20px;margin-top:-10px;background:var(--cy);-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
 .crash h2.ico::before{background:color-mix(in srgb,var(--amber) 16%,transparent);box-shadow:none}.crash h2.ico::after{background:var(--amber)}
 /* What you own */
+.grew{margin:4px 0 20px}.grewRow{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px}.grewRow i{display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--c);margin-right:8px}
+.grewBar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 8px;background:var(--soft)}.grewBar span{display:block;background:var(--c);min-width:3px}
+.grew .lost{background:repeating-linear-gradient(135deg,var(--hot) 0 3px,transparent 3px 7px)}.grew .note{margin:0}.ownIn{margin:5px 0 0;font-size:14px;line-height:1.45;color:var(--dim)}
 .ownMix{display:flex;height:12px;border-radius:99px;overflow:hidden;gap:3px;margin:4px 0 10px;background:var(--soft)}
 .ownMix span{width:var(--w);background:var(--c);min-width:3px;animation:grow .9s var(--spring) both}
 .ownRow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;column-gap:14px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
@@ -2628,7 +2632,7 @@ const CFG = {
   mode: "test",                                  // "demo" = no logins (this browser only); "test" = real logins, practice money; "live" = real money
   supabase: {url: "https://auuejxbdlpokmjyirtzc.supabase.co", key: "sb_publishable_HZ7bVmBxKPvsEOSHhnADrA_LP5-cWU8"},  // public by design
   firm: "Ellesmont",
-  support: "ballastline.app@gmail.com",          // your real support address
+  support: "hello@ellesmont.com",                // forwards to the owners' Gmail (Porkbun); the bot and sign-up emails come from it too
   callLink: "",                                  // optional: a booking page (https://...) for "Talk to a person"; empty = clients ask with a short form
   states: "Not yet registered in any state",     // where you're registered to advise
   fees: null,                                    // filled from the bot's billing settings (view/data.json)
@@ -4346,9 +4350,9 @@ function tradeList(n) {
 // taxes and costs, in dollars (fund costs: Vanguard's published expense ratios for the main funds)
 const FUND_COST = {"US stocks": 0.03, "World stocks": 0.05, "Bonds": 0.03};
 /* Plain-words names for every fund the bot may hold (bot profile "funds"), for the "What you own" card. */
-const _US = "Thousands of US companies, big and small, in one fund.", _SP = "The 500 biggest US companies in one fund.",
-  _WORLD = "Thousands of companies in dozens of countries outside the US.", _DEV = "Big companies in developed countries outside the US (Europe, Japan, Canada and more).",
-  _BOND = "Thousands of US government and company bonds. Steadier than stocks, and pays interest.";
+const _US = "Thousands of US companies, big and small, in one fund, like Apple, Microsoft and Walmart.", _SP = "About 500 of the biggest US companies in one fund, like Apple, Microsoft and Walmart.",
+  _WORLD = "Thousands of companies in dozens of countries outside the US, like Toyota, Nestlé and Samsung.", _DEV = "Big companies in developed countries outside the US, like Toyota and Nestlé.",
+  _BOND = "Thousands of loans to the US government and to companies (bonds). Usually steadier than stocks, and they pay interest.";
 const FUND_INFO = {VTI: ["Vanguard Total Stock Market ETF", _US], ITOT: ["iShares Core S&P Total U.S. Stock Market ETF", _US], SCHB: ["Schwab U.S. Broad Market ETF", _US],
   FSKAX: ["Fidelity Total Market Index Fund", _US], FZROX: ["Fidelity ZERO Total Market Index Fund", _US], VOO: ["Vanguard S&P 500 ETF", _SP], IVV: ["iShares Core S&P 500 ETF", _SP],
   SPYM: ["SPDR Portfolio S&P 500 ETF", _SP], FXAIX: ["Fidelity 500 Index Fund", _SP], VXUS: ["Vanguard Total International Stock ETF", _WORLD],
@@ -4364,6 +4368,14 @@ function priceNote(pl) {
   const funds = Object.keys(pl.price_info || {}).some(k => /^[A-Z]{4}X$/.test(k));
   return `Prices as of ${esc(time)}${sameDay ? " today" : ", " + esc(t.toLocaleDateString([], {month: "short", day: "numeric"}))}${funds ? " (mutual funds use their latest daily price)" : ""}. They refresh about every 15 minutes while the market is open.`;
 }
+/* What they put in next to what it has grown or lost (#464). Deposits never count as growth. */
+function grewBox(d, value) {
+  const put = +((d.last || {}).deposits || 0); if (!(put > 0) || !(value > 0)) return "";
+  const g = value - put, up = g >= 0, flat = Math.abs(g) < 0.005, top = Math.max(put, value), w = v => (v / top * 100).toFixed(2) + "%";
+  return `<div class="grew"><div class="grewRow"><span><i style="--c:var(--cy)"></i>You put in <b>${usd(put, 2)}</b></span>${flat ? "" : `<span><i class="${up ? "" : "lost"}" style="--c:var(--up)"></i>${up ? "It grew" : "It’s down"} <b class="${up ? "pos" : "neg"}">${usd(Math.abs(g), 2)}</b></span>`}</div>
+    <div class="grewBar" aria-hidden="true"><span style="width:${w(Math.min(put, value))};--c:var(--cy)"></span>${flat ? "" : `<span class="${up ? "" : "lost"}" style="width:${w(Math.abs(g))};--c:var(--up)"></span>`}</div>
+    <p class="note">${flat ? "So far, it’s worth exactly what you put in." : up ? "Growth comes from prices going up, plus the dividends and interest your funds pay. Prices can fall too." : "Your account is worth less than you put in right now. Drops are a normal part of investing, and nobody can promise when prices come back."}</p></div>`;
+}
 function ownCard(d) {
   const pl = d && d.plan, h = ((pl && pl.holdings) || []).filter(x => +x.value > 0).slice().sort((a, b) => +b.value - +a.value);
   if (!h.length) return "";
@@ -4377,11 +4389,12 @@ function ownCard(d) {
       <span class="ownTick" aria-hidden="true">${esc(x.symbol)}</span>
       <div class="ownMain"><b class="ownName"><span class="sr">${esc(x.symbol)}: </span>${esc(info[0])}</b>
         <div class="ownBar" aria-hidden="true"><i style="width:${Math.min(100, now).toFixed(1)}%"></i>${tg != null ? `<s style="left:${Math.min(100, +tg)}%"></s>` : ""}</div>
-        <small><b>${now.toFixed(1)}%</b> of your account${tg != null ? ` · your plan: ${esc(String(tg))}% in ${esc(groupName(x.class))}` : ""}</small></div>
+        <small><b>${now.toFixed(1)}%</b> of your account${tg != null ? ` · your plan: ${esc(String(tg))}% in ${esc(groupName(x.class))}` : ""}</small>${info[1] ? `<p class="ownIn">${esc(info[1])}</p>` : ""}</div>
       <b class="amt ownAmt">${usd(+x.value, 2)}</b>
-      <details class="ownMore"><summary>About this fund</summary>${info[1] ? `<p>${esc(info[1])}</p>` : ""}<p>${nf.format(+x.shares)} shares at ${usd(+x.price, 2)} · fund cost about ${usd(cost, 2)} a year</p></details></div>`; };
+      <details class="ownMore"><summary>About this fund</summary><p>${nf.format(+x.shares)} shares at ${usd(+x.price, 2)} · fund cost about ${usd(cost, 2)} a year</p></details></div>`; };
   return `<div class="card ownCard" id="owncard"><h2 class="ico ico-own">What you own</h2>
     <p class="dim" style="font-size:14px;margin-top:0">Your money is in ${h.length} low-cost fund${h.length === 1 ? "" : "s"}. Each share holds a small slice of everything in that fund.</p>
+    ${grewBox(d, +pl.equity || tot)}
     ${mixBar}
     ${h.map(row).join("")}
     ${cash > 0.5 ? `<div class="ownRow" style="--c:var(--line2)"><span class="ownTick" aria-hidden="true">$</span>
@@ -5145,7 +5158,7 @@ function settings() {
   $("#ta").onchange = e => { S.tradeAlerts = e.target.checked; logChange("Trade emails " + (S.tradeAlerts ? "on" : "off")); };
   if ($("#pushbox")) wirePush();
   $("#hh").onclick = () => toast("When it's live: invite a spouse or family member by email to view (not change) the account.");
-  $("#exp").onclick = () => { const data = Object.assign({downloaded_at: new Date().toISOString(), email: USER ? USER.email : null, note: "Everything this app stores for you. For staff notes and records too, email ballastline.app@gmail.com."}, ME);
+  $("#exp").onclick = () => { const data = Object.assign({downloaded_at: new Date().toISOString(), email: USER ? USER.email : null, note: `Everything this app stores for you. For staff notes and records too, email ${CFG.support}.`}, ME);
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], {type: "application/json"})), a = document.createElement("a");
     a.href = url; a.download = `ellesmont-my-data-${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); toast("Your data is downloading."); };
   if ($("#mfanew")) $("#mfanew").onclick = async () => {
@@ -6565,7 +6578,7 @@ function help(topic) {
       <h2 id="verifyMessage" class="ico ico-shield">Is this really us?</h2>
       <p>If a message looks suspicious, leave its links and attachments alone. Open Ellesmont yourself and choose <a href="#talk">Talk to a person</a>.</p>
       <p>Keep your password and sign-in codes private, even if someone says they work here. ${CFG.mode !== "live" ? "This practice app uses pretend money. Don’t send money, gift cards or crypto to fund it." : ""}</p>
-      <p class="note">Our support address is <b>${esc(CFG.support)}</b>. A sender’s name or address can be faked.</p>
+      <p class="note">Our emails come from <b>${esc(CFG.support)}</b>. Until December 2026 they came from ballastline.app@gmail.com, and that inbox still works. A sender’s name or address can be faked.</p>
       <a href="https://reportfraud.ftc.gov/" target="_blank" rel="noopener">Report a scam to the FTC</a>
     </section><div class="card faq">${QA.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
     <div class="card helpContact"><h2 class="ico ico-chat">Contact</h2><a href="mailto:${esc(CFG.support)}">${esc(CFG.support)}</a><div class="list"><a href="#talk">Talk to a person<span class="dim">15-minute call</span></a></div></div>
@@ -6843,7 +6856,7 @@ async function admin(tab) {
     await once("#tmake, #tlab, #tdel, #trob, #trobdel, #treport", async () => { const r = await sendOnce("commands", {portfolio_id: "_test_clients", action: "mode", value: v}, null);
       toast(r.error ? sendProblem(r) : "Sent. The bots do it " + PICKUP() + ".", !!r.error); }); adminData(true); };
   $("#tmake").onclick = () => testCmd("tests:create", "Create 10 test clients with practice money? They trade at the next weekday check.");
-  $("#tlab").onclick = () => testCmd("tests:lab", "Start the Strategy Lab? It makes 6 practice accounts with $100,000 each (standard plan, trend rule, small-value tilt, dual momentum, all-weather mix, 5% bitcoin), visible only to staff. If some already exist, only the missing ones are added. They invest at the next weekday check.");
+  $("#tlab").onclick = () => testCmd("tests:lab", "Start the Strategy Lab? It makes 7 practice accounts with $100,000 each (standard plan, trend rule, small-value tilt, dual momentum, all-weather mix, 5% bitcoin, S&P 500 fund only), visible only to staff. If some already exist, only the missing ones are added. They invest at the next weekday check.");
   const bcount = () => { $("#btn_c").textContent = $("#bt").value.length + "/40"; $("#bbn").textContent = $("#bb").value.length + "/140"; };
   $("#bt").oninput = bcount; $("#bb").oninput = bcount;
   $("#bsend").onclick = () => once("#bsend", async () => { const title = $("#bt").value.trim(), body = $("#bb").value.trim();

@@ -8,7 +8,7 @@ import json
 import os
 from datetime import datetime
 
-SUBJECT = "mailto:ballastline.app@gmail.com"   # push services may use this to reach us about problems
+SUBJECT = "mailto:hello@ellesmont.com"   # push services may use this to reach us about problems
 TTL = 12 * 3600                                # an old "waiting for your OK" shouldn't arrive days later
 
 # bot alert title -> (client setting, title, body, app screen, tag)

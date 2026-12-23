@@ -1,7 +1,7 @@
 # Strategy Lab (admins only, practice money)
 
-**What it is:** six practice accounts with $100,000 each, run side by side on live prices. Four are 90% stocks run
-different ways; two try a different mix (all-weather, and a small bitcoin slice).
+**What it is:** seven practice accounts with $100,000 each, run side by side on live prices. Four are 90% stocks run
+different ways; three try a different mix (all-weather, a small bitcoin slice, and only an S&P 500 fund).
 Admin → Bots → **Start the Strategy Lab**. Only staff can see them (they're `test_lab_*` accounts, like test
 clients, and "Remove all test clients" removes them too). Nothing here is offered to clients, and no result here
 is a promise or an advertisement.
@@ -14,6 +14,7 @@ is a promise or an advertisement.
 | Lab: dual momentum | Each month, all the stock money goes to US or world stocks, whichever gained more over the last 12 months, but only if that beat cash (BIL); otherwise it waits in bonds | Gary Antonacci's published rule; like the trend rule it aims to dodge long crashes, and it also leans into the stronger market |
 | Lab: all-weather mix | 30% US stocks, 40% long Treasuries, 15% mid Treasuries, 7.5% gold, 7.5% commodities | Ray Dalio's idea of a mix that holds up in any economy. Expect smaller drops and a lower long-run return than 90% stocks |
 | Lab: standard + 5% bitcoin | The standard plan with 5% in a spot bitcoin fund (IBIT) | Tests whether a small, very volatile slice helps or hurts. Bitcoin has fallen more than 70% several times |
+| Lab: S&P 500 fund only | Everything in one S&P 500 fund (SPYM, 0.02% a year), the default in Trump Accounts, the government's investing accounts for kids | Shows what we'd gain or lose by skipping world stocks and bonds. All stocks means the biggest drops: a fund like this fell about 55% in 2007-09 |
 
 The trend and momentum rules can move most of an account in one day, so lab accounts (only) have the daily sell
 limit and per-order limit raised to 100%. Otherwise the normal safety limits (35% a day, 60% an order) would hold

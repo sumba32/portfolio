@@ -2,7 +2,7 @@
 
 Ellesmont (called Ballastline, then Keelstrand, until December 2026) is a long-term investing app for everyday people. A client answers
 17 questions, gets a stock/bond mix, and a bot keeps their account on it. It's a **test version with practice money
-only**: prices are real, nothing is bought or sold. Live at https://sumba32.github.io/portfolio/.
+only**: prices are real, nothing is bought or sold. Live at https://ellesmont.com/.
 
 The owners are Sam and Ethan. They don't code, so use plain words, give exact clicks for anything they must do, and do
 the rest yourself. Some addresses and saved-setting names still say `ballastline` or `ks`; they're in use, so leave them.
