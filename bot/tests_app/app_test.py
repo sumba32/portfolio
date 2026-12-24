@@ -769,7 +769,11 @@ async def main():
         assert sorted(r["doc"] for r in sg) == ["agreement", "privacy"] and all(len(r.get("sha256") or "") == 64 and r.get("version") == {"agreement": "2026-12-23", "privacy": "2026-12-24"}[r["doc"]] and r.get("typed_name") == "Jake Client" for r in sg), "each signed document should be logged with its version and fingerprint: " + str(sg[:1])
         assert "required for every client" not in await pg.content()
         fund_text = await pg.inner_text("main"); print("FUND:", fund_text[:120].replace("\n"," | ")); assert "no real account is opened" in fund_text and "opened in your name" not in fund_text
-        await pg.click('[data-m="bank"]'); await pg.wait_for_timeout(200); await pg.fill("#amt","20000"); await pg.click("#done"); await pg.wait_for_timeout(900)
+        await pg.click('[data-m="bank"]'); await pg.wait_for_timeout(200); await pg.fill("#amt","20000")
+        assert await pg.locator("#ease").count() == 1 and not await pg.is_checked("#ease"), "easing in is a choice, off by default"
+        await pg.screenshot(path=os.path.join(HERE, "phone_ease_fund.png"), full_page=True)
+        await pg.click("#done"); await pg.wait_for_timeout(900)
+        assert "ease" not in (await pg.evaluate("window.__mockDB().client_data.find(r => r.data && r.data.funded && r.data.funded.amount === 20000).data.funded")), "off means off"
         print("SETTING UP:", (await pg.inner_text("main"))[:330].replace("\n"," | "))
         assert "This page updates by itself" in await pg.inner_text("main") and await pg.locator(".setupSteps li").count() == 3, "setting up should show what happens next"
         await pg.evaluate("window.__mockAddClientPortfolio('jake@x.com'); window.__mockAlert('jake@x.com','Plan ready'); window.__mockAlert('owner@example.com','not for jake')")
@@ -873,6 +877,21 @@ async def main():
         st = await pg.evaluate("[0.19, 0.022, 0.34, 0.0014, 0.02].map(x => { const r = chartStep(x); return [r.s, r.d]; })")
         assert st == [[0.05, 0], [0.005, 1], [0.1, 0], [0.001, 1], [0.005, 1]], st
         txt = await pg.inner_text("main"); print("HOME:", txt[:900].replace("\n"," | "))
+        # "Ease in over 6 months" (#490): the same dates as the bot (test_engine.EaseIn), the Home card, and switching it off
+        who = "window.__mockDB().client_data.find(r => r.user_id === window.__mockDB().users.find(u => u.email === 'jake@x.com').id)"
+        before = await pg.evaluate("JSON.stringify(window.__mockDB())")
+        await pg.evaluate(f"""() => {{ const S = window.__mockDB(), r = {who}, port = S.portfolios.find(p => p.client === r.user_id); 
+          r.data.funded = {{method: 'bank', amount: 12000, date: '2027-01-31', ease: true}}; r.updated_at = new Date(Date.now() + 2000).toISOString();
+          port.snapshot.plan.cash = 10000; localStorage.MOCKDB = JSON.stringify(S); }}""")
+        await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1800)
+        ds = await pg.evaluate("['2027-01-30','2027-01-31','2027-02-27','2027-02-28','2027-03-30','2027-03-31','2027-06-29','2027-06-30'].map(d => { const e = easeInfo(null, d); return e && [Math.round(e.wait), e.next, e.left]; })")
+        assert ds == [[10000, "2027-02-28", 5], [10000, "2027-02-28", 5], [10000, "2027-02-28", 5], [8000, "2027-03-31", 4], [8000, "2027-03-31", 4], [6000, "2027-04-30", 3], [2000, "2027-06-30", 1], None], ds
+        ez = await pg.inner_text("#easeCard"); assert "is waiting in cash" in ez and "about $2,000" in ez and "after your OK" in ez, ez
+        await pg.locator("#easeAll").scroll_into_view_if_needed(); await pg.wait_for_timeout(1500)
+        await pg.locator("#easeCard").screenshot(path=os.path.join(HERE, "phone_ease_card.png"))
+        await pg.click("#easeAll"); await pg.wait_for_timeout(900)
+        assert await pg.locator("#easeCard").count() == 0 and (await pg.evaluate(f"{who}.data.funded.ease")) is False, "the rest should be released"
+        await pg.evaluate("s => { localStorage.MOCKDB = s; }", before); await pg.reload(); await pg.wait_for_timeout(1500)
         # a plan saved above its limit (#367) is brought down to the limit the next time the client opens the app, with its
         # own line in their history; the other answers and the slider setting stay as they were
         jake = "window.__mockDB().client_data.find(r => r.user_id === window.__mockDB().users.find(u => u.email === 'jake@x.com').id)"

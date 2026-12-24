@@ -331,6 +331,16 @@ class ClientPracticeAccounts(unittest.TestCase):
         self.assertNotIn("glide", p)                                    # their own plan, not the template's age path
         self.assertNotIn("accounts", p)
 
+    def test_ease_in_is_passed_on_and_can_be_switched_off(self):
+        from portfolio_bot import cloud_sync as CS
+        uid = "abcdef12-3456-7890-abcd-ef1234567890"
+        on = {"amount": 6000, "date": "2026-12-24", "ease": True}
+        p = CS.client_profile_from(uid, self.data(funded=on))
+        self.assertEqual(p["ease"], {"amount": 6000.0, "months": 6, "start": "2026-12-24"})
+        self.assertNotIn("ease", CS.client_profile_from(uid, self.data(funded=dict(on, ease=False)), p))
+        for bad in (dict(on, ease="yes"), dict(on, date="soon"), {"amount": 6000, "ease": True}):
+            self.assertNotIn("ease", CS.client_profile_from(uid, self.data(funded=bad)))
+
     def test_bad_app_data_is_refused(self):
         from portfolio_bot import cloud_sync as CS
         uid = "abcdef12-3456-7890-abcd-ef1234567890"
