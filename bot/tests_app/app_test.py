@@ -230,7 +230,7 @@ async def main():
             await pg.set_viewport_size({"width": 390, "height": 844})
             print("Appearance OK", selector, "both themes across seven widths")
 
-        assert await pg.locator("footer.site .footLinks a").count() == 10
+        assert await pg.locator("footer.site .footLinks a").count() == 11
         await pg.click('footer.site a[href="#help"]')
         await pg.wait_for_selector(".helpContact")
         for _ in range(2):
@@ -284,7 +284,7 @@ async def main():
             await gp.set_viewport_size({"width": w, "height": h})
             for th in ("dark", "light"):
                 await gp.evaluate("t => document.documentElement.dataset.theme = t", th)
-                for page in ("learn", "learn/stocks-bonds", "help", "help/safety", "status", "install", "waitlist", "crews", "charge", "rewards", "talk", "reset", "signin", "signup"):
+                for page in ("learn", "learn/stocks-bonds", "help", "help/safety", "status", "install", "waitlist", "crews", "charge", "missing", "rewards", "talk", "reset", "signin", "signup"):
                     await gp.evaluate("p => { location.hash = p; }", page); await gp.wait_for_timeout(450)
                     got = await gp.evaluate("""() => { const vis = q => { const e = document.querySelector(q); return !!e && e.checkVisibility(); }, D = document.documentElement;
                         return {menu: innerWidth > 999 ? vis('#coastNav') : vis('#coastMenu') && !vis('#coastNav'), band: document.querySelectorAll('.pageBand').length, h1: document.querySelectorAll('#view h1').length, foot: vis('footer.site'), wide: D.scrollWidth - D.clientWidth,
@@ -2036,6 +2036,19 @@ async def main():
         assert "You're on the list" in await pg.inner_text("#wlbox"), "joining twice should still say thanks"
         assert await pg.evaluate("window.__mockDB().waitlist.length") == 1, "an email should only be on the list once"
         # --- crew plan interest list (#191): signed out, needs a team size, saves to the waitlist as kind "crew"
+        # Money you might be missing (#283): the IRS's own example, and both sides of every income limit
+        await pg.goto(B+"#missing"); await pg.wait_for_timeout(600)
+        ms = await pg.evaluate("""() => { const S = (t, k, i) => saverMatch(t, k, i).usd, E = (t, k, i) => Math.round(eitcGuess(t, k, i).usd);
+            return {irs: S(false, 0, 30000) / 2000 * 1500, full: [S(false, 0, 20500), S(false, 2, 30750), S(true, 0, 41000)], none: [S(false, 0, 35500), S(false, 1, 53250), S(true, 3, 71000), S(false, 0, 0)],
+              last: [S(false, 0, 35499), S(false, 1, 53249), S(true, 3, 70999)], top: [E(false, 0, 8680), E(false, 1, 13020), E(true, 2, 18290), E(false, 3, 18290)],
+              over: [[false, 0, 19540], [false, 1, 51593], [false, 2, 58629], [false, 3, 62974], [true, 0, 26820], [true, 1, 58863], [true, 2, 65899], [true, 3, 70244]].map(x => E(...x)), four: E(false, 4, 20000) === E(false, 3, 20000)}; }""")
+        assert abs(ms["irs"] - 285) < .01 and ms["full"] == [1000] * 3 and ms["none"] == [0] * 4 and all(0 < x <= 20 for x in ms["last"]) and ms["top"] == [664, 4427, 7316, 8231] and ms["over"] == [0] * 8 and ms["four"], ms
+        assert await pg.locator("#msout").is_hidden(), "no answer before all three questions"
+        await pg.click('[data-ms="two"][data-v="0"]'); await pg.click('[data-ms="kids"][data-v="1"]'); await pg.fill("#msinc", "32,000"); mt = await pg.inner_text("#msout")
+        assert "Up to $960 a year" in mt and "Earned Income Tax Credit" in mt and "Live in California?" in mt and "you'll get" not in mt.lower(), mt
+        await pg.fill("#msinc", "150000"); mt = await pg.inner_text("#msout"); assert "Nothing here at that income" in mt and "Does your job match" in mt, mt
+        await pg.fill("#msinc", "<b>x"); assert await pg.locator("#msout").is_hidden()
+        assert "32" not in json.dumps(await pg.evaluate("Object.entries(localStorage).filter(([k, v]) => /32,?000/.test(v))")), "answers aren't saved"
         await pg.goto(B+"#crews"); await pg.wait_for_timeout(500)
         t = await pg.inner_text("main"); assert "CalSavers" in t and "Nothing is offered yet" in t and "free" not in t.lower(), "the crews page should explain the rule without promises"
         await pg.fill("#cre", "Future.Client@Example.com"); await pg.check("#crok"); await pg.click("#crewf button[type=submit]"); await pg.wait_for_timeout(300)

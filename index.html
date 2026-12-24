@@ -84,6 +84,8 @@ p{margin:0 0 12px} .lede{color:var(--dim);font-size:15px;max-width:62ch}
 .pdbar i{display:block;height:100%}.pd-tax{background:var(--amber)}.pd-cush{background:var(--violet)}.pd-inv{background:var(--cy)}.pd-spend{background:var(--line2)}.pd-cost{background:var(--dim)}
 .chWay{grid-template-columns:1fr}@media(min-width:560px){.chWay{grid-template-columns:1fr 1fr}}
 .chBig{font:800 26px var(--display);margin:16px 0 4px}.chBig b{color:var(--cy)}
+#mscard,#msout{max-width:640px}#mscard :is(p.f,label.f){margin:20px 0 8px;font-size:15.5px;color:var(--ink)}#mscard p.f:first-child{margin-top:0}
+.missOne+.missOne{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}.missOne h2{margin:0 0 4px}.missOne p{margin:8px 0 0;font-size:15.5px}
 #mcf input:not([type=checkbox]),#mcf select{font-size:17px;min-height:46px;min-width:0;max-width:100%}#mcf #mcMi,#mcf #mcAmt{font:750 25px var(--head)}#mcf #mcD{padding:0 12px;width:100%;max-width:240px}#mcf .check,#mcWay .check{min-height:44px;align-items:center}#mcWay{margin-top:16px}#mcList .pdrow b{text-align:right}.mcUsual button{max-width:100%;overflow-wrap:anywhere;text-align:left;white-space:normal}
 #chJobs .pdrow{grid-template-columns:1fr;gap:8px}#chJobs .pdrow .row{gap:8px}
 .hpf{margin-top:12px}.hpf label.f{margin-top:0}.hpRow{display:flex;gap:8px;align-items:stretch;max-width:560px}.hpRow input{flex:1;min-width:0}.hpRow .btn{margin:0;white-space:nowrap}
@@ -1294,7 +1296,7 @@ h2.fdate{position:sticky;top:0;z-index:1;margin:0 -4px 4px;padding:8px 4px;font:
 }
 /* free money at work (#174), calmer drops (#175), plan check-ups (#166) */
 .ico-gift{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273%27%20y%3D%279%27%20width%3D%2718%27%20height%3D%2712%27%20rx%3D%272%27%2F%3E%3Cpath%20d%3D%27M3%2013h18M12%209v12%27%2F%3E%3Cpath%20d%3D%27M12%209c-2-3-6-3-6-1s3%201%206%201c3%200%206%201%206-1s-4-2-6%201%27%2F%3E%3C%2Fsvg%3E")}
-.scale.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.scale.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.scale.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.scale.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .matchCard .scale{margin-bottom:6px}
 .matchCard p.f{margin:16px 0 8px}
 .matchCard select{width:100%}
@@ -3541,7 +3543,7 @@ $("#coastNav").onclick = e => { const b = e.target.closest("a, button"); if (!b)
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#coastNav").classList.contains("open")) { siteMenu(false); $("#coastMenu").focus(); } });
 document.addEventListener("click", e => { if ($("#coastNav").classList.contains("open") && !e.target.closest(".top")) siteMenu(false); });
 // Pages a visitor can open before signing in
-const SITEPAGES = ["learn", "help", "status", "install", "waitlist", "crews", "charge", "rewards", "talk", "reset", "signin", "signup", "test"];
+const SITEPAGES = ["learn", "help", "status", "install", "waitlist", "crews", "charge", "rewards", "talk", "reset", "signin", "signup", "test", "missing"];
 function pageBand() {   // the title and its first line
   const view = $("#view"), h1 = view.querySelector(":scope > h1"); if (!h1 || view.querySelector(":scope > .pageBand")) return;
   const band = document.createElement("header"), next = h1.nextElementSibling; band.className = "pageBand";
@@ -3553,7 +3555,7 @@ function pageMap(parts) {
   return `<nav class="pageMap" aria-label="On this page"><div>${parts.map(([id, label]) => `<button type="button" data-to="${esc(id)}">${esc(label)}</button>`).join("")}</div></nav>`;
 }
 // The long signed-in pages get one too, from their own section titles. Short names, so it fits a phone; a title that isn't listed is left out.
-const OPENPAGES = ["home", "goals", "payday", "learn", "activity", "profile", "settings", "help", "documents", "billing", "rewards", "recap", "install", "feedback", "status", "charge", "miles", "approve", "about"];
+const OPENPAGES = ["home", "goals", "payday", "learn", "activity", "profile", "settings", "help", "documents", "billing", "rewards", "recap", "install", "feedback", "status", "charge", "miles", "missing", "approve", "about"];
 const MAPNAMES = {
   home: [["What’s next", "Next"], ["Retirement goal", "Goal"], ["Some documents", "To sign"], ["What you own", "What you own"], ["Yearly check-in", "Check-in"], ["Plan your next payment", "Payday"], ["Updates", "Updates"]],
   goals: [["Retirement goal", "Goal"], ["Explore retirement", "What if"], ["Milestones", "Milestones"], ["Right now", "Right now"], ["Save a little more", "Save more"], ["Free money at work", "Match"], ["Will the money last", "Will it last"], ["How long did recovery", "Past drops"], ["Retirement paycheck", "Paycheck"], ["Take money out", "Take out"]],
@@ -4885,6 +4887,7 @@ function matchSetup() {
       <div><label class="f" for="mpay">Yearly pay before taxes <span class="dim">(optional)</span></label><input id="mpay" type="number" inputmode="decimal" min="0" step="1000" value="${esc(m.pay ? String(Number(m.pay)) : "")}"></div></div></div>
     <div id="mout" aria-live="polite"></div>
     <div class="row" style="margin-top:14px"><button class="btn go" id="msave" type="button">Save</button></div>
+    <p style="margin:14px 0 0;font-size:15px">The government may owe you money too. <a href="#missing">See what you might be missing</a></p>
     <p class="note">About 1 in 4 workers don't put in enough to get their full match; the typical one left $1,336 a year on the table (Financial Engines, 2015). A match can take a few years to become fully yours (vesting); your plan's summary has the rules. General information, not advice for your plan.</p></div>`;
 }
 function matchWire() {
@@ -4909,6 +4912,54 @@ function matchCardHome() {
   return `<div class="card matchNudge"><div class="kicker">Free money at work</div><h2>You could be missing ${mm.missUsd != null ? usd(mm.missUsd) + " a year" : "part of your match"}</h2>
     <p style="font-size:15px">Your job matches what you put in. You put in ${esc(String(Number(m.put)))}% of your pay; put in <b>${mm.need}%</b> to get all of it. Change it with HR or on your benefits site.</p>
     <div class="row"><button class="btn go" id="mdone" type="button">I changed it at work</button><a class="btn alt" href="#goals">Check my numbers</a><button class="btn alt" id="mlater" type="button">Not now</button></div></div>`;
+}
+/* ======================================================= money you might be missing (#283)
+   Three questions, nothing saved. The Saver's Match (IRS Notice 2026-48 and irs.gov/credits-deductions/savers-match) is for money
+   saved in 2027; the EITC numbers (irs.gov EITC tables) are for 2026 taxes, filed in early 2027. Checked Dec 24, 2026: update
+   both every fall, and MISS_END with them. */
+const SAVER = {one: [20500, 15000], kids: [30750, 22500], two: [41000, 30000]}, MISS_END = "2027-12-31";
+const EITC = {max: [664, 4427, 7316, 8231], up: [.0765, .34, .4, .45], down: [.0765, .1598, .2106, .2106], one: [19540, 51593, 58629, 62974], two: [26820, 58863, 65899, 70244]}, CAL_EITC = 34050;
+function saverMatch(two, kids, inc) {       // most the government could add for each person who saves $2,000
+  const [full, range] = SAVER[two ? "two" : kids ? "kids" : "one"], cut = Math.max(0, Math.floor(50 * (inc - full) / range + 1e-9));
+  return {usd: inc > 0 ? 20 * Math.max(0, 50 - cut) : 0, end: full + range};
+}
+function eitcGuess(two, kids, inc) {        // assumes all of it is money from work
+  const k = Math.min(3, kids), end = EITC[two ? "two" : "one"][k];
+  return {usd: inc > 0 && inc < end ? Math.min(EITC.max[k], EITC.up[k] * inc, EITC.down[k] * (end - inc)) : 0, end};
+}
+function missingFound(two, kids, inc) {
+  const S = saverMatch(two, kids, inc), E = eitcGuess(two, kids, inc), out = [], go = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  if (E.usd > 0) out.push(`<h2>Earned Income Tax Credit</h2><b class="wiBig">${E.usd < 20 ? "A small amount" : "About " + usd(Math.round(E.usd / 10) * 10)}</b>
+    <p>You get this back when you file your 2026 taxes in early 2027, even if you owe no tax. ${kids ? "Your kids need to live with you more than half the year and have Social Security numbers." : `You need to be 25 to 64${two ? " (one of you is enough)" : ""}, and nobody else can claim you on their taxes.`} You need a Social Security number, and no more than $12,200 from investments.</p>
+    <p>${go("https://www.irs.gov/credits-deductions/individuals/earned-income-tax-credit/use-the-eitc-assistant", "Check it with the IRS tool")}</p>`);
+  if (S.usd > 0) out.push(`<h2>Saver's Match</h2><b class="wiBig">Up to ${usd(S.usd)}${two ? " each" : " a year"}</b>
+    <p>New for 2027. Put up to $2,000 ${two ? "each " : ""}into an IRA or a plan at work during 2027, and the government adds to your retirement savings. You claim it when you file in 2028.</p>
+    <p>Not for full-time students, anyone under 18, or anyone claimed on someone else's taxes. Taking money out of retirement accounts can shrink it.</p>
+    <p>${go("https://www.irs.gov/credits-deductions/savers-match", "Read the rules on irs.gov")}</p>`);
+  const near = [[E, "the Earned Income Tax Credit"], [S, "the Saver's Match"]].filter(([x]) => !x.usd && inc >= x.end && inc < x.end * 1.1).map(x => x[1]);
+  if (near.length) out.push(`<p style="margin:0"><b>You're close on ${near.join(" and ")}.</b> The income on your tax return is what counts, and it can be lower than your pay. Check again when you file.</p>`);
+  if (inc > 0 && inc <= CAL_EITC) out.push(`<p style="margin:0"><b>Live in California?</b> The state has its own credit for working people. ${go("https://www.ftb.ca.gov/file/personal/credits/california-earned-income-tax-credit.html", "Check it with the state")}</p>`);
+  return {html: out.map(x => `<div class="missOne">${x}</div>`).join(""), any: E.usd > 0 || S.usd > 0};
+}
+function missing() {
+  const mine = !!USER || !DB, A = {two: null, kids: null}, pick = (k, opts) => opts.map(([v, t]) => `<button type="button" data-ms="${k}" data-v="${v}" aria-pressed="false">${t}</button>`).join("");
+  $("#view").innerHTML = `<h1>Money you might be missing</h1><p class="lede">Three quick questions. We don't save your answers.</p>
+    <div class="card" id="mscard">
+      <p class="f" id="ms-two">How do you file your taxes?</p><div class="scale c2" role="group" aria-labelledby="ms-two">${pick("two", [[0, "Just me"], [1, "Married, together"]])}</div>
+      <p class="f" id="ms-kids">How many kids do you support at home?</p><div class="scale c4" role="group" aria-labelledby="ms-kids">${pick("kids", [[0, "None"], [1, "1"], [2, "2"], [3, "3+"]])}</div>
+      <label class="f" for="msinc">About how much do you make in a year, before taxes?</label><input id="msinc" type="text" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="For example 32,000" aria-describedby="mshint">
+      <p class="note" id="mshint">Married? Add both. Work for yourself? Use what's left after work costs.</p></div>
+    <div class="card" id="msout" aria-live="polite" hidden></div>
+    <p class="note">These are estimates, not tax advice. You may qualify, and the IRS decides.${today() > MISS_END ? " <b>These are last year's numbers, so check the official pages.</b>" : " Numbers checked on irs.gov December 24, 2026. The IRS is still finishing the Saver's Match rules."}</p>`;
+  const draw = () => {
+    const inc = +$("#msinc").value.replace(/[^0-9.]/g, ""), box = $("#msout"); box.hidden = A.two === null || A.kids === null || !(inc > 0); if (box.hidden) return;
+    const f = missingFound(!!A.two, A.kids, inc);
+    box.innerHTML = `${f.any ? "" : `<p><b>Nothing here at that income.</b> You're over the limits for the two big ones we check.</p>`}${f.html}
+      <div class="missOne"><p style="margin:0"><b>Does your job match what you save?</b> Get all of that first. <a href="${mine ? "#goals" : "#learn/match"}">${mine ? "Check your match on Plan" : "How a match works"}</a></p></div>`;
+  };
+  document.querySelectorAll("#mscard [data-ms]").forEach(b => b.onclick = () => { A[b.dataset.ms] = +b.dataset.v;
+    document.querySelectorAll(`#mscard [data-ms="${b.dataset.ms}"]`).forEach(x => x.setAttribute("aria-pressed", String(x === b))); draw(); });
+  $("#msinc").oninput = draw;
 }
 // "what if" sliders: retire later, add more each month (same long-run return assumptions as the goal check)
 function whatIfCard() {
@@ -7892,7 +7943,7 @@ function status() {
 }
 function siteFooter() {
   return `<footer class="site"><nav aria-label="Footer">
-    <div class="footLinks"><h2>Explore</h2><a href="#welcome">How it works</a><a href="view/">Example portfolio</a><a href="#learn">Learn</a></div>
+    <div class="footLinks"><h2>Explore</h2><a href="#welcome">How it works</a><a href="view/">Example portfolio</a><a href="#learn">Learn</a><a href="#missing">Money you might be missing</a></div>
     <div class="footLinks"><h2>Get involved</h2><a href="#waitlist">Join the waitlist</a><a href="#crews">For your crew</a></div>
     <div class="footLinks"><h2>Support</h2><a href="#help">Help</a><a href="#help/safety">Account safety</a><a href="#status">System status</a></div>
     <div class="footLinks"><h2>Legal</h2><a href="legal/">Disclosures</a><a href="legal/privacy.html">Privacy</a></div>
@@ -7935,6 +7986,7 @@ function showPage(page, arg) {
     case "payday": return payday(arg);
     case "charge": return charge();
     case "miles": return miles();
+    case "missing": return missing();
     case "about": return about(arg);
     case "test": return testPage(arg);
     default: return welcome();
@@ -8020,8 +8072,8 @@ function route() {
   // Retired job-preview bookmarks return to Plan through the usual sign-in and setup checks.
   if (h === "earn" || h.startsWith("earn/")) h = "goals";
   const [name, arg] = h.split("/");
-  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about", "payday", "crews", "charge", "miles"];
-  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk", "rewards", "crews", "charge", "test"];
+  const st = stage(), inApp = ["home", "goals", "activity", "profile", "documents", "settings", "billing", "help", "approve", "admin", "status", "install", "feedback", "learn", "recap", "waitlist", "talk", "resign", "rewards", "about", "payday", "crews", "charge", "miles", "missing"];
+  const open = ["welcome", "signup", "signin", "reset", "help", "quiz", "plan", "status", "install", "learn", "waitlist", "talk", "rewards", "crews", "charge", "test", "missing"];
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (USER && (name === "signin" || name === "signup" || name === "test")) r = st;
   if (USER && needsCode && name !== "newpass") r = "code";
@@ -8030,14 +8082,14 @@ function route() {
   if (DB && !USER && !open.includes(r)) r = inApp.includes(r) || ["admin", "code", "newpass"].includes(r) ? "signin" : "welcome";     // the app needs a sign-in
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
-  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "crews" && r !== "talk" && r !== "rewards" && r !== "charge") r = st;     // clients finish onboarding first
+  else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "crews" && r !== "talk" && r !== "rewards" && r !== "charge" && r !== "missing") r = st;     // clients finish onboarding first
   if (r === "admin" && !(USER && isAdmin())) { location.hash = "#home"; return; }
   if (r === "admin" && (staffLocked() || codeDue())) { location.hash = "#code"; return; }
   workspaceLink(r); gate(r);
   $("#tabs").hidden = r === "admin" || !inApp.includes(r) || (DB && !USER);
   if ($("#tabs").hidden) $("#tabs").replaceChildren();
   else tabs(["billing","documents","settings","help","status","install","feedback","talk"].includes(r) ? "profile" :
-    ({recap:"goals",waitlist:"home",crews:"home",resign:"home",approve:"home",payday:"goals",charge:"goals",miles:"goals"}[r] || r));
+    ({recap:"goals",waitlist:"home",crews:"home",resign:"home",approve:"home",payday:"goals",charge:"goals",miles:"goals",missing:"goals"}[r] || r));
   $("#who").textContent = ME.profile && ME.profile.name ? `${["Good morning", "Good afternoon", "Good evening"][new Date().getHours() < 12 ? 0 : new Date().getHours() < 18 ? 1 : 2]}, ${ME.profile.name.split(" ")[0]}` : "";
   const site = !USER && SITEPAGES.includes(r) && (!!DB || !ME.profile), front = site || r === "welcome";   // the website, not the app
   $("#demo").hidden = CFG.mode === "live" || front;
@@ -8058,7 +8110,7 @@ function route() {
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "crews", "talk", "test"].includes(r) || site || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
   // one list of page names: "status" was missing from a second copy, so its tab said "undefined · Ellesmont" (#312)
-  const pageName = {welcome: "", test: "Beta testers", reset: "Reset password", newpass: "New password", code: "Two-step sign-in", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", charge: "What should I charge?", miles: "Miles and costs", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
+  const pageName = {welcome: "", test: "Beta testers", missing: "Money you might be missing", reset: "Reset password", newpass: "New password", code: "Two-step sign-in", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", charge: "What should I charge?", miles: "Miles and costs", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
   document.title = r === "help" && arg === "safety" ? "Account safety · Ellesmont" : (pageName ? pageName + " · " : "") + "Ellesmont";
   window.scrollTo(0, 0);
   if (r === "settings" && arg === "notifications") {
