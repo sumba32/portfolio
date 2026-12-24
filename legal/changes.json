@@ -2,6 +2,11 @@
   "_how": "When a document in legal/ changes, add an entry here (newest first) so clients see what changed when they're asked to sign again. doc is one of: agreement, crs, adv, privacy, fee, edelivery. version is the new doc-version tag. effective (YYYY-MM-DD) is when it applies; the client agreement needs at least 30 days' notice in the app and by email (agreement section 12). Only real changes.",
   "updates": [
     {
+      "doc": "privacy",
+      "version": "2026-12-24",
+      "summary": "We now list who sends and receives our emails (Resend, Porkbun and Gmail), what the app saves on your device, and what the work miles and costs page keeps. We still don't sell your information or track you. If you last signed before December 21, 2026: our name is now Ellesmont (it was Ballastline), our email is hello@ellesmont.com, and we list more of what the app keeps, like call requests and notification addresses."
+    },
+    {
       "doc": "agreement",
       "version": "2026-12-23",
       "summary": "Our contact email is now hello@ellesmont.com. If you last signed before December 21, 2026, this is new too: our new name is Ellesmont (before: Ballastline). We also added plain rules for the test: you must be 18, practice money has no cash value, and we can use your feedback. Fees and services stay the same.",
