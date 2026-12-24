@@ -408,7 +408,7 @@ async def main():
         await check_access("signup")
         await pg.screenshot(path=os.path.join(HERE, "phone_google_signup.png"))
         await pg.goto(B+"#signup"); await pg.wait_for_timeout(300)
-        await pg.fill("#nm","Sam Owner"); await pg.fill("#em","owner@example.com"); await pg.fill("#st","California"); await pg.fill("#pw","correcthorse1")
+        await pg.fill("#nm","Sam Owner"); await pg.fill("#em","owner@example.com"); await pg.fill("#st","California"); await pg.check("#adult"); await pg.fill("#pw","correcthorse1")
         await pg.click("#go"); await pg.wait_for_timeout(600)
         await pg.goto(B+"#code"); await pg.wait_for_timeout(700); await pg.fill("#c","123456"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(1000)
         await pg.goto(B+"#admin"); await pg.wait_for_timeout(1200); await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
@@ -746,7 +746,10 @@ async def main():
         await pg.click("#ok"); await pg.wait_for_timeout(400)
         assert "#signup" in pg.url and "is saved on this device" in await pg.inner_text("main")
         # --- client: no code refused, with code ok
-        await pg.fill("#nm","Jake Client"); await pg.fill("#em","jake@x.com"); await pg.fill("#st","Texas"); await pg.fill("#pw","password2026!")
+        await pg.fill("#nm","Jake Client"); await pg.fill("#em","jake@x.com"); await pg.fill("#st","Texas"); await pg.check("#adult"); await pg.fill("#pw","password2026!")
+        await pg.uncheck("#adult"); await pg.click("#go"); await pg.wait_for_timeout(300)      # nobody signs up without saying they're 18
+        assert "18 or older" in (await pg.inner_text("body")) and await pg.locator("#f #pw").count() == 1, "sign-up went on without the 18 or older box"
+        await pg.check("#adult")
         await pg.click("#go"); await pg.wait_for_timeout(300)
         assert "too easy to guess" in await pg.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"), "common passwords should be refused"
         await pg.fill("#pw","correcthorse1")
@@ -763,7 +766,7 @@ async def main():
         await pg.fill("#sig","Jake Client"); await pg.click("#sign"); await pg.wait_for_timeout(1200)
         # proof of signing: one log row per document, with its version and a SHA-256 fingerprint of the exact text
         sg = await pg.evaluate("window.__mockDB().signatures")
-        assert sorted(r["doc"] for r in sg) == ["agreement", "privacy"] and all(len(r.get("sha256") or "") == 64 and r.get("version") == "2026-12-23" and r.get("typed_name") == "Jake Client" for r in sg), "each signed document should be logged with its version and fingerprint: " + str(sg[:1])
+        assert sorted(r["doc"] for r in sg) == ["agreement", "privacy"] and all(len(r.get("sha256") or "") == 64 and r.get("version") == {"agreement": "2026-12-23", "privacy": "2026-12-24"}[r["doc"]] and r.get("typed_name") == "Jake Client" for r in sg), "each signed document should be logged with its version and fingerprint: " + str(sg[:1])
         assert "required for every client" not in await pg.content()
         fund_text = await pg.inner_text("main"); print("FUND:", fund_text[:120].replace("\n"," | ")); assert "no real account is opened" in fund_text and "opened in your name" not in fund_text
         await pg.click('[data-m="bank"]'); await pg.wait_for_timeout(200); await pg.fill("#amt","20000"); await pg.click("#done"); await pg.wait_for_timeout(900)
@@ -1976,7 +1979,7 @@ async def main():
         assert "?ref=" not in pg.url, "the invite code should be tidied out of the address bar"
         note = await pg.inner_text("#refnote"); assert "A friend invited you" in note and "not someone we hire" in note, "the friend should see the invite and that the inviter is rewarded"
         await pg.evaluate("() => { const S = window.__mockDB(); S.app_settings.find(r => r.key === 'signup_mode').value = 'open'; localStorage.setItem('MOCKDB', JSON.stringify(S)); }")
-        await pg.fill("#nm","Lee Friend"); await pg.fill("#em","lee@x.com"); await pg.fill("#st","Ohio"); await pg.fill("#pw","friendpass2026!")
+        await pg.fill("#nm","Lee Friend"); await pg.fill("#em","lee@x.com"); await pg.fill("#st","Ohio"); await pg.check("#adult"); await pg.fill("#pw","friendpass2026!")
         await pg.click("#go"); await pg.wait_for_timeout(1200)
         refs = await pg.evaluate("window.__mockDB().referrals || []")
         assert len(refs) == 1, f"joining with an invite should be recorded once, got {refs}"
@@ -2015,7 +2018,7 @@ async def main():
           S.session = {uid: u.id, aal: 'aal1'}; localStorage.setItem('MOCKDB', JSON.stringify(S)); }""")
         await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(900)
         assert "About you" in await pg.inner_text("main") and await pg.input_value("#nm") == "Gina Google", "a Google sign-up should be asked for their state first"
-        await pg.fill("#st", "Texas"); await pg.click("#f button[type=submit]"); await pg.wait_for_timeout(700)
+        await pg.fill("#st", "Texas"); await pg.check("#adult"); await pg.click("#f button[type=submit]"); await pg.wait_for_timeout(700)
         assert "#quiz" in pg.url, "after the state they go on to the questions"
         gd = await pg.evaluate("window.__mockDB().client_data.find(r => r.user_id.startsWith('ug')).data")
         assert gd["profile"]["state"] == "Texas" and "google" in json.dumps(gd.get("history", [])), gd.get("history")

@@ -29,6 +29,7 @@ async def take(b, theme):
     await keep("plan", None, 1540); await keep("mix", "#view .card", 860)
     await g.click("#ok"); await g.wait_for_timeout(500)
     for q, v in (("#nm", "Alex Tester"), ("#em", "jake@x.com"), ("#st", "Texas"), ("#pw", "correcthorse1")): await g.fill(q, v)
+    await g.check("#adult")
     await g.click("#go"); await g.wait_for_timeout(1000)
     for box in await g.query_selector_all("[data-k]"): await box.check()
     await g.fill("#sig", "Alex Tester"); await g.click("#sign"); await g.wait_for_timeout(1200)
