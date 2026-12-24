@@ -663,6 +663,12 @@ async def main():
         for page in ("welcome", "help", "learn", "waitlist", "crews", "signin", "signup", "quiz/0"):
             await pg.goto(B+"#"+page); await pg.wait_for_timeout(250)
             assert "undefined" not in await pg.title() and (await pg.title()).endswith("Ellesmont"), (page, await pg.title())
+        # someone without an account: Payday Split opens the homepage's version, and an address that doesn't exist opens the homepage
+        for wrong in ("payday", "no-such-page"):
+            await pg.goto(B+"#"+wrong); await pg.wait_for_timeout(700)
+            assert await pg.evaluate("document.querySelector('#view').dataset.page") == "welcome", f"#{wrong} should open the homepage without an account"
+        await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
+        assert await pg.evaluate("document.querySelector('#view').dataset.page") == "signin", "the app itself still needs a sign-in"
         # --- plan preview: answer the questions and see the plan with no account
         await pg.goto(B+"#welcome")
         await pg.click('.intro [href="#quiz/0"]')
@@ -960,6 +966,11 @@ async def main():
         await pg.wait_for_timeout(4500)
         print("SEEN:", await pg.evaluate("window.__mockDB().alerts.map(a=>a.title+':'+a.seen).join(', ')"))
         await pg.goto(B+"#activity"); await pg.wait_for_timeout(500); print("ACTIVITY:", (await pg.inner_text("main"))[:160].replace("\n"," | "))
+        await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
+        gap = await pg.evaluate("() => { const c = document.querySelector('.nextAction.awaiting'); return c.querySelector('h2').getBoundingClientRect().top - c.getBoundingClientRect().top; }")
+        assert gap >= 40, f"the slanted edge cuts off 'Trades to review' ({gap}px)"
+        pad = await pg.evaluate("() => [...document.querySelectorAll('.homeDetail > summary')].map(e => parseFloat(getComputedStyle(e).paddingLeft))")
+        assert pad and min(pad) >= 20, f"the arrow sits on top of a fold-out title {pad}"
         await pg.goto(B+"#approve"); await pg.wait_for_timeout(500)
         # two quick taps while the first is still on its way: one answer (#245)
         answers = "window.__mockDB().commands.filter(c => ['approve', 'reject'].includes(c.action)).length"

@@ -293,8 +293,8 @@ body :focus-visible{outline:3px solid var(--cy);outline-offset:2px}
 @font-face{font-family:"Bricolage Grotesque";src:url("../vendor/fonts/bricolage-grotesque-latin.woff2") format("woff2");font-weight:200 800;font-stretch:75% 100%;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Bricolage Grotesque";src:url("../vendor/fonts/bricolage-grotesque-latin-ext.woff2") format("woff2");font-weight:200 800;font-stretch:75% 100%;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 :root{--display:"Bricolage Grotesque",var(--head);--spring:cubic-bezier(.2,.8,.2,1)}
-body{background:url("../el-assets/map-dark.svg") right -140px top -90px/1400px auto no-repeat fixed,var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
-:root[data-theme=light] body{background:url("../el-assets/map-light.svg") right -140px top -90px/1400px auto no-repeat fixed,var(--bg)}
+body{background:url("../el-assets/map-dark.svg") center/cover no-repeat fixed,var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+:root[data-theme=light] body{background:url("../el-assets/map-light.svg") center/cover no-repeat fixed,var(--bg)}
 h1,h2,.brand,.summary .amt,.headline,.tabs button,.viewbtn,.stat b{font-family:var(--display);font-optical-sizing:auto}
 h2{font-weight:760;letter-spacing:-.03em}
 .brand{font-weight:800;font-stretch:92%;letter-spacing:-.05em}
@@ -404,7 +404,7 @@ function headline(d) {
     return md.toDateString() === new Date().toDateString() ? ["Rebalanced today. Back on target.", false]
       : [`On target. Last rebalanced ${md.toLocaleDateString([], {month: "short", day: "numeric"})}.`, false];
   }
-  return ["All systems on target. Nothing to do today.", false];
+  return ["Everything is on plan. Nothing to do today.", false];
 }
 
 function render() {
@@ -564,12 +564,14 @@ function payCard(d) {
     ${rmd}
     ${pcs.length ? `<table><tbody>${pcs.map(x => `<tr><td>${esc(x.date)}</td><td class="r">${usd(+x.amount)}</td><td class="why">${esc(x.how)}</td></tr>`).join("")}</tbody></table>` : ""}</section>`;
 }
+const fmtDay = day => { const t = new Date(String(day).slice(0, 10) + "T12:00:00"); return isNaN(t) ? String(day) : t.toLocaleDateString([], {weekday: "short", month: "short", day: "numeric"}); };
+const fmtClock = hm => { const m = /^(\d{1,2}):(\d{2})/.exec(hm || ""); return m ? `${(+m[1] % 12) || 12}:${m[2]} ${+m[1] < 12 ? "AM" : "PM"}` : String(hm); };
 const fmtWhen = iso => { if (!iso) return "–"; const t = new Date(iso); return t.toLocaleString([], {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}); };
 function sysBad(d) { if (STATIC) return false; const S = d.system || {}; return !S.alive || (S.missed || []).length > 0 || S.errors_7d > 0; }
 function sysBar(d) {
   const S = d.system || {};
   const chip = (cls, label, val) => `<div class="chip ${cls}"><i></i>${label} <b>${val}</b></div>`;
-  if (STATIC) return [chip("ok", "last check", esc(d.last_run || "none yet")), chip("", "next check", esc(fmtWhen(S.next_check))), chip("", "mode", "practice money, real prices")].join("");
+  if (STATIC) return [chip("ok", "last check", esc(d.last_run ? fmtDay(d.last_run) : "none yet")), chip("", "next check", esc(fmtWhen(S.next_check))), chip("", "mode", "practice money, real prices")].join("");
   return [
     chip(S.alive ? "ok" : "bad", "bot", S.alive ? "online" : (S.heartbeat_min == null ? "no signal yet" : "offline")),
     chip(d.last_run ? "ok" : "warn", "last check", esc(d.last_run || "none yet")),
@@ -825,9 +827,9 @@ function summaryPanel(d) {
       <div class="eyebrow">Portfolio value</div>
       <div class="amt" id="amt">${p ? usd(p.equity, 2) : "—"}</div>
       <div class="result">${isPublic(d) ? "Practice money at real market prices" : Number.isFinite(gain) ? `<b class="${gain >= 0 ? "pos" : "neg"}">${gain > 0 ? "+" : ""}${usd(gain, 2)}</b> since the start` : "Waiting for account history"}</div>
-      <div class="mode">${esc(MODE[d.mode] || d.mode)}</div>
+      ${isPublic(d) && d.mode === "sim" ? "" : `<div class="mode">${esc(MODE[d.mode] || d.mode)}</div>`}
       <h1 class="headline ${warning || d.paused || p?.status === "pending approval" ? "attn" : ""}">${esc(head)}</h1>
-      <div class="timing">${d.last_run ? "Last check " + esc(d.last_run) : "No checks yet"}${d.run_time ? " · Weekdays at " + esc(d.run_time) : ""}</div>
+      <div class="timing">${d.last_run ? "Last check " + esc(fmtDay(d.last_run)) : "No checks yet"}${d.run_time ? " · Weekdays at " + esc(fmtClock(d.run_time)) + " Pacific" : ""}</div>
     </div>
     <div class="allocation">
       <div class="wheel" aria-hidden="true" style="background:conic-gradient(${slices.join(",") || "transparent, transparent"})"><span>${p ? "Fund mix" : "Target"}</span></div>
