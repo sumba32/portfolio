@@ -2256,9 +2256,9 @@ body:has(#gate){overflow:hidden}
 .wrap.site #view .lessons .num{font-size:clamp(30px,3vw,40px)!important;font-weight:640!important;color:var(--ink)!important;width:clamp(34px,4vw,60px)!important}
 .wrap.wrap.site #view:not(.openPage)>.card.accessForm{border:0;background:none;padding:0}
 @media(min-width:1000px){
-  #view:is([data-page=waitlist],[data-page=crews]):has(>.pageBand){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 clamp(24px,3vw,48px);align-items:start}
-  #view:is([data-page=waitlist],[data-page=crews]):has(>.pageBand)>.card{margin:0;padding:clamp(24px,2.4vw,36px)}
-  #view:is([data-page=waitlist],[data-page=crews]):has(>.pageBand)>:is(footer,.pageBand){grid-column:1/-1}
+  #view:is([data-page=waitlist],[data-page=crews],[data-page=test]):has(>.pageBand){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 clamp(24px,3vw,48px);align-items:start}
+  #view:is([data-page=waitlist],[data-page=crews],[data-page=test]):has(>.pageBand)>.card{margin:0;padding:clamp(24px,2.4vw,36px)}
+  #view:is([data-page=waitlist],[data-page=crews],[data-page=test]):has(>.pageBand)>:is(footer,.pageBand){grid-column:1/-1}
   .wrap.site>#view:has(>.accessForm)::after{min-height:560px;margin-top:28px;border-radius:6px;background:var(--signShot) 50% 44px/330px auto no-repeat,url("el-assets/ribbons-dark.svg") 50% 50%/cover no-repeat #174fb0}
 }
 :root{--signShot:url("el-assets/screen-plan-dark.webp")}:root[data-theme=light]{--signShot:url("el-assets/screen-plan-light.webp")}
@@ -2319,7 +2319,7 @@ body:has(#gate){overflow:hidden}
 #view.openPage>:is(.card,.homeDetail):not(.nextAction,.milestone,.beta,.crash,[style*=border-color],a),#view.openPage>.profilePage>.card,#view.openPage .helpContact{
   background:linear-gradient(var(--line2),var(--line2)) 0 0/100% 1px no-repeat;border:0;border-radius:0;box-shadow:none;margin:0!important;padding:34px 0 38px;display:flow-root}
 #view.openPage>.profilePage>.card{padding:4px 0}
-#view.openPage>.homeDetail{padding:0}#view.openPage>.homeDetail>summary{padding:20px 0;font:640 21px/1.2 var(--title);font-stretch:88%}
+#view.openPage>.homeDetail{padding:0}#view.openPage>.homeDetail>summary{padding:20px 0 20px 28px;font:640 21px/1.2 var(--title);font-stretch:88%}
 #view.openPage>.homeDetail[open]{padding-bottom:26px}
 #view.openPage>.card>h2:not(.nextAction>h2),#view.openPage>form.card>h2,#view.openPage .helpContact>h2,#view.openPage>#docupd h2{font:660 clamp(25px,2.4vw,34px)/1.04 var(--title);font-stretch:84%;letter-spacing:-.018em;margin:0 0 14px;color:var(--ink);text-wrap:balance;min-height:0}
 #view.openPage h2[tabindex="-1"]{scroll-margin-top:calc(var(--safe-top) + 84px)}
@@ -2342,7 +2342,7 @@ body:has(#gate){overflow:hidden}
 #view.openPage>:is(.milestone,.beta,.card[style*=border-color])+:is(.milestone,.beta,.card[style*=border-color]){margin-top:-10px!important}
 #view.openPage>#docupd:empty{display:none}
 /* what's next: a midnight slab cut like the logo */
-#view.openPage>.nextAction{background:var(--bg);color:var(--ink);border:0;clip-path:polygon(0 34px,100% 0,100% 100%,0 100%);padding-top:66px;border-radius:0!important}
+#view.openPage>.nextAction.nextAction{background:var(--bg);color:var(--ink);border:0;clip-path:polygon(0 34px,100% 0,100% 100%,0 100%);padding-top:66px;border-radius:0!important}
 #view.openPage>.nextAction::before{content:none}
 #view.openPage>.nextAction>h2{font:680 clamp(32px,3.6vw,52px)/1 var(--title)!important;font-stretch:82%!important;letter-spacing:-.02em;margin:0 0 10px;color:var(--ink)}
 #view.openPage>.nextAction>:is(p,h2,details),#view.openPage>.nextAction .practiceGuide{max-width:none;width:auto}
@@ -3519,7 +3519,7 @@ $("#coastNav").onclick = e => { const b = e.target.closest("a, button"); if (!b)
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#coastNav").classList.contains("open")) { siteMenu(false); $("#coastMenu").focus(); } });
 document.addEventListener("click", e => { if ($("#coastNav").classList.contains("open") && !e.target.closest(".top")) siteMenu(false); });
 // Pages a visitor can open before signing in
-const SITEPAGES = ["learn", "help", "status", "install", "waitlist", "crews", "charge", "rewards", "talk", "reset", "signin", "signup"];
+const SITEPAGES = ["learn", "help", "status", "install", "waitlist", "crews", "charge", "rewards", "talk", "reset", "signin", "signup", "test"];
 function pageBand() {   // the title and its first line
   const view = $("#view"), h1 = view.querySelector(":scope > h1"); if (!h1 || view.querySelector(":scope > .pageBand")) return;
   const band = document.createElement("header"), next = h1.nextElementSibling; band.className = "pageBand";
@@ -3787,8 +3787,8 @@ const appBrowserNote = () => { const a = appBrowser(); return a ? `<div class="m
 function testPage(arg) {
   let c = ""; try { c = cleanCode(decodeURIComponent(arg || "")); } catch (e) { /* a mangled link still opens the page */ }
   if (c) try { localStorage.setItem(TCODE, c); } catch (e) { /* they can still type it */ }
-  $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Beta testers</div><h1>Help us test ${esc(CFG.firm)}</h1>
-      <p class="lede">It's a long-term investing app two of us are building. You try it with practice money and tell us what's confusing.</p></header>
+  $("#view").innerHTML = `<h1>Help us test ${esc(CFG.firm)}</h1>
+      <p class="lede">It's a long-term investing app two of us are building. You try it with practice money and tell us what's confusing.</p>
     <div class="card"><h2>What you'd do</h2><ol class="setupSteps">
         <li class="now"><b>Answer 17 questions</b><span>They shape your mix of stocks and bonds.</span></li>
         <li><b>Start your practice account</b><span>A bot looks after it, at real prices. It can ask you before it trades.</span></li>
@@ -4089,7 +4089,7 @@ function fund() {
       if ($("#amt") && typed < 100) { toastError("Enter a starting balance of at least $100."); $("#amt").focus(); return; }
       ME.funded = {method: m, amount: Math.min(typed, 1e7), from: $("#frm") ? $("#frm").value : "", singles: $("#ss") ? $("#ss").checked : false, monthly: $("#mo") ? $("#mo").checked : false, date: today()};
       ME.settings = ME.settings || {control: "approve", paused: false, weekly: true, tradeAlerts: true, taxCap: 0, keep: [], paycheck: {on: false, amount: 0, start: ""}};
-      logChange(`Funding: ${m}${ME.funded.amount ? " " + usd(ME.funded.amount) : ""}`); save(); location.hash = "#home"; };
+      logChange(`Set your starting balance${ME.funded.amount ? ": " + usd(ME.funded.amount) : ""} (practice money)`); save(); location.hash = "#home"; };
   });
 }
 
@@ -4999,7 +4999,7 @@ function settings() {
       ${DB ? `<h3>Phone notifications</h3><div id="pushbox">${pushHtml()}</div>` : ""}
       <p class="note">Monthly statements are always emailed: they're your account record.</p></div>
     ${DB && ROLE === "client" && USER && !VIEW_AS ? `<div class="card" id="personalDevice"><h2>This device</h2>
-      <p class="note">Keep me signed in on this personal device with a passkey. Sign out to forget this preference. Without setup, sign-out follows two idle hours.</p>
+      <p class="note">Keep me signed in on this personal device with a passkey. Sign out to forget this. Otherwise you're signed out after two hours of not using it.</p>
       ${deviceMode() === "passkey" ? '<button class="btn alt" type="button" id="keepDevice">Turn off passkey lock</button><p>Passkey lock on. Reopening the app or leaving it idle for two hours requires your passkey. This does not delete the passkey.</p>' :
         window.PublicKeyCredential && DB.auth.registerPasskey ? '<button type="button" class="btn alt" id="enrollDevice">Set up passkey lock</button><p class="note">Keeps you signed in and asks for your passkey when you reopen the app. Your device chooses Face ID, fingerprint or PIN. Requires passkey support on your account.</p>' : '<p class="note">Passkeys are unavailable in this browser.</p>'}
       </div>` : ""}
@@ -5007,7 +5007,7 @@ function settings() {
       <a href="#billing">Billing and invoices<span class="dim">${esc(CFG.fees.model === "flat" ? usd(CFG.fees.flat_monthly) + "/mo" : CFG.fees.annual_pct + "%/yr")}</span></a>
       <a href="#quiz/0">Retake the risk questions<span class="dim">›</span></a>
       <button type="button" id="hh">Add a household viewer<span class="dim">view only</span></button>
-      <button type="button" id="exp">Download my data<span class="dim">JSON</span></button>
+      <button type="button" id="exp">Download my data<span class="dim">one file</span></button>
       ${isTester() ? `<a href="#feedback">Send feedback<span class="dim">test group</span></a>` : ""}
       <a href="#talk">Talk to a person<span class="dim">15-minute call</span></a>
       <a href="#help/safety">How we keep your account safe<span class="dim">›</span></a>
@@ -7859,7 +7859,7 @@ function status() {
   const ex = DEMO && DEMO.d && DEMO.d.system, exLate = !!(ex && ex.next_check && Date.now() - new Date(ex.next_check) > 12 * 36e5);
   $("#view").innerHTML = `<h1>Status</h1><p class="lede">Is the bot running? It checks in every 15 minutes on weekdays during market hours, and every few hours otherwise.</p>
     ${mine ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2>${line(fresh(mine.heartbeat), fresh(mine.heartbeat) ? "Running normally" : "Running late", `Last check: ${esc(agoWords(mine.heartbeat))}.${d && d.last_run ? ` Last daily check: ${esc(niceDate(d.last_run))}.` : ""} Next daily check: ${esc(nextAt(d))}.`)}
-      <p class="note">If it's late, GitHub (where the bot runs) is usually just busy. Nothing is lost: a late check catches up on the next run.</p></div>`
+      <p class="note">If a check is late, nothing is lost. It runs the next time your bot wakes up.</p></div>`
       : DB && USER ? `<div class="card"><h2 class="ico ico-bot">Your bot</h2><p class="dim">Your bot is made at the next run after you fund your practice account.</p></div>` : ""}
     <div class="card"><h2 class="ico ico-own">Example practice portfolio</h2>${DEMO ? line(!exLate, exLate ? "Running late" : "Running normally", `Last updated ${esc(DEMO.updated || "recently")}.${ex && ex.next_check ? ` Next daily check: ${esc(nextAt(DEMO.d))}.` : ""}`) : `<p class="dim">Couldn't load right now. Try again in a minute.</p>`}</div>
     ${notice()}`;
@@ -7999,7 +7999,9 @@ function route() {
   let r = name || (USER || (!DB && ME.profile) ? st : "welcome");
   if (USER && (name === "signin" || name === "signup" || name === "test")) r = st;
   if (USER && needsCode && name !== "newpass") r = "code";
-  if (DB && !USER && !open.includes(r)) r = "signin";                       // everything else needs a sign-in
+  // Payday Split has a no-account version on the homepage, and an address that doesn't exist isn't something to sign in for.
+  if (DB && !USER && r === "payday") { JUMP = "tryTitle"; r = "welcome"; }
+  if (DB && !USER && !open.includes(r)) r = inApp.includes(r) || ["admin", "code", "newpass"].includes(r) ? "signin" : "welcome";     // the app needs a sign-in
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
   else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "crews" && r !== "talk" && r !== "rewards" && r !== "charge") r = st;     // clients finish onboarding first
