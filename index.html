@@ -4939,7 +4939,7 @@ function missingFound(two, kids, inc) {
 }
 function missing() {
   const mine = !!USER || !DB, A = {two: null, kids: null}, pick = (k, opts) => opts.map(([v, t]) => `<button type="button" data-ms="${k}" data-v="${v}" aria-pressed="false">${t}</button>`).join("");
-  $("#view").innerHTML = `<h1>Money you might be missing</h1><p class="lede">Three quick questions. We don't save your answers.</p>
+  $("#view").innerHTML = `<h1>Money you might be missing</h1><p class="lede">Three quick questions. Nothing you enter here is saved or sent to us.</p>
     <div class="card" id="mscard">
       <p class="f" id="ms-two">How do you file your taxes?</p><div class="scale c2" role="group" aria-labelledby="ms-two">${pick("two", [[0, "Just me"], [1, "Married, together"]])}</div>
       <p class="f" id="ms-kids">How many kids do you support at home?</p><div class="scale c4" role="group" aria-labelledby="ms-kids">${pick("kids", [[0, "None"], [1, "1"], [2, "2"], [3, "3+"]])}</div>

@@ -175,6 +175,40 @@
       }
     },
     {
+      "id": "accounts",
+      "title": "Which account should I use first?",
+      "minutes": 3,
+      "summary": "The same investments can leave you with more or less, depending on which account they sit in.",
+      "parts": [
+        {"h": "The account matters", "text": [
+          "An account is the box your investments sit in. The box decides when you pay tax, and that can add up to a lot over a lifetime.",
+          "Say you save $300 a month for 30 years and it grows 7% a year. In a Roth IRA you'd have about $350,000. In a regular account, paying 15% tax on dividends and gains, you'd have about $308,000. That's an example, not a promise. If your income is low, you may owe little or no tax on gains, so the gap is smaller."
+        ]},
+        {"h": "A common order", "text": [
+          "- **First, your job's match,** if you have one. Put in enough to get all of it.",
+          "- **Next, a Roth IRA.** You pay tax on the money before it goes in. After that, it's normally tax-free when you retire.",
+          "- **Then, more in your plan at work.** It has a much higher yearly limit than an IRA.",
+          "- **Last, a regular account.** No limits, and you can take money out any time. You pay tax along the way.",
+          "Have credit card debt or no emergency savings? Many people get the match, then fix those before the rest."
+        ]},
+        {"h": "Roth IRA basics for 2027", "text": [
+          "- You can put in up to $7,500 a year, or $8,600 if you're 50 or older. It can't be more than you earned from work.",
+          "- The limit starts to shrink at $158,000 of income if you're single, or $250,000 if you're married and file together.",
+          "- You can usually take out what you put in, any time, with no tax or penalty. The growth is different: take it out before 59½ and you may owe tax and a 10% penalty."
+        ]},
+        {"h": "When a Roth might not come first", "text": [
+          "A traditional IRA or 401(k) works the other way: you may save on tax now and pay it when you retire. That can be better if you earn a lot now and expect to earn less later. A tax professional can help you choose.",
+          "In the test version, you can pick a Roth when you set up your practice account. It's practice money, so it isn't a real Roth."
+        ]}
+      ],
+      "check": {
+        "q": "Your job matches what you save, and you also want a Roth IRA. What do many people do first?",
+        "options": ["Fill the Roth IRA first", "Put in enough at work to get the full match", "Open a regular account"],
+        "answer": 1,
+        "why": "The match is extra pay you only get if you save. Once you have all of it, a Roth IRA is a common next step."
+      }
+    },
+    {
       "id": "paycheck",
       "title": "Taking money out in retirement",
       "minutes": 4,
