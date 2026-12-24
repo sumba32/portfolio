@@ -59,7 +59,7 @@ Fill in the brackets and send it from the business email. The lawyer decides; no
 >    a year-end summary. Would that need any registration? Would adding our investing feature later change the answer?
 > 8. Roughly what would the answer and a contract template cost, and how long would they take?
 >
-> Thank you, [name], Ellesmont · ballastline.app@gmail.com
+> Thank you, [name], Ellesmont · hello@ellesmont.com
 
 **Record the answer** as one row in `DECISIONS.md`: date, the decision ("Path A needs / doesn't need …"), why (a
 one-line summary of the lawyer's reasoning), and who decided. If the answer changes the design, update the seven
@@ -93,7 +93,7 @@ Send it yourself from the business email (Claude doesn't send messages for you).
 > for independent advisers, and before we build it we want to learn how advisers like you work today. Would you have
 > 20 minutes for a call in the next two weeks? We're not selling anything yet.
 >
-> Thanks, [name] · ballastline.app@gmail.com
+> Thanks, [name] · hello@ellesmont.com
 
 Rules for the calls (same as for posts, BRAND.md): no performance claims or practice-gain screenshots, don't
 suggest we're registered, and don't promise a price or a date.
