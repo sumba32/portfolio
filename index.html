@@ -1072,7 +1072,7 @@ body:has(>.toast.urgent){scroll-padding-top:24vh}
 #f.accessForm :is(.oauthBtn,#go,#useEmail){display:flex;width:100%;min-height:50px;padding:12px 14px;line-height:1.35;gap:10px;border-radius:14px;white-space:normal}
 #f.accessForm .oauthBtn{color:var(--ink);background:var(--panel);border:1px solid var(--line2);box-shadow:0 2px 0 var(--line);font-size:16px}
 #f.accessForm .oauthBtn:hover{background:var(--soft);border-color:var(--cy)}
-#f.accessForm input{width:100%;min-width:0;font-size:16px;line-height:1.4;border-radius:13px}
+#f.accessForm input:not([type=checkbox]){width:100%;min-width:0;font-size:16px;line-height:1.4;border-radius:13px}
 #f.accessForm label.f span{font-weight:500;font-size:14px}
 #f.accessForm .accessLinks{display:flex;align-items:center;justify-content:space-between;gap:0 12px;flex-wrap:wrap}
 #f.accessForm .note a{min-height:44px}
@@ -3772,12 +3772,14 @@ function about() {
     <form id="f" class="card" novalidate><p class="lede" style="margin-top:0">Your account is ready. We just need this to know which rules apply to you.</p>
       <label class="f" for="nm">Full legal name</label><input id="nm" type="text" autocomplete="name" required value="${esc(pr.name || "")}">
       <label class="f" for="st">State you live in</label><input id="st" type="text" autocomplete="address-level1" required value="${esc(pr.state || "")}">
+      <label class="check" style="margin-top:16px;min-height:44px;align-items:center"><input type="checkbox" id="adult" style="margin-top:0"> I'm 18 or older</label>
       <div style="margin-top:14px"><button class="btn go full" type="submit">Continue</button></div></form>`;
   $("#f").onsubmit = e => { e.preventDefault();
     const nm = $("#nm").value.trim(), st = $("#st").value.trim();
     if (!nm || !st) { toastError("Fill in your name and your state."); return; }
+    if (!$("#adult").checked) { toastError("You need to be 18 or older to use Ellesmont. Check the box if you are."); return; }
     const first = !pr.created;
-    ME.profile = Object.assign({}, pr, {name: nm, state: st, created: pr.created || today()});
+    ME.profile = Object.assign({}, pr, {name: nm, state: st, adult: today(), created: pr.created || today()});
     if (first) logChange("Created account" + ((USER && USER.app_metadata && USER.app_metadata.provider) && USER.app_metadata.provider !== "email" ? ` (signed in with ${USER.app_metadata.provider})` : ""));
     save(); location.hash = "#" + stage(); };
 }
@@ -3833,6 +3835,7 @@ function signup() {
       <label class="f" for="st">State you live in</label><input id="st" type="text" autocomplete="address-level1" required value="${esc(pr.state || "")}">
       ${DB ? `<label class="f" for="pw">Password <span class="dim">(10+ characters)</span></label><input id="pw" type="password" autocomplete="new-password" minlength="10" required>
       <label class="f" for="inv">Invite code <span class="dim" style="font-weight:400">(if you were given one)</span></label><input id="inv" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32">` : ""}
+      <label class="check" style="margin-top:16px;min-height:44px;align-items:center"><input type="checkbox" id="adult" style="margin-top:0"> I'm 18 or older</label>
       <p class="note">${DB ? "We'll email you a link to confirm it's you. You can add a two-step sign-in code in Settings for extra safety." : "The demo keeps everything in this browser only."}</p>
       <div style="margin-top:14px"><button class="btn go full" type="submit" id="go">Continue</button></div>
       ${DB ? `<p class="note" style="text-align:center">Already have an account? <a href="#signin">Sign in</a></p>` : ""}</form>`;
@@ -3841,18 +3844,19 @@ function signup() {
   $("#f").onsubmit = async e => { e.preventDefault();
     const nm = $("#nm").value.trim(), em = $("#em").value.trim(), st = $("#st").value.trim();
     if (!nm || !/^\S+@\S+\.\S+$/.test(em) || !st) { toastError("Fill in your name, a valid email and your state."); return; }
-    if (!DB) { ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); save(); location.hash = "#quiz/0"; return; }
+    if (!$("#adult").checked) { toastError("You need to be 18 or older to use Ellesmont. Check the box if you are."); return; }
+    if (!DB) { ME.profile = {name: nm, email: em, state: st, adult: today(), created: today()}; logChange("Created account"); save(); location.hash = "#quiz/0"; return; }
     const pw = $("#pw").value, weak = weakPassword(pw, em, nm); if (weak) { toastError(weak); return; }
     $("#go").disabled = true;
     const inv = ($("#inv").value || "").trim().toUpperCase();
-    const {data, error} = await DB.auth.signUp({email: em, password: pw, options: {data: Object.assign({full_name: nm, state: st, invite: inv}, pendingRef() ? {ref: pendingRef()} : {}), emailRedirectTo: location.origin + location.pathname}});
+    const {data, error} = await DB.auth.signUp({email: em, password: pw, options: {data: Object.assign({full_name: nm, state: st, invite: inv, adult: today()}, pendingRef() ? {ref: pendingRef()} : {}), emailRedirectTo: location.origin + location.pathname}});
     $("#go").disabled = false;
     if (error) { toastError(/database error saving new user/i.test(error.message) ? (inv ? "That invite code didn't work, or its group is full. Check it, or join the waitlist." : "Sign-ups need an invite code right now. Enter the code you were given.") : /email rate limit|over_email_send_rate/i.test((error.code || "") + " " + error.message) ? "A lot of people are signing up right now, so we can't send your email yet. Try again in an hour." : problem(error,"Sign-up didn’t finish. Check your details or try signing in."));
       if (inv && /database error saving new user/i.test(error.message) && !$("#wlhint")) $("#go").insertAdjacentHTML("afterend", `<p class="note" id="wlhint" style="text-align:center">Group full? <a href="#waitlist">Join the waitlist</a></p>`);
       return; }
     try { localStorage.removeItem(TCODE); } catch (e) { /* nothing to clear */ }
     if (!data.session) { $("#view").innerHTML = `<h1>Check your email</h1><p class="lede">We sent a confirmation link to <b>${esc(em)}</b>. Open it on this device to finish signing up.</p><p class="msg">Can't find it? Look in <b>Junk</b> or <b>Spam</b>. It can take a few minutes.</p><a class="btn alt" href="#signin">Back to sign in</a>`; return; }
-    await afterSignIn(); if (sessionBlocked || !USER) return; ME.profile = {name: nm, email: em, state: st, created: today()}; logChange("Created account"); location.hash = "#" + stage(); };
+    await afterSignIn(); if (sessionBlocked || !USER) return; ME.profile = {name: nm, email: em, state: st, adult: today(), created: today()}; logChange("Created account"); location.hash = "#" + stage(); };
 }
 function signin() {
   if (!DB) { if (ME.profile) location.hash = "#home"; else $("#view").innerHTML = `<h1>Sign in</h1><p class="lede">In the demo there are no passwords: your account lives in this browser.</p><a class="btn go" href="#signup">Create account</a>`; return; }
