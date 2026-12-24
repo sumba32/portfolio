@@ -2,7 +2,7 @@
 Run from the repo root:  python bot/tests_app/app_test.py     (needs: pip install playwright && playwright install chromium)
 It serves the repo on localhost, swaps the Supabase library for tests_app/sbmock.js, then walks through:
 owner sign-up + two-step code, Admin (notice, invite-only sign-ups, invite code, CSV export, test clients, pause-all,
-terminal), a client blocked without an invite then signing up with one, the 17 questions, funding, Home, updates,
+terminal), a client blocked without an invite then signing up with one, the questions, funding, Home, updates,
 approving trades, and the admin client view + practice cash. It prints ERRORS: [] when the page threw nothing."""
 import asyncio, datetime, json, os, subprocess, sys, time
 from playwright.async_api import async_playwright
@@ -257,7 +257,7 @@ async def main():
             && problem({message:'failed to fetch'}).includes('Reconnect')
             && !problem({message:'raw backend message'}).includes('raw backend message')""")
         assert "Your plan. Your pace." in await pg.text_content(".intro h1")
-        assert "Answer 17 questions" in await pg.inner_text(".intro")
+        assert "Answer about 15 questions" in await pg.inner_text(".intro")
         assert await pg.locator(".climb li").count() == 3
         # the passcode screen: covers the public pages, says no to a wrong passcode, stays open once passed, and lets people sign in
         gx = await b.new_context(viewport={"width": 390, "height": 844}, service_workers="block"); gp = await gx.new_page(); gp.on("pageerror", lambda e: errs.append("gate: " + str(e)))
@@ -675,7 +675,9 @@ async def main():
         await pg.wait_for_url("**/#quiz/0")
         await pg.wait_for_timeout(400)
         A={"born":"1990","retire":"65","goal":"retire","amount":"20000","monthly":"500","target":"900000","lump":"never","share":"half","pension":"half","emergency":"yes","debt":"no","income":"steady","drop":"hold","past":"held","swing":"growth","experience":"some","account":"roth"}
-        for k in ["born","retire","goal","amount","monthly","target","lump","share","pension","emergency","debt","income","drop","past","swing","experience","account"]:
+        for k in ["born","retire","goal","amount","monthly","target","lump","emergency","debt","income","drop","past","swing","experience","account"]:   # 36 years old: the two near-retirement questions are skipped
+            assert k in ("born", "retire") or "of 15" in await pg.inner_text("main"), k
+            if k == "drop": assert "from $80,000 to $56,000" in await pg.inner_text("h1"), "the drop question should use their own dollars"
             if k in ("born","retire","amount","monthly","target"): await pg.fill("#num",A[k]); await pg.click("button[type=submit]")
             else: await pg.click(f'.opt[data-v="{A[k]}"]')
             await pg.wait_for_timeout(120)
@@ -705,7 +707,7 @@ async def main():
                 if (x.stocks > m.cap || x.stocks > 95 || x.stocks < 20 || x.stocks % 5 || x.stocks !== want || x["US stocks"] + x["World stocks"] + x.Bonds !== 100) bad.push(JSON.stringify([o, to, a, x.stocks, m.cap]));
                 if (a > 0 && x.stocks > m.stocks) raised++; } } };
           walk(0, {}); return {cases, n, raised, bad: bad.slice(0, 5), nbad: bad.length}; }""")
-        assert cap["cases"] == {"tie": 60, "tieUneven": 60, "lump": 75, "near5": 85, "near10": 85, "nearDown": 80, "free": 95, "freeMax": 95, "down": 80, "floor": 20}, cap["cases"]
+        assert cap["cases"] == {"tie": 60, "tieUneven": 70, "lump": 75, "near5": 85, "near10": 85, "nearDown": 80, "free": 95, "freeMax": 95, "down": 80, "floor": 20}, cap["cases"]
         assert cap["nbad"] == 0 and cap["n"] > 600000 and cap["raised"] > 0, cap
         # --- uneven pay at sign-up (#262): answer with a share of each payment; the plan counts the slow month
         toasts = "[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' / ')"
@@ -726,19 +728,17 @@ async def main():
         await pg.goto(B+"#plan"); await pg.wait_for_timeout(400)
         gt = await pg.inner_text("main")
         assert "about $80 to $300 a month (counting the slow month, $80)" in gt or "instead of about $80 in a slow month" in gt, "the goal check should count the slow month: " + gt[:900]
-        # a new income answer gets today's most careful cap, so it never adds risk until the owners pick a rule
-        await pg.goto(B+"#quiz/11"); await pg.wait_for_timeout(300); await pg.click('.opt[data-v="uneven"]'); await pg.wait_for_timeout(300)
-        await pg.goto(B+"#plan"); await pg.wait_for_timeout(400)
-        st2 = int((await pg.inner_text(".planReveal h2")).split("%")[0])
-        assert st2 <= 60 and "your pay goes up and down" in await pg.inner_text(".planReveal"), f"'It goes up and down' should get the 60% cap of 'Uncertain or none': {st2}"
-        assert await pg.evaluate("(() => { const q = JSON.parse(localStorage.getItem('bl_preview')).quiz; return mixFor(Object.assign({}, q, {income: 'uneven'})).stocks === mixFor(Object.assign({}, q, {income: 'unsure'})).stocks; })()"), "uneven and uncertain income should give the same mix"
+        # uneven pay sets no limit by itself (Dec 24, 2026); a missing emergency fund does, 75% this far from retiring
+        await pg.goto(B+"#quiz/9"); await pg.wait_for_timeout(300); await pg.click('.opt[data-v="uneven"]'); await pg.wait_for_timeout(300)
+        caps = await pg.evaluate("(() => { const q = JSON.parse(localStorage.getItem('bl_preview')).quiz, f = o => mixFor(Object.assign({}, q, o)).cap; return [f({income: 'uneven'}), f({income: 'steady'}), f({income: 'uneven', emergency: 'no'}), f({income: 'unsure'})]; })()")
+        assert caps == [85, 85, 75, 60], caps
         # changing only the good month still counts as a change; a plain monthly number reads as before
         ch = await pg.evaluate("answerChanges({monthly: 80, pay: {kind: 'share', low: 800, high: 3000, share: 10}}, {monthly: 80, pay: {kind: 'share', low: 800, high: 4000, share: 10}}).join(' | ')")
         assert "$80 to $300 (10% of each payment) → $80 to $400 (10% of each payment)" in ch, ch
         assert await pg.evaluate("answerText('monthly', 200, {monthly: 200})") == "$200"
         # back to the answers the rest of this test expects
         await pg.goto(B+"#quiz/4"); await pg.wait_for_timeout(300); await pg.click('.payWay [data-way="same"]'); await pg.fill("#num", "500"); await pg.click("button[type=submit]"); await pg.wait_for_timeout(300)
-        await pg.goto(B+"#quiz/11"); await pg.wait_for_timeout(300); await pg.click('.opt[data-v="steady"]'); await pg.wait_for_timeout(300)
+        await pg.goto(B+"#quiz/9"); await pg.wait_for_timeout(300); await pg.click('.opt[data-v="steady"]'); await pg.wait_for_timeout(300)
         pq = await pg.evaluate("JSON.parse(localStorage.getItem('bl_preview')).quiz")
         assert pq["monthly"] == 500 and "pay" not in pq and pq["income"] == "steady", pq
         await pg.goto(B+"#plan"); await pg.wait_for_timeout(400)
@@ -885,8 +885,29 @@ async def main():
         d = await pg.evaluate(f"{jake}.data")
         assert d["plan"]["mix"]["stocks"] == 60 and d["planAdjust"] == 10, d["plan"]
         assert any("Plan lowered to 60% stocks (was 70%): your answers allow at most 60%" in h["what"] for h in d.get("history", [])), d.get("history", [])[:3]
-        await pg.evaluate(f"""(saved) => {{ const S = window.__mockDB(), r = {jake}; r.data = JSON.parse(saved); r.updated_at = new Date(Date.now() + 4000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}""", saved)
+        # a plan saved under an older, lower limit is never raised by itself: Home asks, "Keep my plan" sticks, and the two
+        # near-retirement questions are asked once they're within 10 years
+        async def put_jake(js):
+            await pg.evaluate(f"""() => {{ const S = window.__mockDB(), r = {jake}, d = r.data, y = new Date().getFullYear(); {js}
+              r.updated_at = new Date(Date.now() + 3000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}""")
+            await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1800); return await pg.inner_text("main")
+        low = "d.planAdjust = 0; d.plan.mix = {stocks: 60, 'US stocks': 40, 'World stocks': 20, Bonds: 40}; d.quiz = Object.assign({}, d.quiz, {born: y - 30, income: 'uneven', emergency: 'yes'});"
+        home_txt = await put_jake(low + "delete d.keptStocks;")
+        assert "Your plan could hold more stocks" in home_txt and "You're at 60% stocks now, and your answers point to 90%" in home_txt, home_txt[:900]
+        assert (await pg.evaluate(f"{jake}.data"))["plan"]["mix"]["stocks"] == 60, "stocks must not go up without a yes"
+        await pg.locator("#rm0").scroll_into_view_if_needed(); await pg.wait_for_timeout(1500)   # let it fade in
+        await pg.locator(".card:has(#rm0)").screenshot(path=os.path.join(HERE, "phone_more_stocks.png"))
+        await pg.click("#rm0"); await pg.wait_for_timeout(900)
         await pg.reload(); await pg.wait_for_timeout(1500)
+        d = await pg.evaluate(f"{jake}.data")
+        assert d["plan"]["mix"]["stocks"] == 60 and d["keptStocks"] == 60 and "could hold more stocks" not in await pg.inner_text("main"), "keeping the plan should stick"
+        home_txt = await put_jake("delete d.keptStocks; d.quiz.born = y - 57; delete d.quiz.share; delete d.quiz.pension; d.quiz.income = 'steady';")
+        assert "Two more questions" in home_txt, home_txt[:900]
+        await pg.click("#rm2"); await pg.wait_for_timeout(400); assert "How much of your total savings" in await pg.inner_text("h1")
+        await pg.click('.opt[data-v="half"]'); await pg.wait_for_timeout(400); assert "Social Security" in await pg.inner_text("h1")
+        await pg.click('.opt[data-v="half"]'); await pg.wait_for_timeout(500); assert "#plan" in pg.url, pg.url
+        await pg.evaluate(f"""(saved) => {{ const S = window.__mockDB(), r = {jake}; r.data = JSON.parse(saved); r.updated_at = new Date(Date.now() + 4000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}""", saved)
+        await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1500)
         # a theme switch cut short flips the theme without a page error (#364): first stopped on purpose, which shows a missing
         # catch every time, then by the window resizing mid-circle, the way a turned phone does it
         n_err, flips = len(errs), []

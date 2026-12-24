@@ -3256,11 +3256,12 @@ function mixFor(q) {
   const caps = [];
   const lump = {lt3: 30, "3to7": 50, "7to15": 75, never: 100}[q.lump] ?? 100;
   if (lump < 100) caps.push([lump, "you'll need a large part of this money " + {lt3: "within 3 years", "3to7": "in 3 to 7 years", "7to15": "in 7 to 15 years"}[q.lump]]);
-  if (q.emergency === "no") caps.push([60, "there's no emergency fund yet, so a surprise bill could force a sale in a bad year"]);
+  // Emergency fund and uneven pay (Dec 24, 2026, bot/research/timing_test.py): with 15+ years to go, a 75% limit ended ahead
+  // of 60% in 84-100% of start months since 1871, even when every crash also forced a $9,000 withdrawal. At 10 years, 60% did
+  // better when luck was bad, so it stays there.
+  // Pay that goes up and down adds no limit of its own: having the cushion is what matters.
+  if (q.emergency === "no") caps.push([toRetire >= 15 ? 75 : 60, "there's no emergency fund yet, so a surprise bill could force a sale in a bad year"]);
   if (q.income === "unsure") caps.push([60, "your income is uncertain"]);
-  // #262: "It goes up and down" gets the same cap as "Uncertain or none" until the owners pick a rule for uneven pay
-  // (with a backtest), so this new answer never puts anyone in more risk than today's most careful one.
-  if (q.income === "uneven") caps.push([60, "your pay goes up and down"]);
   if (q.goal === "preserve") caps.push([40, "your goal is mainly keeping what you have"]);
   if (q.share === "most" && toRetire <= 10 && q.pension !== "most") caps.push([70, "this is most of your savings and retirement is close, without a pension to fall back on"]);
   if (q.pension === "little" && toRetire <= 5) caps.push([70, "your retirement income will depend mostly on this money"]);
@@ -3311,6 +3312,12 @@ const stripHtml = m => `<div class="strip">${["US stocks", "World stocks", "Bond
   <div class="legend">${["US stocks", "World stocks", "Bonds"].map(c => `<span style="--c:${COLORS[c]}">${groupName(c)} <b>${pctNum(m[c])}%</b></span>`).join("")}</div>`;
 
 /* ======================================================= onboarding */
+/* The 30% drop in their own dollars: what they start with plus about 10 years of adding (or until they retire), no growth counted. */
+function dropAsk(q) {
+  const yrs = Math.max(0, Math.min(10, +q.retire - (new Date().getFullYear() - q.born) || 0)), t = (+q.amount || 0) + (+q.monthly || 0) * 12 * yrs;
+  const r = x => { const p = 10 ** Math.max(0, Math.floor(Math.log10(x)) - 1); return Math.round(x / p) * p; }, a = t >= 1000 ? r(t) : 10000;
+  return `Imagine your account drops 30%, from ${usd(a)} to ${usd(Math.round(a * .7))}. What would you do?`;
+}
 const QUIZ = [
   // timeline and goal (need)
   {k: "born", q: "What year were you born?", type: "number", min: 1930, max: new Date().getFullYear() - 18},
@@ -3321,18 +3328,21 @@ const QUIZ = [
   {k: "target", q: "What would you like this to grow to by the time you retire?", type: "number", min: 0, max: 1e9, hint: "In today's dollars. Not sure? Enter 0 and we'll skip this check."},
   {k: "lump", q: "Will you need a large part of this money at once (a house, tuition, a big purchase)?", opts: [["never", "No", "Only regular income later, or nothing planned"], ["7to15", "Yes, in 7 to 15 years"], ["3to7", "Yes, in 3 to 7 years"], ["lt3", "Yes, within 3 years"]]},
   // the rest of your finances (capacity)
-  {k: "share", q: "How much of your total savings and investments is this?", opts: [["small", "A small part", "Less than a quarter"], ["half", "About half"], ["most", "Most or all of it"]]},
-  {k: "pension", q: "In retirement, how much of your living costs will Social Security or a pension cover?", opts: [["most", "Most of them"], ["half", "About half"], ["little", "Little or none"], ["unsure", "Not sure"]]},
+  {k: "share", near: true, q: "How much of your total savings and investments is this?", opts: [["small", "A small part", "Less than a quarter"], ["half", "About half"], ["most", "Most or all of it"]]},
+  {k: "pension", near: true, q: "In retirement, how much of your living costs will Social Security or a pension cover?", opts: [["most", "Most of them"], ["half", "About half"], ["little", "Little or none"], ["unsure", "Not sure"]]},
   {k: "emergency", q: "Do you have 3 to 6 months of costs in savings for emergencies?", opts: [["yes", "Yes"], ["no", "Not yet"]]},
   {k: "debt", q: "Do you have credit card or other high-interest debt you carry month to month?", opts: [["no", "No"], ["yes", "Yes"]]},
   {k: "income", q: "How steady is your income?", opts: [["very", "Very steady"], ["steady", "Mostly steady"], ["uneven", "It goes up and down", "But it keeps coming in"], ["unsure", "Uncertain or none"]]},
   // how you handle risk (tolerance)
-  {k: "drop", q: "Imagine your account drops 30%, from $10,000 to $7,000. What would you do?", opts: [["sell", "Sell everything", "I couldn't stand losing more"], ["some", "Sell some"], ["hold", "Hold and wait"], ["buy", "Buy more", "Stocks are on sale"]]},
+  {k: "drop", q: "Imagine your account drops 30%. What would you do?", ask: dropAsk, opts: [["sell", "Sell everything", "I couldn't stand losing more"], ["some", "Sell some"], ["hold", "Hold and wait"], ["buy", "Buy more", "Stocks are on sale"]]},
   {k: "past", q: "When markets dropped in 2020 or 2022, what did you actually do?", hint: "What people did before predicts what they'll do next time better than what they expect to do.", opts: [["none", "I wasn't investing then"], ["sold", "I sold some or all"], ["held", "I held on"], ["bought", "I bought more"]]},
   {k: "swing", q: "Which would you rather have?", opts: [["safe", "Smaller ups and downs", "I accept less potential growth to reduce risk"], ["balanced", "Some ups and downs", "For better growth"], ["growth", "Bigger swings", "For more growth over time"], ["max", "The most potential growth", "I could accept a drop of half the account value"]]},
   {k: "experience", q: "How much investing experience do you have?", hint: "This only changes how much we explain, not your plan.", opts: [["none", "None"], ["some", "Some"], ["lots", "A lot"]]},
   {k: "account", q: "What kind of account is this?", hint: "Not sure? Pick Regular. It only changes how the practice taxes work.", opts: [["taxable", "Regular (taxable)", "A normal brokerage account"], ["traditional", "Traditional IRA or 401(k) rollover"], ["roth", "Roth IRA"]]},
 ];
+// "near" questions only change a plan within 10 years of retiring, so only those people are asked. Everyone else gets 15.
+const nearRetire = q => +q.retire - (new Date().getFullYear() - q.born) <= 10, asked = q => QUIZ.filter(Q => !Q.near || nearRetire(q || {}));
+const unanswered = q => QUIZ.some(Q => !Q.near && (q || {})[Q.k] === undefined);
 const DOCS = [
   ["agreement", "Client agreement", "What we do (manage this one account with an age-based plan of low-cost index funds), what you can change, how either side can end it any time, and our duty to act in your best interest.", "agreement"],
   ["crs", "Relationship summary (Form CRS)", "A short plain-English summary of our services, fees, conflicts of interest, and any disciplinary history.", "crs"],
@@ -3358,7 +3368,7 @@ function welcome() {
           <p class="lede">See how much to set aside, what you’d own, and how your mix could change as you get closer to retirement. Even if every paycheck is different.</p>
           ${DB ? inviteNote() : ""}
           <a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a>
-          <p class="note">${DB ? `Answer ${QUIZ.length} questions. No account needed.` : "Preview a plan on this device."} ${CFG.mode !== "live" ? "No real trades." : ""}</p>
+          <p class="note">${DB ? `Answer about ${QUIZ.filter(Q => !Q.near).length} questions. No account needed.` : "Preview a plan on this device."} ${CFG.mode !== "live" ? "No real trades." : ""}</p>
         </div>
         <figure class="heroShot">${appShot("plan", "The plan screen in the app: 85% stocks and 15% bonds, with the reasons under it", 1)}<figcaption>The plan screen, from the practice app</figcaption></figure>
       </div>
@@ -3816,7 +3826,7 @@ function testPage(arg) {
   $("#view").innerHTML = `<h1>Help us test ${esc(CFG.firm)}</h1>
       <p class="lede">It's a long-term investing app two of us are building. You try it with practice money and tell us what's confusing.</p>
     <div class="card"><h2>What you'd do</h2><ol class="setupSteps">
-        <li class="now"><b>Answer 17 questions</b><span>They shape your mix of stocks and bonds.</span></li>
+        <li class="now"><b>Answer about 15 questions</b><span>They shape your mix of stocks and bonds.</span></li>
         <li><b>Start your practice account</b><span>A bot looks after it, at real prices. It can ask you before it trades.</span></li>
         <li><b>Tell us what's confusing</b><span>Tap Send feedback any time. We read every message.</span></li></ol>
       <a class="btn go full" href="#signup">Become a tester</a>
@@ -3987,17 +3997,19 @@ function quizPayWire(Q, next) {
     next(c(n.low * n.share / 100)); };
 }
 function quiz(i) {
-  i = Math.max(0, Math.min(QUIZ.length - 1, +i || 0)); ME.quiz = ME.quiz || {};
+  ME.quiz = ME.quiz || {}; const L = asked(ME.quiz); i = Math.max(0, Math.min(L.length - 1, +i || 0));
   if (ME.plan && ME.plan.mix && !ME.reviewFrom) ME.reviewFrom = {at: new Date().toISOString(), why: "Retook the questions", quiz: JSON.parse(JSON.stringify(ME.quiz))};
-  const Q = QUIZ[i], v = ME.quiz[Q.k];
+  const Q = L[i], v = ME.quiz[Q.k];
   $("#view").innerHTML = `<ol class="journey" aria-label="Plan setup"><li aria-current="step"><span aria-hidden="true">1</span>Questions</li><li><span aria-hidden="true">2</span>Plan</li><li><span aria-hidden="true">3</span>Agreements</li><li><span aria-hidden="true">4</span>Balance</li><li><span aria-hidden="true">5</span>First check</li></ol>
-    <p class="dim" style="font-size:14px">Question ${i + 1} of ${QUIZ.length}</p><div class="prog"><i style="width:${(i + 1) / QUIZ.length * 100}%"></i></div>
-    <h1 style="font-size:clamp(24px,5vw,32px)">${esc(Q.q)}</h1>${Q.opts && Q.hint ? `<p class="dim" style="margin-top:-4px">${esc(Q.hint)}</p>` : ""}
+    <p class="dim" style="font-size:14px">Question ${i + 1} of ${L.length}</p><div class="prog"><i style="width:${(i + 1) / L.length * 100}%"></i></div>
+    <h1 style="font-size:clamp(24px,5vw,32px)">${esc(Q.ask ? Q.ask(ME.quiz) : Q.q)}</h1>${Q.opts && Q.hint ? `<p class="dim" style="margin-top:-4px">${esc(Q.hint)}</p>` : ""}
     ${Q.opts ? `<div class="opts">${Q.opts.map(([k, t, s]) => `<button class="opt" type="button" data-v="${k}" aria-pressed="${v === k}"><span><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ""}</span></button>`).join("")}</div>`
       : Q.type === "pay" ? quizPayForm(Q, v) : `<form id="nf"><input id="num" type="number" inputmode="numeric" min="${Q.min}" max="${Q.max}" value="${esc(v ?? "")}" aria-label="${esc(Q.q)}">${Q.hint ? `<p class="note">${esc(Q.hint)}</p>` : ""}
          <div style="margin-top:14px"><button class="btn go full" type="submit">Next</button></div></form>`}
     <div class="row" style="margin-top:14px">${i ? `<a class="btn alt" href="#quiz/${i - 1}">Back</a>` : ""}</div>`;
-  const next = val => { ME.quiz[Q.k] = val; save(); location.hash = i + 1 < QUIZ.length ? `#quiz/${i + 1}` : "#plan"; };
+  const next = val => { ME.quiz[Q.k] = val; save();   // the list is read again: a new retirement age can add or drop the two "near" questions
+    const now = asked(ME.quiz), miss = now.findIndex(Q => ME.quiz[Q.k] === undefined);
+    location.hash = ME.reviewFrom && ME.reviewFrom.more ? (miss < 0 ? "#plan" : `#quiz/${miss}`) : i + 1 < now.length ? `#quiz/${i + 1}` : "#plan"; };
   if (Q.type === "pay") { quizPayWire(Q, next); return; }
   document.querySelectorAll(".opt").forEach(b => b.onclick = () => next(b.dataset.v));
   if ($("#nf")) { $("#num").focus(); $("#nf").onsubmit = e => { e.preventDefault(); const n = +$("#num").value;
@@ -4015,9 +4027,11 @@ function finalMix(q, adjust) {
 }
 /* The plan follows the client's age: each time they open the app, the mix is re-figured from their saved answers with
    today's age, and updated when it has moved 5 points or more (so it shifts every few years, not every day). */
+const moreStocks = (fin, old) => fin.stocks - old.stocks > (ME.keptStocks ? 0 : 5);   // keptStocks: they chose to stay lower, so it never drifts up by itself
 function ageCheck() {
-  const q = ME.quiz || {}; if (!ME.plan || !ME.plan.mix || !ME.agreed || QUIZ.some(Q => q[Q.k] === undefined)) return;
+  const q = ME.quiz || {}; if (!ME.plan || !ME.plan.mix || !ME.agreed || unanswered(q)) return;
   const [m, fin] = finalMix(q, ME.planAdjust || 0), old = ME.plan.mix, over = +old.stocks > m.cap;   // saved above their limit (#367)
+  if (moreStocks(fin, old)) return;   // a jump like that isn't from a birthday: Home asks them first (checkupWhy), nothing is bought on its own
   if (over || Math.abs(fin.stocks - old.stocks) >= 5 || Math.abs((fin["World stocks"] || 0) - (old["World stocks"] || 0)) >= 3) {
     ME.plan = {mix: fin, made: today(), auto: true};
     logChange(over ? `Plan lowered to ${fin.stocks}% stocks (was ${old.stocks}%): your answers allow at most ${m.cap}%` : `Plan updated for your age: ${fin.stocks}% stocks (was ${old.stocks}%)`);
@@ -4025,7 +4039,7 @@ function ageCheck() {
 }
 function planView() {
   const q = ME.quiz || {};
-  if (QUIZ.some(Q => q[Q.k] === undefined)) { location.hash = "#quiz/" + QUIZ.findIndex(Q => q[Q.k] === undefined); return; }
+  if (asked(q).some(Q => q[Q.k] === undefined)) { location.hash = "#quiz/" + asked(q).findIndex(Q => q[Q.k] === undefined); return; }
   const adjust = Number(ME.planAdjust) || 0, [m, fin] = finalMix(q, adjust), c = conflicts(q, m), p = nearestPilot(m);
   $("#view").innerHTML = `<ol class="journey" aria-label="Plan setup"><li class="past"><span aria-hidden="true">✓</span>Questions</li><li aria-current="step"><span aria-hidden="true">2</span>Plan</li><li><span aria-hidden="true">3</span>Agreements</li><li><span aria-hidden="true">4</span>Balance</li><li><span aria-hidden="true">5</span>First check</li></ol>
     <h1>Your plan</h1>
@@ -4049,13 +4063,13 @@ function planView() {
            <p class="dim" style="font-size:14px">What would close the gap: saving about <b class="pnum">${usd(m.goalCheck.monthlyNeeded)}</b> a month instead of ${payRange(q) ? `about ${usd(payRange(q).lo)} in a slow month` : usd(+q.monthly || 0)}, retiring a few years later, or a smaller goal. You can change your answers any time.</p>`}
       <p class="note">Rough estimate, after inflation, assuming stocks earn about 5% a year and bonds about 1.5% over long periods. Real results vary a lot, and you could lose money.</p></div>` : ""}
     <div class="card"><h2 class="ico ico-bot">How Ellesmont manages your portfolio</h2><ul class="checks">
-      <li>Checks your investments each weekday and adjusts the mix when it gets too far from your target.</li><li>When it sells, it picks shares that may cost you less in taxes. Selling something that's down can sometimes lower your tax bill.</li>
+      <li>Checks your investments each weekday and adjusts the mix when it gets too far from your target.</li><li>Puts new money into whatever has fallen behind your plan, so you buy more of what's down</li><li>When it sells, it picks shares that may cost you less in taxes. Selling something that's down can sometimes lower your tax bill.</li>
       <li>Moves out of single stocks you already own gradually, spreading the tax over 3 years</li><li>Never sells more than a set amount in a day without asking you</li></ul></div>
     ${DB && !USER ? `<div class="msg">Your answers are saved on this device. Create a free account to keep your practice plan. No real money moves.</div>` : ""}
     <div class="row"><a class="btn alt" href="#quiz/0">Change answers</a><button class="btn go" id="ok">${DB && !USER ? "Save my plan" : "Looks good"}</button></div>`;
   $("#adj").oninput = e => { ME.planAdjust = +e.target.value; save(); planView(); };
   $("#ok").onclick = () => {
-    const accept = () => { const had = !!(ME.plan && ME.plan.mix); ME.plan = {mix: fin, made: today()};
+    const accept = () => { const had = !!(ME.plan && ME.plan.mix); ME.plan = {mix: fin, made: today()}; delete ME.keptStocks;
       if (DB && !USER) { save(); location.hash = "#signup"; return; }
       if (had && ME.reviewFrom) { const ch = answerChanges(ME.reviewFrom.quiz, ME.quiz); recordReview(ch.length ? "updated" : "nothing changed", ME.reviewFrom.why, ch); delete ME.reviewFrom; }
       logChange(`Accepted plan: ${fin.stocks}% stocks`); save(); location.hash = "#agree"; };
@@ -4338,6 +4352,10 @@ function checkinDue() {
 }
 function checkinCard(w) {
   const yearly = !w || w.kind === "yearly";
+  if (w && w.kind === "room") return `<div class="card" style="border-color:var(--cy)"><h2 class="ico ico-mix">Your plan could hold more stocks</h2><p style="font-size:15px">We updated our limits. You're at ${pctNum(w.from)}% stocks now, and your answers point to ${pctNum(w.to)}%. More stocks can grow more over many years, and they fall more in a bad one. Nothing changes unless you say so.</p>
+    <div class="row"><button class="btn go" id="rm1" type="button">See the new plan</button><button class="btn alt" id="rm0" type="button">Keep my plan</button></div></div>`;
+  if (w && w.kind === "more") return `<div class="card" style="border-color:var(--cy)"><h2 class="ico ico-cal">Two more questions</h2><p style="font-size:15px">You're within 10 years of retiring, so we need to know a little more about your savings and retirement income to keep your plan right.</p>
+    <button class="btn go" id="rm2" type="button">Answer them</button></div>`;
   return `<div class="card" style="border-color:var(--cy)"><h2 class="ico ico-cal">${yearly ? "Yearly check-in" : "Has anything changed?"}</h2><p style="font-size:15px">${yearly ? "It's been a year since you set your plan." : esc(w.why)} Has anything changed: a new job, a move, a new retirement date, a big expense coming up?</p>
     <div class="row"><button class="btn go" id="ck0" type="button">Nothing changed</button><button class="btn alt" id="ck1" type="button">Update my answers</button></div>
     <p class="note" style="margin-bottom:0">Your answers open with what you said last time, so you only change what's different.</p></div>`;
@@ -4350,6 +4368,11 @@ function checkupWhy() {
   if (ME.checkupHint && ME.checkupHint.why) return {kind: "hint", why: ME.checkupHint.why};
   if (checkinDue()) return {kind: "yearly"};
   const q = ME.quiz || {}; if (!(q.born > 0) || !(q.retire > 0)) return null;
+  if (!unanswered(q)) {
+    if (asked(q).some(Q => q[Q.k] === undefined)) return {kind: "more", why: "Within 10 years of retiring"};
+    const to = finalMix(q, ME.planAdjust || 0)[1].stocks, from = +((ME.plan.mix || {}).stocks);
+    if (!ME.keptStocks && moreStocks({stocks: to}, {stocks: from})) return {kind: "room", from, to, why: "Our limits changed"};
+  }
   const m = mixFor(q), last = [ME.checkin, ME.plan.made].filter(Boolean).sort().pop();
   if (m.toRetire > 0 && m.toRetire <= 5 && last && (Date.now() - new Date(String(last).slice(0, 10) + "T12:00")) / 864e5 >= 182)
     return {kind: "near", why: `You're within ${m.toRetire} year${m.toRetire === 1 ? "" : "s"} of retiring, a good time to check that your plan still fits.`};
@@ -4641,6 +4664,9 @@ function home() {
   }
   if ($("#ck0")) $("#ck0").onclick = () => { const w = checkupWhy(); recordReview("nothing changed", w && w.why || "Yearly check-in");
     logChange(w && w.kind !== "yearly" ? "Plan check-up: nothing changed" : "Yearly check-in: nothing changed"); toast("Thanks. We'll check in again next year."); home(); };
+  if ($("#rm0")) $("#rm0").onclick = () => { ME.keptStocks = +ME.plan.mix.stocks; logChange(`Kept the plan at ${ME.keptStocks}% stocks`); save(); toast("Your plan stays as it is."); home(); };
+  if ($("#rm1")) $("#rm1").onclick = () => { location.hash = "#plan"; };
+  if ($("#rm2")) $("#rm2").onclick = () => { ME.reviewFrom = {at: new Date().toISOString(), why: "Within 10 years of retiring", more: true, quiz: JSON.parse(JSON.stringify(ME.quiz))}; save(); location.hash = "#quiz/" + asked(ME.quiz).findIndex(Q => ME.quiz[Q.k] === undefined); };
   if ($("#ck1")) $("#ck1").onclick = () => { const w = checkupWhy(); ME.reviewFrom = {at: new Date().toISOString(), why: w && w.why || "Yearly check-in", quiz: JSON.parse(JSON.stringify(ME.quiz || {}))}; save(); location.hash = "#quiz/0"; };
   if ($("#pkeep")) $("#pkeep").onclick = () => { logChange(`Paused before choosing to ${ME.pause.what}: kept the plan`); delete ME.pause; save(); toast("Your plan stays as it is."); home(); };
   if ($("#pgo")) $("#pgo").onclick = () => { logChange(`Paused before choosing to ${ME.pause.what}: going ahead`); delete ME.pause; save(); toast("Enter it again when you're ready."); };
@@ -7221,9 +7247,10 @@ function exceptionsList() {
 function suitabilityList() {
   return (ADM.people || []).filter(p => p.role === "client").flatMap(p => {
     const d = ADM.cdata[p.id] || {}, q = d.quiz, nm = p.full_name || p.email;
-    if (!q || !d.plan || !d.plan.mix || QUIZ.some(Q => q[Q.k] === undefined)) return [];
+    if (!q || !d.plan || !d.plan.mix || unanswered(q)) return [];
     const m = mixFor(q), out = [];
     if (d.plan.mix.stocks > m.stocks + 5) out.push(`plan is ${d.plan.mix.stocks}% stocks, above the ${m.stocks}% their answers support (they moved the slider up)`);
+    if (asked(q).some(Q => q[Q.k] === undefined)) out.push("within 10 years of retiring, and hasn't answered the two extra questions yet");
     conflicts(q, m).forEach(t => out.push("shown to them: " + t));
     const last = [d.checkin, d.plan.made].filter(Boolean).sort().pop();
     if (last && (Date.now() - new Date(String(last).slice(0, 10) + "T12:00")) / 864e5 > 395) out.push("yearly check-in overdue");
