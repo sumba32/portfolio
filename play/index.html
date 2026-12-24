@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Don't touch it</title>
+<meta name="claude:search" content="A one-button game about nerves. You have $10,000 in the stock market while a real, unnamed stretch of history plays out, and the sell button grows as you lose money. At the end the game tells you which years you just lived through. Yellow and red, like a warning sign.">
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%}
+:root{color-scheme:light;--y:#ffd400;--r:#d9001f;--k:#141210;--w:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--y);color:var(--k);font:500 17px/1.45 Archivo,"Arial Black",Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:4px solid var(--k);outline-offset:3px}
+[hidden]{display:none!important}
+.big{font-weight:900;font-stretch:125%;line-height:.9;letter-spacing:-.045em;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#start{min-height:100dvh;display:flex;flex-direction:column}
+#start>div{padding:clamp(22px,5vw,56px);padding-bottom:26px;flex:1}
+#start h1{font-size:clamp(62px,min(20vw,18vh),230px)}
+@media(min-width:900px){#start h1{font-size:min(15.5vw,27vh)}#start h1 br+br{display:none}}
+#start p{max-width:33em;margin:24px 0 22px;font-size:clamp(17px,2.2vw,22px)}
+.go{background:var(--k);color:var(--y);font-weight:800;font-size:20px;padding:17px 30px;min-height:56px}
+#trap{background:var(--r);color:var(--w);width:100%;padding:26px clamp(22px,5vw,56px);text-align:left;font-weight:900;font-stretch:125%;font-size:clamp(26px,6vw,60px);letter-spacing:-.03em;line-height:1}
+#trap:focus-visible{outline-offset:-8px;outline-color:#fff}
+</style>
+<main id="start"><div>
+<h1 class="big">Don't<br>touch<br> it</h1>
+<p>You have $10,000 in the stock market. A real stretch of history is about to happen to it, and you won't be told which one. There's one button. It sells everything.</p>
+<button class="go" id="go">Start</button></div>
+<button id="trap">Sell</button></main>
+
+<style>
+#play{position:fixed;inset:0;overflow:hidden;background:var(--y);user-select:none;-webkit-user-select:none}
+#btn{position:absolute;inset:auto 0 0 0;height:18%;background:var(--r);color:var(--w);width:100%;padding:0 clamp(18px,4vw,48px) max(22px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;text-align:left}
+#btn.out{background:var(--k);color:var(--y)}
+#btn:focus-visible{outline-offset:-10px;outline-color:#fff}
+#btn b{font-weight:900;font-stretch:125%;letter-spacing:-.045em;line-height:.88;font-size:var(--fs,40px)}
+#cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hud{position:absolute;inset:0 0 auto 0;padding:16px clamp(18px,4vw,48px);pointer-events:none}
+.hud .row{display:flex;justify-content:space-between;align-items:center;font-weight:700;min-height:44px}
+#mute{pointer-events:auto;background:none;padding:10px 0 10px 16px;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+#bal{font-size:clamp(52px,min(17.4vw,17vh),190px);font-variant-numeric:tabular-nums}
+#sub{font-weight:700;margin:10px 0 0;font-size:clamp(16px,2vw,21px)}
+#msgs{position:absolute;left:clamp(18px,4vw,48px);right:clamp(18px,4vw,48px);top:calc(86px + min(17.4vw,17vh) + 34px);display:grid;gap:8px;max-width:440px;pointer-events:none}
+.m{background:var(--w);color:var(--k);padding:10px 14px 11px;border-radius:4px 18px 18px 18px;font-size:16px;line-height:1.3;box-shadow:0 2px 0 rgba(20,18,16,.28);animation:pop .28s cubic-bezier(.2,1.5,.5,1)}
+.m b{display:block;font-size:13px;font-weight:700;opacity:.72}
+@keyframes pop{from{transform:translateY(22px) scale(.94);opacity:0}}
+</style>
+<section id="play" hidden aria-label="Game">
+<button id="btn"><b>Sell everything</b></button>
+<canvas id="cv" aria-hidden="true"></canvas>
+<div class="hud" id="hud"><div class="row"><span id="when">Year 1, month 1</span><button id="mute">Sound on</button></div>
+<p class="big" id="bal">$10,000</p><p id="sub">This is your money. Leave it alone.</p></div>
+<div id="msgs" aria-live="off"></div>
+</section>
+
+<style>
+#end{min-height:100dvh}
+#end .top{background:var(--k);color:var(--y);padding:clamp(22px,5vw,56px)}
+#end .top p{margin:0 0 10px;font-weight:700;font-size:clamp(17px,2.2vw,22px)}
+#years{font-size:clamp(64px,min(21vw,30vh),270px);font-variant-numeric:tabular-nums}
+#years small{display:block;font-size:.36em;letter-spacing:-.03em;margin-top:.12em}
+#end .what{color:var(--w);max-width:34em;margin:20px 0 0!important;font-weight:500!important}
+#res{padding:clamp(22px,5vw,56px);display:grid;gap:30px}
+#ver{font-size:clamp(34px,7.4vw,84px);line-height:.96;letter-spacing:-.035em}
+#why{margin:14px 0 0;font-size:clamp(17px,2vw,21px);max-width:36em}
+.bar{display:grid;gap:4px;margin:0 0 14px}
+.bar span{font-weight:700}
+.bar i{display:flex;align-items:center;min-height:52px;background:var(--k);color:var(--y);font-style:normal;font-weight:900;font-stretch:115%;font-size:22px;padding:0 14px;white-space:nowrap;min-width:max-content}
+.bar.me i{background:var(--r);color:var(--w)}
+#map{width:100%;height:240px;display:block}
+.acts{display:flex;flex-wrap:wrap;gap:12px}
+.acts .two{background:none;box-shadow:inset 0 0 0 3px var(--k);color:var(--k)}
+.fine{font-size:14px;max-width:62ch;margin:0}
+.fine a{color:inherit;font-weight:700}
+@media(min-width:900px){#res{grid-template-columns:1fr 1fr;column-gap:56px}#res .wide{grid-column:1/-1}}
+</style>
+<section id="end" hidden aria-live="polite">
+<div class="top"><p>You just lived through</p><h2 class="big" id="years"></h2><p class="what" id="what"></p></div>
+<div id="res">
+<div><h3 class="big" id="ver"></h3><p id="why"></p></div>
+<div id="bars"></div>
+<div class="wide"><canvas id="map" role="img" aria-label="Your money next to the market over the whole round"></canvas></div>
+<div class="acts wide"><button class="go" id="again">Play a different one</button><button class="go two" id="copy">Copy my result</button></div>
+<p class="fine wide">The money is real history: monthly average S&amp;P 500 prices (and the index that came before it) with dividends added back, before taxes, costs and inflation. Cash earns nothing here. The people texting you are made up. It's a game, not advice, and the next stretch won't look like any of these.<br><br>Made by two friends who are building <a href="https://ellesmont.com/">Ellesmont</a>.</p>
+</div></section>
+
+<script>{
+const ERAS=[{"from": "1928-01", "to": "1934-12", "v": [10000, 9917, 10488, 11187, 11571, 11043, 11164, 11565, 12419, 12712, 13612, 13707, 14762, 14882, 15188, 15143, 15415, 15755, 17205, 18231, 19005, 17043, 12580, 13131, 13370, 14258, 14846, 15839, 14944, 13484, 13246, 13128, 13173, 11412, 10636, 9978, 10332, 11172, 11437, 10398, 9445, 9191, 9545, 9307, 7969, 6952, 7094, 5809, 5759, 5754, 5818, 4466, 3959, 3467, 3679, 5567, 6143, 5329, 5310, 5168, 5404, 4794, 4810, 5351, 6919, 8135, 8823, 8413, 8372, 7587, 7799, 7980, 8465, 9121, 8684, 8859, 7989, 8125, 7771, 7498, 7347, 7436, 7675, 7756]}, {"from": "1972-01", "to": "1979-12", "v": [10000, 10209, 10476, 10608, 10526, 10580, 10527, 10925, 10793, 10838, 11408, 11672, 11787, 11395, 11242, 11059, 10775, 10560, 10688, 10514, 10723, 11178, 10412, 9704, 9869, 9625, 10066, 9581, 9322, 9365, 8302, 7990, 7190, 7361, 7637, 7172, 7791, 8633, 9063, 9198, 9815, 10099, 10143, 9433, 9353, 9818, 10018, 9900, 10845, 11298, 11389, 11514, 11470, 11573, 11882, 11816, 12104, 11729, 11686, 12129, 12065, 11779, 11773, 11633, 11642, 11747, 11898, 11651, 11515, 11262, 11373, 11365, 10980, 10873, 10903, 11430, 12059, 12141, 12134, 13023, 13076, 12713, 12022, 12253, 12767, 12632, 12928, 13243, 12993, 13308, 13497, 14175, 14394, 13912, 13867, 14479]}, {"from": "1986-01", "to": "1990-12", "v": [10000, 10570, 11224, 11531, 11588, 11951, 11736, 12004, 11709, 11699, 12112, 12319, 13141, 13991, 14603, 14478, 14503, 15156, 15629, 16638, 16134, 14222, 12472, 12306, 12829, 13256, 13685, 13564, 13268, 14064, 14021, 13780, 14046, 14581, 14286, 14619, 15133, 15633, 15608, 16165, 16830, 17402, 17890, 18729, 18816, 18870, 18528, 19036, 18615, 18145, 18637, 18674, 19394, 20009, 20043, 18468, 17666, 17258, 17773, 18588]}, {"from": "1994-01", "to": "1999-06", "v": [10000, 9993, 9850, 9521, 9622, 9728, 9678, 9976, 10058, 10013, 9976, 9874, 10116, 10503, 10771, 11118, 11490, 11855, 12276, 12339, 12798, 12915, 13220, 13668, 13690, 14499, 14470, 14498, 14840, 15030, 14508, 14954, 15257, 15886, 16688, 16888, 17439, 18199, 18086, 17470, 19080, 20099, 21252, 21326, 21580, 21935, 21683, 22254, 22307, 23735, 24996, 25848, 25791, 25821, 26975, 25094, 23865, 24173, 26826, 27927, 29337, 29318, 30175, 31457, 31426, 31234]}, {"from": "1998-01", "to": "2006-12", "v": [10000, 10640, 11206, 11587, 11562, 11575, 12092, 11250, 10699, 10837, 12026, 12520, 13152, 13143, 13527, 14102, 14088, 14002, 14635, 14083, 13999, 13821, 14803, 15218, 15200, 14824, 15408, 15627, 15184, 15664, 15797, 15946, 15773, 14951, 14835, 14343, 14408, 14100, 12820, 12877, 13763, 13434, 13077, 12809, 11368, 11730, 12323, 12504, 12467, 12049, 12645, 12200, 11856, 11154, 9954, 10067, 9588, 9457, 10084, 9980, 9958, 9319, 9441, 9940, 10468, 11065, 11131, 11113, 11464, 11697, 11839, 12202, 12804, 12943, 12741, 12864, 12535, 12893, 12605, 12430, 12776, 12789, 13400, 13765, 13580, 13809, 13773, 13442, 13622, 13919, 14171, 14215, 14255, 13881, 14431, 14741, 14957, 14955, 15177, 15299, 15179, 14768, 14875, 15216, 15601, 16165, 16489, 16844]}, {"from": "2005-06", "to": "2013-06", "v": [10000, 10181, 10213, 10241, 9973, 10368, 10590, 10746, 10744, 10904, 10991, 10905, 10610, 10687, 10932, 11209, 11614, 11847, 12101, 12185, 12380, 12074, 12579, 13005, 13051, 13126, 12574, 12961, 13349, 12708, 12865, 12012, 11824, 11514, 12002, 12310, 11787, 11071, 11305, 10757, 8584, 7846, 7818, 7732, 7213, 6803, 7641, 8149, 8383, 8489, 9178, 9513, 9741, 9945, 10166, 10303, 10005, 10599, 11032, 10383, 10016, 10000, 10086, 10426, 10904, 11175, 11590, 11992, 12370, 12233, 12504, 12587, 12126, 12503, 11203, 11114, 11450, 11653, 11834, 12401, 12917, 13290, 13285, 12875, 12726, 13099, 13543, 13952, 13922, 13528, 13822, 14413, 14749, 15151, 15372, 16075, 15896]}, {"from": "2018-06", "to": "2023-12", "v": [10000, 10158, 10407, 10582, 10175, 9964, 9410, 9573, 10131, 10329, 10714, 10550, 10698, 11108, 10759, 11092, 11093, 11585, 11871, 12268, 12283, 9960, 10390, 11002, 11718, 12125, 12839, 12759, 12979, 13492, 14067, 14460, 14820, 14942, 15842, 15962, 16251, 16750, 17116, 17102, 17179, 17994, 18042, 17672, 17159, 17006, 17027, 15686, 15158, 15229, 16211, 15031, 14567, 15337, 15339, 15550, 16039, 15625, 16249, 16369, 17178, 17844, 17666, 17498, 16966, 17747, 18666]}];
+const WHAT=["The boom, the 1929 crash and most of the Great Depression. At the bottom, more than 80% was gone.",
+"Oil shortages, 1970s inflation and a president resigning. It fell for about two years.",
+"In October 1987 the market lost about a fifth of its value in a single day. You felt the monthly average of it.",
+"One of the calmest, strongest runs ever. The big crash everybody was texting you about never came.",
+"The internet boom, then the long slide after it. It took about three years to find the bottom.",
+"The housing crash. Banks failed, and about half was gone by March 2009.",
+"The pandemic, then the 2022 drop. The scary part of 2020 was over in a few months."];
+const T={
+up:[["Dad","Look at you. Mr. Wall Street."],["Tyler","bro why only 10k. put your rent in"],["Mom","Your father says you're doing well with the stocks!! Proud of you"],["Greg from work","I made more this month than at my actual job"],["Aunt Deb","Can you do mine too"],["Tyler","literally cannot lose"],["Greg from work","My barber is giving me stock tips now. Good ones"],["Landlord","Heard you're rich now. Interesting."],["Tyler","im quitting my job on friday"]],
+wob:[["Dad","Did you see it today"],["Mom","Is it supposed to do that?"],["Greg from work","Totally normal. I'm not worried. Are you worried?"],["Tyler","its a dip. dips are good. right"],["Aunt Deb","My neighbor sold hers. Just saying"],["Dad","I'd get out while you're still ahead"]],
+fall:[["Dad","I'm out. Sold all of it this morning."],["Greg from work","I sold. Slept like a baby"],["Tyler","dont text me"],["Mom","Honey, is it all gone?"],["Dad","It's not a loss until it's zero. That's what they tell you. Sell."],["Aunt Deb","The man on TV was YELLING"],["Your ex","heard about the stock market lol. u ok?"],["Greg from work","Everyone in the office is out except you"]],
+deep:[["Dad","I'm not mad. I just don't understand you."],["Mom","You can always come home"],["Tyler","im asking for my job back"],["Greg from work","They're saying it's different this time"],["Aunt Deb","I'm praying for your account"],["Dad","That was a used car. You lost a used car."],["Your ex","dodged a bullet ngl"],["Landlord","Rent is still due by the way."]],
+hell:[["Dad","Please."],["Mom","Your father won't come out of the garage"],["Greg from work","Nobody is ever buying a stock again"],["Tyler","at this point just frame it"],["Aunt Deb","I bought a goat. You should buy a goat."],["Landlord","You doing okay? Not about the rent."]],
+rec:[["Greg from work","It's a fake-out. Don't fall for it"],["Dad","Dead cat bounce. Look it up"],["Tyler","wait"],["Mom","Is it better or is it the bad kind of better"],["Greg from work","Okay hypothetically if a guy sold at the bottom"],["Dad","I never said to sell."],["Tyler","ok im back in. dont look at when"]],
+oup:[["Greg from work","You're still in, right? Right??"],["Tyler","up AGAIN today lmaooo"],["Dad","Good thing you didn't panic!"],["Aunt Deb","Everyone at lunch was talking about how much they made"],["Mom","You must be doing so well with the stocks!"],["Tyler","imagine selling. couldnt be me"],["Your ex","my new boyfriend held btw"]],
+odn:[["Dad","Now THAT was smart."],["Greg from work","How did you know??"],["Tyler","ok nostradamus"],["Mom","Your father is telling everyone you called it"],["Greg from work","So when do you get back in? How will you know?"]],
+flip:[["Tyler","in out in out. pick one"],["Dad","Didn't you just sell that?"],["Greg from work","Bold. I'd have waited. Or not waited"]],
+flat:[["Mom","Did you eat today"],["Tyler","wanna get tacos"],["Dad","Is my drill at your place"],["Landlord","Someone is parked in 4B again."]]};
+const $=i=>document.getElementById(i),usd=n=>"$"+Math.round(n).toLocaleString("en-US"),still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let G=null,AC=null,mute=false,next=0;
+let seen=[];try{seen=JSON.parse(localStorage.getItem("dti-seen")||"[]")}catch(e){}
+
+/* sound: one heartbeat, faster the more you've lost */
+function thump(at,f,v){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(f,at);o.frequency.exponentialRampToValueAtTime(f*.45,at+.13);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+.012);g.gain.exponentialRampToValueAtTime(.001,at+.2);o.connect(g).connect(AC.destination);o.start(at);o.stop(at+.22)}
+function beat(fear){if(!AC||mute||AC.currentTime<next)return;const t=AC.currentTime+.02,v=.22+.6*fear;thump(t,105,v);thump(t+.17,82,v*.7);next=t+60/(58+100*fear)}
+function blip(){if(!AC||mute)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type="triangle";o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(1175,t+.07);g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.24)}
+
+function start(){
+  let left=ERAS.map((_,i)=>i).filter(i=>!seen.includes(i));if(!left.length){const last=seen.at(-1);seen=[];left=ERAS.map((_,i)=>i).filter(i=>i!==last)}
+  begin(left[Math.floor(Math.random()*left.length)]);
+}
+function begin(e){
+  seen.push(e);try{localStorage.setItem("dti-seen",JSON.stringify(seen))}catch(x){}
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(x){}
+  G={e,v:ERAS[e].v,t:0,on:true,sh:1,cash:0,ev:[],me:[ERAS[e].v[0]],pk:1e4,hi:1e4,soldAt:0,used:new Set,msgAt:2.4,h:.18,last:0,tap:0,dn:0,done:false};
+  $("start").hidden=$("end").hidden=true;$("play").hidden=false;$("msgs").innerHTML="";scrollTo(0,0);label();size();$("btn").blur();requestAnimationFrame(loop);
+}
+const val=()=>{const i=Math.min(Math.floor(G.t),G.v.length-1),f=G.t-i,a=G.v[i],b=G.v[Math.min(i+1,G.v.length-1)];return a+(b-a)*f};
+const mine=m=>G.on?m*G.sh:G.cash;
+function label(){$("btn").className=G.on?"":"out";$("btn").firstChild.textContent=G.on?"Sell everything":"Get back in"}
+function touch(){
+  if(!G||G.done||performance.now()-G.tap<450)return;G.tap=performance.now();
+  const m=val();
+  if(G.on){G.cash=m*G.sh;G.on=false;G.soldAt=m;G.ev.push({t:G.t,m,sell:true,dd:m/G.pk-1,me:G.cash})}
+  else{G.sh=G.cash/m;G.on=true;G.pk=m;G.ev.push({t:G.t,m,sell:false,me:G.cash})}
+  label();G.msgAt=Math.min(G.msgAt,G.t+1);if(navigator.vibrate)navigator.vibrate(30);
+}
+function say(m){
+  const dd=1-m/G.pk,i=Math.floor(G.t),was=G.v[Math.max(0,i-4)],flips=G.ev.length;let k;
+  if(!G.on)k=m>G.soldAt*1.04?"oup":m<G.soldAt*.95?"odn":"flat";
+  else if(flips>2&&G.t-G.ev.at(-1).t<3)k="flip";
+  else if(G.low>.2&&m>was*1.06)k="rec";
+  else k=dd>.42?"hell":dd>.27?"deep":dd>.13?"fall":dd>.05?"wob":m>was*1.015?"up":"flat";
+  let o=T[k].filter(x=>!G.used.has(x[1]));if(!o.length)return;
+  const x=o[Math.floor(Math.random()*o.length)];G.used.add(x[1]);
+  const d=document.createElement("div"),b=document.createElement("b");d.className="m";b.textContent=x[0];d.append(b,x[1]);$("msgs").append(d);
+  while($("msgs").children.length>2)$("msgs").firstChild.remove();
+  setTimeout(()=>d.remove(),4300);blip();
+}
+let W=0,H=0,DP=1;
+function size(){DP=Math.min(2,devicePixelRatio||1);W=$("play").clientWidth;H=$("play").clientHeight;$("cv").width=W*DP;$("cv").height=H*DP}
+addEventListener("resize",()=>{if(G&&!G.done)size();else if(G)map()});
+function loop(now){
+  if(!G||G.done)return;
+  const dt=Math.min(.1,(now-(G.last||now))/1000);G.last=now;
+  const m0=val();G.pk=Math.max(G.pk,m0);const dd0=G.on?1-m0/G.pk:0;
+  if(!document.hidden)G.t+=dt/(dd0>.2?.6:.47);
+  const m=val(),me=mine(m),i=Math.floor(G.t);G.pk=Math.max(G.pk,m);G.hi=Math.max(G.hi,m);
+  const dd=1-m/G.pk;G.low=Math.max(dd,(G.low||0)*(dd<.02?0:1));
+  while(G.me.length<=i&&i<G.v.length)G.me.push(G.on?G.v[G.me.length]*G.sh:G.cash);
+  // the button: the more it hurts, the more of the screen it takes
+  const want=G.on?Math.min(.9,.17+Math.pow(dd,.86)*1.12):Math.max(.12,Math.min(.88,.17+(m/G.soldAt-1)*1.15));
+  const room=1-($("hud").offsetHeight+2)/H;
+  G.h+=(Math.min(want,room)-G.h)*Math.min(1,dt*5);
+  const shake=!still&&G.on&&dd>.12?Math.sin(now/34)*Math.min(5,dd*9):0;
+  $("btn").style.height=(G.h*100).toFixed(2)+"%";$("btn").style.setProperty("--fs",Math.min(W*.136,Math.max(34,H*G.h*.24))+"px");$("btn").firstChild.style.transform=shake?`translateX(${shake.toFixed(1)}px)`:"";
+  $("when").textContent=`Year ${Math.floor(i/12)+1}, month ${i%12+1}`;$("bal").textContent=usd(me);
+  $("sub").textContent=G.on?(dd>.03?`${usd((G.pk-m)*G.sh)} gone since your high`:G.t<5?"This is your money. Leave it alone.":"New high"):(m>=G.soldAt?`You're out. It's up ${Math.round((m/G.soldAt-1)*100)}% without you.`:`You're out. It's down ${Math.round((1-m/G.soldAt)*100)}% since.`);
+  if(G.t>=G.msgAt){say(m);G.msgAt=G.t+3.4+Math.random()*2.2}
+  beat(G.on?Math.min(1,dd*1.7):.05);draw(m);
+  if(G.t>=G.v.length-1){G.done=true;setTimeout(finish,500);return}
+  requestAnimationFrame(loop);
+}
+function draw(m){
+  const c=$("cv").getContext("2d");c.setTransform(DP,0,0,DP,0,0);c.clearRect(0,0,W,H);
+  const span=Math.max(20,G.t*1.06),top=H*.3,X=t=>t/span*W,Y=v=>H-(v/(G.hi*1.04))*(H-top),yb=H*(1-G.h),i=Math.floor(G.t);
+  const line=()=>{c.beginPath();for(let n=0;n<=i&&n<G.v.length;n++)c.lineTo(X(n),Y(G.v[n]));c.lineTo(X(G.t),Y(m));c.stroke()};
+  c.lineJoin="round";c.lineWidth=Math.max(5,W*.011);
+  for(const [a,b,col] of [[0,yb,"#141210"],[yb,H,G.on?"rgba(255,255,255,.42)":"rgba(255,212,0,.42)"]]){c.save();c.beginPath();c.rect(0,a,W,b-a);c.clip();c.strokeStyle=c.fillStyle=col;line();c.beginPath();c.arc(X(G.t),Y(m),c.lineWidth*1.5,0,7);c.fill();c.restore()}
+}
+const span=(a,b)=>{const n=Math.round(b-a);return n<24?`${n} month${n===1?"":"s"}`:`${(n/12).toFixed(1).replace(".0","")} years`};
+function verdict(){
+  const v=G.v,hold=v.at(-1),me=mine(hold),s=G.ev.filter(x=>x.sell),b=G.ev.filter(x=>!x.sell),diff=me-hold;let dd=0,pk=0,lo=0;v.forEach((x,n)=>{pk=Math.max(pk,x);if(1-x/pk>dd){dd=1-x/pk;lo=n}});
+  let h,w;
+  if(!s.length){
+    if(dd<.15){h="Nothing happened. You still sweated.";w=`The worst drop was ${Math.round(dd*100)}%. You left it alone and ended with ${usd(hold)}.`}
+    else if(hold<1e4){h="You never touched it. It cost you.";w=`You sat through ${/^(8|11$|18$)/.test(Math.round(dd*100))?"an":"a"} ${Math.round(dd*100)}% drop and finished with ${usd(hold)}. Some stretches take a lot longer than this one to come back.`}
+    else{h="You didn't touch it.";w=`You watched ${Math.round(dd*100)}% disappear and did nothing. You ended with ${usd(hold)}.`}
+  }else{
+    const f=s[0],back=v.findIndex((x,n)=>n>f.t&&x>f.m*1.0001),soon=Math.ceil(back-f.t);
+    h=diff>150?"You touched it. It worked.":diff<-150?(G.on?(s.length>2?`You touched it ${G.ev.length} times.`:"You touched it."):"You left and never came back."):"You touched it. It made no difference.";
+    w=(f.dd<-.02?`You first sold when it was already down ${Math.round(-f.dd*100)}%. `:"You first sold near a high. ")+(b.length?`You got back in ${span(f.t,b[0].t)} later, at a ${b[0].m>f.m?"higher":"lower"} price. `:back>0?(soon<2?"It was back above your price the very next month. ":`It was back above your price within ${span(0,soon)}. `):"It never got back to your price in this round. ")+(diff>150?`You beat leaving it alone by ${usd(diff)}. Now try to do it twice.`:diff<-150?`Touching it cost you ${usd(-diff)}.`:"");
+  }
+  return {h,w,me,hold,n:G.ev.length};
+}
+function finish(){
+  const E=ERAS[G.e],y0=+E.from.slice(0,4),y1=+E.to.slice(0,4),r=verdict();G.r=r;
+  $("play").hidden=true;$("end").hidden=false;scrollTo(0,0);
+  const put=(a,b)=>{$("years").textContent=a;const s=document.createElement("small");s.textContent="to "+b;$("years").append(s)};
+  if(still)put(y0,y1);else{const t0=performance.now();(function roll(){const k=(performance.now()-t0)/1300;if(k>=1)return put(y0,y1);const a=1900+Math.floor(Math.random()*120);put(a,a+Math.floor(4+Math.random()*6));setTimeout(roll,45+k*k*190)})()}
+  $("what").textContent=WHAT[G.e];$("ver").textContent=r.h;$("why").textContent=r.w;
+  const mx=Math.max(r.me,r.hold,r.n?0:1e4),bar=(c,l,v)=>`<div class="bar ${c}"><span>${l}</span><i style="width:${Math.max(4,v/mx*100)}%">${usd(v)}</i></div>`;
+  $("bars").innerHTML=r.n?bar("me","You",r.me)+bar("","If you never touched it",r.hold):bar("me","You started with",1e4)+bar("","You ended with",r.hold);
+  $("copy").textContent="Copy my result";map();
+}
+function map(){
+  const cv=$("map"),w=cv.clientWidth,h=240,d=Math.min(2,devicePixelRatio||1);if(!w)return;cv.width=w*d;cv.height=h*d;const c=cv.getContext("2d");c.scale(d,d);
+  const E=ERAS[G.e],n=G.v.length-1,mx=Math.max(...G.v,...G.me)*1.06,X=t=>8+t/n*(w-16),Y=v=>h-28-(v/mx)*(h-40);
+  c.lineJoin="round";const ln=(a,col,k)=>{c.strokeStyle=col;c.lineWidth=k;c.beginPath();a.forEach((v,i)=>c.lineTo(X(i),Y(v)));c.stroke()};
+  c.fillStyle="#141210";c.fillRect(0,h-28,w,3);ln(G.v,"#141210",4);if(G.ev.length)ln(G.me,"#d9001f",4);
+  for(const e of G.ev){c.fillStyle=e.sell?"#d9001f":"#141210";c.beginPath();c.arc(X(e.t),Y(e.me),8,0,7);c.fill()}
+  c.font="700 14px Archivo,Arial";c.fillStyle="#141210";c.textAlign="left";c.fillText(E.from.slice(0,4),8,h-7);c.textAlign="right";c.fillText(E.to.slice(0,4),w-8,h-7);
+  if(G.ev.length){c.textAlign="center";c.fillText("red: you   black: untouched",w/2,h-7)}
+}
+let taps=0;const J=["You haven't even started","Seriously","It's one rule","Dad, is that you?","Sell"];
+$("trap").onclick=()=>{$("trap").textContent=J[Math.min(taps++,J.length-1)]};
+$("go").onclick=$("again").onclick=start;$("btn").onclick=touch;
+$("mute").onclick=()=>{mute=!mute;$("mute").textContent=mute?"Sound off":"Sound on"};
+$("copy").onclick=async()=>{const r=G.r,E=ERAS[G.e],s=`Don't Touch It: ${E.from.slice(0,4)} to ${E.to.slice(0,4)}\nI touched it ${r.n} time${r.n===1?"":"s"} and ended with ${usd(r.me)}.\nLeaving it alone: ${usd(r.hold)}.`;try{await navigator.clipboard.writeText(s);$("copy").textContent="Copied"}catch(e){$("copy").textContent="Couldn't copy. Screenshot it."}};
+}</script></body></html>
