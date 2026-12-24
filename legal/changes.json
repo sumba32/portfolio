@@ -3,6 +3,37 @@
   "updates": [
     {
       "doc": "agreement",
+      "version": "2026-12-23",
+      "summary": "Our contact email is now hello@ellesmont.com. If you last signed before December 21, 2026, this is new too: our new name is Ellesmont (before: Ballastline). We also added plain rules for the test: you must be 18, practice money has no cash value, and we can use your feedback. Fees and services stay the same.",
+      "effective": "2027-02-01"
+    },
+    {
+      "doc": "crs",
+      "version": "2026-12-23",
+      "summary": "Our contact email is now hello@ellesmont.com. If you last signed before December 21, 2026, this is new too: our new name is Ellesmont (before: Ballastline)."
+    },
+    {
+      "doc": "adv",
+      "version": "2026-12-23",
+      "summary": "Our contact email is now hello@ellesmont.com. If you last signed before December 21, 2026, this is new too: our new name is Ellesmont (before: Ballastline). We also explain that inviting a friend earns fee-free months. Fees and services stay the same."
+    },
+    {
+      "doc": "privacy",
+      "version": "2026-12-23",
+      "summary": "Our contact email is now hello@ellesmont.com. If you last signed before December 21, 2026, this is new too: our new name is Ellesmont (before: Ballastline). We also list more of what the app keeps, like money tool entries, call requests and notification addresses. We list who delivers phone notifications and Google sign-in too. We still don't sell or share your information for marketing."
+    },
+    {
+      "doc": "fee",
+      "version": "2026-12-23",
+      "summary": "Our contact email is now hello@ellesmont.com. If you last signed before December 21, 2026, this is new too: our new name is Ellesmont (before: Ballastline)."
+    },
+    {
+      "doc": "edelivery",
+      "version": "2026-12-23",
+      "summary": "Our contact email is now hello@ellesmont.com. If you last signed before December 21, 2026, this is new too: our new name is Ellesmont (before: Ballastline)."
+    },
+    {
+      "doc": "agreement",
       "version": "2026-12-21",
       "summary": "Our new name is Ellesmont (before: Ballastline). We also added plain rules for the test: you must be 18, practice money has no cash value, and we can use your feedback. Fees and services stay the same.",
       "effective": "2027-02-01"
