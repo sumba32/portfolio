@@ -185,7 +185,7 @@ async def main():
                 await pg.wait_for_timeout(50)
 
         async def at(tab):   # Admin is split into tabs; switch the way a person would, by tapping the tab
-            if tab in ("oversight", "team", "tools") and await pg.is_visible("#at-more"):   # compact navigation
+            if tab in ("oversight", "team", "tools", "fun") and await pg.is_visible("#at-more"):   # compact navigation
                 await pg.click('#atabs [data-atab="more"]'); await pg.wait_for_timeout(100)
             await pg.click(f'[data-atab="{tab}"]'); await pg.wait_for_timeout(150)
 
@@ -424,15 +424,16 @@ async def main():
         await pg.wait_for_selector("#atabs")
         await pg.wait_for_timeout(1200)
         await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
-        # Six sections in the desktop sidebar, four buttons and More on small screens.
+        # Seven sections in the desktop sidebar, four buttons and More on small screens.
         await pg.set_viewport_size({"width":1440,"height":900})
         await pg.wait_for_selector('#atabs[aria-orientation="vertical"]')
-        assert await pg.locator("#atabs button:visible").count() == 6
+        assert await pg.locator("#atabs button:visible").count() == 7
+        assert not await pg.locator('script[src="fun.js"]').count(), "fun.js should wait until an admin opens Fun"
         await pg.focus("#at-today")
         await pg.keyboard.press("ArrowDown")
         assert pg.url.endswith("#admin/clients") and await pg.evaluate("document.activeElement.id") == "at-clients"
         await pg.keyboard.press("End")
-        assert pg.url.endswith("#admin/tools")
+        assert pg.url.endswith("#admin/fun")
         await pg.select_option("#aJump",label="Find a client")
         assert await pg.evaluate("document.activeElement.id") == "cq"
         await at("today")
@@ -453,7 +454,7 @@ async def main():
         await at("today")
         await pg.set_viewport_size({"width":390,"height":844})
         assert await pg.locator("#atabs [data-atab]").all_inner_texts() == ["Today", "Clients", "Bots", "More"], "four tabs on top (#287)"
-        assert await pg.locator("#amore [data-atab]").count() == 3 and await pg.locator(".apane:not([hidden])").count() == 1, "Admin should show one tab at a time"
+        assert await pg.locator("#amore [data-atab]").count() == 4 and await pg.locator(".apane:not([hidden])").count() == 1, "Admin should show one tab at a time"
         assert await pg.locator("#amore").is_hidden(), "the More row shows only under More"
         await at("tools"); assert pg.url.endswith("#admin/tools") and await pg.locator("#amore").is_visible() and await pg.get_attribute("#at-more", "aria-selected") == "true", "Tools should sit under More, with its own address"
         await pg.click('#atabs [data-atab="today"]'); await pg.wait_for_timeout(150); await pg.click('#atabs [data-atab="more"]'); await pg.wait_for_timeout(150)
@@ -606,6 +607,56 @@ async def main():
         await pg.click("#tsumgo"); await pg.wait_for_timeout(500)
         assert await pg.get_attribute('[data-atab="bots"]', "aria-selected") == "true" and await pg.locator("#tres").is_visible(), "See test results should open Bots"
         print("TESTCMD:", await pg.evaluate("window.__mockDB().commands.map(c=>c.portfolio_id+' '+c.action+' '+(c.value||'')).join(', ')"))
+        # Admin -> Fun (#492): its own file, fetched on first use; the league, a boss fight, the launch button and the secret codes.
+        # Nothing here may send a command to the bots.
+        await pg.evaluate("""() => { const S = window.__mockDB(), now = new Date().toISOString(), t0 = Date.now();
+          const days = Array.from({length: 30}, (_, i) => new Date(t0 - (29 - i) * 864e5)).filter(d => d.getUTCDay() % 6).map(d => d.toISOString().slice(0, 10));
+          S.funKeep = JSON.stringify(S.portfolios); S.funCmds = S.commands.length;
+          ['Rideshare driver', 'Electrician apprentice', 'Roofer (seasonal)', 'Musician (lumpy gigs)', 'Nervous first-timer', 'Big saver', 'Busy, rarely answers', 'Bartender (tips)'].forEach((n, k) => S.portfolios.push({id: 'test_robot_fun' + k, label: 'Robot: ' + n, is_demo: false, client: null, heartbeat: now, updated_at: now,
+            snapshot: {plan: {equity: 1000}, deposits: 1000, control: 'auto', growth: days.map((date, i) => ({date, bot: 1, spy: i < 8 ? 1 + i * .002 : 1 - .06 * Math.sin((i - 8) / 14)})), twin: days.map((date, i) => ({date, bot: 1000 + i * (k - 3), twin: 1000})), trades: days.slice(-4 - k).map(d => ({time: d + 'T07:16:00', side: 'buy', symbol: 'VTI', dollars: '50'}))}}));
+          localStorage.MOCKDB = JSON.stringify(S); }""")
+        await at("bots"); await refresh(); await at("fun"); await pg.wait_for_selector(".fgame")
+        assert pg.url.endswith("#admin/fun") and await pg.locator('script[src="fun.js"]').count() == 1
+        assert await pg.locator(".fgame").count() == 5, "10 robots play 5 games a week"
+        fr = await pg.evaluate("[...document.querySelectorAll('.fgame .fside b')].map(b => b.textContent)"); assert len(set(fr)) == 10, fr
+        assert not await pg.locator("#flg img").count() and not await pg.evaluate("window.__pwned3"), "robot names must be escaped"
+        for n in range(5): await pg.locator('.fdraft button[aria-pressed="false"]:not(:disabled)').first.click(); await pg.wait_for_timeout(60)
+        assert await pg.locator('.fdraft button[aria-pressed="true"]').count() == 5 and not await pg.locator('.fdraft button[aria-pressed="false"]:not(:disabled)').count(), "five picks, then the draft is full"
+        await pg.fill("#fname", "<b>Bull & Co</b>"); await pg.press("#fname", "Tab"); await pg.wait_for_timeout(900)
+        saved = await pg.evaluate("window.__mockDB().client_data.map(r => r.data && r.data.league).filter(Boolean)"); assert len(saved) == 1 and len(saved[0]["picks"]) == 5 and saved[0]["name"] == "<b>Bull & Co</b>", saved
+        await at("bots"); await refresh(); await at("fun"); lg = await pg.inner_text("#flg"); assert "<b>Bull & Co</b>" in lg and "The House" in lg and "Your record: 0 won, 0 lost" in lg and await pg.locator(".fteam li").count() == 10, lg[:700]
+        total = await pg.evaluate("[...document.querySelectorAll('.fteam')].map(t => [+t.querySelector('.big').textContent, [...t.querySelectorAll('li b')].reduce((a, b) => a + +b.textContent, 0)])"); assert all(abs(a - b) < .06 for a, b in total), total
+        assert "is here. The market is" in await pg.inner_text("#fbt"), await pg.inner_text("#fbt")
+        await pg.click('[data-fb="2020"]'); await pg.click("#fpanic"); assert "sold before anything happened" in await pg.inner_text("#fbt")
+        await pg.click("#fhold"); await pg.click("#fhold"); await pg.wait_for_timeout(7500)
+        assert "You win. August 2020" in await pg.inner_text("#fbt") and "It fell 19% on the way, and it took 7 months" in await pg.inner_text("#fbt"), await pg.inner_text("#fbt")
+        await pg.click("#fquit"); assert await pg.locator("[data-fb]").count() == 3
+        assert await pg.is_disabled("#flb"); await pg.click("#flc"); await pg.wait_for_timeout(600); await pg.fill("#flw", "Test <i>launch</i>"); await pg.click("#flb"); await pg.wait_for_timeout(700)
+        assert await pg.locator("dialog.ffx[open]").count() == 1 and await pg.inner_text("dialog.ffx p") in "54"
+        await pg.keyboard.press("Escape"); await pg.wait_for_timeout(200); assert not await pg.locator("dialog.ffx").count() and await pg.is_disabled("#flb"), "Esc closes it, and the cover goes back down"
+        for w in (320, 390, 1100):
+            await pg.set_viewport_size({"width": w, "height": 844}); await pg.wait_for_timeout(150)
+            assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("Fun should fit", w)
+        await pg.set_viewport_size({"width": 390, "height": 844}); 
+        was = await pg.evaluate("document.documentElement.dataset.theme")
+        for th in ("dark", "light"):
+            await pg.evaluate("t => document.documentElement.dataset.theme = t", th); await pg.wait_for_timeout(300); bad = await pg.evaluate(A11Y_JS); assert not bad, ("Fun is hard to read", th, bad)
+        await pg.evaluate("t => document.documentElement.dataset.theme = t", was)
+        await at("bots")
+        await pg.evaluate("() => { const d = document.querySelector('#termbox'); if (d) d.open = true; }")
+        for secret in ("matrix", "party"):
+            await pg.fill("#cmd", secret); await pg.press("#cmd", "Enter"); await pg.wait_for_timeout(500)
+            assert await pg.locator("dialog.ffx[open]").count() == 1, secret
+            await pg.click("dialog.ffx button"); await pg.wait_for_timeout(150); assert not await pg.locator("dialog.ffx").count(), secret
+        await pg.fill("#cmd", "ethan"); await pg.press("#cmd", "Enter"); await pg.wait_for_timeout(150); assert "Ethan" in (await pg.inner_text("#out")).split("ops> ethan")[-1]
+        await pg.fill("#cmd", "constructor"); await pg.press("#cmd", "Enter"); await pg.wait_for_timeout(150); assert "unknown command" in (await pg.inner_text("#out")).split("ops> constructor")[-1]
+        assert await pg.evaluate("(() => { const S = window.__mockDB(); return S.commands.length === S.funCmds; })()"), "nothing in Fun may send a command"
+        # admins get their own loading screen on this device; it goes back to the normal one once they sign out
+        await pg.evaluate("sessionStorage.removeItem('ksIntro')"); await pg.reload(wait_until="domcontentloaded"); await pg.wait_for_timeout(700)
+        assert await pg.evaluate("(() => { const e = document.querySelector('#splash'); return e.matches('.film.staff') && e.querySelector('.elName').textContent === 'EllesmontControl room'; })()"), "admins should get their own loading screen"
+        await pg.wait_for_selector("#splash", state="detached", timeout=9000); await pg.wait_for_selector(".admin")
+        await pg.evaluate("() => { const S = window.__mockDB(); S.portfolios = JSON.parse(S.funKeep); delete S.funKeep; delete S.funCmds; localStorage.MOCKDB = JSON.stringify(S); }"); await pg.reload(); await pg.wait_for_selector(".admin"); await pg.wait_for_timeout(1500)
+        await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
         await at("today"); await pg.click("#kill"); await pg.wait_for_timeout(500)
         await at("bots"); await pg.fill("#cmd","health"); await pg.press("#cmd","Enter"); await pg.wait_for_timeout(300)
         print("TERM:", (await pg.inner_text("#out"))[-260:].replace("\n"," | "))
@@ -647,6 +698,7 @@ async def main():
         await pg.click("#useEmail")
         await pg.wait_for_selector("#pw")
         assert await pg.evaluate("window.__mockDB().lastScope === 'local' && !window.__mockDB().session")
+        assert await pg.evaluate("localStorage.getItem('el.staff')") is None, "signing out goes back to the normal loading screen"
         assert "2 hours without activity" in await pg.inner_text("main"), "the sign-in page should say why you were signed out"
         await pg.goto(B+"#welcome"); await pg.wait_for_timeout(800)
         await pg.goto(B+"#status"); await pg.wait_for_timeout(500)
