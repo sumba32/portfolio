@@ -1598,7 +1598,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 .adminHead select{font-size:16px;width:min(100%,285px);min-height:46px;margin:0;border-radius:14px;background-color:var(--panel);color:var(--ink)}
 .admin .adminNav{position:sticky;top:max(6px,env(safe-area-inset-top));z-index:6;align-self:start;margin:0 0 16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:var(--shadow);padding:5px}
 .admin .adminNav .atabs{position:static;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:0;border:none;background:transparent;margin:0;box-shadow:none;border-radius:12px;overflow:visible}
-.admin .adminNav .asub{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:5px;padding-top:5px;border-top:1px solid var(--line);border-radius:0}
+.admin .adminNav .asub{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:5px;padding-top:5px;border-top:1px solid var(--line);border-radius:0}
 .admin .adminNav [hidden],.admin .apane[hidden]{display:none!important}
 .admin .adminNav button{min-height:46px;min-width:0;font:700 14px var(--head);padding:4px;letter-spacing:0;line-height:1.2}
 .admin .adminNav button:focus-visible{outline-offset:-3px}
@@ -1652,6 +1652,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 #at-oversight{--adminIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l8 3v7q0 6-8 10-8-4-8-10V5zM8 12l3 3 5-6'/%3E%3C/svg%3E")}
 #at-team{--adminIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 3h16v18H4zM8 8h8M8 12h8M8 16h4'/%3E%3C/svg%3E")}
 #at-tools{--adminIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z'/%3E%3C/svg%3E")}
+#at-fun{--adminIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10a5 5 0 0 1 5 5v3a3 3 0 0 1-5.4 1.8L15.200 15H8.800l-1.400 1.800A3 3 0 0 1 2 15v-3a5 5 0 0 1 5-5zM8 9.500v4M6 11.500h4M16 10h.1M17.500 12.500h.1'/%3E%3C/svg%3E")}
 .purchaseLaunch{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;cursor:pointer;font:700 17px var(--head);color:var(--ink);padding:14px 18px;align-items:center}
 .purchaseLaunch .buyName{margin-bottom:3px}
 .purchaseLaunch small{grid-column:1;margin-left:0;font:400 14px/1.4 var(--head);color:var(--dim)}
@@ -2099,6 +2100,11 @@ body:has(#gate){overflow:hidden}
 #splash.film .elName strong{animation:elRise .7s 1.36s cubic-bezier(.16,1,.3,1) both}
 #splash.film .elName span{animation:elRise .6s 1.68s cubic-bezier(.16,1,.3,1) both}
 @keyframes elRise{from{opacity:0;transform:translateY(24px)}}
+#splash.staff{background:#02050d}
+#splash.staff::before{display:none}
+#splash.staff.done{background:none}
+#splash.staff .elName strong{color:#fff3d2}
+#splash.staff .elName span{color:#f0bc60;letter-spacing:.02em}
 #splash.done .elName,#splash.done:not(.film) .elMark{opacity:0}
 #splash.done:not(.film){transition:opacity .38s ease-in;opacity:0}
 #splash.waiting,#splash.waiting *{animation-play-state:paused!important}
@@ -2431,8 +2437,9 @@ window.ksLaunch = new Promise(resolve => {
   } catch {}
   const still = !play && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fast = splash.classList.contains("fast");
-  const delay = still ? (desktop ? 1250 : 0) : fast ? 320 : 2550;
-  if (!still && !fast) elFilm(splash);
+  let staff = false; try { staff = localStorage.getItem("el.staff") === "1"; } catch {}
+  const delay = still ? (desktop ? 1250 : 0) : fast ? 320 : staff ? 2850 : 2550;
+  if (!still && !fast) (staff ? elStaffFilm : elFilm)(splash);
   function start() {
     if (document.hidden) return;
     document.removeEventListener("visibilitychange", start);
@@ -2447,6 +2454,78 @@ window.ksLaunch = new Promise(resolve => {
   if (document.hidden) document.addEventListener("visibilitychange", start);
   else start();
 });
+/* The admins' own launch film (#492): a night flight up a canyon of ridge lines, then the logo's three slabs drop in and the
+   screen splits along the logo's slope. Only a look: which film plays comes from a note on this device (el.staff, set at
+   sign-in), and what anyone can open is still decided by the database. Same three calls as elFilm: draw, start, land. */
+function elStaffFilm(splash) {
+  const cv = document.createElement("canvas"), g = cv.getContext("2d", {alpha: true});
+  if (!g) return;
+  splash.classList.add("film", "staff"); splash.prepend(cv);
+  splash.querySelector(".elName span").textContent = "Control room";
+  const SLABS = [[2, .92, [[6,81,34,66,34,85,6,100,"#184f9e"],[34,66,94,78,86,95.4,34,85,"#4b9bf8"]], "92,170,255"],
+    [1, 1.12, [[6,51,34,36,34,55,6,70,"#94651f"],[34,36,76,44.4,68,61.8,34,55,"#ecbd66"]], "240,188,96"],
+    [0, 1.32, [[6,21,34,6,34,25,6,40,"#b8a272"],[34,6,94,18,86,35.4,34,25,"#fbeecb"]], "255,240,205"]];
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), part = (t, a, d) => clamp((t - a) / d), ease = x => x < .5 ? 4 * x ** 3 : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const sparks = SLABS.flatMap(([, at,, c], s) => Array.from({length: 34}, (_, i) => { const r = n => { const v = Math.sin(i * 127.1 + s * 311.7 + n * 74.7) * 43758.5; return v - Math.floor(v); };
+    return {at, c, x: 6 + r(1) * 80, vx: (r(2) - .5) * 330, vy: -60 - r(3) * 260, y: [100, 70, 40][s] - 8, life: .35 + r(4) * .5}; }));
+  let W, H, D, box, t0 = 0, exit = 0, snap = null;
+  function size() {
+    D = Math.min(2, devicePixelRatio || 1); W = splash.clientWidth; H = splash.clientHeight; cv.width = W * D; cv.height = H * D; snap = null;
+    const r = splash.querySelector(".elMark").getBoundingClientRect(); box = {x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width};
+  }
+  // height of the canyon at (x, z): flat floor, jagged walls
+  const ridge = (x, z) => { const a = Math.abs(x), wall = Math.pow(clamp((a - .55) / 2.4), 1.25), n = Math.abs(Math.sin(x * 1.9 + z * .83)) * .5 + Math.abs(Math.sin(x * 4.3 - z * 1.37)) * .3 + Math.abs(Math.sin(x * 9.1 + z * 2.9)) * .16 + Math.abs(Math.sin(x * 19 - z * 5)) * .06;
+    return wall * (1.15 + 2.5 * n) + .05 * Math.sin(x * 7 + z * 3); };
+  const bolt = t => .75 * Math.exp(-Math.abs(t - .52) * 16) + .4 * Math.exp(-Math.abs(t - 1.32) * 12);   // two soft flashes, never a strobe
+  function scene(t) {
+    g.fillStyle = "#02050d"; g.fillRect(0, 0, W, H);
+    const hz = box.y + box.s * .1, flash = bolt(t), sky = g.createRadialGradient(W / 2, hz, 0, W / 2, hz, Math.max(W, H) * .75);
+    sky.addColorStop(0, `rgba(${flash > .25 ? "150,190,255" : "38,84,190"},${.62 + flash * .35})`); sky.addColorStop(.4, "rgba(20,44,122,.42)"); sky.addColorStop(1, "rgba(2,5,13,0)");
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    const go = t * 5.2 + t * t * 1.9, slow = clamp((t - .9) * 2), F = Math.max(W * .55, H * .5), N = 46, step = .34, cam = .62, off = go % step;
+    for (let i = N; i >= 1; i--) {
+      const dz = i * step - off + .18, zw = go + dz, near = 1 - dz / (N * step), half = W / 2 / F * dz + .1;
+      g.beginPath(); const M = W > 700 ? 120 : 76;
+      for (let m = 0; m <= M; m++) { const x = -half + 2 * half * m / M, zz = Math.round(zw / step) * step, y = hz + (cam - ridge(x, zz)) / dz * F * .62; m ? g.lineTo(W / 2 + x / dz * F, y) : g.moveTo(W / 2 + x / dz * F, y); }
+      g.strokeStyle = `rgba(${Math.round(64 + 190 * near * near)},${Math.round(132 + 66 * near)},${Math.round(255 - 150 * near * near)},${clamp((.34 + .8 * near) * part(t, 0, .3) * (1 - .3 * slow) * clamp((N * step - dz) / 2) + flash * .3)})`;
+      g.lineWidth = 1 + 2.2 * near * near; g.stroke();
+      g.lineTo(W + 9, H + 99); g.lineTo(-9, H + 99); g.closePath(); g.fillStyle = "#02050d"; g.globalAlpha = .93; g.fill(); g.globalAlpha = 1;
+    }
+    // a dark pool behind the logo so it always reads
+    const pool = part(t, .75, .4); if (pool > 0) { const p = g.createRadialGradient(box.x, box.y + box.s * .35, 0, box.x, box.y + box.s * .35, box.s * 2.3); p.addColorStop(0, `rgba(2,5,13,${.8 * pool})`); p.addColorStop(.5, `rgba(2,5,13,${.42 * pool})`); p.addColorStop(1, "rgba(2,5,13,0)"); g.fillStyle = p; g.fillRect(0, 0, W, H); }
+    const k = box.s / 100;
+    let shake = 0; for (const [, at] of SLABS) { const d = t - at - .16; if (d > 0 && d < .3) shake += (1 - d / .3) * 7 * Math.sin(d * 95); }
+    g.save(); g.translate(shake * .5, shake);
+    g.globalCompositeOperation = "lighter";
+    for (const [i, at,, c] of SLABS) { const d = t - at - .16; if (d <= 0 || d > .7) continue; const q = d / .7, r = box.s * (.4 + 3.2 * (1 - Math.pow(1 - q, 3)));
+      g.beginPath(); g.ellipse(box.x, box.y + ([40, 70, 100][i] - 60) * k, r, r * .22, .19, 0, 6.2832); g.strokeStyle = `rgba(${c},${.75 * (1 - q)})`; g.lineWidth = 3 * (1 - q) + .5; g.stroke(); }
+    g.globalCompositeOperation = "source-over";
+    for (const [i, at, faces, c] of SLABS) {
+      const p = part(t, at, .16); if (p <= 0) continue;
+      const drop = Math.pow(1 - p, 2), hit = t - at - .16, heat = hit > 0 ? Math.exp(-hit * 5) : 1;
+      g.globalAlpha = clamp(p * 3); g.shadowColor = `rgba(${c},.9)`; g.shadowBlur = 40 * heat * D;
+      for (const f of faces) { g.beginPath(); for (let n = 0; n < 8; n += 2) g.lineTo(box.x + (f[n] - 50) * k * (1 + drop * 1.5), box.y + (f[n + 1] - 53) * k * (1 + drop * .4) - drop * H * .75); g.closePath(); g.fillStyle = f[8]; g.fill(); }
+      g.shadowBlur = 0; if (hit >= 0 && heat > .02) for (const f of faces) { g.beginPath(); for (let n = 0; n < 8; n += 2) g.lineTo(box.x + (f[n] - 50) * k, box.y + (f[n + 1] - 53) * k); g.closePath(); g.fillStyle = `rgba(255,255,255,${.8 * heat})`; g.fill(); }
+      g.globalAlpha = 1;
+    }
+    g.globalCompositeOperation = "lighter";
+    for (const s of sparks) { const d = t - s.at - .16; if (d <= 0 || d > s.life) continue; const x = box.x + (s.x - 50) * k + s.vx * d, y = box.y + (s.y - 53) * k + s.vy * d + 520 * d * d;
+      g.strokeStyle = `rgba(${s.c},${1 - d / s.life})`; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x - s.vx * .022, y - (s.vy + 1040 * d) * .022); g.stroke(); }
+    g.globalCompositeOperation = "source-over"; g.restore();
+  }
+  function draw(t, gone) {
+    g.setTransform(D, 0, 0, D, 0, 0);
+    if (!gone) return scene(t);
+    if (!snap) { scene(t); snap = document.createElement("canvas"); snap.width = cv.width; snap.height = cv.height; snap.getContext("2d").drawImage(cv, 0, 0); }
+    // cut along the slope of the logo's ridges and slide the halves apart
+    g.clearRect(0, 0, W, H); const p = ease(part(gone, .08, .72)), cut = x => box.y + (x - box.x) * .2, go = p * (H + W * .1);
+    for (const s of [-1, 1]) { g.save(); g.translate(s * p * W * .12, s * go); g.beginPath(); g.moveTo(-W, cut(-W)); g.lineTo(2 * W, cut(2 * W)); g.lineTo(2 * W, s < 0 ? -H : 2 * H); g.lineTo(-W, s < 0 ? -H : 2 * H); g.closePath(); g.clip(); g.drawImage(snap, 0, 0, W, H); g.restore();
+      g.strokeStyle = `rgba(255,232,178,${part(gone, 0, .08) * (1 - p)})`; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, cut(0) + s * go); g.lineTo(W, cut(W) + s * go); g.stroke(); }
+  }
+  function frame(now) { if (!splash.isConnected) return; draw((now - t0) / 1000, exit ? (now - exit) / 1000 : 0); requestAnimationFrame(frame); }
+  size(); addEventListener("resize", size);
+  window.elIntro = {draw, start() { t0 = performance.now(); requestAnimationFrame(frame); }, land() { if (exit || !splash.isConnected) return 0; exit = performance.now(); return 850; }};
+}
 /* The launch film. Everything is drawn from the logo's own shape: three ridges in a 100-unit square, each with a shaded
    left face and a lit right face. Colors come from the theme, so light and dark each get their own film. */
 function elFilm(splash) {
@@ -2948,6 +3027,7 @@ setInterval(() => { if (!document.hidden) pullAndShow(); }, 5 * 60e3);
 function niceDate(iso) { if (!iso) return ""; const d = new Date(String(iso).length === 10 ? iso + "T12:00" : iso); return isNaN(d) ? String(iso) : d.toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"}); }
 function logChange(what) { (ME.history = ME.history || []).unshift({at: new Date().toISOString(), what}); ME.history = ME.history.slice(0, 200); save(); }
 const isAdmin = () => ROLE === "admin" || ROLE === "owner";
+function staffNote() { try { isAdmin() ? localStorage.setItem("el.staff", "1") : localStorage.removeItem("el.staff"); } catch (e) {} }   // which loading screen this device shows next time, nothing else
 /* ======================================================= never save or send the same thing twice (#245)
    once(): while a save is on its way its buttons are off, so a second tap does nothing.
    sendOnce(): every command and request carries its own ID number, and the database keeps each ID only once
@@ -3105,7 +3185,7 @@ function lockScreen(message) {
 function clearSession(target) {
   clearTimeout(saveTimer);
   clearInterval(ADM.timer);
-  USER = null; ME = {}; LIVE = null; ALERTS = []; ROLE = "client"; AAL = "aal1";
+  USER = null; ME = {}; LIVE = null; ALERTS = []; ROLE = "client"; AAL = "aal1"; staffNote();
   // Keep the empty shell mounted for pending animation callbacks until navigation.
   sessionBlocked = true;
   document.body.hidden = true;
@@ -3164,7 +3244,7 @@ async function loadSession(fresh = false) {
     const {data: {session}, error} = await DB.auth.getSession();
     if (error) throw error;
     USER = session ? session.user : null;
-    if (!USER) { ME = readPreview(); ROLE = "client"; return; }
+    if (!USER) { ME = readPreview(); ROLE = "client"; staffNote(); return; }
     const [{data: prof, error: pe}, {data: cd, error: ce}, aal, st] = await Promise.all([
       DB.from("profiles").select("email, full_name, role").eq("id", USER.id).maybeSingle(),
       DB.from("client_data").select("data, updated_at").eq("user_id", USER.id).maybeSingle(),
@@ -3172,7 +3252,7 @@ async function loadSession(fresh = false) {
       DB.from("app_settings").select("key, value")]);
     if (pe || ce || aal?.error || !aal?.data || !prof) throw new Error("Session unavailable");
     APPSET = Object.fromEntries(((st && st.data) || []).map(r => [r.key, r.value]));
-    ROLE = prof ? prof.role : "client";
+    ROLE = prof ? prof.role : "client"; staffNote();
     AAL = aal && aal.data ? aal.data.currentLevel : "aal1";
     ME = cd && cd.data ? cd.data : {}; synced(cd);
     ME.profile = Object.assign({name: (prof && prof.full_name) || (USER.user_metadata || {}).full_name || "", email: USER.email, state: (USER.user_metadata || {}).state || ""}, ME.profile || {});
@@ -6810,7 +6890,7 @@ function wireAdminNav() {
     list.querySelectorAll("button").forEach(b=>b.onclick=()=>select(b));
   }
   const tasks = [];
-  const items = {today:[["needs","Needs you"],["sys","System health"],["alerts","Alerts"]],clients:[["cq","Find a client"],["reqs","Client requests"]],bots:[["tres","Test results"],["ports","Accounts"]],tools:[["talk","Notices and notifications"]],team:[["reviewQueue","Owner approvals"],["teamb","Team board"]]};
+  const items = {today:[["needs","Needs you"],["sys","System health"],["alerts","Alerts"]],clients:[["cq","Find a client"],["reqs","Client requests"]],bots:[["tres","Test results"],["ports","Accounts"]],tools:[["talk","Notices and notifications"]],team:[["reviewQueue","Owner approvals"],["teamb","Team board"]],fun:[["flg","Robot league"],["fboss","Boss fight"],["flaunch","Launch button"]]};
   for (const [tab,title] of [...ATABS.slice(0,3),...AMORE]) {
     const group = document.createElement("optgroup");
     group.label = title;
@@ -6842,7 +6922,7 @@ function wireAdminNav() {
 }
 
 const ATABS = [["today", "Today"], ["clients", "Clients"], ["bots", "Bots"], ["more", "More"]];
-const AMORE = [["oversight", "Oversight"], ["team", "Team"], ["tools", "Tools"]];   // inside More (#287): fewer tabs, one row on phones
+const AMORE = [["oversight", "Oversight"], ["team", "Team"], ["tools", "Tools"], ["fun", "Fun"]];   // inside More (#287): fewer tabs, one row on phones
 /* Admin is split into tabs so each job is one short screen. The address keeps the tab (#admin/clients) without reloading.
    Oversight, Team and Tools keep their own panes and addresses (#admin/oversight), so old links still land in the right place. */
 function atab(t) {
@@ -6857,6 +6937,12 @@ function atab(t) {
 
   const want = "#admin" + (t === "today" ? "" : "/" + t); if (location.hash !== want && history.replaceState) history.replaceState(null, "", want);
   if (t === "team") renderTeam();
+  if (t === "fun") loadFun().then(() => funRender()).catch(() => { const b = $("#flg"); if (b) b.innerHTML = `<p class="dim">Couldn't load this. Check your connection and open it again.</p>`; });
+}
+/* Admin -> Fun (#492) lives in its own file, fetched the first time an admin opens it, so clients never download it. */
+let funFile = null;
+function loadFun() {
+  return funFile || (funFile = new Promise((ok, no) => { const el = document.createElement("script"); el.src = "fun.js"; el.onload = () => { try { window.funInit({$, esc, today, niceDate, save, ajump, CALM, out, get ADM() { return ADM; }, get ME() { return ME; }, get USER() { return USER; }}); ok(); } catch (e) { no(e); } }; el.onerror = () => { funFile = null; el.remove(); no(new Error("fun.js")); }; document.head.append(el); }));
 }
 /* Admin -> Team, top line (#152): what the trading bot is doing, from the runs Admin already loads (details: Today -> System) */
 function teamBot() {
@@ -6967,6 +7053,7 @@ async function admin(tab) {
          ["ova", "Access review", "who has staff access"], ["ovx", "Records export", "for an exam or audit"], ["ovk", "Compliance calendar", "what's due"]]
         .map(([id, t, h]) => fold(id, t, h, `<div id="${id}-b" style="margin-top:12px"><p class="dim">Loading…</p></div>`, id + "-s")).join("")}`)}
     ${pane("team", `${ROLE === "owner" ? `<div class="card reviewQueue"><p><b>Owner approvals</b><br>On GitHub, select reviewed changes and apply the owner-approved label together. Drafts stay drafts.</p><a class="btn alt" id="reviewQueue" href="https://github.com/sumba32/portfolio/pulls?q=is%3Apr+is%3Aopen+-label%3Aowner-approved" target="_blank" rel="noopener">Review on GitHub ↗</a></div>` : ""}<div id="teambot"></div><div id="teamb"><p class="dim">Loading…</p></div>`)}
+    ${pane("fun", `<div class="card" id="flg"><h2>Robot league</h2><p class="dim">Loading…</p></div><div class="asplit"><div class="card" id="fboss"></div><div class="card" id="flaunch"></div></div>`)}
     ${pane("tools", `<div class="card" id="talk"><h2>Talk to clients</h2>
       <h3 style="margin-top:6px">Banner on everyone's Home</h3><p class="dim" style="font-size:13.5px">Shows at the top of every client's Home screen, e.g. planned maintenance or a market note.</p>
       <label class="f" for="nt">Message</label><textarea id="nt" rows="2" maxlength="300" style="width:100%"></textarea>
@@ -7140,6 +7227,7 @@ async function adminData(quiet) {
   if ($("#tcount")) $("#tcount").textContent = nt ? `${nt} test client(s) running.` : "No test clients right now.";
   if ($("#labbox")) $("#labbox").innerHTML = labBoard(ADM.ports.filter(p => p.id.startsWith("test_lab_")));
   renderTests();
+  if (ADM.tab === "fun" && window.funRender) window.funRender();
   const k = (l, v, c) => `<div class="k" style="${c ? "border-left-color:" + c : ""}"><span>${l}</span><b>${v}</b></div>`;
   const sm = "min-height:36px;padding:0 12px;font-size:13px";
   // system
@@ -7878,7 +7966,7 @@ async function term(line) {
     case "cash": await send("add_cash", a[0]); break;
     case "health": { const h = health(); out(`${h.t}: ${h.d}`, h.c === "ok" ? "g" : h.c === "warn" ? "w" : "e"); ADM.runs.slice(0, 6).forEach(r => out(`${new Date(r.started_at).toLocaleString([], {weekday: "short", hour: "numeric", minute: "2-digit"}).padEnd(14)} ${r.ok === false ? "PROBLEM" : "ok     "} ${(r.summary || "").slice(0, 90)}`, r.ok === false ? "e" : "")); break; }
     case "mode": if (!["suggest", "approve", "auto"].includes(a[0])) { out("usage: mode suggest | approve | auto", "e"); break; } await send("mode", a[0]); break;
-    default: out("unknown command (type help)", "e");
+    default: await loadFun().catch(() => {}); if (!(window.funCode && window.funCode(c.toLowerCase(), a))) out("unknown command (type help)", "e");
   }
 }
 
