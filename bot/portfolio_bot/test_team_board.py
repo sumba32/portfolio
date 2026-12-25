@@ -181,6 +181,8 @@ def test_build_adds_clashes_and_quiet_and_never_fails(tmp_path, monkeypatch):
             return {"check_runs": []}
         if path in answers:
             return answers[path]
+        if path.startswith("/search/issues"):
+            return {"total_count": 250}
         if path.startswith(("pulls?state=closed", "milestones", "releases")):
             return []
         raise RuntimeError("GitHub is down")
@@ -188,6 +190,7 @@ def test_build_adds_clashes_and_quiet_and_never_fails(tmp_path, monkeypatch):
     monkeypatch.setattr(T, "gh", gh)
     d = T.build()
     assert d["errors"] == [], d["errors"]
+    assert d["shipped_total"] == 250
     assert [(c["a"]["n"], c["b"]["n"], c["where"]) for c in d["clashes"]] == [(237, 241, ["payday()"])]
     assert [q["n"] for q in d["quiet"]] == [9]
     assert d["landed"] == []
