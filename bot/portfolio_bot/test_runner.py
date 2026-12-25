@@ -51,6 +51,19 @@ class EndToEnd(unittest.TestCase):
         json.dump(prof, open(PPATH, "w"))
         return R.load_profile("zz_test")
 
+    def test_easing_in_buys_a_sixth_and_the_next_check_waits(self):
+        from datetime import date
+        prof = self.write(sim_start_cash=12000, ease={"amount": 12000, "months": 6, "start": date.today().isoformat()})
+        self.assertEqual(R.check(prof, self.store)["status"], "done")
+        cash, pos = B.SimBroker(self.store.p("sim_account.json")).account()
+        self.assertAlmostEqual(cash, 10000, delta=30)
+        d = R.check(prof, self.store, force=True) if "force" in R.check.__code__.co_varnames else R.check(prof, self.store)
+        self.assertEqual(d["orders"], [])
+        self.assertLess(max(abs(v) for v in d["drift"].values()), 1)       # the waiting cash doesn't count as off plan
+        prof.pop("ease")                                                  # "Invest the rest now"
+        R.check(prof, self.store)
+        self.assertLess(B.SimBroker(self.store.p("sim_account.json")).account()[0], 60)
+
     def test_market_closed_waits(self):
         self.market = False
         prof = self.write()

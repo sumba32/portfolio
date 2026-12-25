@@ -9,6 +9,7 @@ Ideas used (sources in README.md):
   * Wash-sale guard: never buy back a fund within 30 days of selling it at a loss.
   * Safety caps: no margin, only allowed funds, max sells per day, max single order.
 """
+import calendar
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
@@ -66,6 +67,29 @@ def cash_reserve(rules, account_value):
     if pct is None:
         return cap
     return round(min(cap, max(0.0, float(pct)) / 100 * max(0.0, account_value)), 2)
+
+
+def ease_waiting(profile, today):
+    """Dollars of the first deposit still waiting under "Ease in over 6 months" (#490): 1/6 goes in at the start and 1/6 on
+    the same day of each month after. It only depends on the date, so a late or skipped check catches up by itself."""
+    e = profile.get("ease") or {}
+    try:
+        amount, months, start = float(e["amount"]), int(e["months"]), date.fromisoformat(str(e["start"])[:10])
+    except (KeyError, TypeError, ValueError):
+        return 0.0
+    if amount <= 0 or months < 1:
+        return 0.0
+    gone = (today.year - start.year) * 12 + today.month - start.month
+    if today.day < min(start.day, calendar.monthrange(today.year, today.month)[1]):
+        gone -= 1
+    return round(amount * (1 - min(months, max(0, gone) + 1) / months), 2)
+
+
+def cash_kept(profile, cash, account_value, today):
+    """Cash the planner leaves alone: the cushion, plus what's still waiting to be eased in. Never more than the cash
+    that's there, so taking money out can't make the bot sell funds to refill the waiting part."""
+    cushion = cash_reserve(profile["rules"], account_value)
+    return cushion + min(ease_waiting(profile, today), max(0.0, cash - cushion))
 
 
 def class_values(profile, positions, prices):
@@ -241,7 +265,7 @@ def plan(profile, positions, cash, prices, lots, history, today, prev_prices=Non
 
     vals = class_values(profile, positions, prices)
     invested = sum(vals.values())
-    reserve = cash_reserve(rules, invested + cash)
+    reserve = cash_kept(profile, cash, invested + cash, today)
     total = invested + cash - reserve
     t_orders = []
     if unknown and (profile.get("transition") or {}).get("enabled") and not invest_only:
@@ -385,6 +409,8 @@ def plan(profile, positions, cash, prices, lots, history, today, prev_prices=Non
             sim_vals[c] += dollars
         if not out_of_band and need:
             p.notes.append("Investing spare cash into the most underweight funds.")
+    if ease_waiting(profile, today) and not invest_only:
+        p.notes.append(f"Easing in: ${min(ease_waiting(profile, today), max(0.0, cash)):,.0f} waits in cash and goes in monthly.")
 
     p.orders = merge(t_orders + p.orders)
     proceeds_t = sum(o.dollars for o in t_orders)

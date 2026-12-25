@@ -359,6 +359,46 @@ class CashCushion(unittest.TestCase):
         self.assertTrue(any("below zero" in b for b in p.blocked), p.blocked)
 
 
+class EaseIn(unittest.TestCase):
+    """"Ease in over 6 months" (#490)."""
+    def prof(self, start, amount=12000):
+        p = copy.deepcopy(PROFILE); p["rules"].update(cash_reserve=1000, cash_reserve_pct=1, min_trade=25)
+        p["ease"] = {"amount": amount, "months": 6, "start": start}
+        return p
+
+    def test_schedule(self):
+        w = lambda y, m, d, start="2027-01-31": E.ease_waiting(self.prof(start), date(y, m, d))
+        self.assertEqual([w(2027, 1, 30), w(2027, 1, 31), w(2027, 2, 27), w(2027, 2, 28), w(2027, 3, 30), w(2027, 3, 31)],
+                         [10000, 10000, 10000, 8000, 8000, 6000])          # the 31st: short months use their last day
+        self.assertEqual([w(2027, 6, 29), w(2027, 6, 30), w(2030, 1, 1)], [2000, 0, 0])
+        self.assertEqual(w(2027, 1, 15, "2026-11-15"), 6000)               # over New Year
+        for bad in ({}, None, {"amount": "x"}, {"amount": 5, "months": 6, "start": "soon"}):
+            self.assertEqual(E.ease_waiting({"ease": bad}, date(2027, 1, 1)), 0)
+
+    def test_buys_a_sixth_then_waits(self):
+        p = run({}, 12000, profile=self.prof(TODAY.isoformat()))
+        self.assertEqual(p.blocked, [])
+        self.assertAlmostEqual(total_by_side(p, "buy"), 12000 / 6 - 120, delta=1)   # less the 1% cushion
+        self.assertTrue(any("Easing in: $10,000" in n for n in p.notes), p.notes)
+        spent = {"VTI": 12, "VXUS": 8, "BND": 5}                          # that part invested, on target
+        p = run(spent, 10120, profile=self.prof(TODAY.isoformat()))
+        self.assertEqual((p.orders, p.blocked), ([], []))
+
+    def test_new_money_is_invested_right_away(self):
+        p = run({"VTI": 12, "VXUS": 8, "BND": 5}, 11120, profile=self.prof(TODAY.isoformat()))
+        self.assertAlmostEqual(total_by_side(p, "buy"), 1000, delta=15)
+        self.assertEqual(total_by_side(p, "sell"), 0)
+
+    def test_taking_cash_out_never_sells_funds_to_refill_it(self):
+        for cash in (0, 60, 900):
+            p = run({"VTI": 12, "VXUS": 8, "BND": 5}, cash, profile=self.prof(TODAY.isoformat()))
+            self.assertEqual((p.orders, p.blocked), ([], []), cash)
+
+    def test_done_or_off_is_the_same_as_never_on(self):
+        off = self.prof("2020-01-01"); plain = copy.deepcopy(off); plain.pop("ease")
+        self.assertEqual(run({}, 12000, profile=off).orders, run({}, 12000, profile=plain).orders)
+
+
 class AfternoonDeposits(unittest.TestCase):
     """#281: the afternoon check invests only the new money: no selling, no tax-loss swaps, other cash left alone."""
     def drifted(self):

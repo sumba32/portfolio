@@ -338,7 +338,7 @@ def check(profile, store, dry_run=False, force_execute=False, invest_only=0.0):
             plan_doc["status"] = "done"
             cash, pos = broker.account()                     # show the account AFTER the trades
             vals = E.class_values(profile, {s: q for s, q in pos.items() if s in prices and E.class_of(profile, s)}, prices)
-            tot = sum(vals.values()) + cash - E.cash_reserve(profile["rules"], cash + sum(q * prices.get(s, 0) for s, q in pos.items()))
+            tot = sum(vals.values()) + cash - E.cash_kept(profile, cash, cash + sum(q * prices.get(s, 0) for s, q in pos.items()), today)
             plan_doc["cash"] = cash
             plan_doc["equity"] = cash + sum(q * prices.get(s, 0) for s, q in pos.items())
             plan_doc["drift"] = {c: (vals[c] / tot * 100 - spec["target"]) if tot else 0 for c, spec in profile["classes"].items()}
@@ -388,7 +388,7 @@ def execute(profile, store, broker, state, p, prices, lots, today, kind="plan"):
     hist = state["history"]
     failed, rnd = False, order_round(state, today)
     cash0, pos = broker.account()
-    reserve = E.cash_reserve(profile["rules"], cash0 + sum(q * prices.get(s, 0) for s, q in pos.items()))
+    reserve = E.cash_kept(profile, cash0, cash0 + sum(q * prices.get(s, 0) for s, q in pos.items()), today)
     done = []
     for o, oid in zip(p.orders, order_ids(profile, rnd["n"], today, kind, p.orders)):   # sells come first (engine sorts them)
         try:
