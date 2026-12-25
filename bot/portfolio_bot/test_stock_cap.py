@@ -16,7 +16,7 @@ YEAR = date.today().year
 OPTS = {"goal": ["retire", "preserve"], "lump": ["never", "7to15", "3to7", "lt3"], "share": ["half", "most"],
         "pension": ["most", "half", "little"], "emergency": ["yes", "no"], "income": ["very", "uneven", "unsure"],
         "drop": ["sell", "some", "hold", "buy"], "past": ["none", "sold"], "swing": ["safe", "balanced", "growth", "max"]}
-TO_RETIRE = [25, 12, 10, 5, 0, -3]
+TO_RETIRE = [25, 15, 14, 12, 10, 5, 0, -3]
 
 
 def quizzes():
@@ -50,7 +50,13 @@ class Limits(unittest.TestCase):
         base = dict(goal="retire", lump="never", share="half", pension="half", emergency="yes", income="steady",
                     drop="buy", past="held", swing="max", born=YEAR - 65, retire=65)
         self.assertEqual(CS.stock_cap(dict(base, emergency="no"), YEAR), 60)
-        self.assertEqual(CS.stock_cap(dict(base, income="uneven"), YEAR), 60)
+        young = dict(base, born=YEAR - 30)
+        self.assertEqual(CS.stock_cap(dict(young, emergency="no"), YEAR), 75)            # 15+ years to go: 75%
+        self.assertEqual(CS.stock_cap(dict(base, emergency="no", born=YEAR - 50), YEAR), 75)
+        self.assertEqual(CS.stock_cap(dict(base, emergency="no", born=YEAR - 51), YEAR), 60)
+        self.assertEqual(CS.stock_cap(dict(young, income="uneven"), YEAR), 95)           # uneven pay alone: no limit
+        self.assertEqual(CS.stock_cap(dict(young, income="uneven", emergency="no"), YEAR), 75)
+        self.assertEqual(CS.stock_cap(dict(young, income="unsure"), YEAR), 60)
         self.assertEqual(CS.stock_cap(dict(base, lump="7to15", born=YEAR - 55), YEAR), 75)
         self.assertEqual(CS.stock_cap(dict(base, drop="hold", born=YEAR - 49), YEAR), 85)
         self.assertEqual(CS.stock_cap(base, YEAR), 95)
