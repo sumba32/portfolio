@@ -20,7 +20,7 @@ DECL = re.compile(r"^(?:async\s+)?function\s+([\w$]+)\s*\(|^(?:const|let|var)\s+
 
 
 def gh(path, token):
-    req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/{path}",
+    req = urllib.request.Request("https://api.github.com" + (path if path.startswith("/") else f"/repos/{REPO}/{path}"),
                                  headers={"Accept": "application/vnd.github+json", "User-Agent": "ballastline-team-board",
                                           **({"Authorization": f"Bearer {token}"} if token else {})})
     with urllib.request.urlopen(req, timeout=20) as r:
@@ -284,6 +284,10 @@ def build(token=None):
                           for p in sorted(done, key=lambda p: p["merged_at"], reverse=True)[:12]]
     except Exception as e:
         out["errors"].append(f"shipped: {e}")
+    try:                                             # how many changes ever went live, for the founder's card (#492)
+        out["shipped_total"] = int(gh(f"/search/issues?q=repo:{REPO}+is:pr+is:merged&per_page=1", token)["total_count"])
+    except Exception as e:
+        out["errors"].append(f"shipped_total: {e}")
     try:
         out["milestones"] = [{"title": m["title"], "url": m["html_url"], "open": m["open_issues"], "closed": m["closed_issues"],
                               "due": (m.get("due_on") or "")[:10], "about": (m.get("description") or "")[:200]}

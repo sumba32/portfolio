@@ -35,6 +35,7 @@ if (window.top !== window.self) { document.documentElement.style.display = "none
   let choice;
   try { choice = localStorage.getItem("ballastline.theme"); } catch {}
   document.documentElement.dataset.theme = ["light","dark"].includes(choice) ? choice : matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  try { if (localStorage.getItem("el.staff") === "1" && localStorage.getItem("el.founder") !== "off") document.documentElement.dataset.founder = "1"; } catch {}
 })();
 </script>
 <style>
@@ -695,7 +696,7 @@ nav.tabs a:focus-visible{outline-offset:-3px}
 .profileLinks :is(a,button)+:is(a,button){border-top:1px solid var(--line)}
 .profileLinks svg,.profileLinks :is(a,button):hover{color:var(--cy)}
 .profileLinks span{margin-left:auto;color:var(--dim);font-size:22px}
-#profileTheme span{font-size:14px}
+:is(#profileTheme,#founderSw) span{font-size:14px}
 #notificationPrefs{scroll-margin-top:72px}
 .wrap:has(.admin){max-width:1240px}
 body:has(.admin) .demo{position:static}
@@ -2420,6 +2421,31 @@ body:has(#gate){overflow:hidden}
   #view.openPage .feedFilters button{font-size:14.5px;gap:4px;padding:0}
   #view.openPage .feedFilters button span{font-size:12.5px}
 }
+/* Founders edition (#492): the whole app in black and gold for admins (ivory and gold in light mode), a gold logo, map lines behind
+   the page and a metal card on Home and Admin. Looks only: data-founder comes from the same note on the device as their loading
+   screen, and the switch in Profile turns it off. Chart colors stay as they are, so a chart reads the same for everyone. */
+:root[data-founder][data-theme=dark]{--bg:#0a0805;--panel:#14100a;--panel2:#1f180e;--soft:#110d08;--line:#32281a;--line2:#7d6638;--ink:#f9f2e3;--dim:#c6b999;--faint:#ab9d80;--cy:#eec473;--action:#e9bd62;--on-action:#1a1206;--wash:#2d2210;--track:#33291a;--chartWash:#e9bd6242;--hero:#0a0805;--violet:#8fb4ff;--glow:#3b2a0e;--mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 106'%3E%3Cpath fill='%23b08a3c' d='M6 21L34.3 5.85V24.85L6 40Z'/%3E%3Cpath fill='%23fff0c4' d='M34 6L94 18L86 35.4L34 25Z'/%3E%3Cpath fill='%2394651f' d='M6 51L34.3 35.85V54.85L6 70Z'/%3E%3Cpath fill='%23efc46c' d='M34 36L76 44.4L68 61.8L34 55Z'/%3E%3Cpath fill='%236d4a17' d='M6 81L34.3 65.85V84.85L6 100Z'/%3E%3Cpath fill='%23c8913a' d='M34 66L94 78L86 95.4L34 85Z'/%3E%3C/svg%3E")}
+:root[data-founder][data-theme=light]{--bg:#faf6ec;--panel:#fffdf8;--panel2:#f6efdf;--soft:#fbf6ea;--line:#e9dfc8;--line2:#a08a5e;--ink:#1d1608;--dim:#5b4e36;--faint:#63563d;--cy:#7c5400;--action:#1f1709;--on-action:#f7dfa4;--wash:#f6e9cb;--track:#eadfc6;--chartWash:#b07d2036;--hero:#faf6ec;--violet:#1f5fb8;--glow:#f3e2b8;--mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 106'%3E%3Cpath fill='%237a5a1c' d='M6 21L34.3 5.85V24.85L6 40Z'/%3E%3Cpath fill='%23c99a3b' d='M34 6L94 18L86 35.4L34 25Z'/%3E%3Cpath fill='%235c4010' d='M6 51L34.3 35.85V54.85L6 70Z'/%3E%3Cpath fill='%23a87a26' d='M34 36L76 44.4L68 61.8L34 55Z'/%3E%3Cpath fill='%233f2c0b' d='M6 81L34.3 65.85V84.85L6 100Z'/%3E%3Cpath fill='%237d5a1b' d='M34 66L94 78L86 95.4L34 85Z'/%3E%3C/svg%3E")}
+:root[data-founder] body{background:url("el-assets/founder-lines.svg") right -190px top -210px/820px auto no-repeat fixed,var(--bg)}
+:root[data-founder] .top .brand img{content:var(--mark)}
+:root[data-founder][data-theme=dark] #view.openPage>.nextAction{background:#241a0a;--panel:#241a0a;--ink:#f9f2e3;--dim:#d3c6a6;--cy:#eec473;--action:#e9bd62;--on-action:#1a1206;--line:#4a3a1e;--line2:#8a7040}
+:root[data-founder] body::after{background:#0a0805}
+@media(max-width:999px){:root[data-founder] body nav.tabs#tabs{--glass:rgba(16,12,7,.88);--lens:rgba(233,189,98,.2);--accent:#ffdf9c}
+ :root[data-founder][data-theme=light] body nav.tabs#tabs{--glass:rgba(255,253,247,.9);--lens:rgba(190,140,45,.2);--accent:#6d4900}}
+@media(max-width:700px){:root[data-founder] body{background-size:640px auto,auto;background-position:right -270px top -230px,0 0}}
+:root[data-founder] .admin #aJump{border-color:var(--line2)!important}
+#view .fcard+.balance{margin-top:26px!important}
+:root[data-founder][data-theme=light] .openPage{--violet:#1f5fb8}
+.fcard{position:relative;overflow:hidden;isolation:isolate;border-radius:20px;padding:22px 24px;margin:0 0 20px;min-height:170px;display:flex;flex-direction:column;justify-content:space-between;gap:24px;color:#fbf0d3;border:1px solid #8a6a2c;background:linear-gradient(125deg,#1d160b,#0c0906 46%,#1a1309 78%,#0b0805);box-shadow:0 16px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,236,190,.28);transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .35s ease-out}
+.fcard::before{content:"";position:absolute;inset:0;z-index:-1;background:url("el-assets/founder-lines.svg") right -90px center/560px auto no-repeat;opacity:.75}
+.fcard::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 38%,rgba(255,230,170,.2) 50%,transparent 62%) 130% 0/260% 100% no-repeat;animation:fsheen 1.9s 1s ease-in-out 1 both}
+@keyframes fsheen{from{background-position:130% 0}to{background-position:-30% 0}}
+.fcard .frow{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}.fcard .fend{align-items:flex-end;flex-wrap:wrap}
+.fcard h2{margin:0;font:720 clamp(23px,4.6vw,30px)/1.1 var(--head);letter-spacing:-.03em;color:#ffe9b3;overflow-wrap:anywhere}
+.fcard p{margin:4px 0 0;font-size:14px;color:#dccba0}.fcard i{flex:none;width:46px;height:48px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 106'%3E%3Cpath fill='%23b08a3c' d='M6 21L34.3 5.85V24.85L6 40Z'/%3E%3Cpath fill='%23fff0c4' d='M34 6L94 18L86 35.4L34 25Z'/%3E%3Cpath fill='%2394651f' d='M6 51L34.3 35.85V54.85L6 70Z'/%3E%3Cpath fill='%23efc46c' d='M34 36L76 44.4L68 61.8L34 55Z'/%3E%3Cpath fill='%236d4a17' d='M6 81L34.3 65.85V84.85L6 100Z'/%3E%3Cpath fill='%23c8913a' d='M34 66L94 78L86 95.4L34 85Z'/%3E%3C/svg%3E") center/contain no-repeat}
+.fcard dl{display:flex;gap:26px;margin:0}.fcard dl div{display:flex;flex-direction:column-reverse}.fcard dl [hidden]{display:none}.fcard dt{font-size:13px;color:#dccba0}.fcard dd{margin:0;font:720 25px/1.1 var(--head);font-variant-numeric:tabular-nums;color:#ffe9b3}
+@media(max-width:480px){.fcard{padding:18px;border-radius:17px;gap:20px;min-height:150px}.fcard dl{gap:20px}}
+@media(prefers-reduced-motion:reduce){.fcard{transform:none;transition:none}.fcard::after{animation:none;background:none}}
 </style></head>
 <body>
 <a class="skipContent" href="#view">Skip to main content</a>
@@ -2756,7 +2782,7 @@ function updateAppearance() {
     $("#profileTheme").setAttribute("aria-label",light ? "Switch to dark mode" : "Switch to light mode");
   }
   $("#themeText").textContent = light ? "Dark mode" : "Light mode";
-  document.querySelector('meta[name="theme-color"]').content = light ? "#f6f8fd" : "#050b1c";
+  document.querySelector('meta[name="theme-color"]').content = document.documentElement.dataset.founder ? (light ? "#faf6ec" : "#0a0805") : light ? "#f6f8fd" : "#050b1c";
   if ($("#ch")) repaintChart?.();
 }
 /* dark/light: the new colors spread out in a circle from the button that was tapped (the top button or Profile's
@@ -3027,7 +3053,31 @@ setInterval(() => { if (!document.hidden) pullAndShow(); }, 5 * 60e3);
 function niceDate(iso) { if (!iso) return ""; const d = new Date(String(iso).length === 10 ? iso + "T12:00" : iso); return isNaN(d) ? String(iso) : d.toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"}); }
 function logChange(what) { (ME.history = ME.history || []).unshift({at: new Date().toISOString(), what}); ME.history = ME.history.slice(0, 200); save(); }
 const isAdmin = () => ROLE === "admin" || ROLE === "owner";
-function staffNote() { try { isAdmin() ? localStorage.setItem("el.staff", "1") : localStorage.removeItem("el.staff"); } catch (e) {} }   // which loading screen this device shows next time, nothing else
+function staffNote() { try { isAdmin() ? localStorage.setItem("el.staff", "1") : localStorage.removeItem("el.staff"); } catch (e) {} founderLook(); }   // which loading screen this device shows next time, nothing else
+/* Founders edition (#492): the black-and-gold look for signed-in admins. Off = this device shows them the app the way clients see it. */
+const founderOn = () => { try { return isAdmin() && localStorage.getItem("el.founder") !== "off"; } catch (e) { return isAdmin(); } };
+function founderLook(show = founderOn()) {
+  const h = document.documentElement; if (!!h.dataset.founder === show) return;
+  if (show) h.dataset.founder = "1"; else delete h.dataset.founder;
+  try { updateAppearance(); } catch (e) {}
+}
+function founderFlip() { try { founderOn() ? localStorage.setItem("el.founder", "off") : localStorage.removeItem("el.founder"); } catch (e) {} founderLook(); }
+const BUILT_FROM = "2026-12-12";   // the first day of the project
+let SHIPPED = null;
+function founderCard() {
+  if (VIEW_AS || !founderOn()) return "";
+  const name = String((ME.profile || {}).name || "").trim(), days = Math.max(1, Math.round((Date.parse(today() + "T12:00Z") - Date.parse(BUILT_FROM + "T12:00Z")) / 864e5) + 1);
+  return `<section class="fcard" id="fcard" aria-label="Founder's card"><div class="frow"><div><h2>${esc(name || "Founder")}</h2><p>${ROLE === "owner" ? "Owner" : "Admin"}, Ellesmont</p></div><i aria-hidden="true"></i></div>
+    <div class="frow fend"><dl><div><dt>days building</dt><dd>${days}</dd></div><div id="fship" hidden><dt>updates shipped</dt><dd></dd></div></dl><p>You built this.</p></div></section>`;
+}
+function founderWire() {
+  const c = $("#fcard"); if (!c) return;
+  const put = n => { const b = $("#fship"); if (b && n > 0) { b.querySelector("dd").textContent = n.toLocaleString("en-US"); b.hidden = false; } };
+  if (SHIPPED) put(SHIPPED); else fetch("team.json").then(r => r.ok ? r.json() : null).then(d => { SHIPPED = d && +d.shipped_total || null; put(SHIPPED); }).catch(() => {});
+  if (CALM.matches || !matchMedia("(hover:hover)").matches) return;
+  c.onpointermove = e => { const b = c.getBoundingClientRect(); c.style.setProperty("--ry", ((e.clientX - b.left) / b.width - .5) * 7 + "deg"); c.style.setProperty("--rx", (.5 - (e.clientY - b.top) / b.height) * 7 + "deg"); };
+  c.onpointerleave = () => { c.style.removeProperty("--rx"); c.style.removeProperty("--ry"); };
+}
 /* ======================================================= never save or send the same thing twice (#245)
    once(): while a save is on its way its buttons are off, so a second tap does nothing.
    sendOnce(): every command and request carries its own ID number, and the database keeps each ID only once
@@ -4669,7 +4719,7 @@ function home() {
   const waiting = p && p.status === "pending approval" && CFG.mode !== "demo" && !decidedNow(p), unseen = ALERTS.filter(x => !x.seen).length;
   const showChart = g.length >= 2, crash = crashInfo(d), checkup = checkupWhy(), newIcon = iconOld();
   $("#view").innerHTML = `
-    <h1 class="portfolioHeading">${CFG.mode === "demo" ? "Example portfolio" : "My portfolio"}</h1>
+    <h1 class="portfolioHeading">${CFG.mode === "demo" ? "Example portfolio" : "My portfolio"}</h1>${founderCard()}
     <section class="balance">
       <div class="valuePanel">
         <h2>Portfolio value</h2>
@@ -4704,6 +4754,7 @@ function home() {
     ${ME.plan && CFG.mode === "demo" ? `<div class="card"><h2>Your plan</h2>${stripHtml(ME.plan.mix)}<p class="note">${pctNum(ME.plan.mix.stocks)}% stocks, ${pctNum(ME.plan.mix.Bonds)}% bonds. The example portfolio may have a different mix.</p></div>` : ""}
     ${moneyCard(d)}
     ${DB && !ALERTS.length ? `<a class="btn alt" href="#activity">View activity</a>` : DB ? `<div class="card"><h2 class="ico ico-bell">Updates${unseen ? ` <span class="tag wait">${unseen} new</span>` : ""}</h2>${alertRows(ALERTS, 3)}<p class="note"><a href="#activity">All updates and trades</a></p></div>` : `<div class="card"><h2>Recent trades</h2>${tradeList(3)}<p class="note"><a href="#activity">All activity</a></p></div>`}`;
+  founderWire();
   $(".purchaseLaunch").onclick = purchaseCheck;
   if (showChart) chart(g);
   if ($("#iconok")) $("#iconok").onclick = () => { try { localStorage.setItem(ICON_KEY, String(ICON_V)); } catch (e) {} $("#iconcard").remove(); };
@@ -5110,12 +5161,14 @@ function profile() {
     <h2 class="kicker">Preferences and help</h2><div class="profileLinks card">
       ${item("settings/notifications","Notifications",'<path d="M5 10a7 7 0 1 1 14 0v4l2 3H3l2-3zM10 20q2 3 4 0"/>')}
       <button type="button" id="profileTheme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg>Appearance<span></span></button>
+      ${isAdmin() ? `<button type="button" id="founderSw" aria-pressed="${founderOn()}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.500 4L12 5l4.500 7L21 8l-2 11H5z"/></svg>Founders look<span>${founderOn() ? "On" : "Off"}</span></button>` : ""}
       ${item("help","Help and disclosures",'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3v.2"/>')}
       ${item("talk","Talk to a person",'<path d="M4 17V6q0-2 2-2h12q2 0 2 2v10q0 2-2 2H9l-5 3z"/>')}
     </div>
     ${DB ? '<button class="btn alt full" id="profileOut" type="button">Sign out</button>' : ""}
   </section>`;
   $("#profileTheme").onclick = e => toggleTheme(e.currentTarget);
+  if ($("#founderSw")) $("#founderSw").onclick = () => { founderFlip(); profile(); $("#founderSw").focus({preventScroll: true}); };
   updateAppearance();
   if ($("#profileOut")) $("#profileOut").onclick = signOutHere;
 }
@@ -6979,7 +7032,7 @@ async function admin(tab) {
     <div class="adminNav">
     <nav class="atabs" id="atabs" role="tablist" aria-label="Admin sections">${ATABS.map(([k, t]) => `<button type="button" role="tab" id="at-${k}" data-atab="${k}" aria-selected="false">${t}<span class="abadge" id="ab-${k}"></span></button>`).join("")}</nav>
     <nav class="atabs asub" id="amore" role="tablist" aria-label="More" hidden>${AMORE.map(([k, t]) => `<button type="button" role="tab" id="at-${k}" data-atab="${k}" aria-selected="false">${t}<span class="abadge" id="ab-${k}"></span></button>`).join("")}</nav></div>
-    ${pane("today", `<div class="card" id="needs"><h2>Needs you</h2><p class="dim">Loading…</p></div>
+    ${pane("today", `${founderCard()}<div class="card" id="needs"><h2>Needs you</h2><p class="dim">Loading…</p></div>
       <div class="grid2" id="fleet"></div><div id="tsum"></div>
       <div class="card" id="sys" style="margin-top:14px"><h2>System</h2><p class="dim">Loading…</p></div>
       <div class="card"><h2>Alerts <span id="anew"></span></h2><div id="alerts"><p class="dim">Loading…</p></div></div>`)}
@@ -7006,7 +7059,8 @@ async function admin(tab) {
          ["ova", "Access review", "who has staff access"], ["ovx", "Records export", "for an exam or audit"], ["ovk", "Compliance calendar", "what's due"]]
         .map(([id, t, h]) => fold(id, t, h, `<div id="${id}-b" style="margin-top:12px"><p class="dim">Loading…</p></div>`, id + "-s")).join("")}`)}
     ${pane("team", `${ROLE === "owner" ? `<div class="card reviewQueue"><p><b>Owner approvals</b><br>On GitHub, select reviewed changes and apply the owner-approved label together. Drafts stay drafts.</p><a class="btn alt" id="reviewQueue" href="https://github.com/sumba32/portfolio/pulls?q=is%3Apr+is%3Aopen+-label%3Aowner-approved" target="_blank" rel="noopener">Review on GitHub ↗</a></div>` : ""}<div id="teambot"></div><div id="teamb"><p class="dim">Loading…</p></div>`)}
-    ${pane("fun", `<div class="card" id="flg"><h2>Robot league</h2><p class="dim">Loading…</p></div><div class="asplit"><div class="card" id="fboss"></div><div class="card" id="flaunch"></div></div>`)}
+    ${pane("fun", `<div class="card" id="flg"><h2>Robot league</h2><p class="dim">Loading…</p></div><div class="asplit"><div class="card" id="fboss"></div><div class="card" id="flaunch"></div></div>
+      <div class="card"><h2>Founders look</h2><p class="dim" style="font-size:14px">Black and gold, just for admins. Turn it off to see the app in the colors clients get. It's per device.</p><button type="button" class="btn alt" id="flook" aria-pressed="${founderOn()}">${founderOn() ? "Turn it off" : "Turn it on"}</button></div>`)}
     ${pane("tools", `<div class="card" id="talk"><h2>Talk to clients</h2>
       <h3 style="margin-top:6px">Banner on everyone's Home</h3><p class="dim" style="font-size:13.5px">Shows at the top of every client's Home screen, e.g. planned maintenance or a market note.</p>
       <label class="f" for="nt">Message</label><textarea id="nt" rows="2" maxlength="300" style="width:100%"></textarea>
@@ -7024,7 +7078,8 @@ async function admin(tab) {
       ${ROLE === "owner" ? fold("", "Admins", "who can open this panel", `<p class="dim" style="font-size:14px;margin-top:12px">Only you (the owner) can add or remove admins. They need an account first and must set up a two-step code before admin powers work.</p>
         <div id="team"></div><form id="af" class="row" style="margin-top:10px"><input id="ae" type="email" placeholder="their account email" aria-label="Email of the person to make an admin" style="flex:1;min-width:200px"><button class="btn go" type="submit">Make admin</button></form>`) : ""}
       ${fold("", "Audit log", "every admin action", `<div id="aud" style="margin-top:12px"><p class="dim">Loading…</p></div>`)}`)}</div>`;
-  wireAdminNav();
+  wireAdminNav(); founderWire();
+  $("#flook").onclick = e => { founderFlip(); const on = founderOn(), b = e.currentTarget; b.textContent = on ? "Turn it off" : "Turn it on"; b.setAttribute("aria-pressed", String(on)); if (on && !$("#fcard")) { $("#needs").insertAdjacentHTML("beforebegin", founderCard()); founderWire(); } else if (!on && $("#fcard")) $("#fcard").remove(); };
 
 
 
@@ -7843,8 +7898,8 @@ function viewAs(uid) {
   html = html.replace(/\sid="/g, ' data-vid="');   // nothing in the copy can be found and filled in by other code
   const box = document.createElement("div"); box.className = "viewas"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "What this client sees");
   box.innerHTML = `<div class="viewas-bar"><b>Viewing as ${esc(p.full_name || p.email || "client")}</b><span>Read-only preview. Changes are disabled.</span><button class="btn alt" id="vaclose" style="min-height:34px;padding:0 14px;font-size:13px">Close</button></div><div class="viewas-body" inert>${html}</div>`;
-  document.body.appendChild(box); $("#vaclose").focus();
-  const close = () => { box.remove(); document.removeEventListener("keydown", onKey); }, onKey = e => { if (e.key === "Escape") close(); };
+  document.body.appendChild(box); $("#vaclose").focus(); founderLook(false);   // in the colors the client sees
+  const close = () => { box.remove(); founderLook(); document.removeEventListener("keydown", onKey); }, onKey = e => { if (e.key === "Escape") close(); };
   $("#vaclose").onclick = close; document.addEventListener("keydown", onKey);
   DB.rpc("log_view_as", {uid}).then(() => {}, () => {});   // recorded in the audit log (bot/supabase_records.sql part 4)
 }

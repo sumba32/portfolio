@@ -4,7 +4,7 @@ It serves the repo on localhost, swaps the Supabase library for tests_app/sbmock
 owner sign-up + two-step code, Admin (notice, invite-only sign-ups, invite code, CSV export, test clients, pause-all,
 terminal), a client blocked without an invite then signing up with one, the 17 questions, funding, Home, updates,
 approving trades, and the admin client view + practice cash. It prints ERRORS: [] when the page threw nothing."""
-import asyncio, datetime, json, os, subprocess, sys, time
+import asyncio, datetime, json, os, re, subprocess, sys, time
 from playwright.async_api import async_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.environ.get("APP_ROOT") or os.path.dirname(os.path.dirname(HERE))   # APP_ROOT: test the built, hardened site
 B = "http://localhost:8811/"
@@ -42,6 +42,7 @@ async def main():
         pg.on("dialog", accept_dialog)
         await pg.route("**/vendor/supabase-2.119.2.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
         await pg.route("**/auth/v1/settings", lambda r: r.fulfill(body=json.dumps({"external": {"google": True, "apple": False, "email": True}}), content_type="application/json"))
+        await pg.route(re.compile(r"/team\.json$"), lambda r: r.fulfill(body='{"shipped_total": 1250}', content_type="application/json"))   # the founder's card; the Team tab asks with ?t=
         await pg.goto(B, wait_until="networkidle"); await pg.wait_for_timeout(900)
         assert await pg.evaluate("""async () => {
             const html = await (await fetch(location.pathname)).text();
@@ -183,6 +184,12 @@ async def main():
             for _ in range(60):
                 if not await pg.evaluate("document.documentElement.dataset.vt || ''"): return
                 await pg.wait_for_timeout(50)
+
+        async def a11y_both():   # dark and light, then back to the theme that was on
+            was = await pg.evaluate("document.documentElement.dataset.theme")
+            for th in ("dark", "light"):
+                await pg.evaluate("t => document.documentElement.dataset.theme = t", th); await pg.wait_for_timeout(400); bad = await pg.evaluate(A11Y_JS); assert not bad, ("hard to read", th, await pg.evaluate("location.hash"), bad)
+            await pg.evaluate("t => document.documentElement.dataset.theme = t", was)
 
         async def at(tab):   # Admin is split into tabs; switch the way a person would, by tapping the tab
             if tab in ("oversight", "team", "tools", "fun") and await pg.is_visible("#at-more"):   # compact navigation
@@ -513,7 +520,7 @@ async def main():
                              "file": "index.html", "where": ["payday()"]}],
                 "landed": [{"n": 388, "title": "Theme switch <i>", "url": "https://github.com/x/pull/388", "who": "Ethan's Claude", "percent": 97, "left": ["bot/tests_app/app_test.py"]}],
                 "quiet": [{"n": 239, "title": "Polish layouts", "url": "https://github.com/x/issues/239", "who": "Codex", "days": 3}]}
-        await pg.route("**/team.json*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(TEAM)))
+        await pg.route("**/team.json*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(dict(TEAM, shipped_total=1250))))
         await pg.select_option("#aJump",label="Owner approvals")
         assert await pg.is_visible("#reviewQueue") and "-label%3Aowner-approved" in await pg.get_attribute("#reviewQueue","href")
         await pg.wait_for_timeout(500)
@@ -651,6 +658,14 @@ async def main():
         await pg.fill("#cmd", "ethan"); await pg.press("#cmd", "Enter"); await pg.wait_for_timeout(150); assert "Ethan" in (await pg.inner_text("#out")).split("ops> ethan")[-1]
         await pg.fill("#cmd", "constructor"); await pg.press("#cmd", "Enter"); await pg.wait_for_timeout(150); assert "unknown command" in (await pg.inner_text("#out")).split("ops> constructor")[-1]
         assert await pg.evaluate("(() => { const S = window.__mockDB(); return S.commands.length === S.funCmds; })()"), "nothing in Fun may send a command"
+        # Founders edition: black and gold everywhere for admins, with a switch in Profile to see the app the way clients do
+        gold = "[document.documentElement.dataset.founder || '', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), document.querySelectorAll('#fcard').length]"
+        await at("today"); assert (await pg.evaluate(gold))[::2] == ["1", 1] and (await pg.evaluate(gold))[1] in ("#0a0805", "#faf6ec"), await pg.evaluate(gold)
+        fc = await pg.inner_text("#fcard"); assert "Owner, Ellesmont" in fc and "days building" in fc and "You built this." in fc and "1,250" in fc, fc
+        await a11y_both(); await at("fun"); assert await pg.get_attribute("#flook", "aria-pressed") == "true"
+        await pg.click("#flook"); assert (await pg.evaluate(gold))[::2] == ["", 0] and (await pg.evaluate(gold))[1] in ("#050b1c", "#f6f8fd"), "off shows the colors clients get"
+        await pg.reload(); await pg.wait_for_selector("#flook"); await pg.wait_for_timeout(800); assert (await pg.evaluate(gold))[::2] == ["", 0], "off should stick"
+        await pg.click("#flook"); assert (await pg.evaluate(gold))[::2] == ["1", 1]
         # admins get their own loading screen on this device; it goes back to the normal one once they sign out
         await pg.evaluate("sessionStorage.removeItem('ksIntro')"); await pg.reload(wait_until="domcontentloaded"); await pg.wait_for_timeout(700)
         assert await pg.evaluate("(() => { const e = document.querySelector('#splash'); return e.matches('.film.staff') && e.querySelector('.elName').textContent === 'EllesmontControl room'; })()"), "admins should get their own loading screen"
@@ -698,7 +713,7 @@ async def main():
         await pg.click("#useEmail")
         await pg.wait_for_selector("#pw")
         assert await pg.evaluate("window.__mockDB().lastScope === 'local' && !window.__mockDB().session")
-        assert await pg.evaluate("localStorage.getItem('el.staff')") is None, "signing out goes back to the normal loading screen"
+        assert await pg.evaluate("localStorage.getItem('el.staff')") is None and await pg.evaluate("!document.documentElement.dataset.founder"), "signing out goes back to the normal look and loading screen"
         assert "2 hours without activity" in await pg.inner_text("main"), "the sign-in page should say why you were signed out"
         await pg.goto(B+"#welcome"); await pg.wait_for_timeout(800)
         await pg.goto(B+"#status"); await pg.wait_for_timeout(500)
@@ -2184,6 +2199,7 @@ async def main():
         assert "Locked." not in await pg.inner_text("#cacct")
         mine_before = await pg.evaluate("JSON.stringify((window.__mockDB().client_data || []).find(r => r.user_id === window.__mockDB().session.uid) || null)")
         await pg.click("#vas"); await pg.wait_for_timeout(500)
+        assert await pg.evaluate("!document.documentElement.dataset.founder"), "their screen should show in the colors they see"
         va = await pg.inner_text(".viewas"); assert "Viewing as" in va and "$" in va, "see what they see should show their Home: " + va[:200]
         assert await pg.evaluate("document.querySelector('.viewas-body').inert") is True, "the preview must not be clickable"
         assert await pg.locator(".viewas-bar").evaluate("""el => {
