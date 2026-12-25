@@ -47,6 +47,8 @@ Look things up when you need them:
 
 Other labels: `this-week` (do these first), `owner-action` (waiting on an owner), `client-facing` (clients will see it).
 
+In a T3 Code run (`ballastline-team`), follow the [T3 steps](docs/PLAYBOOK.md#t3-code): publish drafts only, and a person marks them ready.
+
 If you can't tell whether you're working for Sam or Ethan, ask once. `@claude` on GitHub uses `claude/` branches, for small jobs.
 
 ## How a change goes live
