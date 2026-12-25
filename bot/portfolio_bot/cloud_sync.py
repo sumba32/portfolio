@@ -468,8 +468,8 @@ def stock_cap(quiz, year=None):
         to_retire = None
     caps = [{"lt3": 30, "3to7": 50, "7to15": 75}.get(q.get("lump"), 100)]
     if q.get("emergency") == "no":
-        caps.append(60)
-    if q.get("income") in ("unsure", "uneven"):
+        caps.append(75 if to_retire is not None and to_retire >= 15 else 60)
+    if q.get("income") == "unsure":
         caps.append(60)
     if q.get("goal") == "preserve":
         caps.append(40)
