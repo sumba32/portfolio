@@ -558,6 +558,13 @@ def client_profile_from(user_id, data, existing=None):
     on = bool(pc.get("on")) and 0 < amt <= 1_000_000 and bool(re.fullmatch(r"\d{4}-\d{2}", start))
     p["paycheck"] = dict(p.get("paycheck") or {}, enabled=on, amount=round(amt, 2) if on else 0,
                          start=(start + "-01") if on else "2100-01-01", day=1, flexible=bool(pc.get("flex")))
+    # "Ease in over 6 months" (#490): the first deposit goes in a sixth at a time. Turned off = the rest goes in at the next check.
+    p.pop("ease", None)
+    if funded.get("ease") is True:
+        try:
+            p["ease"] = {"amount": float(p["sim_start_cash"]), "months": 6, "start": date.fromisoformat(str(funded.get("date"))[:10]).isoformat()}
+        except (KeyError, TypeError, ValueError):
+            pass
     keep = [str(k).strip().upper() for k in (s.get("keep") or []) if isinstance(k, str)]
     p["transition"] = dict(p.get("transition") or {}, keep=[k for k in keep if re.fullmatch(r"[A-Z.]{1,6}", k)][:50],
                            max_gain_per_year=p["rules"]["max_gain_per_year"])

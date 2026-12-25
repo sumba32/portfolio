@@ -78,6 +78,8 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
   emergency fund (75% with 15+ years to go, else 60%), uncertain income, "keep what I have") and comfort caps (crash answers). The lowest wins. A third of
   stocks are international. Re-figured from the client's age each time they open the app. Chosen by testing 84 paths
   on 1871–2026 data; **re-run the backtest before changing them** and explain the result in plain numbers.
+- **Ease in over 6 months** (#490, off by default): `ME.funded.ease`. The bot treats the part of the first deposit that isn't due yet
+  like extra cash cushion (`engine.ease_waiting` / `cash_kept`, by date); the app shows the same dates (`easeInfo`). Later deposits go in right away.
 - **Fees (planned, not charged; decided Dec 23, 2026, #267):** $4 a month or 0.25% a year, whichever is more, never more than $1,400 a year, billed quarterly. No deposit conditions (uneven pay is who we serve). The app and legal pages still show the old wording until launch.
 - **Secrets** (names only; values live in GitHub → Settings → Secrets → Actions, never in the repo):
   `PORTFOLIO_SUPABASE_SECRET`, `PORTFOLIO_SMTP_USER`, `PORTFOLIO_SMTP_PASSWORD`, optional `PORTFOLIO_NTFY_TOPIC`,

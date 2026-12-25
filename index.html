@@ -4109,6 +4109,23 @@ async function docPrints() {
   } catch (e) {} }));
   return out;
 }
+/* "Ease in over 6 months" (#490): a choice, off by default. The bot holds back the rest by date (engine.ease_waiting; keep in
+   step). easeInfo: what's still waiting and when the next part goes in, or null once it's all in or switched off. */
+const EASE_MONTHS = 6;
+function easeInfo(d, day) {
+  const f = ME.funded || {}, m = /^(\d{4})-(\d\d)-(\d\d)/.exec(f.date || ""); if (f.ease !== true || !m) return null;
+  const amt = +f.amount >= 100 ? +f.amount : +(ME.quiz || {}).amount >= 100 ? +ME.quiz.amount : 10000, [Y, M, D] = (day || today()).split("-").map(Number);
+  const last = (y, mo) => new Date(y, mo, 0).getDate(), k = Math.max(0, (Y - m[1]) * 12 + M - m[2] - (D < Math.min(+m[3], last(Y, M)) ? 1 : 0));
+  if (k + 1 >= EASE_MONTHS) return null;
+  const cash = d && d.plan && d.plan.cash != null ? Math.max(0, +d.plan.cash) : Infinity, wait = Math.min(cash, amt * (1 - (k + 1) / EASE_MONTHS)); if (!(wait >= 1)) return null;
+  const n = +m[2] + k, y = +m[1] + Math.floor(n / 12), mo = n % 12 + 1, p2 = x => String(x).padStart(2, "0");
+  return {wait, part: Math.min(wait, amt / EASE_MONTHS), next: `${y}-${p2(mo)}-${p2(Math.min(+m[3], last(y, mo)))}`, left: EASE_MONTHS - k - 1};
+}
+function easeCard(d) {
+  const e = CFG.mode === "demo" ? null : easeInfo(d); if (!e) return "";
+  return `<div class="card" id="easeCard"><h2 class="ico ico-cal">Easing in</h2><p style="font-size:15px"><b class="pnum">${usd(e.wait)}</b> is waiting in cash. The next part, about ${usd(e.part)}, is due ${esc(niceDate(e.next))}${e.left > 1 ? `, with ${e.left} parts left` : ", and it's the last one"}.</p>
+    <button class="btn alt" id="easeAll" type="button">Invest the rest now</button><p class="note" style="margin-bottom:0">That happens at your bot's next check${((ME.settings || {}).control || "approve") === "approve" ? ", after your OK" : ""}.</p></div>`;
+}
 function fund() {
   $("#view").innerHTML = `<ol class="journey" aria-label="Plan setup"><li class="past"><span aria-hidden="true">✓</span>Questions</li><li class="past"><span aria-hidden="true">✓</span>Plan</li><li class="past"><span aria-hidden="true">✓</span>Agreements</li><li aria-current="step"><span aria-hidden="true">4</span>Balance</li><li><span aria-hidden="true">5</span>First check</li></ol>
     <h1>${CFG.mode === "live" ? "Fund your account" : "Choose a starting balance"}</h1><p class="lede">${CFG.mode === "live" ? "Your account is opened in your name at an independent brokerage. We can trade and rebalance it; we can never withdraw money to ourselves." : "Enter at least $100 or use the example below. Your bank stays disconnected and no real account is opened."}</p>
@@ -4120,16 +4137,18 @@ function fund() {
   document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
     document.querySelectorAll("[data-m]").forEach(x => x.setAttribute("aria-pressed", x === b));
     const m = b.dataset.m;
+    const easeBox = `<label class="check"><input type="checkbox" id="ease"> Ease in over ${EASE_MONTHS} months</label><p class="note">Nervous about starting all at once? The bot invests a sixth at your first check and a sixth each month after. In the past, investing right away usually ended a little ahead.</p>`;
     const qa = +(ME.quiz || {}).amount >= 100 ? +(ME.quiz || {}).amount : 10000;
-    $("#fx").innerHTML = m === "demo" ? `<div class="card"><p>Your starting balance is <b>${usd(qa)}</b>${+(ME.quiz || {}).amount >= 100 ? ", the amount from your answers" : ""}.</p><button class="btn go full" id="done">Use this balance</button></div>`
+    $("#fx").innerHTML = m === "demo" ? `<div class="card"><p>Your starting balance is <b>${usd(qa)}</b>${+(ME.quiz || {}).amount >= 100 ? ", the amount from your answers" : ""}.</p>${easeBox}<button class="btn go full" id="done">Use this balance</button></div>`
       : `<div class="card"><label class="f" for="amt">${m === "transfer" ? "About how much is in that account?" : "Amount"}</label><input id="amt" type="number" inputmode="decimal" min="0" value="${esc((ME.quiz || {}).amount || "")}">
-         ${m === "transfer" ? `<label class="f" for="frm">From which firm?</label><input id="frm" type="text"><label class="check"><input type="checkbox" id="ss"> It holds individual stocks</label>` : `<label class="check"><input type="checkbox" id="mo"> Repeat every month</label>`}
+         ${m === "transfer" ? `<label class="f" for="frm">From which firm?</label><input id="frm" type="text"><label class="check"><input type="checkbox" id="ss"> It holds individual stocks</label>` : `<label class="check"><input type="checkbox" id="mo"> Repeat every month</label>${easeBox}`}
          <p class="note">${CFG.mode === "live" ? "This connects your bank securely and starts the transfer at the brokerage." : "Practice only: nothing connects to your bank or another firm, and no money moves."}</p>
          <button class="btn go full" id="done" style="margin-top:12px">Continue</button></div>`;
     $("#done").onclick = () => {
       const typed = $("#amt") ? +String($("#amt").value).replace(/[$,\s]/g, "") || 0 : qa;
       if ($("#amt") && typed < 100) { toastError("Enter a starting balance of at least $100."); $("#amt").focus(); return; }
       ME.funded = {method: m, amount: Math.min(typed, 1e7), from: $("#frm") ? $("#frm").value : "", singles: $("#ss") ? $("#ss").checked : false, monthly: $("#mo") ? $("#mo").checked : false, date: today()};
+      if ($("#ease") && $("#ease").checked) ME.funded.ease = true;
       ME.settings = ME.settings || {control: "approve", paused: false, weekly: true, tradeAlerts: true, taxCap: 0, keep: [], paycheck: {on: false, amount: 0, start: ""}};
       logChange(`Set your starting balance${ME.funded.amount ? ": " + usd(ME.funded.amount) : ""} (practice money)`); save(); location.hash = "#home"; };
   });
@@ -4629,6 +4648,7 @@ function home() {
       <p style="font-size:15px;margin:0">${CFG.mode === "demo" ? (p ? esc(p.status) : "") : nextStep(d)}</p>
       ${waiting ? `<a class="btn go" href="#approve" style="margin-top:12px">Review trades</a>` : ""}
       ${practiceGuide()}</div>` : ""}
+    ${easeCard(d)}
     ${goalCard(d?.plan?.equity ?? ME.funded?.amount ?? ME.quiz?.amount ?? 0)}
     <div id="docupd"></div>
     ${ownCard(d)}
@@ -4662,6 +4682,7 @@ function home() {
       if ($("#hpf")) home();
     }); };
   }
+  if ($("#easeAll")) $("#easeAll").onclick = () => { ME.funded.ease = false; logChange("Easing in: chose to invest the rest now"); save(); toast("Done. The rest goes in at your bot's next check."); home(); };
   if ($("#ck0")) $("#ck0").onclick = () => { const w = checkupWhy(); recordReview("nothing changed", w && w.why || "Yearly check-in");
     logChange(w && w.kind !== "yearly" ? "Plan check-up: nothing changed" : "Yearly check-in: nothing changed"); toast("Thanks. We'll check in again next year."); home(); };
   if ($("#rm0")) $("#rm0").onclick = () => { ME.keptStocks = +ME.plan.mix.stocks; logChange(`Kept the plan at ${ME.keptStocks}% stocks`); save(); toast("Your plan stays as it is."); home(); };
