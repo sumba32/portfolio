@@ -487,14 +487,14 @@ function alphaCard(d) {
     ["Smart withdrawals (guardrails)", "in the meter", true],
     ["Asset location across accounts", d.location ? "plan in Money & taxes" : "needs the account list", !!d.location],
   ];
-  return `<section class="card c5"><h2>Impact of automation <span class="pill">${items.filter(i => i[2]).length}/${items.length}</span></h2>
-    <p class="lede">Vanguard's list of what good advice adds: about 3% a year, mostly from discipline and taxes, not stock picks.</p>
+  return `<section class="card c5"><h2>What the bot does <span class="pill">${items.filter(i => i[2]).length}/${items.length}</span></h2>
+    <p class="lede">What's switched on for this practice portfolio.</p>
     <ul class="checks">${items.map(([a, b, ok]) => `<li><span class="m ${ok ? "y" : "n"}">${ok ? "✓" : "·"}</span><span>${esc(a)}</span><span class="dt">${esc(b)}</span></li>`).join("")}</ul></section>`;
 }
 function lastCard(d) {
   const I = d.insights || {};
   if (I.error) return `<section class="card"><p class="empty">Planner error: ${esc(I.error)}</p></section>`;
-  if (!I.record) return `<section class="card c7"><h2>Will the money last?</h2><p class="lede">Run run_portfolio_history_test.bat once to load market history.</p></section>`;
+  if (!I.record) return `<section class="card c7"><h2>Will the money last?</h2><p class="lede">${isPublic(d) ? "Kept inside the app: this page shows how the bot works, not results." : "Run run_portfolio_history_test.bat once to load market history."}</p></section>`;
   const P = SL[d.name] || Object.assign({guard: false, income: 0, income_in: 0}, I.plan);
   return `<section class="card c7"><h2>Will the money last?</h2>
     <p class="lede">4,000 possible futures built from every year of the US market since 1871, with real inflation. All amounts in today's dollars.</p>
@@ -711,7 +711,7 @@ function settingsCard(d) {
     ["Safety: bad-price stop", `${R.max_price_jump_pct}% jump`, "A price that jumps more than this in a day is treated as bad data, so nothing trades."],
   ];
   return `<section class="card"><h2>Settings <span class="pill ok">auto-tuned</span></h2>
-    <p class="lede">${esc(d.tuned || "Defaults.")}</p>
+    <p class="lede">${esc(d.tuned || (isPublic(d) ? "What this practice portfolio runs on." : "Defaults."))}</p>
     <table><tbody>${rows.map(([a, b, c]) => `<tr><td style="width:28%">${esc(a)}</td><td class="sym" style="width:22%">${esc(b)}</td><td class="why">${esc(c)}</td></tr>`).join("")}</tbody></table></section>`;
 }
 
