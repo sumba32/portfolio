@@ -3527,7 +3527,7 @@ function welcome() {
             <div class="parts">${payParts.map(p => `<div style="--c:${p.c}"><b>${usd(8 * p.pct)}</b>${p.label}</div>`).join("")}</div><small>Example split</small></div>
         </div>
         <div class="proof" style="--n:3">
-          <div><h3>Review trades before they happen</h3><p>Turn on “Ask me first” and each proposed trade waits for your approval.</p></div>
+          <div><h3>Review trades before they happen</h3><p>Your account starts on “Ask me first”, so each proposed trade waits for your approval.</p></div>
           <div class="show sAsk"><div class="ask"><p class="askTag">Example trade. Try it.</p><strong>Buy $120 of US stocks?</strong><p class="because">You have less in US stocks than your plan calls for, so this buys some.</p>
             <div class="asks"><button type="button" data-say="yes">Approve</button><button type="button" data-say="no">Not today</button></div><p class="askSaid" role="status"></p><button type="button" class="askAgain" hidden>Try again</button><i class="stamp" aria-hidden="true"></i></div></div>
         </div>
@@ -3557,7 +3557,7 @@ function welcome() {
         <details id="tuneSplit"><summary>Adjust taxes &amp; savings</summary>
           <div class="splitFields">
             <label id="costLabel">Work expenses ($)<input id="tryCosts" type="number" min="0" max="1000000" step=".01" inputmode="decimal" value="0" required></label>
-            <label id="taxLabel">Tax reserve (%)<input id="tryTax" type="number" min="0" max="100" step=".1" inputmode="decimal" required></label>
+            <label id="taxLabel">Set aside for taxes (%)<input id="tryTax" type="number" min="0" max="100" step=".1" inputmode="decimal" required></label>
             <label>Slow months (%)<input id="tryCush" type="number" min="0" max="100" step=".1" inputmode="decimal" required></label>
             <label>Invest (%)<input id="tryInv" type="number" min="0" max="100" step=".1" inputmode="decimal" required></label>
           </div>
@@ -3565,9 +3565,9 @@ function welcome() {
             <div class="splitFields">
               <label>Filing status<select id="tryStatus"><option value="single">Single</option><option value="joint">Married jointly</option><option value="head">Head of household</option></select></label>
               <label>State<select id="tryState"><option value="other">Other state</option><option value="ca">California</option><option value="none">No income tax</option></select></label>
-              <label>Annual net self-employment profit ($)<input type="number" id="tryProfit" required min="1" max="100000000" step=".01" inputmode="decimal"></label>
+              <label>Profit from your own work this year, after costs ($)<input type="number" id="tryProfit" required min="1" max="100000000" step=".01" inputmode="decimal"></label>
               <label>Tips in that profit ($)<input type="number" id="tryTips" required min="0" max="100000000" step=".01" value="0" inputmode="decimal" aria-describedby="tryTipsHint"></label>
-              <label>Annual W-2 wages ($)<input type="number" id="tryWages" required min="0" max="100000000" step=".01" value="0" inputmode="decimal"></label>
+              <label>Pay from a regular job this year, before taxes ($)<input type="number" id="tryWages" required min="0" max="100000000" step=".01" value="0" inputmode="decimal"></label>
             </div>
             <p class="labNote" id="tryTipsHint">Tips: only the ones a 1099 shows in its tips box, from a job on the <a href="https://www.irs.gov/forms-pubs/occupations-that-customarily-and-regularly-received-tips-on-or-before-dec-31-2024" target="_blank" rel="noopener noreferrer">IRS list of tipped jobs</a>. Through 2028, up to $25,000 of them is free of federal income tax (less above $150,000 of income, $300,000 joint). Social Security, Medicare and California tax still apply.</p>
             <p class="labNote" id="taxExample" aria-live="polite"></p>
@@ -4486,10 +4486,10 @@ function crashInfo(d) {
 function crashCard(c, value) {
   const paper = value > 0 && c.acct < 0 ? Math.round(value * (1 / (1 + c.acct) - 1) / 100) * 100 : 0;
   const st = ME.plan && ME.plan.mix ? +ME.plan.mix.stocks : null, hist = Number.isFinite(st) ? downturnStats(st).filter(x => x.fell > 0) : [];
-  return `<div class="card crash"><h2 class="ico ico-wave">Markets are down. Your plan is working.</h2>
+  return `<div class="card crash"><h2 class="ico ico-wave">Markets are down. Here’s what your bot is doing.</h2>
     <p style="font-size:15px">The stock market is ${Math.abs(c.market * 100).toFixed(0)}% below its high since you started, and your account is ${Math.abs(c.acct * 100).toFixed(0)}% below its high. Drops like this are a normal part of investing. In U.S. history, every drop has eventually recovered, though some took years.</p>
     ${paper >= 100 ? `<p class="paperLoss"><b>About ${usd(paper)}</b> of your account is down on paper. It only becomes a real loss if you sell.</p>` : ""}
-    <p style="font-size:15px"><b>What your bot is doing:</b> keeping your mix on plan. That means it buys a little of what fell, never panic selling. <b>No action needed.</b></p>
+    <p style="font-size:15px">It doesn’t move out of stocks because prices fell. New money you add goes to whatever is furthest below your plan. If stocks fall far enough to put your mix 10 points off your plan, it moves some money from bonds into stocks. <b>No action needed.</b></p>
     ${hist.length ? `<div class="crashHist"><b>How your mix (${pctNum(st)}% stocks) did in past drops</b><ul>${hist.map(x => `<li><span>${esc(x.label)}</span><span>fell ${x.fell.toFixed(0)}%</span><span>${x.backYear ? `back by ${x.backYear}` : "still below"}</span></li>`).join("")}</ul>
       <p class="note" style="margin:6px 0 0">US stocks and bonds, reset to the mix each year. History, not a promise. <a href="#goals">More on Your plan</a></p></div>` : ""}
     <details><summary>What should I do?</summary><p><b>Usually nothing.</b> Selling after a drop is what turns a temporary loss into a permanent one. If you'll need some of this money within a few years, or you truly can't stay with your plan, retake the questions to lower your stocks a little, instead of selling everything. You can also email us to talk it through.</p></details><p class="note" style="margin-bottom:0"><a href="#learn/crash">Read: What a crash feels like</a></p></div>`;
@@ -5169,10 +5169,10 @@ function documents() {
   const d = P(), own = !!(LIVE && LIVE.own), months = own ? [] : (d && d.months || []), years = own ? [] : (d && d.tax && d.tax.years || []), A = ME.agreed || {};
   const mname = m => new Date(m + "-15T12:00").toLocaleDateString([], {month: "long", year: "numeric"});
   $("#view").innerHTML = `<h1>Documents</h1>
-    <div class="card"><h2 class="ico ico-doc">Monthly statements</h2><div class="list">${months.length ? months.map(m => `<a href="view/statements/${encodeURIComponent(d.name)}-${m}.html" target="_blank" rel="noopener">${esc(mname(m))}<span class="dim">Open</span></a>`).join("") : `<p class="dim">${own && d && (d.months || []).length ? "Statements for " + d.months.map(m => esc(mname(m))).join(", ") + " are being prepared. When accounts are real, each one arrives here and by email." : "Your first statement appears after your first month."}</p>`}</div>
-      <p class="note">The brokerage also sends official statements. Those are the legal record.</p></div>
+    <div class="card"><h2 class="ico ico-doc">Monthly statements</h2><div class="list">${months.length ? months.map(m => `<a href="view/statements/${encodeURIComponent(d.name)}-${m}.html" target="_blank" rel="noopener">${esc(mname(m))}<span class="dim">Open</span></a>`).join("") : `<p class="dim">${own && d && (d.months || []).length ? "We email your statement at the start of each month. Statements aren’t kept here yet, so look in your inbox." : "Your first statement appears after your first month."}</p>`}</div>
+      <p class="note">These are for practice money. When real accounts open, the brokerage will send the official ones.</p></div>
     <div class="card"><h2 class="ico ico-tax">Tax reports</h2><div class="list">${years.map(y => `<a href="view/tax/${encodeURIComponent(d.name)}-${y}.csv">${esc(y)} gains, losses and dividends<span class="dim">CSV</span></a>`).join("") || `<p class="dim">No tax reports are available. Check back after your first report is generated.</p>`}</div>
-      <p class="note">For your tax preparer. Your official 1099 comes from the brokerage each February.</p></div>
+      <p class="note">Practice numbers only: don’t put them on a tax return. You won’t get a 1099 for this account.</p></div>
     <div class="card"><h2 class="ico ico-sign">Agreements</h2><div class="list docList">${DOCS.map(([k, t, , f]) => `<a href="legal/${f}.html" target="_blank" rel="noopener" class="${A[k] ? "signed" : "unsigned"}"><i aria-hidden="true"></i><b>${esc(t)}</b><span class="dim">${A[k] ? "Agreed " + esc(niceDate(A[k])) + (A.docs && A.docs[k] && A.docs[k].v ? ` · <span class="nw">version ${esc(A.docs[k].v)}</span>` : "") : TEST_DOCS.includes(k) ? "Not signed yet" : "For real accounts later. Nothing to sign now"}</span></a>`).join("")}</div>
       <p class="note">Drafts for the test version. The final documents are written with a securities lawyer before any real money.</p></div>
     <div class="card"><h2 class="ico ico-inv">Invoices</h2><p class="dim" style="font-size:14px">In <a href="#billing">Billing</a>.</p></div>`;
@@ -5308,7 +5308,7 @@ function confirmBox(t) { return window.confirm ? window.confirm(t) : true; }
 const PUSH_KINDS = [   // [setting (on unless set to false), name, when]
   ["pushApprove", "Trades waiting for your OK", "When your bot has a plan and needs your approval."],
   ["pushTraded", "Trades made", "When your bot buys or sells for you."],
-  ["pushStatement", "Monthly statement ready", "Once a month, when your account record is in Documents."],
+  ["pushStatement", "Monthly statement ready", "Once a month, when we’ve emailed your account record."],
   ["pushMilestones", "Plan milestones", "When your account is first invested, and when your yearly check-in is due."],
   ["pushTax", "Tax payment reminders", "A week before an estimated tax payment is due, if you set money aside with Payday Split."],
   ["pushNews", "Important news from Ellesmont", "Rare updates that matter to your account, like a problem being fixed. Never ads."],
