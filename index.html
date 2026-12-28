@@ -2156,7 +2156,7 @@ body:has(#gate){overflow:hidden}
 .pageMap button:hover,.pageMap [aria-current]{color:var(--ink)}
 .pageMap>div::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:1px;transform-origin:0 0;background:var(--cy);transform:translateX(calc(var(--l,0) * 1px)) scaleX(var(--w,0));transition:transform .36s var(--spring)}
 #view :is(#whyTitle,#tryTitle,#costTitle,#askTitle,#coastHow){scroll-margin-top:calc(var(--safe-top) + 92px)}
-#view :is(h1,h2,h3)[tabindex="-1"]:focus{outline:none}
+#view :is(h1,h2,h3)[tabindex="-1"]:focus{outline:none;box-shadow:none}
 /* open sections */
 #view>:is(.openSec,.tryIt){grid-column:1/-1;margin:0;padding:clamp(52px,6.6vw,100px) 0 0;min-width:0}
 .openSec{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:24px clamp(30px,6vw,110px);align-items:start}
@@ -2825,6 +2825,8 @@ function problem(e, fallback) {
   return m && USER && isAdmin() ? `${out} (For staff: ${m.slice(0, 160)})` : out;
 }
 function toastError(message) { toast(message, true); }
+// Errors stay until they're closed, so they go when the page changes. One shown in the last moment is about the change itself: it stays.
+function dropErrors(older = 100) { document.querySelectorAll(".toast.urgent").forEach(t => { if (Date.now() - t.dataset.at >= older) t.remove(); }); }
 function toast(message, urgent = false) {
   const previous = document.querySelector(".toast");
   if (previous) previous.remove();
@@ -3472,6 +3474,8 @@ const QUIZ = [
 ];
 // "near" questions only change a plan within 10 years of retiring, so only those people are asked. Everyone else gets 15.
 const nearRetire = q => +q.retire - (new Date().getFullYear() - q.born) <= 10, asked = q => QUIZ.filter(Q => !Q.near || nearRetire(q || {}));
+// A visitor who already answered everything goes back to their plan, not to question 1.
+const planReady = () => !!DB && !USER && !!ME.quiz && asked(ME.quiz).every(Q => ME.quiz[Q.k] !== undefined), planHref = () => !DB ? "#signup" : planReady() ? "#plan" : "#quiz/0";
 const unanswered = q => QUIZ.some(Q => !Q.near && (q || {})[Q.k] === undefined);
 const DOCS = [
   ["agreement", "Client agreement", "What we do (manage this one account with an age-based plan of low-cost index funds), what you can change, how either side can end it any time, and our duty to act in your best interest.", "agreement"],
@@ -3497,8 +3501,8 @@ function welcome() {
           <h1>Your plan.<br> Your pace.</h1>
           <p class="lede">See how much to set aside, what you’d own, and how your mix could change as you get closer to retirement. Even if every paycheck is different.</p>
           ${DB ? inviteNote() : ""}
-          <a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a>
-          <p class="note">${DB ? `Answer about ${QUIZ.filter(Q => !Q.near).length} questions. No account needed.` : "Preview a plan on this device."} ${CFG.mode !== "live" ? "No real trades." : ""}</p>
+          <a class="btn go" href="${planHref()}">${planReady() ? "See my plan" : "Build my plan"}</a>
+          <p class="note">${planReady() ? "Your answers are saved on this device. You can change them from your plan." : DB ? `Answer about ${QUIZ.filter(Q => !Q.near).length} questions. No account needed.` : "Preview a plan on this device."} ${CFG.mode !== "live" ? "No real trades." : ""}</p>
         </div>
         <figure class="heroShot">${appShot("plan", "The plan screen in the app: 85% stocks and 15% bonds, with the reasons under it", 1)}<figcaption>The plan screen, from the practice app</figcaption></figure>
       </div>
@@ -3602,7 +3606,7 @@ function welcome() {
           <div id="saveBreak"></div>
         </div>
         <p class="labNote">Assumes six slow months and six good months each year until retirement. This counts only what you put in. It leaves out market changes, fees, taxes and inflation.</p>
-        <a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a>
+        <a class="btn go" href="${planHref()}">${planReady() ? "See my plan" : "Build my plan"}</a>
         </div>
       </section>
     </section>
@@ -3618,7 +3622,7 @@ function welcome() {
       <p>Two-step sign-in is available. You can leave the test at any time. Ellesmont is not a registered adviser.</p>
       <p><a href="#help/safety">How we protect your account</a> <a href="#crews">Own a shop? Explore the crew plan</a></p></div></div>
     </section>
-    <section class="invitation"><h2>${DB ? "See your plan before you sign up." : "Start with a practice plan."}</h2><a class="btn go" href="${DB ? "#quiz/0" : "#signup"}">Build my plan</a> <a class="btn alt" href="#payday">Split a payment</a></section>`;
+    <section class="invitation"><h2>${DB ? "See your plan before you sign up." : "Start with a practice plan."}</h2><a class="btn go" href="${planHref()}">${planReady() ? "See my plan" : "Build my plan"}</a> <a class="btn alt" href="#payday">Split a payment</a></section>`;
   rangeOn();
   homeScenes();
   welcomePreview();
@@ -3965,8 +3969,9 @@ function testPage(arg) {
       <li>You need to be 18 or older.</li><li>We never ask for your bank login, card or Social Security number. If someone does, it isn't us.</li>
       <li>${esc(CFG.firm)} isn't a registered investment adviser yet, and this isn't financial advice.</li></ul></div>`;
 }
+let DRAFT = {};   // what they typed on the sign-up form, so Back and Forward don't empty it. In memory only, and never the password.
 function signup() {
-  const pr = ME.profile || {};
+  const pr = Object.assign({}, ME.profile, DRAFT);
   const pv = DB && !USER ? readPreview() : {};
   $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Get started</div><h1>Create your account</h1><p class="lede">${pv.plan ? `Your plan (<b>${pctNum(pv.plan.mix.stocks)}% stocks, ${pctNum(pv.plan.mix.Bonds)}% bonds</b>) is saved on this device. Create your account to keep it.` : "Save your retirement plan and track it over time."}</p>${DB ? inviteNote() : ""}</header>
     <form id="f" class="card accessForm" novalidate><div id="oauthbox"></div>
@@ -3981,11 +3986,12 @@ function signup() {
       ${DB ? `<p class="note" style="text-align:center">Already have an account? <a href="#signin">Sign in</a></p>` : ""}</form>`;
   const tc = DB ? testCode() : "";                    // came from a tester link: the code is filled in (Google can't carry one)
   if (tc) $("#inv").value = tc; else oauthButtons($("#oauthbox"), "Sign up");
+  $("#f").oninput = () => { DRAFT = {name: $("#nm").value, email: $("#em").value, state: $("#st").value}; };
   $("#f").onsubmit = async e => { e.preventDefault();
     const nm = $("#nm").value.trim(), em = $("#em").value.trim(), st = $("#st").value.trim();
     if (!nm || !/^\S+@\S+\.\S+$/.test(em) || !st) { toastError("Fill in your name, a valid email and your state."); return; }
     if (!$("#adult").checked) { toastError("You need to be 18 or older to use Ellesmont. Check the box if you are."); return; }
-    if (!DB) { ME.profile = {name: nm, email: em, state: st, adult: today(), created: today()}; logChange("Created account"); save(); location.hash = "#quiz/0"; return; }
+    if (!DB) { DRAFT = {}; ME.profile = {name: nm, email: em, state: st, adult: today(), created: today()}; logChange("Created account"); save(); location.hash = "#quiz/0"; return; }
     const pw = $("#pw").value, weak = weakPassword(pw, em, nm); if (weak) { toastError(weak); return; }
     $("#go").disabled = true;
     const inv = ($("#inv").value || "").trim().toUpperCase();
@@ -3994,12 +4000,12 @@ function signup() {
     if (error) { toastError(/database error saving new user/i.test(error.message) ? (inv ? "That invite code didn't work, or its group is full. Check it, or join the waitlist." : "Sign-ups need an invite code right now. Enter the code you were given.") : /email rate limit|over_email_send_rate/i.test((error.code || "") + " " + error.message) ? "A lot of people are signing up right now, so we can't send your email yet. Try again in an hour." : problem(error,"Sign-up didn’t finish. Check your details or try signing in."));
       if (inv && /database error saving new user/i.test(error.message) && !$("#wlhint")) $("#go").insertAdjacentHTML("afterend", `<p class="note" id="wlhint" style="text-align:center">Group full? <a href="#waitlist">Join the waitlist</a></p>`);
       return; }
-    try { localStorage.removeItem(TCODE); } catch (e) { /* nothing to clear */ }
-    if (!data.session) { $("#view").innerHTML = `<h1>Check your email</h1><p class="lede">We sent a confirmation link to <b>${esc(em)}</b>. Open it on this device to finish signing up.</p><p class="msg">Can't find it? Look in <b>Junk</b> or <b>Spam</b>. It can take a few minutes.</p><a class="btn alt" href="#signin">Back to sign in</a>`; return; }
+    DRAFT = {}; try { localStorage.removeItem(TCODE); } catch (e) { /* nothing to clear */ }
+    if (!data.session) { $("#view").innerHTML = `<header class="accessIntro"><h1>Check your email</h1><p class="lede">We sent a confirmation link to <b>${esc(em)}</b>. Open it on this device to finish signing up.</p></header><div style="padding-top:clamp(12px,3.4vw,44px)"><p class="msg">Can't find it? Look in <b>Junk</b> or <b>Spam</b>. It can take a few minutes.</p><p class="note">Already have an account? <a href="#signin">Sign in</a> or <a href="#reset">reset your password</a>.</p><a class="btn alt" href="#signin">Back to sign in</a></div>`; dropErrors(0); scrollTo(0, 0); focusTitle(); return; }   // the "already have an account" line shows for everyone, so it gives nothing away
     await afterSignIn(); if (sessionBlocked || !USER) return; ME.profile = {name: nm, email: em, state: st, adult: today(), created: today()}; logChange("Created account"); location.hash = "#" + stage(); };
 }
 function signin() {
-  if (!DB) { if (ME.profile) location.hash = "#home"; else $("#view").innerHTML = `<h1>Sign in</h1><p class="lede">In the demo there are no passwords: your account lives in this browser.</p><a class="btn go" href="#signup">Create account</a>`; return; }
+  if (!DB) { if (ME.profile) location.hash = "#home"; else $("#view").innerHTML = `<h1>Sign in</h1><p class="lede">In the demo there are no passwords: your account lives in this browser.</p><a class="btn go" href="#signup">Create account</a></div>`; return; }
   if (USER) { location.hash = "#home"; return; }
   let why = ""; try { why = sessionStorage.getItem("ballastline.signedout") || ""; sessionStorage.removeItem("ballastline.signedout"); } catch {}
   $("#view").innerHTML = `<header class="accessIntro"><div class="kicker">Your portfolio</div><h1>Sign in</h1><p class="lede">Use the same sign-in method you used to create your account.</p></header>${why === "idle" ? `<p class="msg warn" id="idlenote" role="status">You were signed out after 2 hours without activity, to keep your account safe. Sign in to continue.</p>` : ""}<form id="f" class="card accessForm" novalidate><div id="oauthbox"></div>
@@ -4087,13 +4093,25 @@ function setMonthly(q, n) {
   q.monthly = n; const p = q.pay;
   if (p && p.kind === "share") { if (+p.low > 0 && n <= +p.low) p.share = Math.round(n / p.low * 1e4) / 100; else delete q.pay; }
 }
+// A number box in the questions: our own words when it can't be used. Years and ages are rounded, money keeps its cents.
+const quizNum = (Q, raw) => Q.k === "born" || Q.k === "retire" ? Math.round(+raw) : Math.round(+raw * 100) / 100;
+function quizNumProblem(Q, raw) {
+  const n = quizNum(Q, raw), none = String(raw).trim() === "" || !Number.isFinite(n);
+  if (Q.k === "born") return none || n < 1000 || n > 9999 ? "Enter the year you were born, like 1990." : n > Q.max ? "You need to be 18 or older to use Ellesmont." : n < Q.min ? `The earliest year we can plan for is ${Q.min}.` : "";
+  if (Q.k === "retire") return none ? "Enter an age, like 65." : n < Q.min || n > Q.max ? `Enter an age from ${Q.min} to ${Q.max}.` : "";
+  return none ? (Q.k === "target" ? "Enter an amount, or 0 to skip this check." : "Enter an amount. 0 is fine.") : n < 0 ? "Enter 0 or more." : n > Q.max ? `That's more than we can plan for. Enter ${usd(Q.max)} or less.` : "";
+}
+function retiredNote(Q, raw) {   // allowed (people who already retired put the age they did), so it's a heads-up, not an error
+  const n = quizNum(Q, raw), age = new Date().getFullYear() - ME.quiz.born;
+  return Q.k === "retire" && raw !== "" && !quizNumProblem(Q, raw) && n <= age ? `You're ${age} this year, so ${n} means you've already retired. If you haven't, enter a later age.` : "";
+}
 function quizPayForm(Q, v) {
   const p = (ME.quiz || {}).pay, share = !!(p && p.kind === "share"), val = x => esc(x ?? "");
   return `<div class="opts payWay" role="group" aria-label="How your pay comes in">
       <button class="opt" type="button" data-way="same" aria-pressed="${!share}"><span><b>About the same each month</b><small>One amount, like a paycheck</small></span></button>
       <button class="opt" type="button" data-way="share" aria-pressed="${share}"><span><b>It changes: a share of each payment</b><small>Paid by the job, in tips, on commission or by the season</small></span></button></div>
     <form id="nf" novalidate>
-      <div id="paySame"${share ? " hidden" : ""}><label class="f" for="num">Each month</label><input id="num" type="number" inputmode="decimal" min="${Q.min}" max="${Q.max}" value="${share ? "" : val(v)}"><p class="note">${esc(Q.hint)}</p></div>
+      <div id="paySame"${share ? " hidden" : ""}><label class="f" for="num">Each month</label><input id="num" type="number" inputmode="decimal" step="any" min="${Q.min}" max="${Q.max}" value="${share ? "" : val(v)}"><p class="note">${esc(Q.hint)}</p></div>
       <div id="payShare"${share ? "" : " hidden"}>
         <label class="f" for="plow">In a slow month, about how much are you paid?</label><input id="plow" type="number" inputmode="decimal" min="0" max="10000000" value="${share ? val(p.low) : ""}">
         <label class="f" for="phigh">And in a good month?</label><input id="phigh" type="number" inputmode="decimal" min="0" max="10000000" value="${share ? val(p.high) : ""}">
@@ -4114,9 +4132,9 @@ function quizPayWire(Q, next) {
   el.forEach(x => x.oninput = out); out();
   $(way() === "share" ? "#plow" : "#num").focus();
   $("#nf").onsubmit = e => { e.preventDefault();
-    if (way() !== "share") { const n = +$("#num").value;
-      if (!$("#num").value || !(n >= Q.min && n <= Q.max)) { toastError(`Enter a number from ${Q.min} to ${Q.max}.`); return; }
-      delete ME.quiz.pay; next(n); return; }
+    if (way() !== "share") { const raw = $("#num").value, bad = quizNumProblem(Q, raw);
+      if (bad) { toastError(bad); $("#num").focus(); return; }
+      delete ME.quiz.pay; next(quizNum(Q, raw)); return; }
     const n = nums();
     if (!filled() || ![n.low, n.high, n.share].every(Number.isFinite)) { toastError("Enter your slow month, your good month and the share you'll invest."); return; }
     if (n.low < 0 || n.high > 1e7) { toastError("Enter pay from $0 to $10,000,000 a month."); return; }
@@ -4134,7 +4152,7 @@ function quiz(i) {
     <p class="dim" style="font-size:14px">Question ${i + 1} of ${L.length}</p><div class="prog"><i style="width:${(i + 1) / L.length * 100}%"></i></div>
     <h1 style="font-size:clamp(24px,5vw,32px)">${esc(Q.ask ? Q.ask(ME.quiz) : Q.q)}</h1>${Q.opts && Q.hint ? `<p class="dim" style="margin-top:-4px">${esc(Q.hint)}</p>` : ""}
     ${Q.opts ? `<div class="opts">${Q.opts.map(([k, t, s]) => `<button class="opt" type="button" data-v="${k}" aria-pressed="${v === k}"><span><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ""}</span></button>`).join("")}</div>`
-      : Q.type === "pay" ? quizPayForm(Q, v) : `<form id="nf"><input id="num" type="number" inputmode="numeric" min="${Q.min}" max="${Q.max}" value="${esc(v ?? "")}" aria-label="${esc(Q.q)}">${Q.hint ? `<p class="note">${esc(Q.hint)}</p>` : ""}
+      : Q.type === "pay" ? quizPayForm(Q, v) : `<form id="nf" novalidate><input id="num" type="number" ${Q.max > 9999 ? 'inputmode="decimal" step="any"' : 'inputmode="numeric"'} min="${Q.min}" max="${Q.max}" value="${esc(v ?? "")}" aria-label="${esc(Q.q)}">${Q.hint ? `<p class="note">${esc(Q.hint)}</p>` : ""}<p class="note" id="numSay" aria-live="polite">${esc(retiredNote(Q, v ?? ""))}</p>
          <div style="margin-top:14px"><button class="btn go full" type="submit">Next</button></div></form>`}
     <div class="row" style="margin-top:14px">${i ? `<a class="btn alt" href="#quiz/${i - 1}">Back</a>` : ""}</div>`;
   const next = val => { ME.quiz[Q.k] = val; save();   // the list is read again: a new retirement age can add or drop the two "near" questions
@@ -4142,8 +4160,9 @@ function quiz(i) {
     location.hash = ME.reviewFrom && ME.reviewFrom.more ? (miss < 0 ? "#plan" : `#quiz/${miss}`) : i + 1 < now.length ? `#quiz/${i + 1}` : "#plan"; };
   if (Q.type === "pay") { quizPayWire(Q, next); return; }
   document.querySelectorAll(".opt").forEach(b => b.onclick = () => next(b.dataset.v));
-  if ($("#nf")) { $("#num").focus(); $("#nf").onsubmit = e => { e.preventDefault(); const n = +$("#num").value;
-    if (!$("#num").value || n < Q.min || n > Q.max) { toastError(`Enter a number from ${Q.min} to ${Q.max}.`); return; } next(n); }; }
+  if ($("#nf")) { $("#num").focus(); $("#num").oninput = e => { $("#numSay").textContent = retiredNote(Q, e.target.value); };
+    $("#nf").onsubmit = e => { e.preventDefault(); const raw = $("#num").value, bad = quizNumProblem(Q, raw);
+      if (bad) { toastError(bad); $("#num").focus(); return; } next(quizNum(Q, raw)); }; }
 }
 /* The client's slider (-10 to +10) moves the mix, but never above the most stock their answers allow (m.cap) and never
    outside 20-95% (#367). Before, only a cap strictly below the timeline target blocked increases, so a tie (target 60,
@@ -4275,6 +4294,7 @@ function fund() {
          <p class="note">${CFG.mode === "live" ? "This connects your bank securely and starts the transfer at the brokerage." : "Practice only: nothing connects to your bank or another firm, and no money moves."}</p>
          <button class="btn go full" id="done" style="margin-top:12px">Continue</button></div>`;
     $("#done").onclick = () => {
+      if (ME.funded) { location.hash = "#home"; return; }   // already chosen (maybe on another device): never replaced from here
       const typed = $("#amt") ? +String($("#amt").value).replace(/[$,\s]/g, "") || 0 : qa;
       if ($("#amt") && typed < 100) { toastError("Enter a starting balance of at least $100."); $("#amt").focus(); return; }
       ME.funded = {method: m, amount: Math.min(typed, 1e7), from: $("#frm") ? $("#frm").value : "", singles: $("#ss") ? $("#ss").checked : false, monthly: $("#mo") ? $("#mo").checked : false, date: today()};
@@ -4989,7 +5009,7 @@ function goals() {
       <p class="incNote">Nothing is saved or paid out. Your plan stays the same.</p>
     </details>
     <div class="card"><h2 class="ico ico-out">Take money out</h2><p class="dim" style="font-size:14px">${CFG.mode === "live" ? "Enter the amount you want to request." : "See how a withdrawal would affect your balance. No money will be sent to your bank."}</p>
-      <label class="f" for="wamt">Amount</label><input id="wamt" type="number" inputmode="decimal" min="0">
+      <label class="f" for="wamt">Amount</label><input id="wamt" type="number" inputmode="decimal" step="any" min="0" aria-describedby="wleft"><p class="note" id="wleft" aria-live="polite"></p>
       <button class="btn alt" id="wgo" style="margin-top:12px">${CFG.mode === "live" ? "Request withdrawal" : "Simulate withdrawal"}</button>
       ${(ME.requests || []).length ? `<h3>Requests</h3><table><tbody>${ME.requests.map(r => `<tr><td class="dim">${esc(r.date)}</td><td class="r">${usd(r.amount)}</td><td><span class="tag wait">${esc(r.status)}</span></td></tr>`).join("")}</tbody></table>` : ""}</div>`;
   whatIfWire(); saveMoreWire(); matchWire(); payRealWire(); wireIncomeDemo();
@@ -5008,7 +5028,13 @@ function goals() {
     if (s.paycheck.on && !(s.paycheck.amount > 0 && /^\d{4}-\d{2}$/.test(s.paycheck.start))) { toastError("Enter an amount and a month like 2040-07."); return; }
     if (s.paycheck.on && !wasOn) ME.checkupHint = {why: "You set up a retirement paycheck.", at: new Date().toISOString()};
     logChange(s.paycheck.on ? `Paycheck on: ${usd(s.paycheck.amount)}/month from ${s.paycheck.start}${s.paycheck.flex ? " (flexible)" : ""}` : "Paycheck off"); toast("Saved. Takes effect at the next check."); };
-  $("#wgo").onclick = () => { const a = +$("#wamt").value; if (!(a > 0)) { toastError("Enter a withdrawal amount greater than zero."); return; } stayCourse(`take out ${usd(a)}`, () => once("#wgo", async () => {
+  // what's in the account now, to the cent, so taking out the exact balance works
+  const cents = v => Math.round((+v || 0) * 100) / 100, held = () => { const now = P(); return cents(now?.plan?.equity ?? ME.funded?.amount); };
+  const wLeft = () => { const a = cents($("#wamt").value), h = held(); $("#wleft").textContent = !(a > 0) ? `You have ${usd(h, 2)}.` : a > h ? `You have ${usd(h, 2)}, so that's more than you can take out.` : `That would leave ${usd(h - a, 2)}.`; };
+  $("#wamt").oninput = wLeft; wLeft();
+  $("#wgo").onclick = () => { const a = cents($("#wamt").value), h = held(); if (!(a > 0)) { toastError("Enter a withdrawal amount greater than zero."); return; }
+    if (a > h) { toastError(`You have ${usd(h, 2)}. Enter that much or less.`); $("#wamt").focus(); return; }
+    stayCourse(`take out ${usd(a)}`, () => once("#wgo", async () => {
     if (DB) { const r = await sendOnce("requests", {kind: "withdraw", amount: a}); if (r.error) { toastError(sendProblem(r)); return; } }
     (ME.requests = ME.requests || []).unshift({date: today(), amount: a, status: DB ? "sent to us" : "demo only"});
     if (acctValue > 0 && a >= acctValue * 0.1) ME.checkupHint = {why: `You asked to take out ${usd(a)}.`, at: new Date().toISOString()};
@@ -8254,10 +8280,25 @@ async function lockAdmin(sm) {
   $("#lkOn").onclick = () => { const c = $("#lkCode").value.trim(); if (c ? c.length < 6 : true) return toastError(on && !c ? "Type a new passcode first." : "Use 6 or more characters."); if (confirmBox(on ? "Change the passcode? Everyone will be asked for the new one." : "Lock the website behind this passcode?")) set(true, c); };
   if ($("#lkOff")) $("#lkOff").onclick = () => { if (confirmBox("Open the website to everyone?")) set(false, null); };
 }
+/* Leaving a page: its errors go, and a pop-up still open closes and counts as "not now". Without this, Back left "Markets are
+   down" on top of the next page, and "Continue anyway" there still sent the withdrawal. */
+function leavePage() {
+  dropErrors();
+  document.querySelectorAll("dialog[open]:not(.shut)").forEach(d => { d.dispatchEvent(new Event("cancel")); d.close(); d.remove(); });
+  if ($("#vaclose")) $("#vaclose").click();
+}
+/* A new page puts the focus on its title, so a screen reader says where you are and Tab starts there. Only when the focus was
+   lost with the old page: a page that focuses its own box keeps it. */
+let TITLED = null;
+function focusTitle() {
+  const on = document.activeElement, view = $("#view"); if (on && on !== document.body && on !== view && on.isConnected) return;
+  TITLED = view.querySelector("h1") || view; TITLED.tabIndex = -1; TITLED.focus({preventScroll: true});
+}
 function route() {
 
   if (sessionBlocked || ending) return;
   if (booting) return;
+  const moved = ROUTED !== null && (ROUTED !== location.hash || (TITLED && document.activeElement === TITLED));   // drawn again while on the title: back to the title
   ROUTED = location.hash; const n = ++PAGE_N;
   let h = location.hash.slice(1); if (/error_description|[&?]?error=/.test(h) && oauthError(h)) h = "signup"; if (/access_token|error_description|type=/.test(h)) h = "";
   // Retired job-preview bookmarks return to Plan through the usual sign-in and setup checks.
@@ -8274,6 +8315,8 @@ function route() {
   if (DB && USER && ["code", "newpass"].includes(name)) r = name;
   else if (r === "admin" && USER && isAdmin()) r = "admin";                 // staff can open Admin before their own onboarding
   else if (inApp.includes(r) && st !== "home" && r !== "help" && r !== "status" && r !== "install" && r !== "feedback" && r !== "learn" && r !== "waitlist" && r !== "crews" && r !== "talk" && r !== "rewards" && r !== "charge" && r !== "missing") r = st;     // clients finish onboarding first
+  // Setup is done once: Back from Home must not reopen it and replace the starting balance. The old step leaves the history too.
+  if (st === "home" && (r === "fund" || r === "agree")) { history.replaceState(null, "", "#home"); ROUTED = location.hash; r = "home"; }
   if (r === "admin" && !(USER && isAdmin())) { location.hash = "#home"; return; }
   if (r === "admin" && (staffLocked() || codeDue())) { location.hash = "#code"; return; }
   workspaceLink(r); gate(r);
@@ -8289,19 +8332,20 @@ function route() {
   $("#coastNav").querySelectorAll("a").forEach(a => a.hash === "#" + r ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   $("#coastSign").hidden = !front || r === "signin" || !DB || !!USER;
   $("#coastTry").hidden = !front || !!USER;
-  $("#coastTry").href = DB ? "#quiz/0" : "#signup";
+  $("#coastTry").href = planHref(); $("#coastTry").textContent = planReady() ? "See my plan →" : "Try a plan →";
   const view = $("#view"); view.dataset.page = r;
   view.classList.toggle("openPage", OPENPAGES.includes(r));
   const shown = Promise.resolve(showPage(r, arg)).then(() => {
     if (n === PAGE_N) addPageMap();
     if (n !== PAGE_N) return;   // another page took over while this one loaded (#330)
     if (site) pageBand();
+    if (moved && !(JUMP && r === "welcome")) focusTitle();
     if (JUMP && r === "welcome") { const to = JUMP; JUMP = ""; requestAnimationFrame(() => jumpTo(to)); }
     if (!USER && ["welcome", "test", "signup"].includes(r) && !$("#appBrowser")) $("#view").insertAdjacentHTML("afterbegin", appBrowserNote());
     if ((["welcome", "signup", "signin", "reset", "help", "install", "learn", "waitlist", "crews", "talk", "test"].includes(r) || site || (r === "status" && !USER)) && !$("footer.site")) $("#view").insertAdjacentHTML("beforeend", siteFooter());
   });
   // one list of page names: "status" was missing from a second copy, so its tab said "undefined · Ellesmont" (#312)
-  const pageName = {welcome: "", test: "Beta testers", missing: "Money you might be missing", reset: "Reset password", newpass: "New password", code: "Two-step sign-in", status: "Status", home: "Home", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", charge: "What should I charge?", miles: "Miles and costs", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
+  const pageName = {welcome: "", test: "Beta testers", missing: "Money you might be missing", reset: "Reset password", newpass: "New password", code: "Two-step sign-in", status: "Status", home: "Home", approve: "Trades to review", goals: "Your plan", activity: "Activity", profile: "Profile", documents: "Documents", settings: "Settings", billing: "Billing", help: "Help", install: "Add to home screen", feedback: "Feedback", learn: "Learn", rewards: "Rewards", payday: "Split a payment", charge: "What should I charge?", miles: "Miles and costs", crews: "For your crew", recap: "Your year", waitlist: "Waitlist", talk: "Talk to a person", resign: "Sign updated documents", admin: "Admin", signin: "Sign in", signup: "Create account", quiz: "Your questions", plan: "Your plan", agree: "Agreements", fund: "Fund your account"}[r];
   document.title = r === "help" && arg === "safety" ? "Account safety · Ellesmont" : (pageName ? pageName + " · " : "") + "Ellesmont";
   window.scrollTo(0, 0);
   if (r === "settings" && arg === "notifications") {
@@ -8311,7 +8355,7 @@ function route() {
   return shown;
 }
 $(".skipContent").onclick = e => { e.preventDefault(); $("#view").focus({preventScroll:true}); $("#view").scrollIntoView({block:"start"}); };
-window.addEventListener("hashchange", () => fxGo());
+window.addEventListener("hashchange", () => { leavePage(); fxGo(); });
 (async () => {
   if (!DB && CFG.mode !== "demo") return lockScreen("Sign-in couldn’t load. Reconnect and try again.");
   try {
