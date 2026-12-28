@@ -108,14 +108,14 @@ class Cloud:
         """{user id: {email, name, settings}} for emailing clients (read with the secret key; never published)."""
         out = {}
         c1, people = self._req("GET", "profiles?select=id,email,full_name")
-        c2, data = self._req("GET", "client_data?select=user_id,settings:data->settings,plan_made:data->plan->made,checkin:data->checkin")
+        c2, data = self._req("GET", "client_data?select=user_id,settings:data->settings,plan_made:data->plan->made,plan_reviewed:data->plan->reviewed,checkin:data->checkin")
         for p in (people or []) if c1 == 200 else []:
             out[p["id"]] = {"email": p.get("email") or "", "name": p.get("full_name") or "", "settings": {}}
         for d in (data or []) if c2 == 200 else []:
             if d.get("user_id") in out and isinstance(d.get("settings"), dict):
                 out[d["user_id"]]["settings"] = d["settings"]
             if d.get("user_id") in out:
-                out[d["user_id"]]["plan_made"] = d.get("plan_made")
+                out[d["user_id"]]["plan_made"] = d.get("plan_reviewed") or d.get("plan_made")   # an automatic age change isn't a review
                 out[d["user_id"]]["checkin"] = d.get("checkin")
         return out
 

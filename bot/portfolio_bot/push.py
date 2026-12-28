@@ -174,7 +174,7 @@ def send_all(cloud, alerts, meta, now, sender=send_one):
         sent += to_client(cloud, uid, people[uid]["settings"], ("pushStatement", "Your {m} statement is ready",
                           "Your account record for {m} is in Documents.", "#documents", "statement"), meta, now, sender, m=last.strftime("%B"))
         pushed[name] = month
-    # yearly check-in: once, a year after the plan was made or last checked
+    # yearly check-in: once, a year after they made the plan or last checked it (automatic age changes don't count, #505)
     asked = meta.setdefault("push_checkin", {})
     for uid, who in people.items():
         last_check = who.get("checkin") or who.get("plan_made")
