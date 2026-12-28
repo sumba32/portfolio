@@ -155,13 +155,18 @@ class Cloud:
             offset += 500
 
     def put_files(self, files):
-        items = [{"path": k, "body": v, "updated_at": datetime.now(timezone.utc).isoformat()} for k, v in files.items()]
-        for i in range(0, len(items), 40):
-            code, _ = self._req("POST", "bot_files?on_conflict=path", items[i:i + 40],
-                                prefer="resolution=merge-duplicates,return=minimal")
+        now, groups, batches = datetime.now(timezone.utc).isoformat(), {}, [[]]
+        for k, v in files.items():
+            groups.setdefault(account_of(k), []).append({"path": k, "body": v, "updated_at": now})
+        for g in groups.values():                             # about 40 at a time, but one account's files always go together (#496)
+            if batches[-1] and len(batches[-1]) + len(g) > 40:
+                batches.append([])
+            batches[-1] += g
+        for b in filter(None, batches):
+            code, _ = self._req("POST", "bot_files?on_conflict=path", b, prefer="resolution=merge-duplicates,return=minimal")
             if code not in (200, 201, 204):
                 raise RuntimeError(f"could not save bot files (Supabase said {code})")
-        return len(items)
+        return len(files)
 
     def push_snapshot(self):
         names = set(self.profiles) | set(client_profiles()) | set(test_profiles())
@@ -277,6 +282,7 @@ class Cloud:
 
 # ---------------------------------------------------------------- one practice bot per client
 MAX_CLIENTS = 100                 # the app's Admin counts down to this too (BOT_ROOM in index.html)
+SKIPPED = []                      # whose saved data couldn't be read (this run); cloud_run tells the owners
 LEFT_OUT = []                     # who is waiting because the bot is full (this run); cloud_run tells the owners
 TEMPLATE = "dad_practice"
 
@@ -578,6 +584,7 @@ def sync_clients(cloud, start_bot=None, log=print):
         return 0
     made = 0
     LEFT_OUT.clear()
+    SKIPPED.clear()
     have = set(client_profiles())
     for r in rows:
         uid = str(r.get("user_id") or "")
@@ -585,8 +592,13 @@ def sync_clients(cloud, start_bot=None, log=print):
             continue
         name = "client_" + "".join(ch for ch in uid if ch.isalnum())[:12]
         path = os.path.join(PD.HERE, "profiles", name + ".json")
-        existing = json.load(open(path)) if os.path.exists(path) else None
-        p = client_profile_from(uid, r.get("data"), existing)
+        try:                                              # one client's broken data never holds up everyone else (#496)
+            existing = json.load(open(path)) if os.path.exists(path) else None
+            p = client_profile_from(uid, r.get("data"), existing)
+        except Exception as e:
+            SKIPPED.append(name)
+            log(f"   {name}: couldn't read their saved plan or settings ({type(e).__name__}); left as it was")
+            continue
         if not p:
             continue
         if not existing and len(have) >= MAX_CLIENTS:     # full: never skip someone silently (#434)
@@ -728,6 +740,14 @@ LOG_KEEP = 400                                               # lines of bot.log 
 
 def safe_path(rel):
     return bool(SAFE_PATH.match(rel)) and ".." not in rel and not rel.endswith(".tmp")
+
+
+def account_of(path):
+    """Which portfolio a saved file belongs to (its profile, or anything in its log folder)."""
+    parts = path.split("/")
+    if path.startswith("logs/portfolio/") and len(parts) > 3:
+        return parts[2]
+    return parts[-1][:-5] if path.startswith("portfolio_bot/profiles/") and path.endswith(".json") else path
 
 
 def local_files(names, root=None):
