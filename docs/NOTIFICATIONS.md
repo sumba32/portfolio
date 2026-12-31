@@ -25,7 +25,7 @@ setting is `false`**. Send only to clients who have at least one device in `sett
 |---|---|---|---|---|---|
 | `pushApprove` | Alert "Plan ready" (trades waiting for the client's OK) | Trades are waiting for your OK | Your bot made a plan. Tap to review it. | `#approve` | `approve` |
 | `pushTraded` | Alert "Traded" | Your bot made trades | Tap to see what changed and why. | `#activity` | `traded` |
-| `pushStatement` | When the monthly statement is emailed (`send_emails`) | Your {Month} statement is ready | Your account record for {Month} is in Documents. | `#documents` | `statement` |
+| `pushStatement` | When the monthly statement is emailed (`send_emails`) | Your {Month} statement is ready | We emailed your account record for {Month}. | `#documents` | `statement` |
 | `pushMilestones` | The client's first trades are placed (once) | Your practice account is invested | Your bot placed its first trades on your plan. | `#activity` | `milestone` |
 | `pushMilestones` | One year after the plan was made or last checked (`checkin`, else `plan.made`), once | Time for your yearly check-in | Has anything changed? It takes a minute. | `#home` | `milestone` |
 | `pushTax` | A week before an IRS estimated tax date, if the client set money aside for it in Payday Split and hasn't marked it paid (`push.tax_due`, once per date) | Estimated tax due {Mon D} | You set money aside for it with Payday Split. Tap to see your total. | `#payday` | `tax` |
