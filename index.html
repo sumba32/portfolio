@@ -2549,6 +2549,9 @@ window.ksLaunch = new Promise(resolve => {
   let staff = false; try { staff = localStorage.getItem("el.staff") === "1"; } catch {}
   const delay = still ? (desktop ? 1250 : 0) : fast ? 320 : staff ? 2850 : 2550;
   if (!still && !fast) (staff ? elStaffFilm : elFilm)(splash);
+  // a tap or a key skips the film, even before the app is ready: it's remembered here and used once there's a page to show (#500)
+  const skip = () => { window.elSkip = true; };
+  splash.addEventListener("click", skip, {once: true}); document.addEventListener("keydown", skip, {once: true});
   function start() {
     if (document.hidden) return;
     document.removeEventListener("visibilitychange", start);
@@ -2650,9 +2653,9 @@ function elFilm(splash) {
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), part = (t, a, d) => clamp((t - a) / d);
   const out = x => 1 - Math.pow(1 - x, 4), both = x => x < .5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2;
   const mix = (a, b, p) => a + (b - a) * p, back = x => 1 + 2.3 * Math.pow(x - 1, 3) + 1.3 * Math.pow(x - 1, 2);
-  let W, H, D, box, t0 = 0, exit = 0, home = null, bars = null, raf = 0;
+  let W, H, D, box, t0 = 0, exit = 0, home = null, bars = null, raf = 0, last = 0;
   function size() {
-    D = Math.min(2, devicePixelRatio || 1); W = splash.clientWidth; H = splash.clientHeight;
+    D = Math.min(innerWidth > 700 ? 2 : 1.5, devicePixelRatio || 1); W = splash.clientWidth; H = splash.clientHeight;
     cv.width = W * D; cv.height = H * D;
     const r = splash.querySelector(".elMark").getBoundingClientRect();
     box = {x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width};
@@ -2692,10 +2695,11 @@ function elFilm(splash) {
     const flat = both(part(t, .66, .98)), tilt = 1.16 * (1 - flat), ct = Math.cos(tilt), st = Math.sin(tilt), up = out(part(t, 0, .95)), pulse = part(t, 1.5, .9), spin = (1 - flat) * (.35 + t * .55);
     const cam = box.s * 8, cy = box.y + (1 - flat) * box.s * .8, HI = dark ? [255,232,178] : [190,122,18], MID = dark ? [240,188,96] : [31,98,205], LO = dark ? [64,140,255] : [42,71,143];
     const RIDGE = [[.35,1,.34],[1.5,.5,.26],[2.55,1.15,.36],[3.7,.6,.3],[4.45,.95,.3],[5.5,.55,.28]];
+    const lines = wide ? 50 : 34, turn = wide ? 180 : 110;      // fewer, on a small screen: slow phones are busy opening the app too (#500)
     const ringAt = (base, high) => {
       const z = up * box.s * 1.72 * high, grow = clamp(.45 + base * .9, 0, 1.15), P = [];
-      for (let n = 0; n <= 180; n++) {
-        const q = n / 180 * 6.2832; let k = .74;
+      for (let n = 0; n <= turn; n++) {
+        const q = n / turn * 6.2832; let k = .74;
         for (const [at, w, wide] of RIDGE) { let d = Math.abs(q - at - .1 * Math.sin(base * 3 + at * 5)); d = Math.min(d, 6.2832 - d); k += .5 * w * Math.exp(-d / wide); }
         const r = box.s * base * (1 + grow * (k - 1) + .018 * Math.sin(17 * q + base * 7) * clamp(base * 2)), px = Math.cos(q + spin) * r * 1.1 + box.s * .1 * (1 - high) * Math.cos(spin + 2), py = Math.sin(q + spin) * r, dd = cam / (cam - (py * st + z * ct));
         P.push([box.x + px * dd, cy + (py * ct - z * st) * dd]);
@@ -2703,8 +2707,8 @@ function elFilm(splash) {
       return P;
     };
     const solid = 1 - part(flat, .15, .5);
-    if (flat < .9) for (let m = 0; m < 50; m++) {
-      const high = .07 + .915 * m / 49, base = .5 * Math.pow(1 / high - 1, 1 / 1.45), near = clamp((high - .05) * 6), rise = clamp(part(t, 0, .7) * 2.4 - (1 - high) * .9);
+    if (flat < .9) for (let m = 0; m < lines; m++) {
+      const high = .07 + .915 * m / (lines - 1), base = .5 * Math.pow(1 / high - 1, 1 / 1.45), near = clamp((high - .05) * 6), rise = clamp(part(t, 0, .7) * 2.4 - (1 - high) * .9);
       const P = ringAt(base, high); g.beginPath(); trace(P); g.closePath();
       if (solid > 0 && base < 9) { g.globalAlpha = .34 * solid * near * stay; g.fillStyle = SKY; g.fill(); g.globalAlpha = 1; }
       const c = LO.map((v, n) => Math.round(high > .4 ? mix(MID[n], HI[n], (high - .4) / .6) : mix(v, MID[n], high / .4)));
@@ -2754,7 +2758,7 @@ function elFilm(splash) {
   }
   function frame(now) {
     if (!splash.isConnected) return;
-    draw((now - t0) / 1000, exit ? (now - exit) / 1000 : 0);
+    if (exit || W > 700 || now - last > 30) { last = now; draw((now - t0) / 1000, exit ? (now - exit) / 1000 : 0); }   // 30 a second on phones until it leaves
     raf = requestAnimationFrame(frame);
   }
   const seen = r => r.width > 4 && r.top >= 0 && r.bottom <= H;
@@ -3419,8 +3423,9 @@ let DEMO = null;   // the public practice example: welcome page, plan comparison
 let ALERTS = [];   // this client's own notifications from their bot
 async function loadLive() {
   LIVE = null;
-  try { const r = await fetch("view/data.json", {cache: "no-store"}); const j = await r.json(); DEMO = {updated: j.updated, d: (j.data || [])[0]}; } catch (e) { DEMO = null; }
-  try { if (!BETA) { const r = await fetch("beta.json", {cache: "no-store"}); BETA = r.ok ? await r.json() : null; } } catch (e) { BETA = null; }
+  const get = async f => { try { const r = await fetch(f, {cache: "no-store"}); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  const [j, b] = await Promise.all([get("view/data.json"), BETA || get("beta.json")]);       // side by side, not one after the other (#500)
+  DEMO = j ? {updated: j.updated, d: (j.data || [])[0]} : null; BETA = b;
   if (DB && USER) {
     const {data} = await DB.from("portfolios").select("id, label, snapshot, heartbeat, updated_at").eq("client", USER.id).limit(1);
     if (data && data[0]) LIVE = {id: data[0].id, updated: new Date(data[0].updated_at).toLocaleString(), d: data[0].snapshot, heartbeat: data[0].heartbeat, own: true};
@@ -8355,9 +8360,11 @@ let PAGE_N = 0;
 const GATE = {state: 0, key: "ellesmont.pass"};
 async function gateCheck() {
   if (!DB || USER) return;
-  // before the database has this feature, or if it's slow or down, the site simply stays open
-  const {data} = await Promise.race([Promise.resolve(DB.rpc("site_lock_state")).catch(() => ({})), new Promise(res => setTimeout(() => res({}), 2500))]) || {};
-  GATE.state = Number.isInteger(data) && data > 0 ? data : 0;
+  // Before the database has this feature, or if it's down, the site simply stays open. The page is drawn after 0.7 s at most
+  // (under the launch film); if the answer comes later and it's "locked", the lock comes down then (#500).
+  const asked = Promise.resolve(DB.rpc("site_lock_state")).catch(() => ({})).then(r => { const n = (r || {}).data; GATE.state = Number.isInteger(n) && n > 0 ? n : 0; });
+  await Promise.race([asked, new Promise(res => setTimeout(res, 700))]);
+  asked.then(() => { if (!booting && gateShut() && !$("#gate")) route(); });
 }
 function gateShut() { if (testCode()) return false; let had = ""; try { had = localStorage.getItem(GATE.key); } catch {} return !!GATE.state && !USER && had !== String(GATE.state); }
 function gate(r) {
@@ -8483,8 +8490,7 @@ window.addEventListener("hashchange", () => fxGo());
   } catch { return; }
   if (sessionBlocked || ending) return;
   try { if (!DB || USER) ageCheck(); } catch (e) {}
-  await gateCheck();
-  await loadLive(); booting = false; route();
+  await Promise.all([gateCheck(), loadLive()]); booting = false; route();
   pushSync();                                    // keeps this device's notification address current (does nothing unless switched on here)
   const sp = $("#splash");
   if(sp) window.ksLaunch.then(({started, delay, still}) => {
@@ -8499,6 +8505,7 @@ window.addEventListener("hashchange", () => fxGo());
     const timer=setTimeout(closeIntro,Math.max(0,delay-(performance.now()-started)));
     document.addEventListener("keydown",closeIntro);
     sp.addEventListener("click",closeIntro,{once:true});
+    if (window.elSkip) closeIntro();
     try{sessionStorage.setItem("ksIntro","1")}catch{}
   });
   if (DB) DB.auth.onAuthStateChange((ev, session) => {
