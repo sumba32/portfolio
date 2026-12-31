@@ -17,7 +17,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | `index.html` | The whole client + admin app. One file, no build step. Uses `vendor/supabase-*.js`. |
 | `sw.js` | Offline copies and phone notifications. **Leave its `pf-vN` number alone:** the site build sets it from the app's files (`build_site.stamp_version`, #414), so a changed app always gets a new number. `CORE` lists what's saved on the first visit so the app opens without internet (#500): add a file there if the app can't start without it. |
 | `app.webmanifest`, `view/icon*.png` | App name and icon for "Add to Home Screen". |
-| `view/` | Read-only public dashboard of the example practice portfolio. Rebuilt by the bot. |
+| `view/` | Read-only public dashboard of the example practice portfolio. Rebuilt by the bot. Its feed only shows that portfolio's own trades and dividends (`public_log` in `build_site.py`, #501): anything else the bot writes in its log stays private. |
 | `bot/portfolio_bot/cloud_run.py` | One bot run (the entry point GitHub calls). |
 | `bot/portfolio_bot/engine.py` | Decides trades (bands, taxes, wash sales, safety limits). |
 | `bot/portfolio_bot/run_portfolio.py` | The daily check and placing approved trades. |
