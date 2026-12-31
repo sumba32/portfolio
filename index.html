@@ -96,7 +96,7 @@ p{margin:0 0 12px} .lede{color:var(--dim);font-size:15px;max-width:62ch}
 .hpAmts button:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
 #hpout b{color:var(--ink);font-variant-numeric:tabular-nums}
 .pdrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.pdrow small{grid-column:1/-1}
-.pdrow:has(.pdrm) small{grid-column:1}.pdrm{grid-row:2;grid-column:2;align-self:start;background:none;border:0;padding:2px 0 2px 8px;color:var(--cy);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:2px;cursor:pointer;min-height:24px}
+.pdrow:has(.pdrm) small{grid-column:1}.pdrm{grid-row:2;grid-column:2;align-self:start;background:none;border:0;padding:2px 0 2px 8px;color:var(--cy);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:2px;cursor:pointer;min-height:44px;margin-block:-10px}   /* 44px to tap, 24px of the row */
 .k{border:1px solid var(--line);border-left:2px solid var(--cy);border-radius:9px;padding:10px 13px;background:rgba(5,9,14,.5)}
 .k span{display:block;font-size:12px;color:var(--dim)} .k b{display:block;font:600 20px/1.3 var(--mono)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 20px;border-radius:11px;border:0;font:600 16px var(--head);cursor:pointer;text-decoration:none}
@@ -127,7 +127,7 @@ th{font:500 11px var(--mono);color:var(--faint);border-top:0} .r{text-align:righ
 .steps{margin:6px 0 4px;padding-left:22px;font-size:15px;line-height:1.5} .steps li{margin:6px 0}
 .card.beta{border-color:var(--cy)}
 .lessons{display:grid;gap:12px;margin-top:12px} a.card.lesson{display:flex;gap:14px;align-items:flex-start;text-decoration:none;color:inherit;margin:0} .lesson .num{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--wash);color:var(--cy);font:700 15px var(--head)} .lesson b{display:block;font-size:16px} .lesson small{display:block;font-size:14px;color:var(--dim);margin-top:3px}
-.badges{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px} .badge{display:flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--line);border-radius:999px;font-size:13.5px;opacity:.65} .badge b{font-size:16px;line-height:1} .badge.got{opacity:1;border-color:var(--cy)} .badge.got b{color:var(--cy)} .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .oauth{display:grid;gap:10px;margin:0 0 6px} .oauthBtn{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--panel,#fff);color:var(--ink,inherit)} .oauthBtn svg{flex:none}
 .oauthOr{display:flex;align-items:center;gap:12px;color:var(--dim);font-size:14px;margin:14px 0} .oauthOr:before,.oauthOr:after{content:"";flex:1;border-top:1px solid var(--line)}
 .lbar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0 4px} .lbar span{display:block;height:100%;background:var(--cy)} .ring.sm{width:92px;height:92px;background:conic-gradient(var(--rc,var(--cy)) calc(var(--p)*1%),var(--track,var(--line)) 0)} .ring.sm>div{width:72px;height:72px} .ring.sm b{font-size:19px} .ring.sm span{font-size:10.5px;line-height:1.15}
@@ -984,6 +984,14 @@ body :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range]){b
 :root[data-theme=light] body :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range]){border-color:#6f84b3}
 body :is(input,textarea)::placeholder{color:var(--faint);opacity:1}
 body :is(input[type=checkbox],input[type=radio]){width:24px;height:24px;min-width:24px;flex-shrink:0}
+/* tick boxes are drawn here: a phone's own empty box is a solid grey block in dark mode and looked switched off */
+@media not (forced-colors:active){
+  body :is(#view,dialog) input[type=checkbox]{appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;box-sizing:border-box;width:24px;height:24px;min-height:0;margin:0;padding:0;border:2px solid var(--dim);border-radius:5px;background:none;cursor:pointer}
+  body :is(#view,dialog) input[type=checkbox]::before{content:"";width:14px;height:12px;background:var(--on-action);clip-path:polygon(0 52%,15% 36%,37% 60%,84% 5%,100% 20%,38% 96%);visibility:hidden}
+  body :is(#view,dialog) input[type=checkbox]:checked{border-color:var(--action);background:var(--action)}
+  body :is(#view,dialog) input[type=checkbox]:checked::before{visibility:visible}
+  body :is(#view,dialog) input[type=checkbox]:disabled{opacity:.5;cursor:default}
+}
 /* a floor, not a size: :where() has no specificity, so components' own larger sizes (buttons are 46px) still win */
 :where(button,summary,a[href],input,textarea,select){min-width:24px;min-height:24px;scroll-margin-block:92px 112px}
 body :is(button,summary,[tabindex],a[href],input,textarea,select):focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px var(--bg)}
@@ -1861,7 +1869,7 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 #view .balance .performance{background:none;border:none;padding:18px 0 0;margin:16px 0 0;border-top:1px solid var(--line);border-radius:0}
 .balance .chartBar{justify-content:space-between;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 #view .balance .chartBar h2{margin:0;font-size:19px}
-.balance .chartBar a{font-size:15px}
+.balance .chartBar a{font-size:15px;display:inline-flex;align-items:center;justify-content:flex-end;min-width:44px;min-height:44px;margin-block:-10px}
 #view .balance .mixBox{display:flex;flex-direction:column;justify-content:center;gap:18px;padding:0;border:none;margin:26px 0 0}
 #view .balance .mixWheel{width:clamp(144px,13vw,192px);max-width:88%;aspect-ratio:1}
 #view .balance .mixWheel b span{font-size:28px}
@@ -1979,8 +1987,10 @@ body::after{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);back
 
 .kicker::before,.mseye::before{width:15px;height:11px;-webkit-mask:var(--ridge1) center/contain no-repeat;mask:var(--ridge1) center/contain no-repeat;vertical-align:0}
 :root{--ridge1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 40'%3E%3Cpath d='M0 15L28 0L88 12L80 31L28 19L0 34Z'/%3E%3C/svg%3E")}
-#view>.prog i{background:linear-gradient(90deg,var(--us),var(--intl))}
-#view>.prog i::after{right:-9px;bottom:-5px;width:22px;height:22px;border-radius:50%;background:var(--intl);border:4px solid var(--panel);box-shadow:0 0 0 2px var(--intl)}
+/* a flat ribbon with the logo's slanted cut at the end, so it doesn't look like something to drag */
+#view>.prog,#view>.prog i{border-radius:0}
+#view>.prog i{background:var(--us);clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+#view>.prog i::after{inset:0 0 0 auto;width:18px;height:auto;background:var(--intl);clip-path:polygon(6px 0,100% 0,100% 100%,0 100%)}
 #view:has(> .faq)>h1::before{background:var(--mark) center/56px no-repeat}
 .nextAction::after{content:none}
 #view:not(:has(.admin)) :is(.card,.sample,.list){border-radius:18px}
@@ -2188,9 +2198,11 @@ body:has(#gate){overflow:hidden}
 .rangeTicks span{width:var(--bw);display:flex;justify-content:center}
 .rangeTicks .goal{color:var(--ink);font-weight:700}
 #view .range .note{margin:18px 0 0;font-size:14px;text-align:left;max-width:62ch}
-/* the example paycheck, torn into its four parts */
-.cheque{position:relative;height:clamp(104px,12vw,168px);margin:26px 14px 26px}
-.cheque i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--c);color:#0a1838;font:700 clamp(58px,8.6vw,120px)/1 var(--head);letter-spacing:-.05em;clip-path:polygon(calc(var(--a) + var(--sa)) 0,calc(var(--b) + var(--sb)) 0,calc(var(--b) - var(--sb)) 100%,calc(var(--a) - var(--sa)) 100%);translate:var(--dx) var(--dy);rotate:var(--rot)}
+/* the example paycheck: its amount stays whole above, the paper tears into its four parts below */
+.show.sPay>.paid{margin:0;font-size:17px;color:var(--ink)}
+.paid b{display:block;font:700 clamp(64px,8.6vw,124px)/1 var(--head);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.cheque{position:relative;height:clamp(64px,7vw,100px);margin:24px 14px 30px}
+.cheque i{position:absolute;inset:0;background:var(--c);clip-path:polygon(calc(var(--a) + var(--sa)) 0,calc(var(--b) + var(--sb)) 0,calc(var(--b) - var(--sb)) 100%,calc(var(--a) - var(--sa)) 100%);translate:var(--dx) var(--dy);rotate:var(--rot)}
 [data-theme=light] .cheque{filter:drop-shadow(0 0 .6px #0a1838b3)}
 .show>p:first-child{font-size:17px;color:var(--ink)}
 .parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
@@ -2315,7 +2327,8 @@ body:has(#gate){overflow:hidden}
   @keyframes stampIn{from{scale:2;opacity:0}60%{scale:.94;opacity:1}}
 }
 /* Signed-in pages (#453): open sections with the title beside them, a menu that follows, and a filled box only when
-   something needs you. The view gets data-page and .openPage from route(). Admin, sign-in and the questions stay as they were. */
+   something needs you. The view gets data-page and .openPage from route(). Admin, sign-in, the questions and the agreements
+   stay as they were. */
 #view.openPage{display:block}
 #view.openPage[data-page=help]{display:grid;column-gap:clamp(30px,5vw,80px);row-gap:0}
 #view.openPage[data-page=help]>h1::before{content:none}
@@ -2374,12 +2387,11 @@ body:has(#gate){overflow:hidden}
 #view.openPage .lessons>a.card.lesson::before{content:none}
 #view.openPage .lesson .num{background:none;border:0;box-shadow:none;border-radius:0;width:clamp(48px,6vw,84px);height:auto;justify-content:start;font:700 clamp(54px,6vw,92px)/.86 var(--title);font-stretch:80%;color:var(--us)}
 #view.openPage .lesson:nth-child(3n+2) .num{color:var(--intl)}
-[data-theme=light] #view.openPage .lesson:nth-child(3n+2) .num{color:#a86d0c}
+[data-theme=light] #view.openPage .lesson:nth-child(3n+2):not(.done) .num{color:#a86d0c}
 #view.openPage .lesson:nth-child(3n) .num{color:var(--bond)}
 #view.openPage .lesson.done .num{color:var(--up)}
 #view.openPage .lesson b{font:640 clamp(21px,2vw,28px)/1.12 var(--title);font-stretch:86%;letter-spacing:-.015em}
 #view.openPage .lesson small{font-size:16px;margin-top:5px}
-#view.openPage .badge{border-radius:6px}
 /* reading a lesson: a comfortable column */
 #view.openPage[data-page=learn]>.card>:is(p,ul,ol){font-size:18px;line-height:1.62;max-width:64ch}
 /* Activity: filters are words on a line */
@@ -2420,6 +2432,75 @@ body:has(#gate){overflow:hidden}
   #view.openPage .feedFilters{justify-content:space-between;gap:8px}
   #view.openPage .feedFilters button{font-size:14.5px;gap:4px;padding:0}
   #view.openPage .feedFilters button span{font-size:12.5px}
+}
+/* Waitlist and crews: short form lines; on the website their sections already sit side by side, so the title stays on top */
+#view.openPage>:is(#wlbox,#crewbox)>form{max-width:560px}
+@media(min-width:1180px){
+  .wrap.site>#view.openPage:is([data-page=waitlist],[data-page=crews])>.card.card.card{padding-left:0!important}
+  .wrap.site>#view.openPage:is([data-page=waitlist],[data-page=crews])>.card.card.card>h2:first-child{float:none!important;width:auto!important;margin-left:0!important;position:static!important}
+}
+/* Folded paper, like the logo: every shape has a lit face (--c) and a shaded one (--d). Used by the badges in Learn and the
+   ribbons on the plan screen. */
+:root{--us2:#1f5db8;--intl2:#b07a26;--bond2:#cdb987}:root[data-theme=light]{--us2:#154a99;--intl2:#a26b12;--bond2:#0a1838}
+/* Learn: one piece of a ridge line for each badge. It lies flat until the badge is earned, then folds up. */
+#view.openPage>#lbadges{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(18px,3vw,44px);align-items:end;padding:22px 0 24px}
+#view.openPage>#lbadges>h2{grid-row:1;margin:0;font:700 23px/1 var(--title);font-stretch:80%;letter-spacing:-.01em;white-space:nowrap}
+#lbadges>h2 b{display:block;font-size:64px;font-weight:700;line-height:.8;letter-spacing:-.02em;margin-bottom:7px;font-variant-numeric:tabular-nums}
+#view.openPage>#lbadges>.dim{grid-column:1/-1;font-size:15px;line-height:1.45;margin:0;max-width:66ch}
+#view.openPage>#lbadges>#rdgSay{color:var(--ink);font-weight:600;margin:12px 0 3px;min-height:1.45em}
+.rdg{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);--t:34px}
+.rdg li{--c:var(--us);--d:var(--us2);--on:#0a1838}.rdg li:nth-child(3n+2){--c:var(--intl);--d:var(--intl2)}.rdg li:nth-child(3n){--c:var(--bond);--d:var(--bond2)}
+[data-theme=light] .rdg li:not(:nth-child(3n+2)){--on:#fff}
+.rdg button{position:relative;display:block;box-sizing:border-box;width:100%;height:auto;min-height:0;min-width:0;padding:30% 0 0;border:0;background:none;cursor:pointer;transition:translate .2s var(--spring)}
+.rdg button::after{content:"";display:block;height:var(--t)}
+.rdg button::before{content:"";position:absolute;inset:auto -1px 0 0;height:var(--t);box-sizing:border-box;border:1.5px solid var(--line2);background:repeating-linear-gradient(var(--line2) 0 3px,transparent 3px 7px) 38% 0/1.5px 100% no-repeat}
+.rdg :is(i,b){position:absolute;bottom:0;height:var(--t)}
+.rdg i{background:var(--d);left:0;width:calc(40% + .6px);transform-origin:0 0;transform:skewY(-36.87deg);forced-color-adjust:none}
+.rdg i+i{background:var(--c);left:40%;width:60%;transform-origin:100% 0;transform:skewY(26.57deg)}
+.rdg b{left:40%;width:60%;display:grid;place-items:center;font:700 19px/1 var(--title);font-stretch:80%;color:var(--dim);font-variant-numeric:tabular-nums}
+.rdg .got b{color:var(--on);transform-origin:100% 0;transform:skewY(26.57deg);forced-color-adjust:none}
+.rdg button:not(.got) i,.rdg .got::before{display:none}
+.rdg .say{translate:0 -5px;z-index:1}.rdg .say:not(.got) b{color:var(--ink)}.rdg .say:not(.got)::before{border-color:var(--ink)}
+#view.openPage>#lbadges+.lessons{margin-top:0}
+@media(min-width:741px){.rdg{--t:46px}.rdg b{font-size:28px}#view.openPage>#lbadges{padding:32px 0 30px}#lbadges>h2 b{font-size:92px}#view.openPage>#lbadges>h2{font-size:30px}}
+@media(min-width:1180px){
+  #view.openPage>#lbadges{grid-template-columns:clamp(220px,22vw,300px) minmax(0,1fr);padding-left:0}
+  #view.openPage>#lbadges>h2{float:none;width:auto;margin:0;position:static;font-size:92px;line-height:.8}#lbadges>h2 b{display:inline;font-size:1em}
+  #view.openPage>#lbadges>.dim{grid-column:2}
+}
+/* The plan screen: the split is the headline, then three ribbons as long as their real share, one fold for every 10% */
+#view.openPage[data-page=plan]>h1{font-size:clamp(36px,4.4vw,54px);margin:10px 0 10px}
+#view.openPage[data-page=plan]>.lede{margin:0 0 18px}
+.planReveal{border-top:2px solid var(--ink);padding:20px 0 34px}.msg+.planReveal{margin-top:24px}
+#view .bigSplit{margin:0;color:var(--ink);font:700 clamp(112px,38vw,248px)/.74 var(--title);font-stretch:76%;letter-spacing:-.02em;font-variant-numeric:lining-nums}
+.bigSplit>span:not(.sr){display:flex;align-items:flex-start;gap:.13em}
+.bigSplit b{font-weight:inherit;padding-top:.05em}
+.bigSplit small{display:block;font:600 clamp(17px,2.2vw,23px)/1.2 var(--head);letter-spacing:-.01em;color:var(--dim);margin-top:11px}
+.bigSplit i{flex:none;width:.24em;height:.82em;background:var(--line2);clip-path:polygon(78% 0,100% 0,22% 100%,0 100%)}
+.ribs{list-style:none;margin:clamp(20px,3.4vw,38px) 0 0;padding:0;display:grid;gap:10px}
+.ribs li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px 14px}
+.ribs span{font-size:17px;line-height:1.2;color:var(--ink)}
+.ribs b{font:700 40px/.8 var(--title);font-stretch:80%;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ribs i{grid-column:1/-1;display:block;height:42px;border-bottom:1px solid var(--line)}
+.ribs svg{display:block;height:42px;width:var(--w);transform-origin:0 50%;overflow:visible;forced-color-adjust:none}
+.planReveal .ribKey{margin:14px 0 0;font-size:14px;color:var(--dim)}
+[data-page=plan] .mixWords p{max-width:66ch;font-size:16px;margin:0 0 8px}#view.openPage[data-page=plan]>.mixWords{padding:20px 0 24px}
+.fell{margin:0;color:var(--dim)}.fell b{display:block;font:700 clamp(64px,8vw,104px)/.95 var(--title);font-stretch:80%;letter-spacing:-.01em;margin-top:4px}
+@media(min-width:741px){
+  .ribs{gap:18px}.ribs li{grid-template-columns:170px minmax(0,1fr);gap:0 24px}
+  .ribs i{grid-column:2;grid-row:1/3;height:76px}.ribs svg{height:76px}
+  .ribs b{grid-column:1;grid-row:1;font-size:60px;align-self:end}.ribs span{grid-column:1;grid-row:2;align-self:start;padding-top:8px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .rdg .fresh :is(i,b){animation:foldUp .55s calc(.45s + var(--n)*80ms) cubic-bezier(.3,1.5,.5,1) both}
+  .rdg .fresh i{animation-name:foldUp,inkIn}.rdg .fresh::before{display:block;animation:inkIn .2s calc(.45s + var(--n)*80ms) reverse both}
+  .rdg .fresh i{animation-duration:.55s,.15s}.rdg .fresh b{animation-name:foldUp,inkOn}
+  @keyframes foldUp{from{transform:skewY(0)}}@keyframes inkIn{from{opacity:0}}@keyframes inkOn{from{color:var(--dim)}30%{color:var(--on)}}
+  .planReveal.once .bigSplit b{animation:numUp .5s cubic-bezier(.2,.9,.25,1) backwards}.planReveal.once .bigSplit i{transform-origin:50% 100%;animation:slashUp .45s .06s cubic-bezier(.2,.9,.25,1) backwards}.planReveal.once .bigSplit i+b{animation-delay:.12s}
+  @keyframes slashUp{from{transform:scaleY(0)}}
+  @keyframes numUp{from{translate:0 40%;clip-path:inset(0 0 100% 0)}to{translate:0 0;clip-path:inset(0 -10% -40% -10%)}}
+  .planReveal.once .ribs svg{animation:pullOut .75s calc(.2s + var(--n)*.1s) cubic-bezier(.25,1.12,.4,1) both}
+  @keyframes pullOut{from{transform:scaleX(0)}}
 }
 /* Founders edition (#494): the whole app in black and gold for admins (ivory and gold in light mode), a gold logo, map lines behind
    the page and a metal card on Home and Admin. Looks only: data-founder comes from the same note on the device as their loading
@@ -2773,6 +2854,19 @@ function targetMix(m) {
   return `<div class="mixBox" role="group" aria-label="Target investment mix">
     <div class="mixWheel" aria-hidden="true" style="background:conic-gradient(${stops.join(",")})"><b><span>${+Number(+m["US stocks"] + +m["World stocks"]).toFixed(1)}%</span>Stocks</b></div>
     <div class="mixList">${rows.map(k=>`<div><i style="--dot:${COLORS[k]}"></i>${k === "World stocks" ? "International stocks" : k}<b>${+Number(m[k]).toFixed(1)}%</b></div>`).join("")}</div></div>`;
+}
+// the plan screen: three folded ribbons, each as long as its real share of the plan. Every 10% is one fold (a short shaded face, a long lit one).
+function planRibbons(m) {
+  const rows = Object.keys(COLORS), dark = {"US stocks": "--us2", "World stocks": "--intl2", "Bonds": "--bond2"};
+  if (!m || !rows.every(k => Number.isFinite(+m[k]) && +m[k] >= 0)) return "";
+  const top = x => { const f = x % 10; return f < 3 ? 3 - f : (f - 3) * 3 / 7; };   // how far down the paper's top edge is at x percent
+  const ribbon = p => { let h = "";
+    for (let a = 0; a < p; a += a % 10 ? 7 : 3) {
+      const b = Math.min(p, a + (a % 10 ? 7 : 3)), end = b >= p, y = b % 10 ? top(b) : 3, cut = end ? b - Math.min(1.6, (b - a) * .6) : b, yc = end ? top(a) + (y - top(a)) * (cut - a) / (b - a) : y;
+      h += `<path fill="${a % 10 || p <= 3 ? "var(--c)" : "var(--d)"}" d="M${a} ${top(a)}L${b + (end ? 0 : .08)} ${y}L${cut + (end ? 0 : .08)} ${yc + 7}L${a} ${top(a) + 7}Z"/>`; }
+    return `<svg viewBox="0 0 ${p} 10" preserveAspectRatio="none" style="--w:${p}%">${h}</svg>`; };
+  return `<ul class="ribs">${rows.map((k, i) => `<li style="--n:${i};--c:${COLORS[k]};--d:var(${dark[k]})"><span>${k === "World stocks" ? "International stocks" : k}</span><b>${+Number(m[k]).toFixed(1)}%</b><i aria-hidden="true">${+m[k] ? ribbon(+m[k]) : ""}</i></li>`).join("")}</ul>
+      <p class="ribKey">Each full fold is 10% of your money.</p>`;
 }
 let repaintChart;
 function updateAppearance() {
@@ -3522,8 +3616,8 @@ function welcome() {
         </div>
         <div class="proof" style="--n:2">
           <div><h3>Save on your schedule</h3><p>Plan a fixed monthly amount or a share of each payment. Payday Split shows what you’d have left to spend.</p></div>
-          <div class="show sPay"><p>You got paid $800.</p>
-            <div class="cheque" aria-hidden="true">${payParts.map(p => `<i style="--c:${p.c};--a:${p.a}%;--b:${p.b}%;--sa:${p.a ? "1.6%" : "0%"};--sb:${p.b < 100 ? "1.6%" : "0%"};--dx:${p.dx}px;--dy:${p.dy}px;--rot:${p.rot}deg">$800.00</i>`).join("")}</div>
+          <div class="show sPay"><p class="paid">You got paid <b>$800.00</b></p>
+            <div class="cheque" aria-hidden="true">${payParts.map(p => `<i style="--c:${p.c};--a:${p.a}%;--b:${p.b}%;--sa:${p.a ? "1.6%" : "0%"};--sb:${p.b < 100 ? "1.6%" : "0%"};--dx:${p.dx}px;--dy:${p.dy}px;--rot:${p.rot}deg"></i>`).join("")}</div>
             <div class="parts">${payParts.map(p => `<div style="--c:${p.c}"><b>${usd(8 * p.pct)}</b>${p.label}</div>`).join("")}</div><small>Example split</small></div>
         </div>
         <div class="proof" style="--n:3">
@@ -3695,7 +3789,7 @@ function pageMap(parts) {
   return `<nav class="pageMap" aria-label="On this page"><div>${parts.map(([id, label]) => `<button type="button" data-to="${esc(id)}">${esc(label)}</button>`).join("")}</div></nav>`;
 }
 // The long signed-in pages get one too, from their own section titles. Short names, so it fits a phone; a title that isn't listed is left out.
-const OPENPAGES = ["home", "goals", "payday", "learn", "activity", "profile", "settings", "help", "documents", "billing", "rewards", "recap", "install", "feedback", "status", "charge", "miles", "missing", "approve", "about"];
+const OPENPAGES = ["home", "goals", "payday", "learn", "activity", "profile", "settings", "help", "documents", "billing", "rewards", "recap", "install", "feedback", "status", "charge", "miles", "missing", "approve", "about", "crews", "waitlist", "plan"];
 const MAPNAMES = {
   home: [["What’s next", "Next"], ["Retirement goal", "Goal"], ["Some documents", "To sign"], ["What you own", "What you own"], ["Yearly check-in", "Check-in"], ["Plan your next payment", "Payday"], ["Updates", "Updates"]],
   goals: [["Retirement goal", "Goal"], ["Explore retirement", "What if"], ["Milestones", "Milestones"], ["Right now", "Right now"], ["Save a little more", "Save more"], ["Free money at work", "Match"], ["Will the money last", "Will it last"], ["How long did recovery", "Past drops"], ["Retirement paycheck", "Paycheck"], ["Take money out", "Take out"]],
@@ -4184,18 +4278,20 @@ function planView() {
     <h1>Your plan</h1>
     <p class="lede">${m.toRetire > 0 ? `You're ${m.age}, about ${m.toRetire} years from retiring.` : `You're ${m.age} and retired.`} Here’s how your answers shape your starting mix of stocks and bonds.</p>
     ${c.map(t => `<div class="msg warn">${esc(t)}</div>`).join("")}
-    <div class="card planReveal"><h2 class="ico ico-mix">${fin.stocks}% stocks, ${fin.Bonds}% bonds</h2>${targetMix(fin) || stripHtml(fin)}
-      <p class="dim mixSummary" style="font-size:14px;margin-top:12px">${fin.stocks > fin.Bonds ? "Stocks make up the larger share of your plan." : fin.Bonds > fin.stocks ? "Bonds make up the larger share of your plan." : "Your plan splits evenly between stocks and bonds."} About a third of the stock portion is invested outside the US.</p>
+    <div class="planReveal${planView.shown === PAGE_N ? "" : " once"}"><h2 class="bigSplit"><span class="sr">${fin.stocks}% stocks, ${fin.Bonds}% bonds</span><span aria-hidden="true"><b>${fin.stocks}<small>% stocks</small></b><i></i><b>${fin.Bonds}<small>% bonds</small></b></span></h2>
+      ${planRibbons(fin) || stripHtml(fin)}</div>
+    <div class="card mixWords">
+      <p class="dim mixSummary">${fin.stocks > fin.Bonds ? "Stocks make up the larger share of your plan." : fin.Bonds > fin.stocks ? "Bonds make up the larger share of your plan." : "Your plan splits evenly between stocks and bonds."} About a third of the stock portion is invested outside the US.</p>
       <p class="note"><b>Stocks</b> are small pieces of companies. They can grow more, and fall more. <b>Bonds</b> are loans to governments and companies. They usually move less and grow slower.</p>
+    </div>
+    <div class="card"><h2 class="ico ico-info">Why this mix</h2><p>Your timeline alone points to about <b class="pnum">${m.need}%</b> stocks.${m.limiter ? ` We set it at <b class="pnum">${m.stocks}%</b> because ${esc(m.limiter)}. We always use the most careful of your timeline, what you can afford to lose, and what you're comfortable with.` : " Nothing in your answers called for less, so the plan follows your timeline."}${q.experience === "none" ? " These percentages show where each dollar goes. They don’t predict how much you’ll earn." : ""}</p>
       <p class="dim" style="font-size:14px">${m.toRetire >= 20 ? "Starting 20 years before retirement, the age-based target gradually shifts toward bonds." : m.toRetire > 0 ? "The age-based target shifts toward bonds as retirement approaches, then back toward stocks over the first 10 years of retirement." : "The age-based target shifts toward stocks over the first 10 years of retirement."} Your answers can keep your stock share below that target.</p>
-      <h3>Why this mix</h3><p class="dim" style="font-size:14px">Your timeline alone points to about <b class="pnum">${m.need}%</b> stocks.${m.limiter ? ` We set it at <b class="pnum">${m.stocks}%</b> because ${esc(m.limiter)}. We always use the most careful of your timeline, what you can afford to lose, and what you're comfortable with.` : " Nothing in your answers called for less, so the plan follows your timeline."}${q.experience === "none" ? " These percentages show where each dollar goes. They don’t predict how much you’ll earn." : ""}</p>
       <label class="f" for="adj">Stock share <b id="adjv" class="pnum">${fin.stocks}%</b></label>
       <input id="adj" aria-valuetext="${fin.stocks}% stocks, ${fin.Bonds}% bonds" type="range" min="-10" max="10" step="5" value="${adjust}" style="width:100%;accent-color:var(--cy)">
       <p class="note">The rest goes to bonds. ${fin.stocks !== m.stocks + adjust ? (fin.stocks === m.cap && m.capWhy ? `You’ve reached the most stock your answers allow (${m.cap}%) because ${esc(m.capWhy)}.` : "You’ve reached the limit for this plan.") : "Move the slider to try a different mix."}</p>
-      ${p ? `<h3>How far a mix like this has fallen</h3><div class="grid2">
-        <div class="k"><span>Worst drop since 2000</span><b class="neg">${pct(p.worst_crash, 0)}</b></div></div>
-        <p class="note">Expect drops like this along the way. Closest ready-made mix: ${esc(p.name)}. Past results don't guarantee future ones.</p>` : ""}
     </div>
+    ${p ? `<div class="card"><h2 class="ico ico-chart">How far a mix like this has fallen</h2><p class="fell"><span>Worst drop since 2000</span> <b class="neg">${pct(p.worst_crash, 0)}</b></p>
+        <p class="note">Expect drops like this along the way. Closest ready-made mix: ${esc(p.name)}. Past results don't guarantee future ones.</p></div>` : ""}
     ${m.goalCheck ? `<div class="card"><h2 class="ico ico-goal">Could you reach your goal?</h2>${fin.stocks !== m.stocks ? `<p>This estimate stays at ${m.stocks}% stocks and ${m.Bonds}% bonds even if you move the slider.</p>` : ""}${m.goalCheck.ok
         ? `<p>On track. Your starting balance of ${usd(+q.amount || 0)} plus ${addsText(q)}${payRange(q) ? ` (counting the slow month, ${usd(payRange(q).lo)})` : ""} could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b> in today's dollars, above your ${usd(q.target)} goal.</p>`
         : `<p>Your savings could grow to about <b class="pnum">${usd(Math.round(m.goalCheck.reach / 1000) * 1000)}</b>, short of your ${usd(q.target)} goal.${m.goalCheck.needStocks ? ` Reaching it by investing alone would take about ${m.goalCheck.needStocks}% stocks, more risk than your answers support, so we won't do that.` : ""}</p>
@@ -4206,6 +4302,7 @@ function planView() {
       <li>Moves out of single stocks you already own gradually, spreading the tax over 3 years</li><li>Never sells more than a set amount in a day without asking you</li></ul></div>
     ${DB && !USER ? `<div class="msg">Your answers are saved on this device. Create a free account to keep your practice plan. No real money moves.</div>` : ""}
     <div class="row"><a class="btn alt" href="#quiz/0">Change answers</a><button class="btn go" id="ok">${DB && !USER ? "Save my plan" : "Looks good"}</button></div>`;
+  planView.shown = PAGE_N;   // the ribbons slide out once a visit, not each time the slider moves
   $("#adj").oninput = e => { ME.planAdjust = +e.target.value; save(); planView(); };
   $("#ok").onclick = () => {
     const accept = () => { const had = !!(ME.plan && ME.plan.mix); ME.plan = {mix: fin, made: today()}; delete ME.keptStocks;
@@ -5631,6 +5728,17 @@ function lessonText(lines) {
   (lines || []).forEach(x => { if (/^- /.test(x)) list.push(x.slice(2)); else { flush(); h += `<p>${lessonMd(x)}</p>`; } });
   flush(); return h;
 }
+// badges this device hasn't shown yet: their piece of the ridge folds up once
+function newBadges(ids) {
+  let seen = []; try { seen = JSON.parse(localStorage.getItem("bl_ridge")) || []; localStorage.setItem("bl_ridge", JSON.stringify(ids)); } catch (e) { return []; }
+  return ids.filter(x => !seen.includes(x));
+}
+// point at, tap or tab to a piece and the line under the ridge says which badge it is
+function ridgeNames(rest) {
+  const say = $("#rdgSay"), all = [...document.querySelectorAll("#lbadges .rdg button")];
+  const show = b => { all.forEach(x => x.classList.toggle("say", x === b)); say.textContent = b ? b.dataset.say : rest; };
+  all.forEach(b => { b.onpointerenter = b.onfocus = b.onclick = () => show(b); b.onpointerleave = b.onblur = () => show(all.find(x => x !== b && x === document.activeElement)); });
+}
 async function learn(id) {
   const n = PAGE_N, L = (((await loadLearn()) || {}).lessons || []).filter(l => l && l.id && l.title), mine = !DB || !!USER, read = mine ? ((ME.learn || {}).read || {}) : {};
   if (n !== PAGE_N) return;   // moved on while it loaded (#330)
@@ -5639,14 +5747,16 @@ async function learn(id) {
   const i = L.findIndex(l => l.id === id);
   if (i < 0) {
     const right = mine ? ((ME.learn || {}).right || {}) : {}, got = l => read[l.id] && (!l.check || right[l.id]), aced = L.filter(got).length, course = mine && (ME.learn || {}).course;
+    const next = L.find(l => !got(l)), rest = next ? `Next: ${next.title}` : "Every badge earned", fresh = mine ? newBadges(L.filter(got).map(l => l.id)) : [];
     $("#view").innerHTML = `<h1>Learn</h1><p class="lede">Short lessons about investing, in plain words. A few minutes each.</p>
-      ${mine ? `<div class="card" id="lbadges"><h2>${course ? "Investing basics: done" : "Your badges"}</h2>
-        <div class="badges" role="list">${L.map(l => `<span class="badge${got(l) ? " got" : ""}" role="listitem"><b aria-hidden="true">${got(l) ? "★" : "☆"}</b>${esc(l.title)}<span class="sr">${got(l) ? ": earned" : ": not earned yet"}</span></span>`).join("")}</div>
-        <div class="lbar" aria-hidden="true"><span style="width:${Math.round(aced / L.length * 100)}%"></span></div>
-        <p class="dim" style="font-size:14px;margin:6px 0 0">${course ? `You earned <b>${rwMo(lessonMonths(course))}</b>, kept for when real accounts open. <a href="#rewards">Your rewards</a>`
-          : `${aced} of ${L.length} badges. Read every lesson and get its quick check right to earn <b>${rwMo(REWARDS.lessons)}</b> for when real accounts open.`}</p></div>` : ""}
+      ${mine ? `<div class="card" id="lbadges"><h2><b>${aced}</b> of ${L.length}<span class="sr"> badges</span></h2>
+        <ul class="rdg">${L.map((l, k) => `<li><button type="button" class="${got(l) ? "got" : ""}${fresh.includes(l.id) ? " fresh" : ""}" style="--n:${fresh.indexOf(l.id)}" data-say="${esc(l.title)}${got(l) ? ": earned" : ": not earned yet"}" aria-label="${esc(l.title)}${got(l) ? ": earned" : ": not earned yet"}"><i></i><i></i><b aria-hidden="true">${k + 1}</b></button></li>`).join("")}</ul>
+        <p id="rdgSay" class="dim">${esc(rest)}</p>
+        <p class="dim">${course ? `Investing basics: done. You earned <b>${rwMo(lessonMonths(course))}</b>, kept for when real accounts open. <a href="#rewards">Your rewards</a>`
+          : `Read every lesson and get its quick check right to earn <b>${rwMo(REWARDS.lessons)}</b> for when real accounts open.`}</p></div>` : ""}
       <div class="lessons">${L.map((l, k) => `<a class="card lesson${read[l.id] ? " done" : ""}" href="#learn/${encodeURIComponent(l.id)}"><span class="num" aria-hidden="true">${got(l) ? "★" : read[l.id] ? "✓" : k + 1}</span>
         <span><b>${esc(l.title)}</b><small>${esc(l.summary || "")}</small><small class="dim">${+l.minutes || 3} min${got(l) ? " · Badge earned" : read[l.id] ? " · Read, quick check still to get right" : ""}</small></span></a>`).join("")}</div>${foot}`;
+    if (mine) ridgeNames(rest);
     return;
   }
   const l = L[i], next = L[i + 1], c = l.check;
