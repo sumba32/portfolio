@@ -6,7 +6,7 @@ from PIL import Image
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); PORT = 8849; B = f"http://localhost:{PORT}/index.html"
 MOCK = "window.__SNAP=" + json.dumps(json.load(open(os.path.join(ROOT, "view", "data.json"), encoding="utf-8"))["data"][0]) + ";\n" + open(os.path.join(ROOT, "bot", "tests_app", "sbmock.js"), encoding="utf-8").read()
-ANSWERS = {"born": str(time.localtime().tm_year - 30), "retire": "65", "goal": "retire", "amount": "500", "monthly": "100", "target": "900000", "lump": "never", "share": "half", "pension": "half",
+ANSWERS = {"born": str(time.localtime().tm_year - 30), "retire": "65", "goal": "retire", "amount": "500", "monthly": "100", "target": "900000", "lump": "never",   # a 30-year-old isn't asked the two questions for people near retirement
            "emergency": "yes", "debt": "no", "income": "steady", "drop": "buy", "past": "held", "swing": "growth", "experience": "some", "account": "taxable"}
 
 
@@ -26,7 +26,7 @@ async def take(b, theme):
         if q in ("born", "retire", "amount", "monthly", "target"): await g.fill("#num", v); await g.click("button[type=submit]")
         else: await g.click(f'.opt[data-v="{v}"]')
         await g.wait_for_timeout(250)
-    await keep("plan", None, 1540); await keep("mix", "#view .card", 860)
+    await keep("plan", None, 1540); await g.evaluate("scrollTo(0, 400)"); await keep("mix", "#view .ribs", 860)
     await g.click("#ok"); await g.wait_for_timeout(500)
     for q, v in (("#nm", "Alex Tester"), ("#em", "jake@x.com"), ("#st", "Texas"), ("#pw", "correcthorse1")): await g.fill(q, v)
     await g.check("#adult")
