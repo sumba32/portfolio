@@ -752,12 +752,32 @@ async def main():
         await pg.click('.intro [href="#quiz/0"]')
         await pg.wait_for_url("**/#quiz/0")
         await pg.wait_for_timeout(400)
+        # a number we can't use gets our own words, never the browser's, and the message is gone on the next question
+        msgs, title_on = "[...document.querySelectorAll('.toast span')].map(t => t.textContent).join(' / ')", "() => { const e = document.activeElement; return !!e && e.tagName === 'H1' && e === document.querySelector('#view h1') && scrollY === 0; }"
+        for typed, words in (("", "Enter the year you were born"), ("19", "Enter the year you were born"), ("1901", "The earliest year"), (str(datetime.date.today().year - 10), "18 or older")):
+            await pg.fill("#num", typed); await pg.click("#view button[type=submit]"); await pg.wait_for_timeout(150)
+            assert words in await pg.evaluate(msgs) and pg.url.endswith("#quiz/0"), (typed, await pg.evaluate(msgs))
+        await pg.fill("#num", "1970"); await pg.click("#view button[type=submit]"); await pg.wait_for_url("**/#quiz/1"); await pg.wait_for_timeout(400)
+        assert await pg.locator(".toast").count() == 0, "an error shouldn't follow you to the next page: " + await pg.evaluate(msgs)
+        assert await pg.evaluate("document.activeElement.id") == "num", "a number question keeps the focus in its box"
+        await pg.fill("#num", "30"); await pg.click("#view button[type=submit]"); await pg.wait_for_timeout(150); assert "Enter an age from 40 to 85" in await pg.evaluate(msgs)
+        await pg.fill("#num", "50"); assert "50 means you've already retired" in await pg.inner_text("#numSay"), "a retirement age they've already passed should be pointed out"
+        await pg.fill("#num", "65"); assert await pg.inner_text("#numSay") == ""
+        await pg.goto(B+"#quiz/3"); await pg.wait_for_timeout(400)
+        for typed, words in (("", "0 is fine"), ("-5", "0 or more"), ("999999999999", "$100,000,000 or less")):
+            await pg.fill("#num", typed); await pg.click("#view button[type=submit]"); await pg.wait_for_timeout(150)
+            assert words in await pg.evaluate(msgs) and pg.url.endswith("#quiz/3"), (typed, await pg.evaluate(msgs))
+        await pg.fill("#num", "2500.50"); await pg.click("#view button[type=submit]"); await pg.wait_for_url("**/#quiz/4"); await pg.wait_for_timeout(300)
+        assert await pg.evaluate("JSON.parse(localStorage.getItem('bl_preview')).quiz.amount") == 2500.5, "cents are fine"
+        await pg.goto(B+"#quiz/0"); await pg.wait_for_timeout(400)
         A={"born":"1990","retire":"65","goal":"retire","amount":"20000","monthly":"500","target":"900000","lump":"never","share":"half","pension":"half","emergency":"yes","debt":"no","income":"steady","drop":"hold","past":"held","swing":"growth","experience":"some","account":"roth"}
         for k in ["born","retire","goal","amount","monthly","target","lump","emergency","debt","income","drop","past","swing","experience","account"]:   # 36 years old: the two near-retirement questions are skipped
             assert k in ("born", "retire") or "of 15" in await pg.inner_text("main"), k
             if k == "drop": assert "from $80,000 to $56,000" in await pg.inner_text("h1"), "the drop question should use their own dollars"
             if k in ("born","retire","amount","monthly","target"): await pg.fill("#num",A[k]); await pg.click("button[type=submit]")
-            else: await pg.click(f'.opt[data-v="{A[k]}"]')
+            else:
+                await pg.wait_for_function(title_on, timeout=3000)      # read out: the focus is on the new question, not lost
+                await pg.click(f'.opt[data-v="{A[k]}"]')
             await pg.wait_for_timeout(120)
         await pg.wait_for_timeout(300); assert "#plan" in pg.url and "Save my plan" in await pg.inner_text("main"), "signed-out visitors should see their plan"
         def check_mix_summary(stocks, bonds, summary):
@@ -831,8 +851,30 @@ async def main():
             return [...d.querySelectorAll('.ribs li')].map(l => (l.querySelector('svg') || {style: {getPropertyValue: () => '0%'}}).style.getPropertyValue('--w')).join(' '); })""")
         assert odd == ["100% 0% 0%", "1% 0% 99%", "3% 2% 95%"], odd
         await pg.screenshot(path=os.path.join(HERE, "phone_preview.png"), full_page=True)
+        # the questions are done: the homepage leads back to the plan, not to question 1
+        await pg.goto(B+"#welcome"); await pg.wait_for_timeout(700)
+        ways = await pg.evaluate("[...document.querySelectorAll('#view a.btn.go, #coastTry')].map(a => a.textContent.replace(' →', '') + ' ' + a.getAttribute('href'))")
+        assert ways == ["See my plan #plan"] * 4, ways
+        await pg.click(".heroCopy a.btn.go"); await pg.wait_for_url("**/#plan"); await pg.wait_for_selector("#ok")
+        assert await pg.locator('#view a[href="#quiz/0"]').count() == 1, "the plan page still lets them change their answers"
         await pg.click("#ok"); await pg.wait_for_timeout(400)
         assert "#signup" in pg.url and "is saved on this device" in await pg.inner_text("main")
+        # Back and Forward keep what they typed, but never the password, and nothing is written to the device
+        await pg.fill("#nm", "Typed Once"); await pg.fill("#em", "typed@x.com"); await pg.fill("#st", "Ohio"); await pg.check("#adult"); await pg.fill("#pw", "password2026!")
+        await pg.click("#go"); await pg.wait_for_timeout(200); assert "too easy to guess" in await pg.evaluate(msgs)
+        await pg.go_back(); await pg.wait_for_url("**/#plan"); await pg.wait_for_timeout(400)
+        assert await pg.locator(".toast").count() == 0, "the password error shouldn't follow them: " + await pg.evaluate(msgs)
+        await pg.go_forward(); await pg.wait_for_url("**/#signup"); await pg.wait_for_timeout(400)
+        assert [await pg.input_value(q) for q in ("#nm", "#em", "#st", "#pw")] == ["Typed Once", "typed@x.com", "Ohio", ""], "the sign-up form emptied on Back and Forward"
+        assert not await pg.evaluate("/Typed Once|typed@x|password2026/.test(JSON.stringify([{...localStorage}, {...sessionStorage}]))"), "what they typed stays in memory only"
+        # the live site emails a link first. The page says the same thing to everyone, so it never tells who has an account
+        await pg.evaluate("window.__confirmEmail = 1"); await pg.check("#adult"); await pg.fill("#pw", "password2026!"); await pg.click("#go"); await pg.wait_for_timeout(200)
+        await pg.fill("#pw", "correcthorse1"); await pg.click("#go"); await pg.wait_for_function("() => document.querySelector('#view h1').textContent === 'Check your email'")
+        mail = await pg.inner_text("main"); assert "Already have an account? Sign in or reset your password." in mail, mail
+        assert await pg.locator('#view .note a[href="#signin"]').count() == 1 and await pg.locator('#view .note a[href="#reset"]').count() == 1
+        assert await pg.locator(".toast").count() == 0 and await pg.evaluate(title_on), "no old error on this page, and the focus is on its title"
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        assert await pg.input_value("#nm") == ""
         # --- client: no code refused, with code ok
         await pg.fill("#nm","Jake Client"); await pg.fill("#em","jake@x.com"); await pg.fill("#st","Texas"); await pg.check("#adult"); await pg.fill("#pw","password2026!")
         await pg.uncheck("#adult"); await pg.click("#go"); await pg.wait_for_timeout(300)      # nobody signs up without saying they're 18
@@ -864,6 +906,16 @@ async def main():
         assert "ease" not in (await pg.evaluate("window.__mockDB().client_data.find(r => r.data && r.data.funded && r.data.funded.amount === 20000).data.funded")), "off means off"
         print("SETTING UP:", (await pg.inner_text("main"))[:330].replace("\n"," | "))
         assert "This page updates by itself" in await pg.inner_text("main") and await pg.locator(".setupSteps li").count() == 3, "setting up should show what happens next"
+        # setup is done once: Back from Home doesn't reopen it, and nothing there can replace the starting balance
+        funded = "window.__mockDB().client_data.find(r => r.data && r.data.funded).data.funded.amount"
+        await pg.go_back(); await pg.wait_for_timeout(600)
+        assert pg.url.endswith("#home") and "Your account is being set up" in await pg.inner_text("main"), "Back from Home reopened " + pg.url
+        for old in ("fund", "agree"):
+            await pg.goto(B+"#"+old); await pg.wait_for_timeout(500)
+            assert pg.url.endswith("#home") and await pg.locator("#view [data-m], #sign").count() == 0, f"#{old} should go Home once setup is done"
+        await pg.evaluate("fund()"); await pg.click('[data-m="bank"]'); await pg.fill("#amt", "100"); await pg.click("#done"); await pg.wait_for_timeout(700)
+        assert await pg.evaluate(funded) == 20000, "a second submit replaced the starting balance"
+        await pg.goto(B+"#help"); await pg.wait_for_timeout(400); await pg.goto(B+"#home"); await pg.wait_for_timeout(500)
         await pg.evaluate("window.__mockAddClientPortfolio('jake@x.com'); window.__mockAlert('jake@x.com','Plan ready'); window.__mockAlert('owner@example.com','not for jake')")
         # the page notices the new bot by itself (no reload) and switches to the account
         await pg.evaluate("(() => { const real = Date.now; Date.now = () => real() + 61000; document.dispatchEvent(new Event('visibilitychange')); Date.now = real; })()"); await pg.wait_for_timeout(1500)
@@ -871,6 +923,12 @@ async def main():
         await pg.goto(B+"#home"); await pg.reload(); await pg.wait_for_timeout(1500)
         await check_tabs()
         assert await pg.locator("#tabs a").all_inner_texts() == ["Home","Plan","Learn","Activity","Profile"]
+        # a new page puts the focus on its title without scrolling, unless the page picks its own place
+        for tab in ("goals", "learn", "home"):
+            await pg.focus(f'#tabs a[href="#{tab}"]'); await pg.keyboard.press("Enter"); await pg.wait_for_url("**/#"+tab)
+            await pg.wait_for_function(title_on, timeout=4000)
+        await pg.goto(B+"#settings/notifications"); await pg.wait_for_timeout(600); assert await pg.evaluate("document.activeElement.id") == "notificationPrefs"
+        await pg.goto(B+"#home"); await pg.wait_for_timeout(600)
         original_size = pg.viewport_size
         original_theme = await pg.evaluate("document.documentElement.dataset.theme")
         for theme in ("light", "dark"):
@@ -1103,6 +1161,7 @@ async def main():
         pad = await pg.evaluate("() => [...document.querySelectorAll('.homeDetail > summary')].map(e => parseFloat(getComputedStyle(e).paddingLeft))")
         assert pad and min(pad) >= 20, f"the arrow sits on top of a fold-out title {pad}"
         await pg.goto(B+"#approve"); await pg.wait_for_timeout(500)
+        assert await pg.title() == "Trades to review · Ellesmont", await pg.title()
         # two quick taps while the first is still on its way: one answer (#245)
         answers = "window.__mockDB().commands.filter(c => ['approve', 'reject'].includes(c.action)).length"
         before = await pg.evaluate(answers)
@@ -1977,6 +2036,24 @@ async def main():
         assert await pg.locator(".pauseCard").count() == 1 and "Still want to take out" in await pg.inner_text(".pauseCard"), "the next day, Home should bring the pause back"
         await pg.click("#pkeep"); await pg.wait_for_timeout(500)
         assert await pg.locator(".pauseCard").count() == 0 and not await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.pause)"), "Keep my plan should clear it"
+        # Back while the pause is open closes it and counts as "not now": nothing is left on top of the next page to send it
+        await pg.goto(B+"#goals"); await pg.wait_for_timeout(600)
+        before, kept = await pg.evaluate("window.__mockDB().requests.length"), "window.__mockDB().client_data.flatMap(r => r.data.history || []).filter(h => h.what === 'Paused before choosing to take out $530: kept the plan').length"
+        await pg.fill("#wamt", "530"); await pg.click("#wgo"); await pg.wait_for_selector("dialog.stay[open]")
+        await pg.go_back(); await pg.wait_for_url("**/#home"); await pg.wait_for_timeout(900)
+        assert await pg.locator("dialog").count() == 0, "the pause stayed open over the next page"
+        assert await pg.evaluate("window.__mockDB().requests.length") == before and await pg.evaluate(kept) == 1
+        # a withdrawal can't be bigger than the account; the exact balance still works
+        await pg.goto(B+"#goals"); await pg.wait_for_timeout(600)
+        have = round(await pg.evaluate("window.__mockDB().portfolios.find(x => x.id === 'client_x').snapshot.plan.equity"), 2)
+        assert await pg.inner_text("#wleft") == f"You have ${have:,.2f}."
+        await pg.fill("#wamt", "500"); assert await pg.inner_text("#wleft") == f"That would leave ${have - 500:,.2f}."
+        await pg.fill("#wamt", f"{have + .01:.2f}"); assert "more than you can take out" in await pg.inner_text("#wleft")
+        await pg.click("#wgo"); await pg.wait_for_timeout(300)
+        assert f"You have ${have:,.2f}. Enter that much or less." in await pg.evaluate(msgs) and await pg.locator("dialog.stay").count() == 0 and await pg.evaluate("window.__mockDB().requests.length") == before
+        await pg.fill("#wamt", f"{have:.2f}"); assert await pg.inner_text("#wleft") == "That would leave $0.00."
+        await pg.click("#wgo"); await pg.wait_for_selector("dialog.stay[open]"); await pg.click("#sc-go"); await pg.wait_for_timeout(600)
+        assert await pg.evaluate("window.__mockDB().requests.slice(-1)[0].amount") == have and await pg.evaluate("window.__mockDB().requests.length") == before + 1, "taking out everything should still work"
         # free money at work (#174): 50% of the first 6%, putting in 3% of $60,000 leaves $900 a year on the table
         await pg.goto(B+"#goals"); await pg.wait_for_timeout(600)
         await pg.click('#matchcard [data-k="offers"][data-v="yes"]'); await pg.click('#matchcard [data-k="matches"][data-v="yes"]')
@@ -2362,6 +2439,7 @@ async def main():
         }""")
         await pg.locator(".viewas").screenshot(path=os.path.join(HERE, "admin_view_as.png"))
         await pg.click("#vaclose"); await pg.wait_for_timeout(200); assert not await pg.locator(".viewas").count()
+        await pg.click("#vas"); await pg.wait_for_selector("#vaclose"); await pg.evaluate("leavePage()"); assert not await pg.locator(".viewas").count(), "Back should close the preview too"
         assert mine_before == await pg.evaluate("JSON.stringify((window.__mockDB().client_data || []).find(r => r.user_id === window.__mockDB().session.uid) || null)"), "previewing must not save anything to the staff member's own data"
         acts = [x["action"] for x in await pg.evaluate("window.__mockDB().audit")]; assert "account lock" in acts and "viewed as client" in acts, "account actions should be in the audit log"
         det = await pg.inner_text("#cdetail"); print("PORTFOLIO:", det[det.find("Things to check"):][:700].replace("\n"," | "))

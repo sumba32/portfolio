@@ -153,7 +153,8 @@ const client = {
     if (p.id === me().id) return {error: {message: "You cannot change your own role."}}; p.role = a.p_role; audit("set role", a.p_email, a.p_role); persist(); return {data: "ok", error: null}; },
   auth: {
     getSession: async () => ({data: {session: S.session ? {user: me()} : null}}),
-    signUp: async ({email, password, options}) => { if (S.users.find(u => u.email === email)) return {error: {message: "User already registered"}};
+    signUp: async ({email, password, options}) => { if (window.__confirmEmail) return {data: {session: null, user: null}, error: null};   // the live site: an email link first, and the same answer when the email already has an account
+      if (S.users.find(u => u.email === email)) return {error: {message: "User already registered"}};
       const mode = (S.app_settings.find(r => r.key === "signup_mode") || {}).value || "open";
       if (email !== "owner@example.com" && mode !== "open") { const iv = S.invites.find(i => i.code === (options.data.invite || "") && i.uses_left > 0);
         if (mode === "closed" || !iv) return {data: {}, error: {message: "Database error saving new user"}}; iv.uses_left -= 1; }
