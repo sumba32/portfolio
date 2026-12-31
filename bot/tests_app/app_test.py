@@ -1799,6 +1799,7 @@ async def main():
             "Tax-loss harvest: down $1,600, swap to IXUS", "Tax-loss harvest: replaces VXUS (same kind of fund)", "Something new", null].map(plainReason)""")
         assert not any(w in " ".join(why) for w in ("weight", "harvest", "Rebalance", "World", "netted")) and why[0].startswith("You have less in US stocks") and "international stocks" in why[1] and why[6:] == ["Something new", ""], why
         await pg.goto(B+"#documents"); await pg.wait_for_timeout(500)
+        docs = await pg.inner_text("main"); assert "We email your statement" in docs and "won’t get a 1099" in docs and "each February" not in docs and "being prepared" not in docs, "Documents shouldn't promise files or forms that don't exist yet (#504)"
         # every agreement in Documents opens its draft page, and every page loads
         links = await pg.eval_on_selector_all('main a[href^="legal/"]', "els => els.map(e => e.getAttribute('href'))")
         assert len(links) == 6, f"Documents should link all 6 agreement drafts, found {links}"
@@ -1826,6 +1827,7 @@ async def main():
             assert want in main, f"Home should show '{want}'"
         assert await pg.locator('a[href="#learn/crash"]').count() == 1, "the crash card should link to the crash lesson"
         crash = await pg.inner_text(".card.crash")
+        assert "10 points off your plan" in crash and "buys a little" not in crash, "the crash card should say when the bot really buys (#504)"
         assert "down on paper" in crash and "No action needed" in crash and "did in past drops" in crash and "back by" in crash, "the crash card should show their own dollars, their mix's history and 'no action needed': " + crash[:300]
         assert await pg.locator(".crashHist li").count() == 3, "three past drops"
         await pg.screenshot(path=os.path.join(HERE, "phone_home_busy.png"), full_page=True)
