@@ -172,7 +172,7 @@ def send_all(cloud, alerts, meta, now, sender=send_one):
         if month != last.strftime("%Y-%m") or pushed.get(name) == month or not uid or uid not in people:
             continue
         sent += to_client(cloud, uid, people[uid]["settings"], ("pushStatement", "Your {m} statement is ready",
-                          "Your account record for {m} is in Documents.", "#documents", "statement"), meta, now, sender, m=last.strftime("%B"))
+                          "We emailed your account record for {m}.", "#documents", "statement"), meta, now, sender, m=last.strftime("%B"))
         pushed[name] = month
     # yearly check-in: once, a year after the plan was made or last checked
     asked = meta.setdefault("push_checkin", {})
