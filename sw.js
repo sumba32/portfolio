@@ -1,7 +1,13 @@
 // Cache only public app files under this service worker’s scope.
 const C = self.registration.scope + "static-pf-v6532";
 const scope = self.registration.scope;
-self.addEventListener("install", e => e.waitUntil(self.skipWaiting()));
+// What the app needs to open, saved on the first visit so it works without internet from then on (#500). One that fails is skipped.
+const CORE = ["./", "vendor/supabase-2.119.2.js", "vendor/fonts/Figtree.ttf", "vendor/fonts/bricolage-grotesque-latin.woff2", "el-assets/mark-dark.svg", "el-assets/mark-light.svg"];
+self.addEventListener("install", e => e.waitUntil((async () => {
+  const c = await caches.open(C);
+  await Promise.all(CORE.map(f => c.add(f).catch(() => {})));
+  await self.skipWaiting();
+})()));
 self.addEventListener("activate", e => e.waitUntil((async () => {
   const keys = await caches.keys();
   await Promise.all(keys.filter(k => k !== C && (k.startsWith(scope + "static-") || /^pf-v\d+$/.test(k))).map(k => caches.delete(k)));

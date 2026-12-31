@@ -15,7 +15,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 | Path | What it is |
 |---|---|
 | `index.html` | The whole client + admin app. One file, no build step. Uses `vendor/supabase-*.js`. |
-| `sw.js` | Offline copies and phone notifications. **Leave its `pf-vN` number alone:** the site build sets it from the app's files (`build_site.stamp_version`, #414), so a changed app always gets a new number. |
+| `sw.js` | Offline copies and phone notifications. **Leave its `pf-vN` number alone:** the site build sets it from the app's files (`build_site.stamp_version`, #414), so a changed app always gets a new number. `CORE` lists what's saved on the first visit so the app opens without internet (#500): add a file there if the app can't start without it. |
 | `app.webmanifest`, `view/icon*.png` | App name and icon for "Add to Home Screen". |
 | `view/` | Read-only public dashboard of the example practice portfolio. Rebuilt by the bot. |
 | `bot/portfolio_bot/cloud_run.py` | One bot run (the entry point GitHub calls). |
@@ -106,7 +106,7 @@ GitHub Actions (every 15 min weekdays) ─> bot ──────┘           
 - **App problems** (`reportError()` / `renderProblems()` in `index.html`, `bot/supabase_app_errors.sql`, `cloud_run.app_problems`, #435): when the
   app hits an error on someone's phone, one short anonymous note goes to Admin → Tools → App problems (what broke, page, kind of device,
   how many times) and the owners get a ping for each new kind. Emails, numbers and quoted text are removed twice. Never add who it happened to.
-- **Website lock** (`gate()` in `index.html`, `bot/supabase_site_lock.sql`): a passcode screen in front of the public pages, turned on in Admin → Tools → Website lock (under More on a phone). It's a curtain, not security: the code is public and sign-in protects the data. People who are signed in skip it; sign-in, password reset and `legal/` stay reachable. A device remembers the passcode's number, so a new passcode asks everyone again. If the database can't answer, the site stays open.
+- **Website lock** (`gate()` in `index.html`, `bot/supabase_site_lock.sql`): a passcode screen in front of the public pages, turned on in Admin → Tools → Website lock (under More on a phone). It's a curtain, not security: the code is public and sign-in protects the data. People who are signed in skip it; sign-in, password reset and `legal/` stay reachable. A device remembers the passcode's number, so a new passcode asks everyone again. If the database can't answer, the site stays open. The page waits at most 0.7 seconds for that answer (#500), so on a slow connection a locked site can show for a moment, under the launch film, before the lock comes down.
 - **Changing the logo:** replace the files in `el-assets/`, `ellesmont.svg` and `bot/portfolio_bot/icon.png` (the launch film in `index.html`, `elFilm`, draws the same shapes), then raise `ICON_V` in `index.html` and the `?v=` on the icon links (`index.html` head, `app.webmanifest`). Android updates the home-screen icon by itself within a day or two; iPhones never do, so the app shows iPhone users installed with an older icon a "re-add the app" card. Everything inside the app updates on its own.
 - Yahoo prices can fail from cloud servers; the bot retries, then uses Alpaca if those secrets exist, else waits a run.
 - **The app refreshes itself** (`refreshLive` in `index.html`): while visible it re-reads the client's own portfolio and
