@@ -4283,9 +4283,18 @@ function ageCheck() {
   const [m, fin] = finalMix(q, ME.planAdjust || 0), old = ME.plan.mix, over = +old.stocks > m.cap;   // saved above their limit (#367)
   if (moreStocks(fin, old)) return;   // a jump like that isn't from a birthday: Home asks them first (checkupWhy), nothing is bought on its own
   if (over || Math.abs(fin.stocks - old.stocks) >= 5 || Math.abs((fin["World stocks"] || 0) - (old["World stocks"] || 0)) >= 3) {
-    ME.plan = {mix: fin, made: today(), auto: true};
+    // reviewed: when they last chose it themselves, so an automatic change doesn't restart the yearly check-in
+    ME.plan = {mix: fin, made: today(), auto: true, reviewed: ME.plan.reviewed || ME.plan.made};
+    ME.planNote = {at: today(), from: +old.stocks, to: fin.stocks, why: over ? m.capWhy : null};   // Home says so until they've seen it
     logChange(over ? `Plan lowered to ${fin.stocks}% stocks (was ${old.stocks}%): your answers allow at most ${m.cap}%` : `Plan updated for your age: ${fin.stocks}% stocks (was ${old.stocks}%)`);
   }
+}
+function planNoteCard() {
+  const n = ME.planNote; if (!n || CFG.mode === "demo" || n.from === n.to || !ME.plan || !ME.plan.auto || ME.plan.made !== n.at) return "";   // a plan they chose since then replaces it
+  const c = (ME.settings || {}).control;
+  return `<div class="card planNote" style="border-color:var(--cy)"><h2 class="ico ico-mix">Your plan ${n.to < n.from ? "moved to fewer stocks" : "changed a little"}</h2>
+    <p style="font-size:15px">On ${esc(niceDate(n.at))} it went from ${pctNum(n.from)}% stocks to ${pctNum(n.to)}%. ${n.why ? `Your answers now allow at most ${pctNum(n.to)}%, because ${esc(n.why)}.` : "That’s because you’re a year closer to retiring."} ${c === "suggest" ? "Your bot’s suggestions will follow the new mix." : `Your bot moves your account to the new mix at its next checks${c === "auto" ? "" : ", and asks you before any trade"}.`}</p>
+    <div class="row"><button class="btn go" id="pnok" type="button">Got it</button><a class="btn alt" href="#goals">See your plan</a></div></div>`;
 }
 function planView() {
   const q = ME.quiz || {};
@@ -4620,7 +4629,7 @@ function crashCard(c, value) {
 }
 // once a year: has anything changed?
 function checkinDue() {
-  const last = [ME.checkin, ME.plan && ME.plan.made].filter(Boolean).sort().pop();
+  const last = [ME.checkin, ME.plan && (ME.plan.reviewed || ME.plan.made)].filter(Boolean).sort().pop();
   return !!(last && (Date.now() - new Date(String(last).slice(0, 10) + "T12:00")) / 864e5 >= 365);
 }
 function checkinCard(w) {
@@ -4646,7 +4655,7 @@ function checkupWhy() {
     const to = finalMix(q, ME.planAdjust || 0)[1].stocks, from = +((ME.plan.mix || {}).stocks);
     if (!ME.keptStocks && moreStocks({stocks: to}, {stocks: from})) return {kind: "room", from, to, why: "Our limits changed"};
   }
-  const m = mixFor(q), last = [ME.checkin, ME.plan.made].filter(Boolean).sort().pop();
+  const m = mixFor(q), last = [ME.checkin, ME.plan.reviewed || ME.plan.made].filter(Boolean).sort().pop();
   if (m.toRetire > 0 && m.toRetire <= 5 && last && (Date.now() - new Date(String(last).slice(0, 10) + "T12:00")) / 864e5 >= 182)
     return {kind: "near", why: `You're within ${m.toRetire} year${m.toRetire === 1 ? "" : "s"} of retiring, a good time to check that your plan still fits.`};
   return null;
@@ -4668,10 +4677,10 @@ function recordReview(result, why, changes) {
   ME.reviews = ME.reviews.slice(0, 30); ME.checkin = today(); delete ME.checkupHint;
 }
 // the pause before selling, brought back the next day (#175)
-function pauseDue() { const p = ME.pause; return !!(p && p.what && p.at && String(p.at).slice(0, 10) < today() && CFG.mode !== "demo"); }
+function pauseDue() { const p = ME.pause; return !!(p && p.what && p.at && isoD(new Date(p.at)) < today() && CFG.mode !== "demo"); }
 function pauseCard() {
-  const p = ME.pause;
-  return `<div class="card pauseCard"><div class="kicker">You paused yesterday</div><h2>Still want to ${esc(p.what)}?</h2>
+  const p = ME.pause, y = new Date(); y.setDate(y.getDate() - 1);
+  return `<div class="card pauseCard"><div class="kicker">You paused ${isoD(new Date(p.at)) === isoD(y) ? "yesterday" : "on " + esc(niceDate(isoD(new Date(p.at))))}</div><h2>Still want to ${esc(p.what)}?</h2>
     <p style="font-size:15px">You took a day before deciding. Nothing has changed in your account because of it.</p>
     <div class="row"><button class="btn go" id="pkeep" type="button">Keep my plan</button><a class="btn alt" id="pgo" href="${esc(p.back || "#home")}">Go ahead</a></div></div>`;
 }
@@ -4911,6 +4920,7 @@ function home() {
     ${CFG.mode !== "demo" ? milestoneCard(trackMilestones(d)) + recapCard(d) : ""}
     ${betaCards()}
     ${crash ? crashCard(crash, value) : ""}
+    ${planNoteCard()}
     ${pauseDue() ? pauseCard() : ""}
     ${checkup ? checkinCard(checkup) : ""}
     ${CFG.mode !== "demo" && saveMoreDue() ? saveMoreCard() : ""}
@@ -4944,6 +4954,7 @@ function home() {
   if ($("#rm1")) $("#rm1").onclick = () => { location.hash = "#plan"; };
   if ($("#rm2")) $("#rm2").onclick = () => { ME.reviewFrom = {at: new Date().toISOString(), why: "Within 10 years of retiring", more: true, quiz: JSON.parse(JSON.stringify(ME.quiz))}; save(); location.hash = "#quiz/" + asked(ME.quiz).findIndex(Q => ME.quiz[Q.k] === undefined); };
   if ($("#ck1")) $("#ck1").onclick = () => { const w = checkupWhy(); ME.reviewFrom = {at: new Date().toISOString(), why: w && w.why || "Yearly check-in", quiz: JSON.parse(JSON.stringify(ME.quiz || {}))}; save(); location.hash = "#quiz/0"; };
+  if ($("#pnok")) $("#pnok").onclick = () => { delete ME.planNote; save(); home(); };
   if ($("#pkeep")) $("#pkeep").onclick = () => { logChange(`Paused before choosing to ${ME.pause.what}: kept the plan`); delete ME.pause; save(); toast("Your plan stays as it is."); home(); };
   if ($("#pgo")) $("#pgo").onclick = () => { logChange(`Paused before choosing to ${ME.pause.what}: going ahead`); delete ME.pause; save(); toast("Enter it again when you're ready."); };
   if ($("#mdone")) $("#mdone").onclick = () => { const mm = matchMath(ME.match); if (mm) { ME.match.put = mm.need; logChange(`Free money check: now putting in ${mm.need}% of pay at work`); } save(); toast("Nice. That's the full match."); home(); };
@@ -7607,7 +7618,7 @@ function suitabilityList() {
     if (d.plan.mix.stocks > m.stocks + 5) out.push(`plan is ${d.plan.mix.stocks}% stocks, above the ${m.stocks}% their answers support (they moved the slider up)`);
     if (asked(q).some(Q => q[Q.k] === undefined)) out.push("within 10 years of retiring, and hasn't answered the two extra questions yet");
     conflicts(q, m).forEach(t => out.push("shown to them: " + t));
-    const last = [d.checkin, d.plan.made].filter(Boolean).sort().pop();
+    const last = [d.checkin, d.plan.reviewed || d.plan.made].filter(Boolean).sort().pop();
     if (last && (Date.now() - new Date(String(last).slice(0, 10) + "T12:00")) / 864e5 > 395) out.push("yearly check-in overdue");
     return out.map(t => [p.id, nm, t]);
   });

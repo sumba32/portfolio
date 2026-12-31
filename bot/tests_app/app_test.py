@@ -732,7 +732,7 @@ async def main():
         assert await pg.title() == "Status · Ellesmont", "the Status tab title: " + await pg.title()
         from datetime import datetime as DT, timedelta as TD, timezone as TZ
         for hours, words in ((-6, "Running normally"), (2, "Running normally"), (40, "Running late")):   # how long ago the next check named on the page was
-            demo = {"updated": "today", "data": [dict(json.load(open(os.path.join(REPO, "view", "data.json")))["data"][0], system={"alive": False, "next_check": (DT.now(TZ.utc) - TD(hours=hours)).isoformat()})]}
+            demo = {"updated": "today", "data": [dict(json.load(open(os.path.join(REPO, "view", "data.json")))["data"][0], system={"alive": False, "next_check": (DT.now(TZ.utc) + TD(days=AHEAD) - TD(hours=hours)).isoformat()})]}
             await pg.route("**/view/data.json", lambda r, *, body=json.dumps(demo): r.fulfill(body=body, content_type="application/json"))
             await pg.reload(); await pg.wait_for_function("() => document.querySelector('main').innerText.includes('Example practice portfolio')")
             assert words in await pg.inner_text("main"), (hours, await pg.inner_text("main"))
@@ -2034,6 +2034,22 @@ async def main():
         await pg.evaluate("""() => { const S = window.__mockDB(), r = S.client_data.find(r => r.data && r.data.pause); r.data.pause.at = '2020-01-01T12:00:00Z'; localStorage.MOCKDB = JSON.stringify(S); }""")
         await pg.reload(); await pg.wait_for_timeout(1500)
         assert await pg.locator(".pauseCard").count() == 1 and "Still want to take out" in await pg.inner_text(".pauseCard"), "the next day, Home should bring the pause back"
+        assert "yesterday" not in (await pg.inner_text(".pauseCard")).lower(), "an older pause shows its date, not 'yesterday'"
+        # a pause late last night (already the next day in UTC) comes back today; one from today doesn't (#505)
+        put = """([when, h, m]) => { const S = window.__mockDB(), r = S.client_data.find(r => r.data && r.data.pause), d = new Date(); d.setDate(d.getDate() + when); d.setHours(h, m, 0, 0); r.data.pause.at = d.toISOString(); localStorage.MOCKDB = JSON.stringify(S); }"""
+        await pg.evaluate(put, [0, 0, 1]); await pg.reload(); await pg.wait_for_timeout(1500); assert await pg.locator(".pauseCard").count() == 0, "a pause from today waits for tomorrow"
+        await pg.evaluate(put, [-1, 23, 30]); await pg.reload(); await pg.wait_for_timeout(1500)
+        assert "yesterday" in (await pg.inner_text(".pauseCard")).lower(), "a pause from last night should be back today"
+        # a birthday year that lowers the plan: Home says so until they've seen it, and the yearly check-in keeps its date (#505)
+        kept = await pg.evaluate("""() => { const S = window.__mockDB(), r = S.client_data.find(r => r.data && r.data.pause), was = JSON.stringify(r.data); r.data.agreed = r.data.agreed || {date: '2026-01-01'}; delete r.data.checkin; delete r.data.checkupHint; r.data.planAdjust = 0;
+          r.data.quiz = {...r.data.quiz, born: new Date().getFullYear() - 51, retire: 65, emergency: 'no', drop: 'buy', swing: 'max', past: 'held', lump: 'never', income: 'steady', goal: 'retire'};
+          r.data.plan = {mix: {stocks: 75, 'US stocks': 50, 'World stocks': 25, Bonds: 25}, made: '2020-01-02'}; localStorage.MOCKDB = JSON.stringify(S); return was; }""")
+        await pg.reload(); await pg.wait_for_selector(".planNote"); await pg.wait_for_timeout(1500); note = await pg.inner_text(".planNote")
+        assert "from 75% stocks to 60%" in note and "no emergency fund" in note, note
+        plan = await pg.evaluate("window.__mockDB().client_data.find(r => r.data && r.data.pause).data.plan"); assert plan["mix"]["stocks"] == 60 and plan["reviewed"] == "2020-01-02", plan
+        assert "Yearly check-in" in await pg.inner_text("main"), "an automatic change shouldn't restart the yearly check-in"
+        await pg.click("#pnok"); await pg.wait_for_timeout(500); await pg.reload(); await pg.wait_for_timeout(1500); assert await pg.locator(".planNote").count() == 0, "Got it should put the note away"
+        await pg.evaluate("was => { const S = window.__mockDB(); S.client_data.find(r => r.data && r.data.pause).data = JSON.parse(was); localStorage.MOCKDB = JSON.stringify(S); }", kept); await pg.reload(); await pg.wait_for_timeout(1500)
         await pg.click("#pkeep"); await pg.wait_for_timeout(500)
         assert await pg.locator(".pauseCard").count() == 0 and not await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.pause)"), "Keep my plan should clear it"
         # Back while the pause is open closes it and counts as "not now": nothing is left on top of the next page to send it
