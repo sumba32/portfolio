@@ -263,7 +263,8 @@ class Cloud:
             else:
                 later.append((int(c["id"]), answer))
             PD.audit("cloud", "/api/" + str(c.get("action")), c.get("portfolio_id", ""), c.get("value") or "", 200 if ok else 400)
-            log(f"   app command from {c.get('requested_email') or 'admin'}: {c.get('action')} {c.get('value') or ''} -> {msg}")
+            # GitHub shows run logs to other people: never who asked, what they typed or the answer (#512). Admin has all of it.
+            log(f"   app command {int(c['id'])}: {'done' if ok else 'refused'}")
         return len(rows)
 
     def mark_done(self, answers):
