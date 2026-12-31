@@ -338,44 +338,38 @@ class SimBroker:
 
     def credit_dividends(self, today):
         """Real accounts get dividends as cash; the sim adds them from Yahoo's dividend history."""
-        import yfinance as yf
         since = self.acct.get("div_checked")
         self.acct["div_checked"] = today.isoformat()
         if not since:
             self._save(); return []
-        paid = []
-        for s, q in self.acct["positions"].items():
-            if q <= 1e-9:
-                continue
-            try:
-                dv = yf.Ticker(s).dividends
-            except Exception:
-                continue
-            for ts, amt in dv.items():
-                d = ts.date().isoformat()
-                if since < d <= today.isoformat():
-                    self.acct["cash"] += q * float(amt)
-                    paid.append((s, d, round(q * float(amt), 2)))
+        paid, self.acct["div_behind"] = dividends_between(self.acct["positions"], since, today, self.acct.get("div_behind"))
+        self.acct["cash"] += sum(p[2] for p in paid)
         self._save()
         return paid
 
 
-def dividends_between(positions, since, today):
-    """Cash dividends each holding paid after `since` up to `today` (Yahoo history). [(sym, date, $)]"""
+def dividends_between(positions, since, today, behind=None):
+    """Cash dividends each holding paid after `since` up to `today` (Yahoo history).
+    -> [(sym, date, $)], {sym: day it was last really checked}
+    When Yahoo can't answer, its library usually gives back an empty list instead of an error, the same as a stock that has
+    never paid. So a holding with no history keeps its old day in `behind`, and the next check looks back that far (#496)."""
     import yfinance as yf
-    paid = []
+    paid, still = [], {}
     for s, q in positions.items():
         if q <= 1e-9:
             continue
+        start = min(since, (behind or {}).get(s) or since)
         try:
-            dv = yf.Ticker(s).dividends
+            history = list(yf.Ticker(s).dividends.items())
         except Exception:
-            continue
-        for ts, amt in dv.items():
+            history = []
+        if not history:
+            still[s] = start
+        for ts, amt in history:
             d = ts.date().isoformat()
-            if since < d <= today.isoformat():
+            if start < d <= today.isoformat():
                 paid.append((s, d, round(q * float(amt), 2)))
-    return paid
+    return paid, still
 
 
 class AlpacaBroker:
@@ -429,7 +423,7 @@ class AlpacaBroker:
         paid = []
         if since:
             _, pos = self.account()
-            paid = dividends_between(pos, since, today)
+            paid, self.ledger["div_behind"] = dividends_between(pos, since, today, self.ledger.get("div_behind"))
             self.ledger["unpaid_dividends"] = round(self.ledger.get("unpaid_dividends", 0.0) + sum(p[2] for p in paid), 2)
         if self.ledger_path:
             json.dump(self.ledger, open(self.ledger_path, "w"), indent=1)

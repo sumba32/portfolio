@@ -128,6 +128,10 @@ def check(profile, store, dry_run=False, force_execute=False, invest_only=0.0):
     name = profile["name"]
     if os.path.exists(os.path.join(HERE, "STOP")) or not profile.get("enabled", True) or profile.get("paused"):
         store.log("PAUSED (emergency stop, paused, or turned off) -- doing nothing.")
+        state = store.load_state()
+        if state.get("last_run") and state.get("paused_on") != date.today().isoformat():
+            state["paused_on"] = date.today().isoformat()     # these days weren't missed: nobody wanted a check (#496)
+            store.save_state(state)
         return
     broker = make_broker(profile, store)
     state = store.load_state()
@@ -140,7 +144,8 @@ def check(profile, store, dry_run=False, force_execute=False, invest_only=0.0):
     if invest_only:                                      # the planner invests only this much and never sells (engine.plan)
         profile = dict(profile, rules=dict(profile["rules"], invest_only=round(float(invest_only), 2)))
     funds = sorted({f for spec in profile["classes"].values() for f in spec["funds"]})
-    missed = X.missed_market_days(state.get("last_run"), today) if not dry_run else []
+    last_seen = max(filter(None, (state.get("last_run"), state.get("paused_on"))), default=None)
+    missed = X.missed_market_days(last_seen, today) if not dry_run else []
     if missed and state.get("missed_alerted") != today.isoformat():
         days = ", ".join(d.strftime("%a %b %d") for d in missed[:5]) + (" ..." if len(missed) > 5 else "")
         store.log(f"   note: missed {len(missed)} market-day check(s): {days} (computer off or asleep?). Catching up now.")

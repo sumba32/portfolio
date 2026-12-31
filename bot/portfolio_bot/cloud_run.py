@@ -114,6 +114,20 @@ def room_left(meta, now, ping=ping_owners):
     return title
 
 
+def data_problems(meta, now, ping=ping_owners):
+    """Tell the owners, once a day, when a client's saved data couldn't be read: their bot keeps its old settings (#496)."""
+    out, day = len(CS.SKIPPED), now.date().isoformat()
+    if not out:
+        meta.pop("data_ping", None)
+        return None
+    title = f"{out} client account(s) have saved data the bot can't read"
+    if meta.get("data_ping") != day:
+        meta["data_ping"] = day
+        ping(title, "New settings, like a pause, aren't reaching their bot. Everyone else is fine. Ask your Claude to look at: "
+             + ", ".join(CS.SKIPPED[:5]))
+    return title
+
+
 def app_problems(cloud, ping=ping_owners):
     """New kinds of errors the app hit on someone's phone (#435): one ping for all of them, then marked as told."""
     code, rows = cloud._req("GET", "app_errors?select=id,message,page,device,times&told=is.false&fixed=is.false&order=id&limit=50")
@@ -334,8 +348,7 @@ def run_once(cloud, log=print, now=None, force=False):
         made = 0
         errors.append(f"client sync: {e}")
     try:
-        note = room_left(meta, now)
-        if note:
+        for note in filter(None, (room_left(meta, now), data_problems(meta, now))):
             lines.append(note)
     except Exception as e:
         errors.append(f"room check: {e}")
