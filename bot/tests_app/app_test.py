@@ -1305,6 +1305,11 @@ async def main():
           eq(essentialsTotal({rent: 1500, util: 200, fuel: 300, phone: 100, food: 900}), 3000, "essentials");
           const L = leanCheck({ess: {rent: 3100}, log: [{d: "2026-12-03", spend: 500}, {d: "2026-11-30", spend: 9999}]}, "2026-12-15", 400);
           eq(L.pace, 1500, "pace"); eq(L.mtd, 900, "month so far"); eq(L.short, 600, "short");
+          // money already taken from the cushion this month counts, so the next payment doesn't ask for it again
+          const L2 = leanCheck({ess: {rent: 3100}, log: [{d: "2026-12-03", spend: 500, out: 450}, {d: "2026-11-30", spend: 9999, out: 9999}]}, "2026-12-15", 400);
+          eq(L2.mtd, 900, "taking from the cushion isn't pay"); eq(L2.drawn, 450, "taken this month"); eq(L2.short, 150, "short after taking some");
+          const n0 = new Date(), t0 = `${n0.getFullYear()}-${String(n0.getMonth() + 1).padStart(2, "0")}-${String(n0.getDate()).padStart(2, "0")}`;
+          if (!homePay({ess: {rent: 3100}, log: []}, 100).lean || homePay({ess: {rent: 3100}, log: [{d: t0, spend: 0, out: 5000}]}, 100).lean) bad.push("Home should count what was taken from the cushion this month");
           if (leanCheck({}, "2026-12-15", 0) !== null) bad.push("no essentials, no check");
           eq(paySums({cushStart: 100, log: [{d: "2026-12-01", cush: 50, out: 30}]}, "2026-12-15").cush, 120, "cushion after taking some out");
           // where the money came from, and past due dates (#230 steps 5 and 6)
@@ -1517,6 +1522,8 @@ async def main():
         await pg.check("#pdtake"); await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(900)
         assert await pg.evaluate("window.__mockDB().client_data.some(r => { const p = (r.data.settings || {}).payday || {}; return p.log && p.log[0].out === 120 && p.log[0].lean === true && p.pct.inv === 15; })"), "taking from the cushion should be saved, and the investing default kept"
         assert "Saved so far: $100.00" in await pg.inner_text("main"), "the cushion should show $120 + $100 - $120"
+        await pg.fill("#pda", "1000"); await pg.wait_for_timeout(150); assert "You also took $120 from your cushion this month" in await pg.inner_text("#pdlean"), "a second payment should count what was already taken"
+        await pg.fill("#pda", ""); await pg.wait_for_timeout(100)
         await pg.screenshot(path=os.path.join(HERE, "phone_payday.png"), full_page=True)
         await pg.click("#pdpaid"); await pg.wait_for_timeout(500)
         assert "$0.00" in await pg.inner_text("#pdtax"), "marking it paid should clear the amount for that date"
@@ -1619,13 +1626,20 @@ async def main():
         assert "doesn't cover the work expenses" in await pg.inner_text("#chOut")
         await pg.fill("#chOffer", "480"); await pg.wait_for_timeout(150)
         assert "You'd keep $300.00" in await pg.inner_text("#chOut")
-        await pg.fill("#chName", "Garage <b>cleanout</b>"); await pg.click("#chSave"); await pg.wait_for_timeout(500)
+        await pg.fill("#chName", "Garage <b>cleanout</b>"); await pg.click("#chSave"); await pg.wait_for_timeout(200); await pg.click("#chSave"); await pg.wait_for_timeout(500)
+        assert await pg.evaluate(f"{rec}.data.settings.payday.jobs.length") == 1, "a double tap saves one job"
         job = await pg.evaluate(f"{rec}.data.settings.payday.jobs[0]")
         assert (job["name"], job["price"], job["got"], job["cost"], job["keep"]) == ("Garage <b>cleanout</b>", 480, 480, 80, 300), job
         assert "Garage <b>cleanout</b>" in await pg.inner_text("#chJobs"), "a job name is shown as typed, never as page code"
         await pg.click("[data-chpaid='0']"); await pg.wait_for_timeout(900)
         assert (await pg.input_value("#pda"), await pg.input_value("#pdcost")) == ("480.00", "80.00"), "Got paid should open Payday Split filled in"
         assert await pg.evaluate("document.activeElement.matches('#pdf button[type=submit]')"), "Save is next"
+        putback = f"(p) => {{ const S = window.__mockDB(), r = {rec}; r.data.settings = JSON.parse(p); r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}"
+        keepC = await pg.evaluate(f"JSON.stringify({rec}.data.settings)"); usualT = json.loads(keepC)["payday"]["pct"]["tax"]
+        assert await pg.input_value("#pdt") == "25" and usualT != 25, "Got paid should keep the tax share the job was priced with"
+        await pg.evaluate("() => { const a = document.querySelector('#pdadd'); if (a) a.checked = false; }"); await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(900)
+        p = await pg.evaluate(f"{rec}.data.settings.payday"); assert (p["log"][0]["tax"], p["pct"]["tax"]) == (100, usualT), f"one job's tax share isn't the new usual share: {p['log'][0]} {p['pct']}"
+        await pg.evaluate(putback, keepC); await pg.reload(); await pg.wait_for_timeout(1200)
         # "Miles and costs" (#471). The math first: the 2026 rate changed on July 1, a year counts miles or car costs and never
         # both, meals count half, a split's work expenses are added in, a paycheck's never, and the tax saved is the tax with
         # and without them. A 2027 drive uses the newest rate until the IRS's is added.
@@ -1633,13 +1647,14 @@ async def main():
             costs: [{id: 'd', d: '2026-03-01', amt: 60, cat: 'car'}, {id: 'e', d: '2026-03-01', amt: 41, cat: 'meals'}, {id: 'f', d: '2026-03-02', amt: 10.1, cat: 'park'}, {id: 'g', d: '2026-03-02', amt: 5, cat: 'nope'}],
             log: [{d: '2026-04-01', amt: 1000, cost: 80}, {d: '2026-04-02', amt: 1000, cost: 999, w: true}]};
           const m = workYear(pd, '2026'), c = workYear(Object.assign({}, pd, {carWay: {2026: 'car'}}), '2026'), est = {se: 30000, status: 'single', state: 'none'};
-          const T = se => taxShare({status: 'single', state: 'none', se, year: 2026}).dollars, sv = workSaved({est, log: []}, '2026', 1000);
-          return {rates: ['2024-05-01', '2025-05-01', '2026-06-30', '2026-07-01', '2027-02-01', '2023-12-31'].map(mileRate), miles: m.miles, total: m.total, way: m.way, car: c.total, last: workYear(pd, '2025').total,
+          const T = se => taxShare({status: 'single', state: 'none', se, year: 2026}).dollars, sv = workSaved({est, log: []}, '2026', 1000), tipT = se => taxShare({status: 'single', state: 'none', se, tips: 20000, year: 2026}).dollars;
+          return {tips: Math.abs(workSaved({est: Object.assign({tips: 20000}, est), log: []}, '2026', 1000).amt - (tipT(31000) - tipT(30000))) < 1e-6 && tipT(31000) - tipT(30000) < T(31000) - T(30000) - 1, rates: ['2024-05-01', '2025-05-01', '2026-06-30', '2026-07-01', '2027-02-01', '2023-12-31'].map(mileRate), miles: m.miles, total: m.total, way: m.way, car: c.total, last: workYear(pd, '2025').total,
             saved: Math.abs(sv.amt - (T(31000) - T(30000))) < 1e-6 && sv.amt > 141, none: workSaved({log: []}, '2026', 100), zero: workSaved({est}, '2026', 0),
             paid: workSaved({log: [{d: '2026-02-01', amt: 20000}]}, '2026', 1000).amt > 141, csv: workCsv(pd, '2026')}; }""")
         assert wk["rates"] == [.67, .70, .725, .76, .76, 0], wk["rates"]
         assert (wk["miles"], wk["way"], wk["last"]) == (148.5, "miles", 70), wk
         assert wk["total"] == round(148.5 + 20.5 + 10.1 + 5 + 80, 2) and wk["car"] == round(60 + 20.5 + 10.1 + 5 + 80, 2), wk
+        assert wk["tips"], "the tips in the tax estimate should count in the tax the costs save"
         assert wk["saved"] and wk["paid"] and wk["none"] is None and wk["zero"] is None, wk
         assert '"2026-06-30","Drive","x","9","100","0.725","72.50","yes"' in wk["csv"] and '"Gas, repairs and other car costs","","9","","","60.00","no"' in wk["csv"] and '"41.00","half"' in wk["csv"] and '"Total","","264.10",""' in wk["csv"], wk["csv"]
         # then the page: a drive counted both ways, a double tap saves one, what's missing is asked for, words are shown as
@@ -1650,6 +1665,15 @@ async def main():
         assert "Nothing logged" in await pg.inner_text("#mcYear") or "off your taxable profit" in await pg.inner_text("#mcYear")
         await pg.fill("#mcMi", "18"); await pg.click('#mcf button[type="submit"]'); await pg.wait_for_timeout(200)
         assert "Add where you went" in await pg.inner_text(".toast") and not await pg.evaluate(f"({wset}.miles || []).length")
+        # what's wrong is tied to its box until they type; more than 3,000 miles or $1,000,000 is asked about, never cut
+        fld = "(() => { const e = document.activeElement, d = e.getAttribute('aria-describedby'); return [e.id, e.getAttribute('aria-invalid'), d ? document.getElementById(d).textContent : null]; })()"
+        assert await pg.evaluate(fld) == ["mcWhy", "true", "Add where you went and what for. The IRS asks for it."], await pg.evaluate(fld)
+        await pg.fill("#mcWhy", "x"); assert await pg.evaluate(fld) == ["mcWhy", None, None] and await pg.locator("#mcErr").count() == 0, "typing clears it"
+        await pg.fill("#mcMi", "8200"); assert not await pg.inner_text("#mcNow"); await pg.click('#mcf button[type="submit"]'); await pg.wait_for_timeout(300)
+        assert await pg.evaluate(fld) == ["mcMi", "true", "Enter up to 3,000 miles at a time."] and not await pg.evaluate(f"({wset}.miles || []).length"), "8,200 miles must not be saved as 3,000"
+        await pg.click('[data-mc="cost"]'); await pg.fill("#mcAmt", "2000000"); await pg.select_option("#mcCat", "tools"); await pg.click('#mcf button[type="submit"]'); await pg.wait_for_timeout(300)
+        assert await pg.evaluate(fld) == ["mcAmt", "true", "Enter up to $1,000,000 at a time."] and not await pg.evaluate(f"({wset}.costs || []).length")
+        await pg.fill("#mcAmt", ""); await pg.select_option("#mcCat", ""); await pg.click('[data-mc="drive"]'); await pg.fill("#mcMi", "18")
         await pg.check("#mcRound"); await pg.fill("#mcWhy", "Long Beach <b>Lopez</b> job"); rate = await pg.evaluate("mileRate(document.querySelector('#mcD').value)")
         assert "36 miles" in await pg.inner_text("#mcNow") and f"${36 * rate:.2f}" in await pg.inner_text("#mcNow")
         await pg.evaluate("() => { const b = document.querySelector('#mcf button[type=submit]'); b.click(); b.click(); }"); await pg.wait_for_timeout(900)
@@ -1676,8 +1700,24 @@ async def main():
         assert "won't be charged" in await pg.inner_text("#mcAsk"); await pg.click('[data-plus="7"]'); await pg.wait_for_timeout(700)
         assert await pg.evaluate(f"{rec}.data.settings.plusAsk.v") == "7" and not await pg.inner_text("#mcAsk")
         await pg.goto(B+"#home"); await pg.goto(B+"#miles"); await pg.wait_for_timeout(600); assert not await pg.inner_text("#mcAsk"), "asked once"
+        # catching up on last year: the page stays on that year and date after saving, removing and putting back
+        ly = str(int(day[:4]) - 1); on = "[document.querySelector('#mcYear h2').textContent, document.querySelector('#mcD').value]"
+        await pg.click('[data-mc="drive"]'); await pg.fill("#mcMi", "7"); await pg.fill("#mcWhy", "Last year"); await pg.fill("#mcD", ly + "-12-30"); await pg.click('#mcf button[type="submit"]'); await pg.wait_for_timeout(900)
+        assert await pg.evaluate(on) == [f"Your {ly} total", ly + "-12-30"], await pg.evaluate(on)
+        await pg.click('#mcList [data-mcrm]'); await pg.wait_for_timeout(600); assert await pg.evaluate(on) == [f"Your {ly} total", ly + "-12-30"], await pg.evaluate(on)
+        await pg.select_option("#mcyr", day[:4]); await pg.click("#mcundo"); await pg.wait_for_timeout(600)
+        assert await pg.evaluate(on) == [f"Your {ly} total", ly + "-12-30"] and "Last year" in await pg.inner_text("#mcList"), "Undo shows the year it went back into"
+        await pg.click('#mcList [data-mcrm]'); await pg.wait_for_timeout(600); await pg.select_option("#mcyr", day[:4])
+        # a year whose IRS rate isn't out yet says so next to its total and in the file (next year here; a year with a rate doesn't)
+        assert await pg.locator("#mcRate").count() == (0 if await pg.evaluate("rateNote('%s') === ''" % day[:4]) else 1) and await pg.evaluate("rateNote('2026') === '' && !workCsv({miles: [{d: '2026-03-01', mi: 10, why: 'x'}]}, '2026').includes('newest IRS rate')")
+        ny = str(int(day[:4]) + 1); keepN = await pg.evaluate(f"JSON.stringify({rec}.data.settings)")
+        await pg.evaluate(f"(d) => {{ const S = window.__mockDB(), r = {rec}; r.data.settings.payday.miles.unshift({{id: 'ny', d, mi: 10, why: 'Next year'}}); r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}", ny + "-01-05")
+        await pg.reload(); await pg.wait_for_timeout(1200); await pg.select_option("#mcyr", ny)
+        assert f"That's the newest IRS rate we have. We'll switch to the {ny} rate once it's added." in await pg.inner_text("#mcRate"), "the total should say which rate it uses"
+        nc = await pg.evaluate(f"workCsv({wset}, '{ny}')"); assert '"Miles (10)","9",' in nc and f"The {ny} rate wasn't added yet." in nc.split('"Total"')[0], nc
+        await pg.evaluate(putback, keepN); await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.screenshot(path=os.path.join(HERE, "phone_miles.png"), full_page=True)
-        was = await pg.evaluate("document.documentElement.dataset.theme")
+        was = await pg.evaluate("document.documentElement.dataset.theme"); await pg.click('#mcf button[type="submit"]'); assert await pg.locator("#mcErr").is_visible()   # with an error showing too
         for th in ("dark", "light"):
             await pg.evaluate("t => document.documentElement.dataset.theme = t", th); await pg.wait_for_timeout(400)
             bad = await pg.evaluate(A11Y_JS); assert not bad, ("miles and costs is hard to read", th, bad)
@@ -1732,6 +1772,22 @@ async def main():
         await pg.evaluate(f"() => {{ const S = window.__mockDB(), r = {rec}; r.data.settings.payday.cushStart = 40; r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}")
         await pg.reload(); await pg.wait_for_timeout(1200); await pg.goto(B+"#payday"); await pg.wait_for_timeout(600)
         assert await pg.input_value("#pdc") == "10", "below the goal again, the usual share is back"
+        # a long log: the database refuses a record of 200,000 characters, so the oldest payments are added together by month and
+        # every total stays the same. Here another device saves first and trims its own copy, and nothing is lost or doubled.
+        await pg.evaluate(f"""() => {{ const S = window.__mockDB(), r = {rec}, log = [], z = x => String(x).padStart(2, "0"), now = new Date(); for (let i = 0; i < 1000; i++) {{ const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - Math.floor(i / 4), 12);
+            log.push({{id: "a1b2c3d4-0000-4000-8000-" + String(i).padStart(12, "0"), d: `${{d.getFullYear()}}-${{z(d.getMonth() + 1)}}-${{z(d.getDate())}}`, amt: 100.25, w: i % 50 === 7, tax: 30.08, cush: 10.03, inv: 5.01, spend: 50.13, cost: 5, out: i % 100 ? 0 : 20, added: false, src: ["app", "tips", "side"][i % 3]}}); }}
+            r.data.settings.payday = {{log, paid: {{}}, pct: {{tax: 30, cush: 0, inv: 0}}}}; r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}""")
+        tot = f"""(() => {{ const p = {rec}.data.settings.payday, all = p.log.concat(p.logOld || []), s = paySums(p), ys = [...new Set(all.map(e => e.d.slice(0, 4)))].map(y => [payYear(p, y), workYear(p, y)]), sum = f => +ys.reduce((a, y) => a + f(y), 0).toFixed(2);
+            return {{log: p.log.length, cush: +s.cush.toFixed(2), inv: +s.inv.toFixed(2), pay: sum(y => y[0].total), n: sum(y => y[0].n), cost: sum(y => y[0].cost), work: sum(y => y[1].split), past: +payPast(p, null, 9).reduce((a, x) => a + x.aside, 0).toFixed(2)}}; }})()"""
+        await pg.reload(); await pg.wait_for_timeout(1500); await pg.goto(B+"#payday"); await pg.wait_for_timeout(600); a = await pg.evaluate(tot)
+        await pg.evaluate(f"""() => {{ const S = window.__mockDB(), r = {rec}, c = JSON.parse(JSON.stringify(r.data)); c.settings.payday.log.unshift({{id: "phone-9", d: c.settings.payday.log[0].d, amt: 50, w: false, tax: 10, cush: 7, inv: 3, spend: 30, added: false}});
+            if (payTrim(c, r.data).length < 50) throw new Error("the other device should have trimmed"); r.data = c; r.updated_at = new Date(Date.now() + 4000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); }}""")
+        await pg.fill("#pda", "100"); await pg.click('#pdf button[type="submit"]'); await pg.wait_for_timeout(1200); z = await pg.evaluate(tot)
+        assert a["log"] == 1000 and 400 <= z["log"] < 950, (a["log"], z["log"])
+        assert {k: round(z[k] - a[k], 2) for k in a if k != "log"} == {"cush": 7, "inv": 3, "pay": 150, "n": 2, "cost": 0, "work": 0, "past": 0}, f"old payments must stay in every total: {a} {z}"
+        assert await pg.evaluate(f"[payData().log.length, JSON.stringify(payData().logOld)].join() === [{rec}.data.settings.payday.log.length, JSON.stringify({rec}.data.settings.payday.logOld)].join()"), "this device keeps the same list as the database"
+        assert len(json.dumps(await pg.evaluate(f"{rec}.data"), ensure_ascii=False).encode()) < 160000, "the record should stay well under the database's limit"
+        assert "added together by month" in await pg.inner_text("#pdyear")
         await pg.evaluate(setpd, json.loads(keep))
         await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.goto(B+"#install"); await pg.wait_for_timeout(400)
@@ -1860,6 +1916,12 @@ async def main():
         await pg.screenshot(path=os.path.join(HERE, "phone_activity_busy.png"), full_page=True)
         await pg.goto(B+"#status"); await pg.wait_for_timeout(500)
         assert "Your bot" in await pg.inner_text("main"); await pg.screenshot(path=os.path.join(HERE, "phone_status.png"), full_page=True)
+        # What if opens on their own monthly amount, also one the slider can't stop on ($110) or past its usual $3,000 end
+        mq = f"(n) => {{ const S = window.__mockDB(), r = {rec}, was = r.data.quiz.monthly; r.data.quiz.monthly = n; r.updated_at = new Date(Date.now() + 2000).toISOString(); localStorage.MOCKDB = JSON.stringify(S); return was; }}"; own = None
+        for n in (110, 5000):
+            x = await pg.evaluate(mq, n); own = x if own is None else own; await pg.reload(); await pg.wait_for_timeout(1200); await pg.goto(B+"#goals"); await pg.wait_for_timeout(500)
+            assert await pg.inner_text("#wimv") == f"${n:,}" and "The same as your current plan" in await pg.inner_text("#wiout") and int(await pg.get_attribute("#wim", "max")) >= n, (n, await pg.inner_text("#wimv"), await pg.inner_text("#wiout"))
+        await pg.evaluate(mq, own); await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.goto(B+"#goals"); await pg.wait_for_timeout(500); await pg.fill("#wim", "500"); await pg.dispatch_event("#wim", "input")
         assert "At retirement you'd have about" in await pg.inner_text("#wiout")
         assert await pg.locator("#wiout .wiBig").count() == 1 and "of your goal" in (await pg.inner_text("#wiout")).lower() or "reaches your goal" in (await pg.inner_text("#wiout")).lower(), "What if should show the big amount and how far it gets toward the goal"
@@ -2251,6 +2313,18 @@ async def main():
         assert await pg.locator("#msout").is_hidden(), "no answer before all three questions"
         await pg.click('[data-ms="two"][data-v="0"]'); await pg.click('[data-ms="kids"][data-v="1"]'); await pg.fill("#msinc", "32,000"); mt = await pg.inner_text("#msout")
         assert "Up to $960 a year" in mt and "Earned Income Tax Credit" in mt and "Live in California?" in mt and "you'll get" not in mt.lower(), mt
+        await pg.fill("#msinc", "45,000"); a = await pg.inner_text("#msout"); await pg.fill("#msinc", "45K"); assert await pg.inner_text("#msout") == a and "Saver's Match" in a, "45K is 45,000"
+        # screen readers hear one short line after typing stops, not the whole card on every key
+        assert await pg.get_attribute("#msout", "aria-live") is None and await pg.get_attribute("#mssay", "role") == "status"
+        async def says(t):
+            for _ in range(50):
+                if t in await pg.evaluate("document.querySelector('#mssay').textContent"): return True
+                await pg.wait_for_timeout(100)
+        assert await says("Saver's Match")
+        q = await pg.evaluate("() => { const i = document.querySelector('#msinc'), s = document.querySelector('#mssay'), was = s.textContent; i.value = '32,000'; i.dispatchEvent(new Event('input')); return [s.textContent === was, was.length]; }")
+        assert q[0] and q[1] < 200 and await says("$960 a year from the Saver's Match"), q
+        ew = await pg.evaluate("['2027-04-15', '2027-04-16'].map(d => missingFound(false, 1, 32000, d).html)")
+        assert "in early 2027" in ew[0] and "in early 2027" not in ew[1] and "for three years after the April 2027 deadline" in ew[1], ew
         await pg.fill("#msinc", "150000"); mt = await pg.inner_text("#msout"); assert "Nothing here at that income" in mt and "Does your job match" in mt, mt
         await pg.fill("#msinc", "<b>x"); assert await pg.locator("#msout").is_hidden()
         assert "32" not in json.dumps(await pg.evaluate("Object.entries(localStorage).filter(([k, v]) => /32,?000/.test(v))")), "answers aren't saved"
