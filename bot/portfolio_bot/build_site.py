@@ -66,6 +66,7 @@ def public_copy(d):
         for k in ("cagr", "up10", "median", "growth", "final"):
             if k in p:
                 p[k] = None
+    d.pop("tuned", None)                                 # how our settings did against others in tests: also a performance claim
     d["public"] = True
     return d
 
@@ -74,7 +75,7 @@ def build(out, profiles=None):
     data = [d for d in PD.data() if d.get("enabled", True) and (not profiles or d["name"] in profiles)]
     for d in data:                                   # nothing private or internal leaves the PC
         d.pop("log", None)
-        d["log"] = [l for l in PD_log_lines(d["name"])]
+        d["log"] = public_log(d["name"])
         public_copy(d)
     html = open(os.path.join(HERE, "dashboard.html"), encoding="utf-8").read()
     stamp = datetime.now().strftime("%b %d, %Y %I:%M %p").replace(" 0", " ")
@@ -132,14 +133,22 @@ def build(out, profiles=None):
     return stamp
 
 
+def public_log(name):
+    """The public page's feed: only this portfolio's own trades and dividends, nothing else the bot writes down (#501).
+    A list of what may show, not of what may not: a new kind of log line stays private until someone adds it here."""
+    ok = re.compile(r"^\S+ \S+ +(FILLED |plan: |dividend: |note: Rebalancing)")
+    return [l for l in PD_log_lines(name) if ok.match(l)]
+
+
 def PD_log_lines(name):
-    """Last 40 log lines, newest first, with anything that looks like a secret or a web address removed."""
+    """Last 40 log lines, newest first, without anything that looks like a secret or a web address, or that names another account."""
     p = os.path.join(PD.ROOT, "logs", "portfolio", name, "bot.log")
     if not os.path.exists(p):
         return []
-    lines = open(p, encoding="utf-8", errors="replace").read().splitlines()[-40:][::-1]
     bad = re.compile(r"(key|token|secret|password|https?://)", re.I)
-    return [l for l in lines if not bad.search(l)]
+    other = lambda l: any(n != name for n in re.findall(r"\b(?:client|test)_\w+", l))   # noqa: E731
+    lines = [l for l in open(p, encoding="utf-8", errors="replace").read().splitlines() if not other(l)]
+    return [l for l in lines[-40:][::-1] if not bad.search(l)]
 
 
 if __name__ == "__main__":

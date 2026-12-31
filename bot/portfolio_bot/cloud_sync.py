@@ -599,8 +599,7 @@ def sync_clients(cloud, start_bot=None, log=print):
         if not existing:
             have.add(name)
             made += 1
-            log(f"   new client practice account {name}: ${p['sim_start_cash']:,.0f}, "
-                f"{100 - p['classes']['Bonds']['target']}% stocks")
+            log(f"   new client practice account {name}")      # no amounts or mix: GitHub's run logs are public (#501)
             if start_bot:
                 start_bot(name)
     return made
