@@ -49,6 +49,27 @@ Not sure? Ask your Claude "explain PR #__ in plain words" before you add the lab
 
 **Didn't like what went live?** Tell your Claude "undo the last change."
 
+## T3 Code
+
+Use **ballastline-team** for one issue at a time. Each person runs it on their own computer with their own eligible providers. Choose one builder for a mixed request so two agents don't edit the same file.
+
+| Operator | Work | Builder and GitHub label | Local reviewer |
+|---|---|---|---|
+| Sam | Layout and wording | Codex (`codex`) | Claude |
+| Sam | Logic or mixed changes | Claude (`claude-sam`) | Codex |
+| Ethan | Features and fixes | Claude (`claude-partner`) | Gemini |
+
+1. Check the proposed scope and public issue text before confirming the claim. Look at open PRs and the issue again after claiming. Pause if someone else is working there. If you abandon a run, release your own claim.
+2. Check the local tests and review report. Record any fallback. A fresh thread on the same model counts as a self-check. Keep the existing GitHub reviews and owner checks.
+3. **Publish draft** shares a branch and draft PR. Send the number to your teammate for another look. They enter `review #123` with the actual number in the task field. No new claim, public comment or approval is needed for that read-only run.
+4. Compare the reviewed commit with the latest PR head. After updates, including automated branch updates, inspect the new diff and repeat affected checks. Only a person marks a T3 draft ready. That can start automatic merging and deployment.
+
+For the AIs in a T3 run:
+- The operator is the person at the keyboard. Use the assigned builder's branch prefix and label, even if the operator usually uses a different one.
+- A reviewer never claims the issue. For `review #123`, look only at that pull request and report privately, with the commit ID you read. Never turn a review into an edit or a GitHub approval.
+- Get a yes before claiming, check again for overlapping work, then let one builder edit. Ask the operator before publishing, and publish as a draft only.
+- Record the reviewed commit ID, the tests and any same-model fallback in the pull request.
+
 ## Weekly routine
 
 - **Monday, 20 min:** pick this week's issues together.
