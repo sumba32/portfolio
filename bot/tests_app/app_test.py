@@ -113,6 +113,10 @@ async def main():
             return [...b.children].every((c, i) => Math.abs(c.getBoundingClientRect().height / h * 100 - p[i]) < .6); })""")
         assert bars == [True] * 11, ("a bar doesn't match the plan rules", bars)
         # tapping a bar picks that age
+        # the example paycheck: its amount is written once, whole, above the torn pieces
+        pay = await pg.evaluate("""() => { const b = document.querySelector('.sPay .paid b'), c = document.querySelector('.cheque');
+            return {says: document.querySelector('.sPay .paid').innerText.split(/\\s+/).join(' '), loose: c.textContent.trim(), above: b.getBoundingClientRect().bottom <= c.getBoundingClientRect().top, whole: b.scrollWidth <= b.clientWidth, pieces: c.children.length}; }""")
+        assert pay == {"says": "You got paid $800.00", "loose": "", "above": True, "whole": True, "pieces": 4}, pay
         await pg.locator('.ageBars [data-age="40"]').scroll_into_view_if_needed(); await pg.click('.ageBars [data-age="40"]'); assert await pg.evaluate("+document.querySelector('#rangeAge').value") == 40
         # the practice trade answers both ways without sending anything
         await pg.locator(".sAsk").scroll_into_view_if_needed()
@@ -809,6 +813,16 @@ async def main():
         pq = await pg.evaluate("JSON.parse(localStorage.getItem('bl_preview')).quiz")
         assert pq["monthly"] == 500 and "pay" not in pq and pq["income"] == "steady", pq
         await pg.goto(B+"#plan"); await pg.wait_for_timeout(400)
+        # the plan's big moment: the split in large numbers, and three ribbons as long as their real share (even a 0% or a 1%)
+        ribs = """() => ({says: document.querySelector('.bigSplit .sr').textContent, big: [...document.querySelectorAll('.bigSplit b')].map(b => parseInt(b.textContent)), wide: document.documentElement.scrollWidth - innerWidth, donut: document.querySelectorAll('#view .mixWheel').length,
+            rows: [...document.querySelectorAll('.ribs li')].map(l => { const s = l.querySelector('svg'); return [parseFloat(l.querySelector('b').textContent), s ? Math.round(s.getBoundingClientRect().width / s.parentNode.getBoundingClientRect().width * 1000) / 10 : 0]; })})"""
+        await pg.evaluate("document.querySelector('.planReveal').getAnimations({subtree: true}).forEach(a => a.finish())"); got = await pg.evaluate(ribs)
+        want = await pg.evaluate("(() => { const m = finalMix(JSON.parse(localStorage.getItem('bl_preview')).quiz, 0)[1]; return [m.stocks, m.Bonds, m['US stocks'], m['World stocks']]; })()")
+        assert got["big"] == want[:2] and got["says"] == f"{want[0]}% stocks, {want[1]}% bonds" and [n for n, _ in got["rows"]] == [want[2], want[3], want[1]] and got["wide"] == 0 and got["donut"] == 0, (got, want)
+        assert all(abs(n - w) <= .3 for n, w in got["rows"]), ("a ribbon isn't as long as its share", got)
+        odd = await pg.evaluate("""() => [[100, 0, 0], [1, 0, 99], [3, 2, 95]].map(([a, b, c]) => { const d = document.createElement('div'); d.innerHTML = planRibbons({'US stocks': a, 'World stocks': b, Bonds: c});
+            return [...d.querySelectorAll('.ribs li')].map(l => (l.querySelector('svg') || {style: {getPropertyValue: () => '0%'}}).style.getPropertyValue('--w')).join(' '); })""")
+        assert odd == ["100% 0% 0%", "1% 0% 99%", "3% 2% 95%"], odd
         await pg.screenshot(path=os.path.join(HERE, "phone_preview.png"), full_page=True)
         await pg.click("#ok"); await pg.wait_for_timeout(400)
         assert "#signup" in pg.url and "is saved on this device" in await pg.inner_text("main")
@@ -2050,7 +2064,14 @@ async def main():
         assert pg.url.endswith("#learn/rebalancing"), "Next lesson should open the second lesson"
         assert await pg.evaluate("window.__mockDB().client_data.some(r => r.data && r.data.learn && r.data.learn.read && r.data.learn.read['stocks-bonds'])"), "a finished lesson should be remembered"
         await pg.goto(B+"#learn"); await pg.wait_for_timeout(500)
-        assert f"1 of {NLESSONS} badges" in await pg.inner_text("#lbadges"), "the right answer + reading should earn the first badge"
+        assert f"1 of {NLESSONS} badges" in " ".join((await pg.inner_text("#lbadges")).split()), "the right answer + reading should earn the first badge"
+        # one piece of the ridge for each badge: only the earned one is folded up, every piece says its badge's name, and a new one folds up once
+        ridge = await pg.evaluate("[...document.querySelectorAll('#lbadges .rdg button')].map(b => [b.classList.contains('got'), b.classList.contains('fresh'), b.getAttribute('aria-label'), b.getBoundingClientRect().height >= 43])")
+        titles = [l["title"] for l in json.load(open(os.path.join(REPO, "learn.json")))["lessons"]]
+        assert ridge == [[i == 0, i == 0, t + (": earned" if i == 0 else ": not earned yet"), True] for i, t in enumerate(titles)], ridge
+        await pg.click("#lbadges .rdg li:nth-child(3) button"); assert (await pg.inner_text("#rdgSay")).startswith(titles[2]), "tapping a piece should show its badge's name"
+        assert await pg.evaluate("document.querySelector('a.card.lesson').getBoundingClientRect().top + scrollY") < 520, "the badges shouldn't push the first lesson down the page"
+        await pg.reload(); await pg.wait_for_selector("#lbadges .rdg"); assert await pg.locator("#lbadges .rdg .fresh").count() == 0, "a badge folds up once, not every visit"
         assert await pg.locator("a.card.lesson.done").count() == 1 and await pg.locator('a.card.lesson.done[href="#learn/stocks-bonds"]').count() == 1, "the lesson route should mark the read lesson as done"
         # --- rewards (#144): every lesson with its quick check right earns the course reward
         for lid in [l["id"] for l in json.load(open(os.path.join(REPO, "learn.json")))["lessons"]][1:]:
@@ -2156,6 +2177,16 @@ async def main():
         await pg.fill("#msinc", "150000"); mt = await pg.inner_text("#msout"); assert "Nothing here at that income" in mt and "Does your job match" in mt, mt
         await pg.fill("#msinc", "<b>x"); assert await pg.locator("#msout").is_hidden()
         assert "32" not in json.dumps(await pg.evaluate("Object.entries(localStorage).filter(([k, v]) => /32,?000/.test(v))")), "answers aren't saved"
+        # the waitlist and crews pages are open sections too, and an empty tick box is a clear outline in dark mode
+        th0 = await pg.evaluate("document.documentElement.dataset.theme"); await pg.evaluate("document.documentElement.dataset.theme = 'dark'")
+        for page, box in (("waitlist", "#wlok"), ("crews", "#crok")):
+            await pg.goto(B+"#"+page); await pg.wait_for_timeout(500)
+            assert await pg.evaluate("document.querySelector('#view').matches('.openPage') && [...document.querySelectorAll('#view > .card')].every(c => getComputedStyle(c).borderLeftWidth === '0px')"), f"#{page} should use the open look"
+            if not await pg.locator(box).count(): continue   # already on the list
+            look = "q => { const e = document.querySelector(q), s = getComputedStyle(e); return [s.appearance, s.width, s.borderTopWidth, s.backgroundColor, getComputedStyle(e, '::before').visibility]; }"
+            assert await pg.evaluate(look, box) == ["none", "24px", "2px", "rgba(0, 0, 0, 0)", "hidden"], await pg.evaluate(look, box)
+            await pg.check(box); assert (await pg.evaluate(look, box))[3:] == ["rgb(240, 195, 107)", "visible"], await pg.evaluate(look, box); await pg.uncheck(box)
+        await pg.evaluate("t => document.documentElement.dataset.theme = t", th0)
         await pg.goto(B+"#crews"); await pg.wait_for_timeout(500)
         t = await pg.inner_text("main"); assert "CalSavers" in t and "Nothing is offered yet" in t and "free" not in t.lower(), "the crews page should explain the rule without promises"
         await pg.fill("#cre", "Future.Client@Example.com"); await pg.check("#crok"); await pg.click("#crewf button[type=submit]"); await pg.wait_for_timeout(300)
