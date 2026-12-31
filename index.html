@@ -1681,6 +1681,8 @@ body footer.site p{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--l
 .purchaseCheck .buyError{font-weight:650;margin-bottom:6px;color:var(--ink)}
 .buyError:empty{display:none}
 .purchaseCheck input[aria-invalid=true]{border:2px solid var(--hot)}
+#mcf [aria-invalid=true]{border:2px solid var(--hot)}
+.mcErr{font-weight:650;font-size:15px;margin:6px 0 0;color:var(--ink)}
 .buySummary,.buyDelay{background:var(--panel2);padding:16px;border-radius:16px;overflow-wrap:anywhere}
 .buySummary h3{font:750 clamp(24px,6vw,34px)/1.2 var(--head);margin:6px 0}
 .buySummary p,.purchaseCheck .buyDelay{margin:0}
@@ -3078,18 +3080,18 @@ function takeTheirs(row) {
 // one write of this device's record, merging first if another device saved in between. Null once it's saved, else the error.
 async function pushData() {
   for (let n = 0; n < 5; n++) {
-    const mine = copyOf(ME), now = new Date().toISOString();
+    const mine = copyOf(ME), cut = payTrim(mine, SYNC.base), now = new Date().toISOString(), saved = at => { SYNC.at = at ?? now; SYNC.base = mine; payTrimmed(cut, mine); return null; };
     if (SYNC.at !== undefined) {                          // the record exists: write only if it's still the copy we started from
       const q = DB.from("client_data").update({data: mine, updated_at: now}).eq("user_id", USER.id);
       const {data, error} = await (SYNC.at === null ? q.is("updated_at", null) : q.eq("updated_at", SYNC.at)).select("updated_at");
       if (error) return error;
-      if (data && data.length) { SYNC.at = data[0].updated_at ?? now; SYNC.base = mine; return null; }
+      if (data && data.length) return saved(data[0].updated_at);
     }
     const {data: row, error} = await DB.from("client_data").select("data, updated_at").eq("user_id", USER.id).maybeSingle();
     if (error) return error;
     if (row) { takeTheirs(row); continue; }               // another device saved first: merge, then try again
     const {data, error: made} = await DB.from("client_data").insert({user_id: USER.id, data: mine, updated_at: now}).select("updated_at");
-    if (!made) { SYNC.at = ((data && data[0]) || {}).updated_at ?? now; SYNC.base = mine; return null; }
+    if (!made) return saved(((data && data[0]) || {}).updated_at);
     if (made.code !== "23505") return made;               // 23505: another device made the record a moment ago, so merge
   }
   return {message: "Another device kept saving at the same moment."};
@@ -4997,7 +4999,7 @@ function downturns(stocks) {
    with nothing logged isn't counted: it may only mean they didn't use Payday Split that month. The plan then counts the
    slowest month. "Not now" hides the offer until next month. */
 function payReal() {
-  const log = (((ME.settings || {}).payday || {}).log || []).filter(e => /^\d{4}-\d{2}/.test(String(e.d))), cur = today().slice(0, 7), by = {};
+  const log = payAll((ME.settings || {}).payday || {}).filter(e => /^\d{4}-\d{2}/.test(String(e.d))), cur = today().slice(0, 7), by = {};
   const d = new Date(+cur.slice(0, 4), +cur.slice(5, 7) - 13, 1), from = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   log.forEach(e => { const mo = String(e.d).slice(0, 7); if (mo >= cur || mo < from) return; const b = by[mo] = by[mo] || {amt: 0, inv: 0}; b.amt += +e.amt || 0; b.inv += +e.inv || 0; });
   const ms = Object.keys(by).filter(mo => by[mo].amt > 0).sort().slice(-6); if (ms.length < 3) return null;
@@ -5191,8 +5193,9 @@ function matchCardHome() {
 /* ======================================================= money you might be missing (#283)
    Three questions, nothing saved. The Saver's Match (IRS Notice 2026-48 and irs.gov/credits-deductions/savers-match) is for money
    saved in 2027; the EITC numbers (irs.gov EITC tables) are for 2026 taxes, filed in early 2027. Checked Dec 24, 2026: update
-   both every fall, and MISS_END with them. */
-const SAVER = {one: [20500, 15000], kids: [30750, 22500], two: [41000, 30000]}, MISS_END = "2027-12-31";
+   both every fall, and MISS_END and MISS_FILED with them. After the filing deadline (MISS_FILED) it can still be claimed, up to three
+   years after it: irs.gov "How to claim the EITC", checked Dec 27, 2026. */
+const SAVER = {one: [20500, 15000], kids: [30750, 22500], two: [41000, 30000]}, MISS_END = "2027-12-31", MISS_FILED = "2027-04-15";
 const EITC = {max: [664, 4427, 7316, 8231], up: [.0765, .34, .4, .45], down: [.0765, .1598, .2106, .2106], one: [19540, 51593, 58629, 62974], two: [26820, 58863, 65899, 70244]}, CAL_EITC = 34050;
 function saverMatch(two, kids, inc) {       // most the government could add for each person who saves $2,000
   const [full, range] = SAVER[two ? "two" : kids ? "kids" : "one"], cut = Math.max(0, Math.floor(50 * (inc - full) / range + 1e-9));
@@ -5202,10 +5205,10 @@ function eitcGuess(two, kids, inc) {        // assumes all of it is money from w
   const k = Math.min(3, kids), end = EITC[two ? "two" : "one"][k];
   return {usd: inc > 0 && inc < end ? Math.min(EITC.max[k], EITC.up[k] * inc, EITC.down[k] * (end - inc)) : 0, end};
 }
-function missingFound(two, kids, inc) {
+function missingFound(two, kids, inc, on = today()) {
   const S = saverMatch(two, kids, inc), E = eitcGuess(two, kids, inc), out = [], go = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
   if (E.usd > 0) out.push(`<h2>Earned Income Tax Credit</h2><b class="wiBig">${E.usd < 20 ? "A small amount" : "About " + usd(Math.round(E.usd / 10) * 10)}</b>
-    <p>You get this back when you file your 2026 taxes in early 2027, even if you owe no tax. ${kids ? "Your kids need to live with you more than half the year and have Social Security numbers." : `You need to be 25 to 64${two ? " (one of you is enough)" : ""}, and nobody else can claim you on their taxes.`} You need a Social Security number, and no more than $12,200 from investments.</p>
+    <p>${on > MISS_FILED ? "This is for your 2026 tax return, even if you owe no tax. Haven't filed, or filed without it? You can still file, or change your return, for three years after the April 2027 deadline." : "You get this back when you file your 2026 taxes in early 2027, even if you owe no tax."} ${kids ? "Your kids need to live with you more than half the year and have Social Security numbers." : `You need to be 25 to 64${two ? " (one of you is enough)" : ""}, and nobody else can claim you on their taxes.`} You need a Social Security number, and no more than $12,200 from investments.</p>
     <p>${go("https://www.irs.gov/credits-deductions/individuals/earned-income-tax-credit/use-the-eitc-assistant", "Check it with the IRS tool")}</p>`);
   if (S.usd > 0) out.push(`<h2>Saver's Match</h2><b class="wiBig">Up to ${usd(S.usd)}${two ? " each" : " a year"}</b>
     <p>New for 2027. Put up to $2,000 ${two ? "each " : ""}into an IRA or a plan at work during 2027, and the government adds to your retirement savings. You claim it when you file in 2028.</p>
@@ -5214,7 +5217,8 @@ function missingFound(two, kids, inc) {
   const near = [[E, "the Earned Income Tax Credit"], [S, "the Saver's Match"]].filter(([x]) => !x.usd && inc >= x.end && inc < x.end * 1.1).map(x => x[1]);
   if (near.length) out.push(`<p style="margin:0"><b>You're close on ${near.join(" and ")}.</b> The income on your tax return is what counts, and it can be lower than your pay. Check again when you file.</p>`);
   if (inc > 0 && inc <= CAL_EITC) out.push(`<p style="margin:0"><b>Live in California?</b> The state has its own credit for working people. ${go("https://www.ftb.ca.gov/file/personal/credits/california-earned-income-tax-credit.html", "Check it with the state")}</p>`);
-  return {html: out.map(x => `<div class="missOne">${x}</div>`).join(""), any: E.usd > 0 || S.usd > 0};
+  const say = [E.usd > 0 ? `${E.usd < 20 ? "A small amount" : "About " + usd(Math.round(E.usd / 10) * 10)} from the Earned Income Tax Credit.` : "", S.usd > 0 ? `Up to ${usd(S.usd)}${two ? " each" : " a year"} from the Saver's Match.` : ""].filter(Boolean).join(" ");
+  return {html: out.map(x => `<div class="missOne">${x}</div>`).join(""), any: E.usd > 0 || S.usd > 0, say: say ? `You may qualify. ${say} Details are below.` : "Nothing here at that income. Details are below."};
 }
 function missing() {
   const mine = !!USER || !DB, A = {two: null, kids: null}, pick = (k, opts) => opts.map(([v, t]) => `<button type="button" data-ms="${k}" data-v="${v}" aria-pressed="false">${t}</button>`).join("");
@@ -5224,11 +5228,13 @@ function missing() {
       <p class="f" id="ms-kids">How many kids do you support at home?</p><div class="scale c4" role="group" aria-labelledby="ms-kids">${pick("kids", [[0, "None"], [1, "1"], [2, "2"], [3, "3+"]])}</div>
       <label class="f" for="msinc">About how much do you make in a year, before taxes?</label><input id="msinc" type="text" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="For example 32,000" aria-describedby="mshint">
       <p class="note" id="mshint">Married? Add both. Work for yourself? Use what's left after work costs.</p></div>
-    <div class="card" id="msout" aria-live="polite" hidden></div>
+    <p class="sr" id="mssay" role="status"></p><div class="card" id="msout" hidden></div>
     <p class="note">These are estimates, not tax advice. You may qualify, and the IRS decides.${today() > MISS_END ? " <b>These are last year's numbers, so check the official pages.</b>" : " Numbers checked on irs.gov December 24, 2026. The IRS is still finishing the Saver's Match rules."}</p>`;
+  const box = $("#msout"), say = $("#mssay"); let wait = 0;   // screen readers get one short line once typing stops, not the whole card on every key
   const draw = () => {
-    const inc = +$("#msinc").value.replace(/[^0-9.]/g, ""), box = $("#msout"); box.hidden = A.two === null || A.kids === null || !(inc > 0); if (box.hidden) return;
-    const f = missingFound(!!A.two, A.kids, inc);
+    const raw = $("#msinc").value, inc = +raw.replace(/[^0-9.]/g, "") * (/\d\s*k/i.test(raw) ? 1000 : 1);   // "32k" is 32,000
+    clearTimeout(wait); box.hidden = A.two === null || A.kids === null || !(inc > 0); if (box.hidden) { say.textContent = ""; return; }
+    const f = missingFound(!!A.two, A.kids, inc); wait = setTimeout(() => { say.textContent = f.say; }, 700);
     box.innerHTML = `${f.any ? "" : `<p><b>Nothing here at that income.</b> You're over the limits for the two big ones we check.</p>`}${f.html}
       <div class="missOne"><p style="margin:0"><b>Does your job match what you save?</b> Get all of that first. <a href="${mine ? "#goals" : "#learn/match"}">${mine ? "Check your match on Plan" : "How a match works"}</a></p></div>`;
   };
@@ -5238,22 +5244,23 @@ function missing() {
 }
 // "what if" sliders: retire later, add more each month (same long-run return assumptions as the goal check)
 function whatIfCard() {
-  const q = ME.quiz || {}; if (!(q.born > 0) || !(q.retire > 0)) return "";
+  const q = ME.quiz || {}, own = +q.monthly || 0; if (!(q.born > 0) || !(q.retire > 0)) return "";
   const m = mixFor(q); if (m.toRetire <= 0) return "";
   return `<div class="card whatIf"><h2 class="ico ico-sliders">Explore retirement scenarios</h2>
     <p class="dim">Try a different retirement age or monthly amount. Your saved plan stays the same.</p>
     <label class="f" for="wiy">Retire <b id="wiyv">at ${esc(q.retire)}</b></label><input id="wiy" type="range" min="-5" max="10" step="1" value="0" style="width:100%;accent-color:var(--cy)">
-    <label class="f" for="wim">Add <b id="wimv">${usd(+q.monthly || 0)}</b> a month</label><input id="wim" type="range" min="0" max="3000" step="25" value="${Math.min(3000, +q.monthly || 0)}" style="width:100%;accent-color:var(--cy)">
+    <label class="f" for="wim">Add <b id="wimv">${usd(own)}</b> a month</label><input id="wim" type="range" min="0" max="${Math.max(3000, Math.ceil(own / 25) * 25)}" step="25" value="${own}" style="width:100%;accent-color:var(--cy)">
     <div id="wiout" aria-live="polite"></div>
     <p class="note">In today's dollars, assuming stocks earn about 5% a year and bonds about 1.5% after inflation. Real results vary a lot.</p></div>`;
 }
 function whatIfWire() {
   if (!$("#wiy")) return;
   const q = ME.quiz, m = mixFor(q), d = P(), start = (d && d.plan && +d.plan.equity) || +(ME.funded || {}).amount || +q.amount || 0;
+  const own = +q.monthly || 0, rest = $("#wim").value;     // the slider moves in steps of $25, so where it starts means their own amount, like $110
   const draw = () => {
-    const dy = +$("#wiy").value, mo = +$("#wim").value, yrs = m.toRetire + dy;
-    const base = grow(start, +q.monthly || 0, m.toRetire, realReturn(m.stocks)), now = grow(start, mo, yrs, realReturn(m.stocks));
-    $("#wiyv").textContent = "at " + (+q.retire + dy); $("#wimv").textContent = usd(mo);
+    const dy = +$("#wiy").value, mo = $("#wim").value === rest ? own : +$("#wim").value, yrs = m.toRetire + dy;
+    const base = grow(start, own, m.toRetire, realReturn(m.stocks)), now = grow(start, mo, yrs, realReturn(m.stocks));
+    $("#wiyv").textContent = "at " + (+q.retire + dy); $("#wimv").textContent = usd(mo); $("#wim").setAttribute("aria-valuetext", usd(mo));
     const diff = now - base;
     const toGoal = q.target > 0 ? Math.max(0, Math.min(1, now / q.target)) : 0;
     $("#wiout").innerHTML = `<span class="wiLabel">At retirement you'd have about</span><b class="wiBig">${usd(now)}</b>
@@ -6038,13 +6045,15 @@ function taxDue(onISO) {   // the next estimated tax payment on or after this da
   }
   return out.find(p => p.due >= on);
 }
+// every payment ever split: the ones kept one by one, then the oldest added together by month (payTrim)
+function payAll(pd) { return (pd.log || []).concat(pd.logOld || []); }
 function payData() { const S = ME.settings = ME.settings || {}; S.payday = S.payday || {}; S.payday.log = S.payday.log || []; S.payday.paid = S.payday.paid || {}; return S.payday; }
 /* What's set aside for the next due date (#246). Once it's marked paid, only money set aside AFTER that still counts
    toward it ("I've paid this one" keeps what was set aside at that moment in pd.paidAmt; older marks covered it all).
    And from the end of a pay period to its due date (Jan 1-15, Apr 1-15, Jun 1-15, Sep 1-15) new pay already belongs to
    the next date, so that one is shown too (next). Same rules as push.tax_set_aside. */
 function paySums(pd, onISO) {
-  const on = onISO || today(), t = taxDue(on), log = pd.log || [], paid = (pd.paid || {})[t.due] || "";
+  const on = onISO || today(), t = taxDue(on), log = payAll(pd), paid = (pd.paid || {})[t.due] || "";
   const aside = p => Math.round(log.filter(e => e.d >= p.from && e.d <= p.to).reduce((s, e) => s + (+e.tax || 0), 0) * 100) / 100;
   const total = aside(t), covered = Number((pd.paidAmt || {})[t.due] ?? NaN);
   const tax = !paid ? total : Number.isFinite(covered) ? Math.max(0, Math.round((total - covered) * 100) / 100) : 0;
@@ -6200,26 +6209,28 @@ function safeBox(pd, s, ca) {
    "lean" when what they've kept to spend this month (with this payment) is below the essentials pace by today
    (essentials x day of month / days in month). Then the page says how much to take from the cushion (up to what's in
    it) and sets investing to 0% for that payment; the saved investing default doesn't change. Taking money out is
-   recorded on the split (out), so the cushion balance stays right. */
+   recorded on the split (out), so the cushion balance stays right, and it counts toward the pace for the rest of the
+   month (drawn): the next payment asks only for what's still missing. */
 const ESSENTIALS = [["rent", "Rent or mortgage"], ["util", "Utilities"], ["fuel", "Gas and car"], ["phone", "Phone and internet"], ["food", "Food"]];
 function essentialsTotal(e) { return ESSENTIALS.reduce((a, [k]) => a + Math.max(0, Math.min(+((e || {})[k]) || 0, 1e6)), 0); }
 function leanCheck(pd, onISO, spendNow) {
   const ess = essentialsTotal(pd.ess); if (!(ess > 0)) return null;
   const on = onISO || today(), ym = on.slice(0, 7), days = new Date(+on.slice(0, 4), +on.slice(5, 7), 0).getDate();
-  const pace = ess * +on.slice(8, 10) / days, mtd = (pd.log || []).filter(e => String(e.d).slice(0, 7) === ym).reduce((a, e) => a + (+e.spend || 0), 0) + (+spendNow || 0);
-  return {ess, pace, mtd, short: Math.max(0, pace - mtd)};
+  const M = payAll(pd).filter(e => String(e.d).slice(0, 7) === ym), sum = k => M.reduce((a, e) => a + (+e[k] || 0), 0);
+  const pace = ess * +on.slice(8, 10) / days, mtd = sum("spend") + (+spendNow || 0), drawn = sum("out");
+  return {ess, pace, mtd, drawn, short: Math.max(0, pace - mtd - drawn)};
 }
 /* Where the money came from, and a recap of past due dates (#230 steps 5 and 6, Dec 16, 2026). Each split can be
    tagged with its source; "Where your money came from" totals a calendar year and downloads it as a CSV for a tax
    preparer (the client's own numbers, as typed). After each due date the Taxes card keeps what was set aside for it,
    what was marked paid (and how much) and what's left. pd.paid[due] stays the paid date (the bot's reminder reads it);
-   the amount is pd.paidAmt[due]. The split log keeps the last 400 payments (it was 120), about a year of daily pay. */
+   the amount is pd.paidAmt[due]. Older payments in a very long log are kept as monthly totals (payTrim). */
 const PAY_SOURCES = [["job", "A job"], ["tips", "Tips"], ["app", "App work (rides, delivery)"], ["side", "Side business or freelance"], ["other", "Other"]];
 function srcName(k) { return (PAY_SOURCES.find(([v]) => v === k) || [0, "Not tagged"])[1]; }
 function payYear(pd, y) {   // one calendar year: {total, cost (work expenses), n, by: [[source, amount, count]] biggest first, log}
-  const log = (pd.log || []).filter(e => String(e.d).slice(0, 4) === String(y)), by = {};
-  log.forEach(e => { const k = PAY_SOURCES.some(([v]) => v === e.src) ? e.src : ""; (by[k] = by[k] || [k, 0, 0])[1] += +e.amt || 0; by[k][2]++; });
-  return {total: log.reduce((a, e) => a + (+e.amt || 0), 0), cost: log.reduce((a, e) => a + (+e.cost || 0), 0), n: log.length, by: Object.values(by).sort((a, b) => b[1] - a[1]), log};
+  const log = payAll(pd).filter(e => String(e.d).slice(0, 4) === String(y)), by = {}, count = e => +e.n || 1;
+  log.forEach(e => { const k = PAY_SOURCES.some(([v]) => v === e.src) ? e.src : ""; (by[k] = by[k] || [k, 0, 0])[1] += +e.amt || 0; by[k][2] += count(e); });
+  return {total: log.reduce((a, e) => a + (+e.amt || 0), 0), cost: log.reduce((a, e) => a + (+e.cost || 0), 0), n: log.reduce((a, e) => a + count(e), 0), by: Object.values(by).sort((a, b) => b[1] - a[1]), log};
 }
 function taxDates(years) {   // every estimated tax period of these tax years, with due dates moved like taxDue()
   const out = [];
@@ -6230,7 +6241,7 @@ function taxDates(years) {   // every estimated tax period of these tax years, w
   return out;
 }
 function payPast(pd, onISO, k = 4) {   // the last k due dates before today that had money set aside or were marked paid, newest first
-  const on = onISO || today(), y = +on.slice(0, 4), log = pd.log || [];
+  const on = onISO || today(), y = +on.slice(0, 4), log = payAll(pd);
   return taxDates([y - 2, y - 1, y]).filter(p => p.due < on).slice(-k).reverse().map(p => {
     const aside = log.filter(e => e.d >= p.from && e.d <= p.to).reduce((a, e) => a + (+e.tax || 0), 0), paid = (pd.paid || {})[p.due] || "";
     const amt = paid ? Number(((pd.paidAmt || {})[p.due]) ?? aside) : 0;
@@ -6276,10 +6287,36 @@ function homePayNote(pd, amt) {
   return `${split}${h.lean ? `<br>Lean month so far, so investing is skipped this time. To take money from your cushion, use Payday Split.` : ""}
     <br>Split like your last payment: ${h.src ? `${esc(srcName(h.src))}, ` : ""}${h.w ? "a paycheck with taxes taken out" : "no tax taken out"}. <a href="#payday">More options</a>`;
 }
+/* A long split log. The database refuses a client record over 200,000 characters (client_data_size in
+   bot/supabase_cloud_upgrade.sql), so the log can't grow forever, and dropping old payments made the cushion, invested
+   and work cost totals shrink. When the record gets big (at least the last 400 payments always stay), the oldest payments
+   are added together into pd.logOld: one row a month for each source, {id, d: "2026-03-01", n, w, src, amt, cost, tax, ...}.
+   Months fit the tax periods and years, so every total can count them like payments (payAll).
+   Two devices: this runs only on the copy being written (pushData), and that write is refused if another device saved
+   first. So this device's own log and logOld change only once the database has both, and a payment is always in exactly
+   one of them. `saved` = the copy this device last loaded or saved: a payment not in it yet is never added together. */
+const PAY_KEEP = 400, DATA_ROOM = 150000;
+function payTrim(data, saved) {   // moves the oldest payments of `data` into logOld; returns which ones
+  const pd = (data.settings || {}).payday || {}, log = pd.log || [], cut = [], size = x => new Blob([JSON.stringify(x)]).size * 1.15;   // the database writes a space after each , and :
+  let big = log.length > PAY_KEEP ? size(data) : 0; if (big <= DATA_ROOM) return cut;
+  const had = new Set((((saved.settings || {}).payday || {}).log || []).map(canon)), old = pd.logOld = pd.logOld || [];
+  while (big > DATA_ROOM && log.length > PAY_KEEP && had.has(canon(log[log.length - 1]))) {
+    const e = log.pop(), mo = String(e.d).slice(0, 7), id = `${mo} ${e.src || ""}${e.w ? " w" : ""}`; big -= size(e); cut.push(canon(e));
+    let t = old.find(x => x.id === id); if (!t) old.push(t = Object.assign({id, d: mo + "-01", n: 0, w: !!e.w}, e.src ? {src: e.src} : {}));
+    t.n++; ["amt", "cost", "tax", "cush", "inv", "spend", "out"].forEach(k => { if (+e[k]) t[k] = cents2((+t[k] || 0) + +e[k]); });
+  }
+  return cut;
+}
+function payTrimmed(cut, saved) {   // the database has it: the same payments leave this device's own list
+  if (!cut.length) return;
+  const pd = payData(), keys = pd.log.map(canon);
+  cut.forEach(k => { const i = keys.lastIndexOf(k); if (i >= 0) { keys.splice(i, 1); pd.log.splice(i, 1); } });
+  pd.logOld = copyOf(saved.settings.payday.logOld);
+}
 /* Saving a payment (#245, #265): the Payday Split page and the box on Home both save through here, so a double tap or a
    lost connection never saves a payment or its deposit twice (the payment keeps its deposit's ID number), and "Saved"
-   shows only once the database has it (#268). r = the split, o = {w, add, out, lean, inv and cush: the investing and
-   cushion % to keep as the defaults, src}. False when nothing was written down (the deposit's answer was lost: tapping Save again is safe). */
+   shows only once the database has it (#268). r = the split, o = {w, add, out, lean, inv, cush and tax: the
+   percentages to keep as the defaults, src}. False when nothing was written down (the deposit's answer was lost: tapping Save again is safe). */
 async function recordPay(r, o) {
   const pd = payData();
   let id = newId(), added = false;                      // each payment keeps the same ID number as its deposit
@@ -6289,8 +6326,8 @@ async function recordPay(r, o) {
     if (sent.error) toastError(/too many/i.test(sent.error.message) ? sent.error.message : problem(sent.error, "We couldn't update your balance. Your split is still saved.")); }
   const entry = Object.assign({id, d: today(), amt: r.amt, w: o.w, tax: r.tax, cush: r.cush, inv: r.inv, spend: r.spend, added}, r.cost ? {cost: r.cost} : {}, o.out ? {out: o.out} : {}, o.lean ? {lean: true} : {});
   if (PAY_SOURCES.some(([v]) => v === o.src)) { entry.src = o.src; pd.lastSrc = o.src; }
-  pd.log.unshift(entry); pd.log = pd.log.slice(0, 400); PAY_RM = null;
-  pd.pct = {tax: o.w ? (pd.pct || {}).tax ?? 30 : r.t, cush: o.cush ?? r.c, inv: o.inv};   // a lean month's 0% isn't the new default, nor a full cushion's (#329)
+  pd.log.unshift(entry); PAY_RM = null;
+  pd.pct = {tax: o.w ? (pd.pct || {}).tax ?? 30 : o.tax ?? r.t, cush: o.cush ?? r.c, inv: o.inv};   // a lean month's 0% isn't the new default, nor a full cushion's (#329), nor one job's tax share
   logChange(`Payday Split: ${usd(r.amt, 2)} paid → ${r.cost ? `work expenses ${usd(r.cost, 2)}, ` : ""}taxes ${usd(r.tax, 2)}, cushion ${usd(r.cush, 2)}, invest ${usd(r.inv, 2)}${added ? " (added to practice account)" : ""}, spend ${usd(r.spend, 2)}${o.out ? `, took ${usd(o.out, 2)} from the cushion` : ""}`);
   if (await saveNow(true)) toastError(`${added ? "Your balance was updated, but this split" : "This split"} isn’t saved yet: we couldn’t reach the server. Keep the app open and we’ll try again.`);   // #268: "Saved" only once the database has it
   else if (added || !o.add) toast(added ? `Saved. ${usd(r.inv, 2)} goes into your practice account ${nextInvest()}.` : "Saved.");
@@ -6302,7 +6339,7 @@ async function recordPay(r, o) {
    split in Payday Split later gives back what you wanted to keep. Example from the issue: keep $300, $80 of supplies,
    25% tax share: charge $480 ($80 supplies, $100 taxes, $300 yours). Works without an account; saving a job needs one.
    Rules of thumb, not tax or pricing advice. Tips and sales tax are separate from the price. */
-let PAY_PREFILL = null;   // {amt, cost}: "Got paid" on a priced job opens Payday Split filled in
+let PAY_PREFILL = null;   // {amt, cost, tax}: "Got paid" on a priced job opens Payday Split filled in
 function chargeSplit(price, cost, feePct, taxPct) {   // what a price turns into: {price, fee, got, cost, base, tax, keep}
   const P = Math.round(Math.max(0, +price || 0) * 100) / 100, fee = Math.round(P * Math.min(90, Math.max(0, +feePct || 0))) / 100;
   const got = Math.round((P - fee) * 100) / 100, c = Math.round(Math.max(0, +cost || 0) * 100) / 100, r = paySplit(got, c, Math.min(60, Math.max(0, +taxPct || 0)), 0, 0);
@@ -6334,12 +6371,12 @@ function charge() {
     ${mine ? `<div class="card" id="chJobs"></div>` : `<div class="card"><p style="margin:0">Want to keep priced jobs and split the money when you're paid? <a href="#signup">Make a free account</a>.</p></div>`}
     <p class="note">Rules of thumb, not tax or pricing advice. Tips and sales tax are separate from your price.</p>`;
   $("#chTax").value = t0;
-  let way = "keep", last = null;
+  let way = "keep", last = null, kept = null;              // kept: the price and name just saved, so a double tap saves one job
   const v = id => Math.min(Math.max(0, +$(id).value || 0), 1e6), m2 = x => esc(usd(x, 2));
   const show = () => {
     const cost = v("#chCost"), fee = Math.min(v("#chFee"), 90), tax = Math.min(v("#chTax"), 60), hrs = v("#chHours");
     const r = way === "keep" ? (v("#chKeep") > 0 ? chargePrice(v("#chKeep"), cost, fee, tax) : null) : (v("#chOffer") > 0 ? chargeSplit(v("#chOffer"), cost, fee, tax) : null);
-    last = r && r.keep >= 0 ? Object.assign({cost, fee, tax}, r) : null;
+    last = r && r.keep >= 0 ? Object.assign({cost, fee, tax, taxPct: tax}, r) : null;   // tax: dollars (from r), taxPct: the share
     if (!r) { $("#chOut").innerHTML = ""; return; }
     if (r.keep < 0) { $("#chOut").innerHTML = `<p class="msg warn">That price doesn't cover the work expenses${r.fee ? " and fees" : ""}.</p>`; return; }
     const rows = [r.fee ? ["Fees taken out", r.fee] : null, ["Work expenses", r.cost], [`Taxes (${tax}% of what's left)`, r.tax], ["Yours (for your cushion, investing and spending)", r.keep]].filter(Boolean);
@@ -6347,17 +6384,20 @@ function charge() {
       <dl class="pdReview">${rows.map(([k, x]) => `<div><dt>${k}</dt><dd>${m2(x)}</dd></div>`).join("")}</dl>
       ${hrs > 0 ? `<p class="note" style="margin-top:8px">That's <b>${m2(r.keep / hrs)}</b> an hour for ${esc(String(hrs))} ${hrs === 1 ? "hour" : "hours"} of work.</p>` : ""}
       ${mine ? `<div class="row" style="margin-top:12px"><input id="chName" type="text" maxlength="60" placeholder="Job name (optional)" aria-label="Job name" style="flex:1;min-width:0"><button class="btn alt" type="button" id="chSave">Save this job</button></div>` : ""}`;
-    if ($("#chSave")) $("#chSave").onclick = () => { if (!last) return; const p = payData(), name = $("#chName").value.trim().slice(0, 60);
-      p.jobs = [Object.assign({id: newId(), d: today(), price: last.price, got: last.got, cost: last.cost, fee: last.fee, tax: last.tax, keep: last.keep}, name ? {name} : {})].concat(p.jobs || []).slice(0, 30);
-      logChange(`What should I charge: saved ${name ? `"${name}"` : "a job"} at ${usd(last.price, 2)}`); toast("Saved. Tap Got paid when the money comes in."); jobs(); };
+    if ($("#chSave")) $("#chSave").onclick = () => once("#chSave", async () => { if (!last) return; const p = payData(), name = $("#chName").value.trim().slice(0, 60);
+      if (kept && kept.last === last && kept.name === name) { toast("Already saved below."); return; }
+      kept = {last, name};
+      p.jobs = [Object.assign({id: newId(), d: today(), price: last.price, got: last.got, cost: last.cost, fee: last.fee, tax: last.tax, taxPct: last.taxPct, keep: last.keep}, name ? {name} : {})].concat(p.jobs || []).slice(0, 30);
+      logChange(`What should I charge: saved ${name ? `"${name}"` : "a job"} at ${usd(last.price, 2)}`); jobs();
+      if (await saveNow(true)) toastError("That isn’t saved yet: we couldn’t reach the server. Keep the app open and we’ll try again."); else toast("Saved. Tap Got paid when the money comes in."); });
   };
   const jobs = () => { const el = $("#chJobs"); if (!el) return; const J = (payData().jobs || []);
     el.innerHTML = `<h2 class="ico ico-pay">Priced jobs</h2>${J.length ? J.map((j, i) => `<div class="pdrow"><div><b>${esc(j.name || "Job")}</b> · charge ${m2(j.price)} · yours ${m2(j.keep)}<br><small class="dim">Saved ${esc(niceDate(j.d))}${+j.cost ? ` · work expenses ${m2(j.cost)}` : ""}${+j.fee ? ` · fees ${m2(j.fee)}` : ""}</small></div>
       <div class="row"><button class="btn go" type="button" data-chpaid="${i}">Got paid</button><button class="pdrm" type="button" data-chrm="${i}">Remove</button></div></div>`).join("")
       : `<p class="dim" style="margin:0">Save a priced job here. When you're paid, tap Got paid and Payday Split opens with the amount and work expenses filled in.</p>`}`;
-    el.querySelectorAll("[data-chpaid]").forEach(b => b.onclick = () => { const j = (payData().jobs || [])[+b.dataset.chpaid]; if (!j) return; PAY_PREFILL = {amt: +j.got, cost: +j.cost}; location.hash = "#payday"; });
+    el.querySelectorAll("[data-chpaid]").forEach(b => b.onclick = () => { const j = (payData().jobs || [])[+b.dataset.chpaid]; if (!j) return; PAY_PREFILL = {amt: +j.got, cost: +j.cost, tax: j.taxPct ?? (j.got > j.cost ? Math.round(j.tax / (j.got - j.cost) * 1000) / 10 : undefined)}; location.hash = "#payday"; });
     el.querySelectorAll("[data-chrm]").forEach(b => b.onclick = () => { const p = payData(), j = (p.jobs || [])[+b.dataset.chrm]; if (!j) return;
-      p.jobs = p.jobs.filter(x => x !== j); logChange(`What should I charge: removed ${j.name ? `"${j.name}"` : "a job"}`); toast("Removed."); jobs(); }); };
+      p.jobs = p.jobs.filter(x => x !== j); kept = null; logChange(`What should I charge: removed ${j.name ? `"${j.name}"` : "a job"}`); toast("Removed."); jobs(); }); };
   document.querySelectorAll("[data-chway]").forEach(b => b.onclick = () => { way = b.dataset.chway;
     document.querySelectorAll("[data-chway]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
     $("#chKeepBox").hidden = way !== "keep"; $("#chOfferBox").hidden = way !== "offer"; show(); $(way === "keep" ? "#chKeep" : "#chOffer").focus(); });
@@ -6479,7 +6519,7 @@ function wirePayPlanner(pd, saved, defaults) {
   const cents = x => Math.round((+x || 0)*100);
   const entries = pd.log.filter(e => /^\d{4}-\d\d-\d\d$/.test(e.d) && e.amt > 0 && e.d.slice(0,7) < today().slice(0,7));
   const months = [...new Set(entries.map(e => e.d.slice(0,7)))].sort().reverse()
-    .filter(m => pd.log.length < 400 || m > pd.log[399].d.slice(0,7)).slice(0,6);
+    .filter(m => !(pd.logOld || []).some(e => e.d.slice(0,7) >= m)).slice(0,6);   // a month partly added together can't be split again
   function compare() {
     const c = $("#ppSave"), i = $("#ppInvest");
     if (!months.length) return "Once a month with logged payments ends, compare your splits here.";
@@ -6535,6 +6575,7 @@ const WORK_COSTS = [["supplies", "Supplies and materials", "22"], ["tools", "Too
   ["office", "Office costs", "18"], ["rent", "Rent for a shop or gear", "20"], ["lic", "Licenses and permits", "23"], ["pro", "Accountant or lawyer", "17"], ["travel", "Hotels and flights", "24a"], ["meals", "Work meals (half counts)", "24b"], ["other", "Something else", "Part V"]];
 const cents2 = x => Math.round((+x || 0) * 100) / 100;
 function mileRate(d) { return (MILE_RATES.find(([from]) => String(d) >= from) || [0, 0])[1]; }
+function rateNote(y) { return +y > MILE_LAST ? `That's the newest IRS rate we have. We'll switch to the ${+y} rate once it's added.` : ""; }
 const mileAmt = e => cents2((+e.mi || 0) * mileRate(e.d));
 function costCat(k) { return WORK_COSTS.find(([v]) => v === k) || WORK_COSTS[WORK_COSTS.length - 1]; }
 function workYear(pd, y) {   // one calendar year: {n, mi, miles$, car$, park.., way, both, split$, rows: [[label, amount, note]], total}
@@ -6542,7 +6583,7 @@ function workYear(pd, y) {   // one calendar year: {n, mi, miles$, car$, park..,
   C.forEach(e => { const k = costCat(e.cat)[0]; sum[k] = cents2((sum[k] || 0) + (+e.amt || 0)); });
   const mi = Math.round(M.reduce((a, e) => a + (+e.mi || 0), 0) * 10) / 10, miles = cents2(M.reduce((a, e) => a + mileAmt(e), 0)), car = sum.car || 0;
   const pick = (pd.carWay || {})[y], way = miles && car ? (pick === "car" ? "car" : "miles") : car ? "car" : "miles";
-  const split = cents2((pd.log || []).filter(e => inY(e) && !e.w).reduce((a, e) => a + (+e.cost || 0), 0)), rows = [];
+  const split = cents2(payAll(pd).filter(e => inY(e) && !e.w).reduce((a, e) => a + (+e.cost || 0), 0)), rows = [];
   if (miles) rows.push(["miles", `Miles (${mi.toLocaleString()})`, way === "miles" ? miles : 0, way === "miles" ? "" : "not counted: you chose car costs"]);
   WORK_COSTS.forEach(([k, label]) => { if (!sum[k]) return; const off = k === "car" && way === "miles";
     rows.push([k, k === "meals" ? "Work meals" : label, off ? 0 : k === "meals" ? cents2(sum[k] / 2) : sum[k], off ? "not counted: your miles already cover it" : k === "meals" ? `half of ${usd(sum[k], 2)}` : ""]); });
@@ -6553,9 +6594,9 @@ function workYear(pd, y) {   // one calendar year: {n, mi, miles$, car$, park..,
    the profit in their tax estimate (which is after costs), else from the pay they've split this year. null: nothing to go on. */
 function workSaved(pd, y, total) {
   if (!(total > 0)) return null;
-  const e = pd.est || {}, est = +e.se > 0, paid = (pd.log || []).filter(x => !x.w && String(x.d).slice(0, 4) === String(y)).reduce((a, x) => a + (+x.amt || 0), 0);
+  const e = pd.est || {}, est = +e.se > 0, paid = payAll(pd).filter(x => !x.w && String(x.d).slice(0, 4) === String(y)).reduce((a, x) => a + (+x.amt || 0), 0);
   const after = est ? +e.se : paid - total; if (!est && !(after >= 0 && paid > 0)) return null;
-  const at = se => taxShare({status: e.status || "single", state: ["ca", "none", "other"].includes(e.state) ? e.state : stateKind((ME.profile || {}).state), se, w2: +e.w2 || 0, kids: +e.kids || 0, statePct: +e.statePct || 0, year: +y}).dollars;
+  const at = se => taxShare({status: e.status || "single", state: ["ca", "none", "other"].includes(e.state) ? e.state : stateKind((ME.profile || {}).state), se, w2: +e.w2 || 0, tips: +e.tips || 0, kids: +e.kids || 0, statePct: +e.statePct || 0, year: +y}).dollars;
   return {amt: Math.max(0, at(after + total) - at(after)), est};
 }
 function workCsv(pd, y) {   // the year for a tax preparer: totals by Schedule C line, then every drive and cost, oldest first
@@ -6563,21 +6604,22 @@ function workCsv(pd, y) {   // the year for a tax preparer: totals by Schedule C
   const line = k => k === "miles" ? "9" : k === "split" ? "" : costCat(k)[2];
   const list = W.M.map(e => [e.d, "Drive", e.why, "9", String(+e.mi), mileRate(e.d).toFixed(3), m(mileAmt(e)), W.way === "miles" ? "yes" : "no"])
     .concat(W.C.map(e => { const c = costCat(e.cat); return [e.d, c[1], e.what || "", c[2], "", "", m(e.amt), off(c[0]) ? "no" : c[0] === "meals" ? "half" : "yes"]; }))
-    .concat((pd.log || []).filter(e => !e.w && +e.cost > 0 && String(e.d).slice(0, 4) === String(y)).map(e => [e.d, "Typed in with a payment", srcName(e.src), "", "", "", m(e.cost), "yes"]))
+    .concat(payAll(pd).filter(e => !e.w && +e.cost > 0 && String(e.d).slice(0, 4) === String(y)).map(e => [e.n ? e.d.slice(0, 7) : e.d, e.n ? "Typed in with payments, added up for the month" : "Typed in with a payment", srcName(e.src), "", "", "", m(e.cost), "yes"]))
     .sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
   return [[`Ellesmont: work miles and costs, ${y}`], ["As typed in by the account holder. Not tax advice."], [], ["Total by type", "Schedule C line", "Amount counted", "Note"]]
-    .concat(W.rows.map(([k, label, amt, note]) => [label, line(k), m(amt), note]), [["Total", "", m(W.total), ""], [], ["Date", "Type", "What for", "Schedule C line", "Miles", "Rate per mile", "Amount", "Counted"]], list)
+    .concat(W.rows.map(([k, label, amt, note]) => [label, line(k), m(amt), note || (k === "miles" && rateNote(y) ? `Uses the newest IRS rate Ellesmont had. The ${y} rate wasn't added yet.` : "")]), [["Total", "", m(W.total), ""], [], ["Date", "Type", "What for", "Schedule C line", "Miles", "Rate per mile", "Amount", "Counted"]], list)
     .map(r => r.map(csvCell).join(",")).join("\n");
 }
 // "What would this be worth?" (#471): asked once, after a few entries. Nothing is charged; staff see the answers in Admin.
 const PLUS_ASK = [["0", "I'd only use it free"], ["4", "$4 a month"], ["7", "$7 a month"], ["10", "$10 a month"]];
-let WORK_RM = null, WORK_MODE = "drive";
-function miles() {
+let WORK_RM = null, WORK_MODE = "drive", WORK_YR = "";   // WORK_YR: the year on screen, kept when the page is drawn again
+function miles(on) {   // on: the date to start with, when the entry just saved was in an earlier year
   WORK_RM = null;
   const pd = payData(), S = ME.settings, now = today(), mine = (pd.miles || []).concat(pd.costs || []);
-  const years = [...new Set(mine.map(e => String(e.d).slice(0, 4)).concat((pd.log || []).filter(e => +e.cost > 0).map(e => String(e.d).slice(0, 4)), now.slice(0, 4)))].sort().reverse();
+  const years = [...new Set(mine.map(e => String(e.d).slice(0, 4)).concat(payAll(pd).filter(e => +e.cost > 0).map(e => String(e.d).slice(0, 4)), now.slice(0, 4)))].sort().reverse();
   let yr = now.slice(0, 4), all = false;
   if (!workYear(pd, yr).total && years.length > 1 && now.slice(5, 7) < "05") yr = years.find(y => y < yr) || yr;   // tax season: open last year if this one is still empty
+  if (years.includes(WORK_YR)) yr = WORK_YR;
   const usual = []; for (const e of pd.miles || []) { if (e.why && !usual.some(x => x.why === e.why && x.mi === e.mi)) usual.push(e); if (usual.length === 3) break; }
   $("#view").innerHTML = `<h1>Miles and costs</h1>
     <p class="lede">Work miles and work costs lower the profit you're taxed on. Log them as they happen, then give your tax preparer one file.</p>
@@ -6596,44 +6638,50 @@ function miles() {
         <label class="f" for="mcWhat">What was it? (optional)</label><input id="mcWhat" type="text" maxlength="140" placeholder="Example: microfiber towels">
         <p class="note" id="mcHint">Only the work part. Keep the receipt. Already typed it in when you split a payment? Don't add it again.</p>
       </div>
-      <label class="f" for="mcD">Date</label><input id="mcD" type="date" min="2024-01-01" max="${now}" value="${now}">
+      <label class="f" for="mcD">Date</label><input id="mcD" type="date" min="2024-01-01" max="${now}" value="${esc(on || now)}">
       <p id="mcNow" class="note" aria-live="polite"></p>
       <button class="btn go full" type="submit" style="margin-top:12px">Save</button>
     </form>
     <div class="card" id="mcYear"></div><div id="mcAsk"></div><div class="card" id="mcList"></div>
     <p class="note">Rules of thumb, not tax advice. The mileage rate is the IRS's. If you lease your car, or used the car's real costs before, check with a tax preparer first. <a href="https://www.irs.gov/publications/p463" target="_blank" rel="noopener">IRS rules on car costs</a></p>`;
-  const val = (id, max) => Math.min(Math.max(0, +$(id).value || 0), max), m2 = x => esc(usd(x, 2)), rateTxt = r => `${(r * 100).toFixed(1).replace(/\.0$/, "")}¢`;
+  const val = id => Math.max(0, +$(id).value || 0), m2 = x => esc(usd(x, 2)), rateTxt = r => `${(r * 100).toFixed(1).replace(/\.0$/, "")}¢`;
   const typed = () => {
     const d = $("#mcD").value, okD = /^\d{4}-\d\d-\d\d$/.test(d) && d >= "2024-01-01" && d <= now;
-    if (WORK_MODE === "drive") { const mi = Math.round(val("#mcMi", 3000) * ($("#mcRound").checked ? 2 : 1) * 10) / 10; return {okD, d, mi, why: $("#mcWhy").value.trim().slice(0, 140)}; }
-    return {okD, d, amt: cents2(val("#mcAmt", 1e6)), cat: $("#mcCat").value, what: $("#mcWhat").value.trim().slice(0, 140)};
+    if (WORK_MODE === "drive") { const mi = Math.round(val("#mcMi") * ($("#mcRound").checked ? 2 : 1) * 10) / 10; return {okD, d, mi, over: val("#mcMi") > 3000, why: $("#mcWhy").value.trim().slice(0, 140)}; }
+    return {okD, d, amt: cents2(val("#mcAmt")), over: val("#mcAmt") > 1e6, cat: $("#mcCat").value, what: $("#mcWhat").value.trim().slice(0, 140)};
   };
   const live = () => { const x = typed();
-    $("#mcNow").innerHTML = WORK_MODE === "drive" && x.okD && x.mi > 0 ? `<b>${esc(x.mi.toLocaleString())} miles × ${rateTxt(mileRate(x.d))} = ${m2(x.mi * mileRate(x.d))}</b> off your taxable profit.${+x.d.slice(0, 4) > MILE_LAST ? ` That's the newest IRS rate we have. We'll switch to the ${esc(x.d.slice(0, 4))} rate once it's added.` : ""}` : "";
+    $("#mcNow").innerHTML = WORK_MODE === "drive" && x.okD && x.mi > 0 && !x.over ? `<b>${esc(x.mi.toLocaleString())} miles × ${rateTxt(mileRate(x.d))} = ${m2(x.mi * mileRate(x.d))}</b> off your taxable profit. ${rateNote(x.d.slice(0, 4))}` : "";
     $("#mcHint").textContent = x.cat === "car" ? "The mileage rate already covers gas and repairs. If you log miles too, only one of them counts." : x.cat === "meals" ? "Type the full amount. We count half, which is the usual rule." : x.cat === "phone" ? "Only the share you use for work. Half for work? Type half the bill." : "Only the work part. Keep the receipt. Already typed it in when you split a payment? Don't add it again."; };
-  const mode = k => { WORK_MODE = k; document.querySelectorAll("[data-mc]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mc === k))); $("#mcDrive").hidden = k !== "drive"; $("#mcCost").hidden = k !== "cost"; live(); };
+  // what's wrong, said out loud and tied to its box: the note sits right under it until they type
+  const fine = () => { const p = $("#mcErr"), el = $('#mcf [aria-invalid]'); if (p) p.remove(); if (el) { el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); } };
+  const wrong = (id, text) => { fine(); toastError(text); const el = $(id); el.insertAdjacentHTML("afterend", `<p class="mcErr" id="mcErr">${esc(text)}</p>`); el.setAttribute("aria-invalid", "true"); el.setAttribute("aria-describedby", "mcErr"); el.focus(); };
+  const mode = k => { fine(); WORK_MODE = k; document.querySelectorAll("[data-mc]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mc === k))); $("#mcDrive").hidden = k !== "drive"; $("#mcCost").hidden = k !== "cost"; live(); };
   document.querySelectorAll("[data-mc]").forEach(b => b.onclick = () => { mode(b.dataset.mc); $(b.dataset.mc === "drive" ? "#mcMi" : "#mcAmt").focus(); });
-  document.querySelectorAll("[data-mcu]").forEach(b => b.onclick = () => { const e = usual[+b.dataset.mcu]; $("#mcMi").value = +e.mi; $("#mcRound").checked = false; $("#mcWhy").value = e.why; live(); $('#mcf button[type="submit"]').focus(); });
-  $("#mcf").addEventListener("input", live); $("#mcf").addEventListener("change", live);
+  document.querySelectorAll("[data-mcu]").forEach(b => b.onclick = () => { const e = usual[+b.dataset.mcu]; $("#mcMi").value = +e.mi; $("#mcRound").checked = false; $("#mcWhy").value = e.why; fine(); live(); $('#mcf button[type="submit"]').focus(); });
+  $("#mcf").addEventListener("input", () => { fine(); live(); }); $("#mcf").addEventListener("change", live);
   const kept = async (done, history) => { logChange(history); WORK_RM = null;
     if (await saveNow(true)) toastError("That isn’t saved yet: we couldn’t reach the server. Keep the app open and we’ll try again."); else toast(done); };
   $("#mcf").onsubmit = e => { e.preventDefault(); return once('#mcf button[type="submit"]', async () => {
     const x = typed(), key = WORK_MODE === "drive" ? "miles" : "costs";
-    if (!x.okD) { toastError("Pick a date from 2024 to today."); return; }
-    if (key === "miles" && !(x.mi > 0)) { toastError("Enter how many miles you drove."); $("#mcMi").focus(); return; }
-    if (key === "miles" && !x.why) { toastError("Add where you went and what for. The IRS asks for it."); $("#mcWhy").focus(); return; }
-    if (key === "costs" && !(x.amt > 0)) { toastError("Enter how much it was."); $("#mcAmt").focus(); return; }
-    if (key === "costs" && !x.cat) { toastError("Choose what kind of cost it was."); $("#mcCat").focus(); return; }
+    if (!x.okD) return wrong("#mcD", "Pick a date from 2024 to today.");
+    if (key === "miles" && !(x.mi > 0)) return wrong("#mcMi", "Enter how many miles you drove.");
+    if (key === "miles" && x.over) return wrong("#mcMi", "Enter up to 3,000 miles at a time.");
+    if (key === "miles" && !x.why) return wrong("#mcWhy", "Add where you went and what for. The IRS asks for it.");
+    if (key === "costs" && !(x.amt > 0)) return wrong("#mcAmt", "Enter how much it was.");
+    if (key === "costs" && x.over) return wrong("#mcAmt", "Enter up to $1,000,000 at a time.");
+    if (key === "costs" && !x.cat) return wrong("#mcCat", "Choose what kind of cost it was.");
     if ((pd[key] || []).length >= WORK_MAX) { toastError(`This list is full at ${WORK_MAX.toLocaleString()}. Download an old year, then remove some of its entries.`); return; }   // tax records: never drop one quietly
     const row = key === "miles" ? {id: newId(), d: x.d, mi: x.mi, why: x.why} : Object.assign({id: newId(), d: x.d, amt: x.amt, cat: x.cat}, x.what ? {what: x.what} : {});
-    pd[key] = [row].concat(pd[key] || []);
+    pd[key] = [row].concat(pd[key] || []); WORK_YR = x.d.slice(0, 4);
     await kept("Saved.", key === "miles" ? `Miles and costs: ${x.mi} miles on ${niceDate(x.d)}` : `Miles and costs: ${usd(x.amt, 2)} for ${costCat(x.cat)[1].toLowerCase()} on ${niceDate(x.d)}`);
-    if ($("#mcf")) { miles(); $(WORK_MODE === "drive" ? "#mcMi" : "#mcAmt").focus({preventScroll: true}); }
+    if ($("#mcf")) { miles(x.d.slice(0, 4) < now.slice(0, 4) ? x.d : ""); $(WORK_MODE === "drive" ? "#mcMi" : "#mcAmt").focus({preventScroll: true}); }
   }); };
   const year = () => { const W = workYear(pd, yr), s = workSaved(pd, yr, W.total);
     $("#mcYear").innerHTML = `<h2 class="ico ico-tax">Your ${esc(yr)} total</h2>
       ${years.length > 1 ? `<label class="f" for="mcyr">Year</label><select id="mcyr">${years.map(y => `<option${y === yr ? " selected" : ""}>${esc(y)}</option>`).join("")}</select>` : ""}
       ${W.total > 0 ? `<p class="chBig"><b>${m2(W.total)}</b> off your taxable profit</p>
+        ${W.miles && W.way === "miles" && rateNote(yr) ? `<p class="note" id="mcRate" style="margin-top:0">Miles count at ${rateTxt(mileRate(yr + "-12-31"))} each. ${rateNote(yr)}</p>` : ""}
         <p style="margin:0">${s ? s.amt >= 1 ? `That's about <b>${esc(usd(s.amt))}</b> less tax${s.est ? "" : ", going by the payments you've split this year"}.` : "At this profit it doesn't change your tax much yet." : `<a href="#payday">Split a payment</a> or work out your tax share to see about how much tax this saves.`}</p>
         <dl class="pdReview">${W.rows.map(([k, label, amt, note]) => `<div><dt><span>${esc(label)}${note ? `<br><small class="dim">${esc(note)}</small>` : ""}</span></dt><dd>${m2(amt)}</dd></div>`).join("")}<div><dt>Total</dt><dd>${m2(W.total)}</dd></div></dl>
         ${W.both ? `<fieldset class="fq" id="mcWay"><legend class="f">Your miles already cover gas and repairs, so only one counts.</legend>
@@ -6642,7 +6690,7 @@ function miles() {
         <button class="btn alt" id="mccsv" type="button" style="margin-top:14px">Download ${esc(yr)} for my taxes</button>
         <p class="note" style="margin-bottom:0">A spreadsheet with your totals, then every drive and cost, with the tax form line for each.</p>`
       : `<p class="dim" style="margin:0">Nothing logged for ${esc(yr)} yet. Your first drive or cost shows up here.</p>`}`;
-    if ($("#mcyr")) $("#mcyr").onchange = () => { yr = $("#mcyr").value; year(); list(); };
+    if ($("#mcyr")) $("#mcyr").onchange = () => { yr = WORK_YR = $("#mcyr").value; year(); list(); };
     document.querySelectorAll('[name="mcw"]').forEach(r => r.onchange = () => { pd.carWay = Object.assign({}, pd.carWay, {[yr]: r.value}); logChange(`Miles and costs: ${yr} counts ${r.value === "car" ? "car costs" : "miles"}`); year(); });
     if ($("#mccsv")) $("#mccsv").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([workCsv(pd, yr)], {type: "text/csv"}));
       a.download = `ellesmont-miles-and-costs-${yr}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast("Downloaded."); };
@@ -6653,9 +6701,9 @@ function miles() {
       ${shown.map(([k, e]) => `<div class="pdrow"><span>${esc(niceDate(e.d))}</span><b class="mono">${k === "miles" ? m2(mileAmt(e)) : m2(+e.amt)}</b><small class="dim">${k === "miles" ? `${esc((+e.mi).toLocaleString())} miles · ${esc(e.why)}` : `${esc(costCat(e.cat)[1])}${e.what ? ` · ${esc(e.what)}` : ""}`}</small><button class="pdrm" type="button" data-mcrm="${esc(e.id)}" data-key="${k}" aria-label="Remove ${esc(name(k, e))} from ${esc(niceDate(e.d))}">Remove</button></div>`).join("")}
       ${L.length > shown.length ? `<button class="btn alt" id="mcall" type="button" style="margin-top:12px">Show all ${L.length}</button>` : ""}`;
     if ($("#mcall")) $("#mcall").onclick = () => { all = true; list(); };
-    if ($("#mcundo")) $("#mcundo").onclick = () => { const r = WORK_RM; pd[r.key].splice(Math.min(r.i, pd[r.key].length), 0, r.e); kept("Put back.", `Miles and costs: put back ${name(r.key, r.e)} from ${niceDate(r.e.d)}`); year(); list(); };
+    if ($("#mcundo")) $("#mcundo").onclick = () => { const r = WORK_RM; yr = WORK_YR = String(r.e.d).slice(0, 4); pd[r.key].splice(Math.min(r.i, pd[r.key].length), 0, r.e); kept("Put back.", `Miles and costs: put back ${name(r.key, r.e)} from ${niceDate(r.e.d)}`); year(); list(); };
     el.querySelectorAll("[data-mcrm]").forEach(b => b.onclick = () => { const k = b.dataset.key, i = (pd[k] || []).findIndex(e => e.id === b.dataset.mcrm); if (i < 0) return;
-      const [e] = pd[k].splice(i, 1); WORK_RM = {key: k, i, e}; logChange(`Miles and costs: removed ${name(k, e)} from ${niceDate(e.d)}`); year(); list(); if ($("#mcundo")) $("#mcundo").focus(); }); };
+      const [e] = pd[k].splice(i, 1); WORK_RM = {key: k, i, e}; WORK_YR = yr; logChange(`Miles and costs: removed ${name(k, e)} from ${niceDate(e.d)}`); year(); list(); if ($("#mcundo")) $("#mcundo").focus(); }); };
   const ask = () => { const el = $("#mcAsk"); if (S.plusAsk || mine.length < 3 || CFG.mode === "demo") { el.innerHTML = ""; return; }
     el.innerHTML = `<div class="card"><h2 class="ico ico-chat">One quick question</h2><p style="margin-top:0">This is free while we test. If it was a paid extra one day, what would it be worth to you?</p>
       <div class="hpAmts" role="group" aria-label="What it would be worth">${PLUS_ASK.map(([v, label]) => `<button type="button" data-plus="${v}">${label}</button>`).join("")}</div>
@@ -6667,7 +6715,7 @@ function payday() {
   const rm = PAY_RM && Date.now() - PAY_RM.at < 10 * 60e3 ? PAY_RM : null;
   const pd = payData(), q = ME.quiz || {}, s = paySums(pd), ca = pd.est && pd.est.state ? pd.est.state === "ca" : isCA((ME.profile || {}).state), practice = CFG.mode !== "live";   // where they live: the tax estimate's answer, else their profile
   const canAdd = DB && LIVE && LIVE.own && practice, d0 = payDefaults(pd, false);
-  const years = [...new Set(pd.log.map(e => String(e.d).slice(0, 4)))].sort().reverse();
+  const years = [...new Set(payAll(pd).map(e => String(e.d).slice(0, 4)))].sort().reverse();
   let yr = years.includes(today().slice(0, 4)) ? today().slice(0, 4) : years[0];
   const yearSel = years.length > 1 ? `<label class="f" for="pdyr">Year</label><select id="pdyr">${years.map(y => `<option${y === yr ? " selected" : ""}>${esc(y)}</option>`).join("")}</select>` : "";
   $("#view").innerHTML = `<h1>Split a payment</h1>
@@ -6719,7 +6767,7 @@ function payday() {
     ${s.n ? `<div class="card" id="pdyear"><h2 class="ico ico-pay">Where your money came from</h2>${yearSel}<div id="pdyrout"></div>
       <p class="note" id="gigIncome"><b>No 1099?</b> You still need to report income from gig work on your tax return. Use this list to add up the payments you recorded, and check your other records for any you missed. <a href="https://www.irs.gov/businesses/small-businesses-self-employed/manage-taxes-for-your-gig-work" target="_blank" rel="noopener">IRS guidance on gig income</a></p>
       <button class="btn alt" id="pdcsv" type="button"></button>
-      <p class="note" style="margin-bottom:0">A list of the payments you split, as you typed them, for you or a tax preparer.${pd.log.length >= 400 ? " Payday Split keeps your last 400 payments, so older ones aren't in it." : ""}</p></div>` : ""}`;
+      <p class="note" style="margin-bottom:0">A list of the payments you split, as you typed them, for you or a tax preparer.${(pd.logOld || []).length ? " Your oldest payments are added together by month." : ""}</p></div>` : ""}`;
   wirePayPlanner(pd, s.cush, d0);
   $(".purchaseLaunch").onclick = purchaseCheck;
   const num = id => Math.max(0, +$(id).value || 0), withheld = () => document.querySelector('[name="pdw"]:checked').value === "yes";
@@ -6733,7 +6781,7 @@ function payday() {
     $("#pdess").scrollIntoView({block:"center",behavior:"instant"});
     $("#pde-rent").focus({preventScroll:true});
   };
-  let invTouched = false, cushTouched = false, leanSet = false, leanUse = 0;
+  let invTouched = false, cushTouched = false, jobTax = false, leanSet = false, leanUse = 0;
   const calc = () => {
     const took = !!($("#pdtake") && $("#pdtake").checked);   // redrawing the message mustn't untick "take from my cushion"
     const amt = Math.min(num("#pda"), 1e6), t = num("#pdt"), c = num("#pdc"), i = num("#pdi"), over = t + c + i > 100;
@@ -6756,15 +6804,16 @@ function payday() {
     if (!isLean && leanSet && !invTouched) { leanSet = false; $("#pdi").value = d0.inv; return calc(); }
     const now = isLean ? leanCheck(pd, today(), spend) : null;
     leanUse = now ? Math.floor(Math.min(now.short, Math.max(0, s.cush)) * 100) / 100 : 0;
-    if (now) $("#pdout").insertAdjacentHTML("beforeend", `<div class="msg warn pdlean" id="pdlean"><b>Lean month so far.</b> Based on your monthly bills, you’d need about ${esc(usd(now.pace))} by today. Your payments this month leave ${esc(usd(now.mtd))} to spend, including this one.
+    if (now) $("#pdout").insertAdjacentHTML("beforeend", `<div class="msg warn pdlean" id="pdlean"><b>Lean month so far.</b> Based on your monthly bills, you’d need about ${esc(usd(now.pace))} by today. Your payments this month leave ${esc(usd(now.mtd))} to spend, including this one.${now.drawn >= 1 ? ` You also took ${esc(usd(now.drawn))} from your cushion this month.` : ""}
       ${leanUse >= 1 ? `You can take up to <b>${esc(usd(leanUse))}</b> from your cushion.` : now.short < 1 ? "Skipping investing this time covers it." : "Your cushion is empty for now, so go easy where you can."}${leanSet && !invTouched ? " Investing is set to 0% for this payment only. You can change it." : ""}
       ${leanUse >= 1 ? `<label class="check" style="margin-top:8px"><input type="checkbox" id="pdtake"${took ? " checked" : ""}> Take ${esc(usd(leanUse))} from my cushion</label>` : ""}</div>`);
     return {amt, cost, costBad, t, c, i, over, tax, cush, inv, spend};
   };
   $("#pdi").addEventListener("input", () => { invTouched = true; });
   $("#pdc").addEventListener("input", () => { cushTouched = true; });
+  $("#pdt").addEventListener("input", () => { jobTax = false; });
   ["#pda", "#pdt", "#pdc", "#pdi", "#pdcost"].forEach(id => $(id).oninput = calc);
-  document.querySelectorAll('[name="pdw"]').forEach(r => r.onchange = () => { $("#pdt").value = payDefaults(pd, withheld()).tax; $("#pdest").hidden = withheld(); $("#pdcostBox").hidden = withheld(); calc(); });
+  document.querySelectorAll('[name="pdw"]').forEach(r => r.onchange = () => { jobTax = false; $("#pdt").value = payDefaults(pd, withheld()).tax; $("#pdest").hidden = withheld(); $("#pdcostBox").hidden = withheld(); calc(); });
   const est = () => {
     const se = Math.min(num("#pese"), 1e7), w2 = Math.min(num("#pew"), 1e7), tips = Math.min(num("#petp"), se), kids = Math.min(Math.floor(num("#pekids")), 20), kind = $("#pest").value;
     const statePct = kind === "other" ? Math.min(num("#pesp"), 15) : 0; $("#pespBox").hidden = kind !== "other";
@@ -6781,7 +6830,7 @@ function payday() {
   ["#pes", "#pest", "#pese", "#pew", "#petp", "#pekids", "#pesp"].forEach(id => $(id).addEventListener($(id).tagName === "SELECT" ? "change" : "input", est));
   ["#pese", "#pew", "#petp", "#pekids", "#pesp"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (!$("#peuse").disabled) $("#peuse").click(); } }));   // Enter uses the estimate, it doesn't save a split
   $("#peuse").onclick = () => { const x = est(); if (!x) return;
-    $("#pdt").value = x.r.pct; calc();
+    $("#pdt").value = x.r.pct; jobTax = false; calc();
     pd.est = Object.assign({status: $("#pes").value, state: x.kind, se: x.se, w2: x.w2, y: +today().slice(0, 4), pct: x.r.pct, d: today()}, x.tips ? {tips: x.tips} : {}, x.kids ? {kids: x.kids} : {}, x.statePct ? {statePct: x.statePct} : {});
     pd.pct = Object.assign({}, pd.pct, {tax: x.r.pct});
     logChange(`Payday Split: taxes set to ${x.r.pct}% from an estimate (${usd(x.se)} profit this year${x.tips ? `, ${usd(x.tips)} of it tips` : ""}${x.kids ? `, ${x.kids} ${x.kids === 1 ? "child" : "children"}` : ""}${x.w2 ? `, ${usd(x.w2)} job pay` : ""})`);
@@ -6789,8 +6838,9 @@ function payday() {
     $("#pdest").open = false; $("#pdest > summary").textContent = `Your tax share: about ${x.r.pct}%. Work it out again`; };
   est();
   $("#pdf").onsubmit = e => { e.preventDefault(); return once('#pdf button[type="submit"]', savePay); };
-  if (PAY_PREFILL) {   // "Got paid" on a priced job (#273): the amount that arrived and its work expenses, ready to save
+  if (PAY_PREFILL) {   // "Got paid" on a priced job (#273): the amount that arrived, its work expenses and the tax share it was priced with, ready to save
     const x = PAY_PREFILL; PAY_PREFILL = null; $("#pda").value = Number(x.amt).toFixed(2); if (+x.cost && !$("#pdcostBox").hidden) $("#pdcost").value = Number(x.cost).toFixed(2);
+    if (x.tax != null && +x.tax !== +d0.tax) { $("#pdt").value = +x.tax; jobTax = true; }
     calc(); $("#pda").scrollIntoView({block: "center", behavior: "instant"}); $('#pdf button[type="submit"]').focus({preventScroll: true});
   }
   const savePay = async () => {
@@ -6801,7 +6851,7 @@ function payday() {
     const add = !!($("#pdadd") && $("#pdadd").checked && r.inv >= 1);
     const out = $("#pdtake") && $("#pdtake").checked ? leanUse : 0, lean = leanSet, inv = leanSet && !invTouched ? d0.inv : r.i, src = $("#pdsrc").value;   // the lean-month parts and where it came from too
     const cush = d0.full && !cushTouched ? d0.usualCush : r.c;   // #329: the cushion's usual share stays the default while it's full
-    if (!(await recordPay(r, {w, add, out, lean, inv, src, cush}))) return;
+    if (!(await recordPay(r, {w, add, out, lean, inv, src, cush, tax: jobTax ? d0.tax : r.t}))) return;
     if ($("#pdf")) payday();
   };
   const essSum = () => ESSENTIALS.reduce((a, [k]) => a + Math.min(num("#pde-" + k), 1e6), 0);
@@ -6822,7 +6872,7 @@ function payday() {
   if ($("#pdcsv")) $("#pdcsv").onclick = () => {
     const Y = payYear(pd, yr), cell = csvCell, m = x => (+x || 0).toFixed(2);
     const rows = [["Date", "Amount", "Work expenses", "Where it came from", "Taxes already taken out", "Set aside for taxes", "Cushion", "Invested", "Spend", "Taken from cushion"]]
-      .concat(Y.log.slice().reverse().map(e => [e.d, m(e.amt), m(e.cost), srcName(e.src), e.w ? "yes" : "no", m(e.tax), m(e.cush), m(e.inv), m(e.spend), m(e.out)]));
+      .concat(Y.log.slice().reverse().sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0).map(e => [e.n ? e.d.slice(0, 7) : e.d, m(e.amt), m(e.cost), srcName(e.src) + (e.n ? ` (${e.n} payment${e.n === 1 ? "" : "s"} added together)` : ""), e.w ? "yes" : "no", m(e.tax), m(e.cush), m(e.inv), m(e.spend), m(e.out)]));
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
     a.download = `payday-split-${yr}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast("Downloaded.");
   };
