@@ -278,6 +278,13 @@ async def main():
         await gp.evaluate("localStorage.MOCKDB = JSON.stringify(Object.assign(window.__mockDB(), {sitelock: {locked: true, version: 4, code: 'summit26'}}))")
         await gp.reload(); await gp.wait_for_selector("#gate"); await gp.wait_for_selector("#splash", state="detached", timeout=9000)
         assert await gp.evaluate("document.querySelector('.wrap').inert") and "Not a registered investment adviser" in await gp.inner_text("#gate")
+        # a slow database doesn't hold the page back, and its late "locked" still brings the lock down; a tap before the page is ready skips the film (#500)
+        slow = "\n;(() => { const make = window.supabase.createClient; window.supabase.createClient = (...a) => { const d = make(...a), rpc = d.rpc.bind(d); d.rpc = (f, ...x) => f === 'site_lock_state' ? new Promise(r => setTimeout(() => r(rpc(f, ...x)), 3000)) : rpc(f, ...x); return d; }; })();"
+        lp = await gx.new_page(); lp.on("pageerror", lambda e: errs.append("slow lock: " + str(e)))
+        await lp.route("**/vendor/supabase-2.119.2.js", lambda r: r.fulfill(body=MOCK + slow, content_type="application/javascript")); await lp.route("**/auth/v1/settings", lambda r: r.fulfill(body='{"external":{"email":true}}', content_type="application/json"))
+        await lp.add_init_script("document.addEventListener('DOMContentLoaded', () => document.querySelector('#splash')?.click(), {once: true})")
+        await lp.goto(B); await lp.wait_for_selector("#splash", state="detached", timeout=2900); assert await lp.locator("#gate").count() == 0 and await lp.locator("#view h1").count(), "the page shouldn't wait for a slow database"
+        await lp.wait_for_selector("#gate", timeout=6000); assert await lp.evaluate("document.querySelector('.wrap').inert"), "a late answer still locks the site"; await lp.close()
         for th in ("dark", "light"):
             await gp.evaluate("t => document.documentElement.dataset.theme = t", th); await gp.wait_for_timeout(200)
             bad = await gp.evaluate(A11Y_JS); assert not bad, ("passcode screen", th, bad)

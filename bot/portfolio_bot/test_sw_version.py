@@ -78,3 +78,15 @@ def test_owner_check_still_holds_app_changes():
         assert re.search(rule, path), path
     for path in ("docs/BRAND.md", "bot/tests_app/app_test.py", "view/index.html"):
         assert not re.search(rule, path), path
+
+
+def test_files_saved_for_offline_exist():
+    """The first visit saves what the app needs to open without internet (#500). A renamed file would quietly drop out of it."""
+    src = "\n".join(_lines())
+    core = re.findall(r'"([^"]+)"', re.search(r"const CORE = \[(.*?)\];", src).group(1))
+    root = os.path.dirname(SW)
+    html = open(os.path.join(root, "index.html"), encoding="utf-8").read()
+    assert core[0] == "./" and len(core) >= 4
+    for f in core[1:]:
+        assert os.path.isfile(os.path.join(root, f)), f"{f} is saved for offline but isn't there"
+        assert f in html, f"{f} is saved for offline but the app doesn't use it"
